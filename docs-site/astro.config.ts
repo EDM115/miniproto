@@ -27,6 +27,10 @@ export default defineConfig({
   base,
   output: "static",
   trailingSlash: "always",
+  experimental: {
+    // Keep generated references below V8's JSON.stringify fast-path allocation limit
+    collectionStorage: "chunked",
+  },
   markdown: {
     processor: unified({
       remarkPlugins: [[remarkLocalMarkdownLinks, { docsRoot, base }]],

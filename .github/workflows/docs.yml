@@ -48,10 +48,6 @@ jobs:
         run: uv sync --extra dev,docs --frozen
 
       - name: Check committed references, static site, search and browser acceptance
-        env:
-          # Leave memory available for V8 zone allocations and native build workers
-          NODE_OPTIONS: --max-old-space-size=1792 --max-semi-space-size=8
-          RAYON_NUM_THREADS: "2"
         run: uv run miniproto-docs --check --build --skip-install
 
       - name: Upload portable static artifact
