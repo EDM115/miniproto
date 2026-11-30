@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: users.Users"
-description: "Layer 230 result-family index for 2 canonical constructors returning users.Users from tdlib."
+description: "Layer 234 result-family index for 2 canonical constructors returning users.Users from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `users.Users`
+## Layer 234 result family `users.Users`
 
 Selected canonical constructors in this family: 2.
 

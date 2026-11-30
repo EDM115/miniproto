@@ -1200,6 +1200,134 @@ class MessagesSendQuickReplyMessages(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesGetWidgetPublicData(TLRequest):
+    peer: Any
+    msg_id: int
+    hash: int
+    CONSTRUCTOR_ID: ClassVar[int] = 0x6FC53181
+    QUALNAME: ClassVar[str] = "messages.getWidgetPublicData"
+    RESULT_TYPE: ClassVar[str] = "messages.WidgetPublicData"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="peer",
+            python_name="peer",
+            type="InputPeer",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="msg_id",
+            python_name="msg_id",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="hash",
+            python_name="hash",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_value("InputPeer", self.peer))
+        output.extend(encode_int(self.msg_id))
+        output.extend(encode_long(self.hash))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_peer, cursor = decode_value("InputPeer", raw_data, cursor)
+        _value_msg_id, cursor = decode_int(raw_data, cursor)
+        _value_hash, cursor = decode_long(raw_data, cursor)
+        return cls(peer=_value_peer, msg_id=_value_msg_id, hash=_value_hash), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesGetTranscriptionModels(TLRequest):
+    version: int
+    CONSTRUCTOR_ID: ClassVar[int] = 0x081F6321
+    QUALNAME: ClassVar[str] = "messages.getTranscriptionModels"
+    RESULT_TYPE: ClassVar[str] = "Vector<TranscriptionModel>"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="version",
+            python_name="version",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_int(self.version))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_version, cursor = decode_int(raw_data, cursor)
+        return cls(version=_value_version), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class UploadSaveFilePart(TLRequest):
     file_id: int
     file_part: int
@@ -2707,6 +2835,8 @@ class messages:
     GetMessagesViews = MessagesGetMessagesViews
     GetOldFeaturedStickers = MessagesGetOldFeaturedStickers
     GetStickers = MessagesGetStickers
+    GetTranscriptionModels = MessagesGetTranscriptionModels
+    GetWidgetPublicData = MessagesGetWidgetPublicData
     RequestWebView = MessagesRequestWebView
     SendQuickReplyMessages = MessagesSendQuickReplyMessages
     SetChatAvailableReactions = MessagesSetChatAvailableReactions
@@ -2758,6 +2888,8 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     MessagesRequestWebView,
     MessagesSetChatWallPaper,
     MessagesSendQuickReplyMessages,
+    MessagesGetWidgetPublicData,
+    MessagesGetTranscriptionModels,
     UploadSaveFilePart,
     HelpGetPromoData,
     HelpDismissSuggestion,
@@ -2795,6 +2927,8 @@ __all__ = (
     "MessagesRequestWebView",
     "MessagesSetChatWallPaper",
     "MessagesSendQuickReplyMessages",
+    "MessagesGetWidgetPublicData",
+    "MessagesGetTranscriptionModels",
     "UploadSaveFilePart",
     "HelpGetPromoData",
     "HelpDismissSuggestion",

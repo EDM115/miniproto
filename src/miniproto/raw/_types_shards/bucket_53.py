@@ -307,6 +307,82 @@ class InputMediaDocument(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class InputMediaWidgetId(TLConstructor):
+    widget_id: int
+    chat_data: str | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x7C855CB5
+    QUALNAME: ClassVar[str] = "inputMediaWidgetId"
+    RESULT_TYPE: ClassVar[str] = "InputMedia"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="widget_id",
+            python_name="widget_id",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="chat_data",
+            python_name="chat_data",
+            type="string",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.chat_data is not None:
+            flags |= 1
+        output.extend(encode_int(flags))
+        output.extend(encode_long(self.widget_id))
+        if self.chat_data is not None:
+            output.extend(encode_string(self.chat_data))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_widget_id, cursor = decode_long(raw_data, cursor)
+        if bool(flags & 1):
+            _value_chat_data, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_chat_data = None
+        return cls(widget_id=_value_widget_id, chat_data=_value_chat_data), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MessageActionWebViewDataSent(TLConstructor):
     text: str
     CONSTRUCTOR_ID: ClassVar[int] = 0xB4C38CB5
@@ -1391,6 +1467,344 @@ class HelpPromoDataEmpty(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessageReplyHeader(TLConstructor):
+    reply_to_scheduled: bool = False
+    forum_topic: bool = False
+    quote: bool = False
+    reply_to_ephemeral: bool = False
+    reply_to_msg_id: int | None = None
+    reply_to_peer_id: Any | None = None
+    reply_from: Any | None = None
+    reply_media: Any | None = None
+    reply_to_top_id: int | None = None
+    quote_text: str | None = None
+    quote_entities: tuple[Any, ...] | None = None
+    quote_offset: int | None = None
+    todo_item_id: int | None = None
+    poll_option: bytes | None = None
+    quote_rich: tuple[Any, ...] | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0xDDB5AB75
+    QUALNAME: ClassVar[str] = "messageReplyHeader"
+    RESULT_TYPE: ClassVar[str] = "MessageReplyHeader"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="reply_to_scheduled",
+            python_name="reply_to_scheduled",
+            type="true",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="forum_topic",
+            python_name="forum_topic",
+            type="true",
+            flag="flags",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="quote",
+            python_name="quote",
+            type="true",
+            flag="flags",
+            flag_index=9,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="reply_to_ephemeral",
+            python_name="reply_to_ephemeral",
+            type="true",
+            flag="flags",
+            flag_index=13,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="reply_to_msg_id",
+            python_name="reply_to_msg_id",
+            type="int",
+            flag="flags",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="reply_to_peer_id",
+            python_name="reply_to_peer_id",
+            type="Peer",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="reply_from",
+            python_name="reply_from",
+            type="MessageFwdHeader",
+            flag="flags",
+            flag_index=5,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="reply_media",
+            python_name="reply_media",
+            type="MessageMedia",
+            flag="flags",
+            flag_index=8,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="reply_to_top_id",
+            python_name="reply_to_top_id",
+            type="int",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="quote_text",
+            python_name="quote_text",
+            type="string",
+            flag="flags",
+            flag_index=6,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="quote_entities",
+            python_name="quote_entities",
+            type="Vector<MessageEntity>",
+            flag="flags",
+            flag_index=7,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="MessageEntity",
+        ),
+        TLField(
+            name="quote_offset",
+            python_name="quote_offset",
+            type="int",
+            flag="flags",
+            flag_index=10,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="todo_item_id",
+            python_name="todo_item_id",
+            type="int",
+            flag="flags",
+            flag_index=11,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="poll_option",
+            python_name="poll_option",
+            type="bytes",
+            flag="flags",
+            flag_index=12,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="quote_rich",
+            python_name="quote_rich",
+            type="Vector<RichText>",
+            flag="flags",
+            flag_index=14,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="RichText",
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.reply_to_scheduled:
+            flags |= 4
+        if self.forum_topic:
+            flags |= 8
+        if self.quote:
+            flags |= 512
+        if self.reply_to_ephemeral:
+            flags |= 8192
+        if self.reply_to_msg_id is not None:
+            flags |= 16
+        if self.reply_to_peer_id is not None:
+            flags |= 1
+        if self.reply_from is not None:
+            flags |= 32
+        if self.reply_media is not None:
+            flags |= 256
+        if self.reply_to_top_id is not None:
+            flags |= 2
+        if self.quote_text is not None:
+            flags |= 64
+        if self.quote_entities is not None:
+            flags |= 128
+        if self.quote_offset is not None:
+            flags |= 1024
+        if self.todo_item_id is not None:
+            flags |= 2048
+        if self.poll_option is not None:
+            flags |= 4096
+        if self.quote_rich is not None:
+            flags |= 16384
+        output.extend(encode_int(flags))
+        if self.reply_to_msg_id is not None:
+            output.extend(encode_int(self.reply_to_msg_id))
+        if self.reply_to_peer_id is not None:
+            output.extend(encode_value("Peer", self.reply_to_peer_id))
+        if self.reply_from is not None:
+            output.extend(encode_value("MessageFwdHeader", self.reply_from))
+        if self.reply_media is not None:
+            output.extend(encode_value("MessageMedia", self.reply_media))
+        if self.reply_to_top_id is not None:
+            output.extend(encode_int(self.reply_to_top_id))
+        if self.quote_text is not None:
+            output.extend(encode_string(self.quote_text))
+        if self.quote_entities is not None:
+            output.extend(encode_vector(self.quote_entities, "MessageEntity"))
+        if self.quote_offset is not None:
+            output.extend(encode_int(self.quote_offset))
+        if self.todo_item_id is not None:
+            output.extend(encode_int(self.todo_item_id))
+        if self.poll_option is not None:
+            output.extend(encode_bytes(self.poll_option))
+        if self.quote_rich is not None:
+            output.extend(encode_vector(self.quote_rich, "RichText"))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_reply_to_scheduled = bool(flags & 4)
+        _value_forum_topic = bool(flags & 8)
+        _value_quote = bool(flags & 512)
+        _value_reply_to_ephemeral = bool(flags & 8192)
+        if bool(flags & 16):
+            _value_reply_to_msg_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_reply_to_msg_id = None
+        if bool(flags & 1):
+            _value_reply_to_peer_id, cursor = decode_value("Peer", raw_data, cursor)
+        else:
+            _value_reply_to_peer_id = None
+        if bool(flags & 32):
+            _value_reply_from, cursor = decode_value("MessageFwdHeader", raw_data, cursor)
+        else:
+            _value_reply_from = None
+        if bool(flags & 256):
+            _value_reply_media, cursor = decode_value("MessageMedia", raw_data, cursor)
+        else:
+            _value_reply_media = None
+        if bool(flags & 2):
+            _value_reply_to_top_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_reply_to_top_id = None
+        if bool(flags & 64):
+            _value_quote_text, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_quote_text = None
+        if bool(flags & 128):
+            _value_quote_entities, cursor = decode_vector(raw_data, cursor, "MessageEntity")
+        else:
+            _value_quote_entities = None
+        if bool(flags & 1024):
+            _value_quote_offset, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_quote_offset = None
+        if bool(flags & 2048):
+            _value_todo_item_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_todo_item_id = None
+        if bool(flags & 4096):
+            _value_poll_option, cursor = decode_bytes(raw_data, cursor)
+        else:
+            _value_poll_option = None
+        if bool(flags & 16384):
+            _value_quote_rich, cursor = decode_vector(raw_data, cursor, "RichText")
+        else:
+            _value_quote_rich = None
+        return cls(
+            reply_to_scheduled=_value_reply_to_scheduled,
+            forum_topic=_value_forum_topic,
+            quote=_value_quote,
+            reply_to_ephemeral=_value_reply_to_ephemeral,
+            reply_to_msg_id=_value_reply_to_msg_id,
+            reply_to_peer_id=_value_reply_to_peer_id,
+            reply_from=_value_reply_from,
+            reply_media=_value_reply_media,
+            reply_to_top_id=_value_reply_to_top_id,
+            quote_text=_value_quote_text,
+            quote_entities=_value_quote_entities,
+            quote_offset=_value_quote_offset,
+            todo_item_id=_value_todo_item_id,
+            poll_option=_value_poll_option,
+            quote_rich=_value_quote_rich,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MessagesBotApp(TLConstructor):
     inactive: bool = False
     request_write_access: bool = False
@@ -1877,6 +2291,70 @@ class InlineButtonTypeSwitchInline(TLConstructor):
         return cls(same_peer=_value_same_peer, query=_value_query, peer_types=_value_peer_types), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PaymentsStarGiftOnchainOfferTxInitState(TLConstructor):
+    code: bytes
+    data: bytes
+    CONSTRUCTOR_ID: ClassVar[int] = 0x08D6E475
+    QUALNAME: ClassVar[str] = "payments.starGiftOnchainOfferTxInitState"
+    RESULT_TYPE: ClassVar[str] = "payments.StarGiftOnchainOfferTxInitState"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="code",
+            python_name="code",
+            type="bytes",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="data",
+            python_name="data",
+            type="bytes",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_bytes(self.code))
+        output.extend(encode_bytes(self.data))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_code, cursor = decode_bytes(raw_data, cursor)
+        _value_data, cursor = decode_bytes(raw_data, cursor)
+        return cls(code=_value_code, data=_value_data), cursor
+
+
 class contacts:
     TopPeersNotModified = ContactsTopPeersNotModified
 
@@ -1892,10 +2370,15 @@ class messages:
     SentEncryptedMessage = MessagesSentEncryptedMessage
 
 
+class payments:
+    StarGiftOnchainOfferTxInitState = PaymentsStarGiftOnchainOfferTxInitState
+
+
 ALL_TYPES: tuple[type[TLConstructor], ...] = (
     BoolTrue,
     InputFileBig,
     InputMediaDocument,
+    InputMediaWidgetId,
     MessageActionWebViewDataSent,
     UpdatePinnedMessages,
     NearestDc,
@@ -1909,12 +2392,14 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     PhoneConnectionWebrtc,
     PopularContact,
     HelpPromoDataEmpty,
+    MessageReplyHeader,
     MessagesBotApp,
     Timezone,
     BotBusinessConnection,
     StarsTransactionPeerAppStore,
     MessagesEmojiGameUnavailable,
     InlineButtonTypeSwitchInline,
+    PaymentsStarGiftOnchainOfferTxInitState,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -1922,6 +2407,7 @@ __all__ = (
     "BoolTrue",
     "InputFileBig",
     "InputMediaDocument",
+    "InputMediaWidgetId",
     "MessageActionWebViewDataSent",
     "UpdatePinnedMessages",
     "NearestDc",
@@ -1935,15 +2421,18 @@ __all__ = (
     "PhoneConnectionWebrtc",
     "PopularContact",
     "HelpPromoDataEmpty",
+    "MessageReplyHeader",
     "MessagesBotApp",
     "Timezone",
     "BotBusinessConnection",
     "StarsTransactionPeerAppStore",
     "MessagesEmojiGameUnavailable",
     "InlineButtonTypeSwitchInline",
+    "PaymentsStarGiftOnchainOfferTxInitState",
     "contacts",
     "help",
     "messages",
+    "payments",
     "CONSTRUCTOR_ID_MAP",
     "NAME_MAP",
 )

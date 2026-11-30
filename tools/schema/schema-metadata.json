@@ -2,14 +2,14 @@
   "canonical_source": "tdlib",
   "changelog_latest_layer": 225,
   "changelog_source_url": "https://core.telegram.org/api/layers",
-  "constructor_count": 1709,
+  "constructor_count": 1762,
   "documentation_merge_precedence": [
     "tdlib",
     "tdesktop",
     "core_json"
   ],
-  "fetch_date": "2026-10-18",
-  "function_count": 854,
+  "fetch_date": "2026-11-30",
+  "function_count": 883,
   "generated_file_manifest": [
     "src/miniproto/raw/base.py",
     "src/miniproto/raw/types.py",
@@ -25,7 +25,7 @@
     "rust/miniproto/src/generated_tl.rs"
   ],
   "generator_version": "5",
-  "layer": 230,
+  "layer": 234,
   "layer_source_url": "https://raw.githubusercontent.com/telegramdesktop/tdesktop/refs/heads/dev/Telegram/SourceFiles/mtproto/scheme/api.tl",
   "rpc_error_count": 818,
   "rpc_error_download_url": "https://core.telegram.org/api/errors.json",
@@ -34,28 +34,29 @@
   "rpc_error_source_url": "https://core.telegram.org/api/errors",
   "schema_doc_url": "https://core.telegram.org/schema",
   "schema_format": "json",
-  "schema_json_sha256": "07bd85484be5eed4cc63fddd8684e7e6710a071fd883d1c494670b9a15eaa276",
-  "schema_layer": 230,
-  "schema_sha256": "07bd85484be5eed4cc63fddd8684e7e6710a071fd883d1c494670b9a15eaa276",
+  "schema_json_sha256": "38825eaf8a9d1fcacbe7c78f0601dd856e20fc61afd12aee4e5351c24bb4ef9e",
+  "schema_layer": 234,
+  "schema_sha256": "38825eaf8a9d1fcacbe7c78f0601dd856e20fc61afd12aee4e5351c24bb4ef9e",
   "schema_source_url": "https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl",
-  "schema_tl_sha256": "206a778aabfbe49d39e1e6afc18a57534fdfebc33fd8ecf1409724976c5213ca",
+  "schema_tl_sha256": "d0fac4a5a2e2a4ace78dafaed2416179db54362671dddefa370429e41cce69d5",
   "schema_tl_source_kind": "tdlib_verbatim",
-  "sha256": "07bd85484be5eed4cc63fddd8684e7e6710a071fd883d1c494670b9a15eaa276",
+  "sha256": "38825eaf8a9d1fcacbe7c78f0601dd856e20fc61afd12aee4e5351c24bb4ef9e",
   "source_comparison_summary": {
     "tdlib_vs_core": {
-      "changed_count": 55,
+      "changed_count": 77,
       "core_only_count": 18,
       "overlap_count": 2338,
-      "tdlib_only_count": 225
+      "tdlib_only_count": 307
     },
     "tdlib_vs_tdesktop": {
       "changed_count": 0,
-      "overlap_count": 2553,
+      "overlap_count": 2634,
       "tdesktop_only": [
         "null"
       ],
       "tdlib_only": [
         "accessPointRule",
+        "bots.setBotSettings",
         "help.configSimple",
         "inputPeerPhotoFileLocationLegacy",
         "inputStickerSetThumbLegacy",
@@ -68,7 +69,7 @@
       ]
     }
   },
-  "source_note": "Canonical structure is the pinned TDLib telegram_api.tl; Layer 230 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.",
+  "source_note": "Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.",
   "source_url": "https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl",
   "sources": {
     "core_json": {
@@ -112,21 +113,21 @@
       "url": "https://core.telegram.org/api/errors.json"
     },
     "tdesktop": {
-      "bytes": 291277,
-      "constructor_count": 1704,
-      "declaration_count": 2554,
-      "function_count": 850,
+      "bytes": 303415,
+      "constructor_count": 1757,
+      "declaration_count": 2635,
+      "function_count": 878,
       "role": "layer_and_documentation",
-      "sha256": "3bc699f8b5d31262609720c0a6e88291d953ae12bb5132484db57207c72c25fd",
+      "sha256": "4f9282f98a5c4044abcbec290143e62ba744a0dcb48b2f5d2f37f7af15b7d454",
       "url": "https://raw.githubusercontent.com/telegramdesktop/tdesktop/refs/heads/dev/Telegram/SourceFiles/mtproto/scheme/api.tl"
     },
     "tdlib": {
-      "bytes": 292287,
-      "constructor_count": 1709,
-      "declaration_count": 2563,
-      "function_count": 854,
+      "bytes": 304909,
+      "constructor_count": 1762,
+      "declaration_count": 2645,
+      "function_count": 883,
       "role": "canonical_structure",
-      "sha256": "206a778aabfbe49d39e1e6afc18a57534fdfebc33fd8ecf1409724976c5213ca",
+      "sha256": "d0fac4a5a2e2a4ace78dafaed2416179db54362671dddefa370429e41cce69d5",
       "url": "https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl"
     }
   },

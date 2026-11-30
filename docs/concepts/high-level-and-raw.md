@@ -19,7 +19,7 @@ Use a helper when it expresses the desired task and preserves the controls you n
 
 ## Static rather than inferred schema behavior
 
-The raw API is generated from the pinned schema rather than inferred from Python classes at runtime. Constructor IDs and flags therefore follow the canonical schema snapshot. See [schema sources and layers](./schema-layers.md) for the Layer 230 source policy and [the raw API guide](../raw-api.md) for the generated runtime layout.
+The raw API is generated from the pinned schema rather than inferred from Python classes at runtime. Constructor IDs and flags therefore follow the canonical schema snapshot. See [schema sources and layers](./schema-layers.md) for the Layer 234 source policy and [the raw API guide](../raw-api.md) for the generated runtime layout.
 
 ## Alpha compatibility
 

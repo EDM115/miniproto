@@ -2114,6 +2114,121 @@ class PaymentsStarGiftActiveAuctionsNotModified(TLConstructor):
         return cls(), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WalletOnchainGiftActionOfferExpire(TLConstructor):
+    offer_address: str
+    counterparty_address: str | None = None
+    price: int | None = None
+    refund_amount: int
+    CONSTRUCTOR_ID: ClassVar[int] = 0xDA858ED0
+    QUALNAME: ClassVar[str] = "walletOnchainGiftActionOfferExpire"
+    RESULT_TYPE: ClassVar[str] = "WalletOnchainGiftAction"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="offer_address",
+            python_name="offer_address",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="counterparty_address",
+            python_name="counterparty_address",
+            type="string",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="price",
+            python_name="price",
+            type="long",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="refund_amount",
+            python_name="refund_amount",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.counterparty_address is not None:
+            flags |= 1
+        if self.price is not None:
+            flags |= 2
+        output.extend(encode_int(flags))
+        output.extend(encode_string(self.offer_address))
+        if self.counterparty_address is not None:
+            output.extend(encode_string(self.counterparty_address))
+        if self.price is not None:
+            output.extend(encode_long(self.price))
+        output.extend(encode_long(self.refund_amount))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_offer_address, cursor = decode_string(raw_data, cursor)
+        if bool(flags & 1):
+            _value_counterparty_address, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_counterparty_address = None
+        if bool(flags & 2):
+            _value_price, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_price = None
+        _value_refund_amount, cursor = decode_long(raw_data, cursor)
+        return cls(
+            offer_address=_value_offer_address,
+            counterparty_address=_value_counterparty_address,
+            price=_value_price,
+            refund_amount=_value_refund_amount,
+        ), cursor
+
+
 class help:
     TermsOfService = HelpTermsOfService
 
@@ -2152,6 +2267,7 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     BotAppSettings,
     MessagesFoundStickers,
     PaymentsStarGiftActiveAuctionsNotModified,
+    WalletOnchainGiftActionOfferExpire,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -2179,6 +2295,7 @@ __all__ = (
     "BotAppSettings",
     "MessagesFoundStickers",
     "PaymentsStarGiftActiveAuctionsNotModified",
+    "WalletOnchainGiftActionOfferExpire",
     "help",
     "messages",
     "payments",

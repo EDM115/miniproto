@@ -1754,6 +1754,68 @@ class TonConnectNextEventId(TLConstructor):
         return cls(event_id=_value_event_id), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesBotWidgetQueryAnswer(TLConstructor):
+    result: str | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x95B73023
+    QUALNAME: ClassVar[str] = "messages.botWidgetQueryAnswer"
+    RESULT_TYPE: ClassVar[str] = "messages.BotWidgetQueryAnswer"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="result",
+            python_name="result",
+            type="string",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.result is not None:
+            flags |= 1
+        output.extend(encode_int(flags))
+        if self.result is not None:
+            output.extend(encode_string(self.result))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        if bool(flags & 1):
+            _value_result, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_result = None
+        return cls(result=_value_result), cursor
+
+
 class auth:
     CodeTypeCall = AuthCodeTypeCall
 
@@ -1763,6 +1825,7 @@ class help:
 
 
 class messages:
+    BotWidgetQueryAnswer = MessagesBotWidgetQueryAnswer
     EmojiGameDiceInfo = MessagesEmojiGameDiceInfo
 
 
@@ -1789,6 +1852,7 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     StarsAmount,
     MessagesEmojiGameDiceInfo,
     TonConnectNextEventId,
+    MessagesBotWidgetQueryAnswer,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -1815,6 +1879,7 @@ __all__ = (
     "StarsAmount",
     "MessagesEmojiGameDiceInfo",
     "TonConnectNextEventId",
+    "MessagesBotWidgetQueryAnswer",
     "auth",
     "help",
     "messages",

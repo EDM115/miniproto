@@ -1987,6 +1987,88 @@ class BotsExportedBotToken(TLConstructor):
         return cls(token=_value_token), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ShareThemeEmojiBackdrop(TLConstructor):
+    backdrop_id: int | None = None
+    emojis: tuple[Any, ...] | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x64B334E1
+    QUALNAME: ClassVar[str] = "shareThemeEmojiBackdrop"
+    RESULT_TYPE: ClassVar[str] = "ShareTheme"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="backdrop_id",
+            python_name="backdrop_id",
+            type="int",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="emojis",
+            python_name="emojis",
+            type="Vector<Reaction>",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="Reaction",
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.backdrop_id is not None:
+            flags |= 1
+        if self.emojis is not None:
+            flags |= 2
+        output.extend(encode_int(flags))
+        if self.backdrop_id is not None:
+            output.extend(encode_int(self.backdrop_id))
+        if self.emojis is not None:
+            output.extend(encode_vector(self.emojis, "Reaction"))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        if bool(flags & 1):
+            _value_backdrop_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_backdrop_id = None
+        if bool(flags & 2):
+            _value_emojis, cursor = decode_vector(raw_data, cursor, "Reaction")
+        else:
+            _value_emojis = None
+        return cls(backdrop_id=_value_backdrop_id, emojis=_value_emojis), cursor
+
+
 class account:
     ContentSettings = AccountContentSettings
     EmailVerifiedLogin = AccountEmailVerifiedLogin
@@ -2040,6 +2122,7 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     PaymentsStarsRevenueAdsAccountUrl,
     AccountPasskeyRegistrationOptions,
     BotsExportedBotToken,
+    ShareThemeEmojiBackdrop,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -2070,6 +2153,7 @@ __all__ = (
     "PaymentsStarsRevenueAdsAccountUrl",
     "AccountPasskeyRegistrationOptions",
     "BotsExportedBotToken",
+    "ShareThemeEmojiBackdrop",
     "account",
     "bots",
     "help",

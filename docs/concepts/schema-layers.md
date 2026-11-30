@@ -1,13 +1,13 @@
 ---
-title: Schema sources and Layer 230
+title: Schema sources and Layer 234
 description: The canonical-source, documentation, drift and generation policy for miniproto's Telegram raw API.
 slug: /concepts/schema-layers/
 generated: false
 ---
 
-## Layer 230 is a pinned compatibility snapshot
+## Layer 234 is a pinned compatibility snapshot
 
-The current generated raw API is pinned to Telegram Layer 230. Each layer identifies a coherent snapshot: constructors, method signatures, flags, result types and IDs must agree. Generated code and reference pages derive from checked-in schema inputs rather than a runtime download.
+The current generated raw API is pinned to Telegram Layer 234. Each layer identifies a coherent snapshot: constructors, method signatures, flags, result types and IDs must agree. Generated code and reference pages derive from checked-in schema inputs rather than a runtime download.
 
 ## Each source has one job
 
@@ -23,4 +23,4 @@ Reject an update when a shared TDLib/Desktop declaration differs structurally, t
 
 ## Compatibility consequences
 
-Layer changes are API changes. A constructor can disappear, a field can be added and a generated import can move or be removed. For example, the current canonical snapshot omits Telegram Desktop's `null`, so the generated `miniproto.raw.types.Null` class is not part of Layer 230. Treat this Alpha raw surface as versioned generated API, not an indefinitely stable compatibility layer.
+Layer changes are API changes. A constructor can disappear, a field can be added and a generated import can move or be removed. For example, the current canonical snapshot omits Telegram Desktop's `null`, so the generated `miniproto.raw.types.Null` class is not part of Layer 234. Treat this Alpha raw surface as versioned generated API, not an indefinitely stable compatibility layer.

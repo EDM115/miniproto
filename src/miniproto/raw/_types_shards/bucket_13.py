@@ -2252,543 +2252,6 @@ class ContactsContactBirthdays(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class StarGiftUnique(TLConstructor):
-    require_premium: bool = False
-    resale_ton_only: bool = False
-    theme_available: bool = False
-    burned: bool = False
-    crafted: bool = False
-    id: int
-    gift_id: int
-    title: str
-    slug: str
-    num: int
-    owner_id: Any | None = None
-    owner_name: str | None = None
-    owner_address: str | None = None
-    attributes: tuple[Any, ...]
-    availability_issued: int
-    availability_total: int
-    gift_address: str | None = None
-    resell_amount: tuple[Any, ...] | None = None
-    released_by: Any | None = None
-    value_amount: int | None = None
-    value_currency: str | None = None
-    value_usd_amount: int | None = None
-    theme_peer: Any | None = None
-    peer_color: Any | None = None
-    host_id: Any | None = None
-    offer_min_stars: int | None = None
-    craft_chance_permille: int | None = None
-    CONSTRUCTOR_ID: ClassVar[int] = 0x85F0A9CD
-    QUALNAME: ClassVar[str] = "starGiftUnique"
-    RESULT_TYPE: ClassVar[str] = "StarGift"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="require_premium",
-            python_name="require_premium",
-            type="true",
-            flag="flags",
-            flag_index=6,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="resale_ton_only",
-            python_name="resale_ton_only",
-            type="true",
-            flag="flags",
-            flag_index=7,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="theme_available",
-            python_name="theme_available",
-            type="true",
-            flag="flags",
-            flag_index=9,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="burned",
-            python_name="burned",
-            type="true",
-            flag="flags",
-            flag_index=14,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="crafted",
-            python_name="crafted",
-            type="true",
-            flag="flags",
-            flag_index=15,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="id",
-            python_name="id",
-            type="long",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="gift_id",
-            python_name="gift_id",
-            type="long",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="title",
-            python_name="title",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="slug",
-            python_name="slug",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="num",
-            python_name="num",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="owner_id",
-            python_name="owner_id",
-            type="Peer",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="owner_name",
-            python_name="owner_name",
-            type="string",
-            flag="flags",
-            flag_index=1,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="owner_address",
-            python_name="owner_address",
-            type="string",
-            flag="flags",
-            flag_index=2,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="attributes",
-            python_name="attributes",
-            type="Vector<StarGiftAttribute>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="StarGiftAttribute",
-        ),
-        TLField(
-            name="availability_issued",
-            python_name="availability_issued",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="availability_total",
-            python_name="availability_total",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="gift_address",
-            python_name="gift_address",
-            type="string",
-            flag="flags",
-            flag_index=3,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="resell_amount",
-            python_name="resell_amount",
-            type="Vector<StarsAmount>",
-            flag="flags",
-            flag_index=4,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="StarsAmount",
-        ),
-        TLField(
-            name="released_by",
-            python_name="released_by",
-            type="Peer",
-            flag="flags",
-            flag_index=5,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="value_amount",
-            python_name="value_amount",
-            type="long",
-            flag="flags",
-            flag_index=8,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="value_currency",
-            python_name="value_currency",
-            type="string",
-            flag="flags",
-            flag_index=8,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="value_usd_amount",
-            python_name="value_usd_amount",
-            type="long",
-            flag="flags",
-            flag_index=8,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="theme_peer",
-            python_name="theme_peer",
-            type="Peer",
-            flag="flags",
-            flag_index=10,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="peer_color",
-            python_name="peer_color",
-            type="PeerColor",
-            flag="flags",
-            flag_index=11,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="host_id",
-            python_name="host_id",
-            type="Peer",
-            flag="flags",
-            flag_index=12,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="offer_min_stars",
-            python_name="offer_min_stars",
-            type="int",
-            flag="flags",
-            flag_index=13,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="craft_chance_permille",
-            python_name="craft_chance_permille",
-            type="int",
-            flag="flags",
-            flag_index=16,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.require_premium:
-            flags |= 64
-        if self.resale_ton_only:
-            flags |= 128
-        if self.theme_available:
-            flags |= 512
-        if self.burned:
-            flags |= 16384
-        if self.crafted:
-            flags |= 32768
-        if self.owner_id is not None:
-            flags |= 1
-        if self.owner_name is not None:
-            flags |= 2
-        if self.owner_address is not None:
-            flags |= 4
-        if self.gift_address is not None:
-            flags |= 8
-        if self.resell_amount is not None:
-            flags |= 16
-        if self.released_by is not None:
-            flags |= 32
-        if self.value_amount is not None:
-            flags |= 256
-        if self.value_currency is not None:
-            flags |= 256
-        if self.value_usd_amount is not None:
-            flags |= 256
-        if self.theme_peer is not None:
-            flags |= 1024
-        if self.peer_color is not None:
-            flags |= 2048
-        if self.host_id is not None:
-            flags |= 4096
-        if self.offer_min_stars is not None:
-            flags |= 8192
-        if self.craft_chance_permille is not None:
-            flags |= 65536
-        output.extend(encode_int(flags))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.gift_id))
-        output.extend(encode_string(self.title))
-        output.extend(encode_string(self.slug))
-        output.extend(encode_int(self.num))
-        if self.owner_id is not None:
-            output.extend(encode_value("Peer", self.owner_id))
-        if self.owner_name is not None:
-            output.extend(encode_string(self.owner_name))
-        if self.owner_address is not None:
-            output.extend(encode_string(self.owner_address))
-        output.extend(encode_vector(self.attributes, "StarGiftAttribute"))
-        output.extend(encode_int(self.availability_issued))
-        output.extend(encode_int(self.availability_total))
-        if self.gift_address is not None:
-            output.extend(encode_string(self.gift_address))
-        if self.resell_amount is not None:
-            output.extend(encode_vector(self.resell_amount, "StarsAmount"))
-        if self.released_by is not None:
-            output.extend(encode_value("Peer", self.released_by))
-        if self.value_amount is not None:
-            output.extend(encode_long(self.value_amount))
-        if self.value_currency is not None:
-            output.extend(encode_string(self.value_currency))
-        if self.value_usd_amount is not None:
-            output.extend(encode_long(self.value_usd_amount))
-        if self.theme_peer is not None:
-            output.extend(encode_value("Peer", self.theme_peer))
-        if self.peer_color is not None:
-            output.extend(encode_value("PeerColor", self.peer_color))
-        if self.host_id is not None:
-            output.extend(encode_value("Peer", self.host_id))
-        if self.offer_min_stars is not None:
-            output.extend(encode_int(self.offer_min_stars))
-        if self.craft_chance_permille is not None:
-            output.extend(encode_int(self.craft_chance_permille))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_require_premium = bool(flags & 64)
-        _value_resale_ton_only = bool(flags & 128)
-        _value_theme_available = bool(flags & 512)
-        _value_burned = bool(flags & 16384)
-        _value_crafted = bool(flags & 32768)
-        _value_id, cursor = decode_long(raw_data, cursor)
-        _value_gift_id, cursor = decode_long(raw_data, cursor)
-        _value_title, cursor = decode_string(raw_data, cursor)
-        _value_slug, cursor = decode_string(raw_data, cursor)
-        _value_num, cursor = decode_int(raw_data, cursor)
-        if bool(flags & 1):
-            _value_owner_id, cursor = decode_value("Peer", raw_data, cursor)
-        else:
-            _value_owner_id = None
-        if bool(flags & 2):
-            _value_owner_name, cursor = decode_string(raw_data, cursor)
-        else:
-            _value_owner_name = None
-        if bool(flags & 4):
-            _value_owner_address, cursor = decode_string(raw_data, cursor)
-        else:
-            _value_owner_address = None
-        _value_attributes, cursor = decode_vector(raw_data, cursor, "StarGiftAttribute")
-        _value_availability_issued, cursor = decode_int(raw_data, cursor)
-        _value_availability_total, cursor = decode_int(raw_data, cursor)
-        if bool(flags & 8):
-            _value_gift_address, cursor = decode_string(raw_data, cursor)
-        else:
-            _value_gift_address = None
-        if bool(flags & 16):
-            _value_resell_amount, cursor = decode_vector(raw_data, cursor, "StarsAmount")
-        else:
-            _value_resell_amount = None
-        if bool(flags & 32):
-            _value_released_by, cursor = decode_value("Peer", raw_data, cursor)
-        else:
-            _value_released_by = None
-        if bool(flags & 256):
-            _value_value_amount, cursor = decode_long(raw_data, cursor)
-        else:
-            _value_value_amount = None
-        if bool(flags & 256):
-            _value_value_currency, cursor = decode_string(raw_data, cursor)
-        else:
-            _value_value_currency = None
-        if bool(flags & 256):
-            _value_value_usd_amount, cursor = decode_long(raw_data, cursor)
-        else:
-            _value_value_usd_amount = None
-        if bool(flags & 1024):
-            _value_theme_peer, cursor = decode_value("Peer", raw_data, cursor)
-        else:
-            _value_theme_peer = None
-        if bool(flags & 2048):
-            _value_peer_color, cursor = decode_value("PeerColor", raw_data, cursor)
-        else:
-            _value_peer_color = None
-        if bool(flags & 4096):
-            _value_host_id, cursor = decode_value("Peer", raw_data, cursor)
-        else:
-            _value_host_id = None
-        if bool(flags & 8192):
-            _value_offer_min_stars, cursor = decode_int(raw_data, cursor)
-        else:
-            _value_offer_min_stars = None
-        if bool(flags & 65536):
-            _value_craft_chance_permille, cursor = decode_int(raw_data, cursor)
-        else:
-            _value_craft_chance_permille = None
-        return cls(
-            require_premium=_value_require_premium,
-            resale_ton_only=_value_resale_ton_only,
-            theme_available=_value_theme_available,
-            burned=_value_burned,
-            crafted=_value_crafted,
-            id=_value_id,
-            gift_id=_value_gift_id,
-            title=_value_title,
-            slug=_value_slug,
-            num=_value_num,
-            owner_id=_value_owner_id,
-            owner_name=_value_owner_name,
-            owner_address=_value_owner_address,
-            attributes=_value_attributes,
-            availability_issued=_value_availability_issued,
-            availability_total=_value_availability_total,
-            gift_address=_value_gift_address,
-            resell_amount=_value_resell_amount,
-            released_by=_value_released_by,
-            value_amount=_value_value_amount,
-            value_currency=_value_value_currency,
-            value_usd_amount=_value_value_usd_amount,
-            theme_peer=_value_theme_peer,
-            peer_color=_value_peer_color,
-            host_id=_value_host_id,
-            offer_min_stars=_value_offer_min_stars,
-            craft_chance_permille=_value_craft_chance_permille,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class MessagesPreparedInlineMessage(TLConstructor):
     query_id: int
     result: Any
@@ -3035,6 +2498,142 @@ class WalletExistingBalance(TLConstructor):
         return cls(has_balance=_value_has_balance, url=_value_url), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WalletOnchainGiftActionOfferCancel(TLConstructor):
+    offer_address: str
+    counterparty_address: str | None = None
+    price: int | None = None
+    refund_amount: int
+    fine: int | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x65C8B78D
+    QUALNAME: ClassVar[str] = "walletOnchainGiftActionOfferCancel"
+    RESULT_TYPE: ClassVar[str] = "WalletOnchainGiftAction"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="offer_address",
+            python_name="offer_address",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="counterparty_address",
+            python_name="counterparty_address",
+            type="string",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="price",
+            python_name="price",
+            type="long",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="refund_amount",
+            python_name="refund_amount",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="fine",
+            python_name="fine",
+            type="long",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.counterparty_address is not None:
+            flags |= 1
+        if self.price is not None:
+            flags |= 2
+        if self.fine is not None:
+            flags |= 4
+        output.extend(encode_int(flags))
+        output.extend(encode_string(self.offer_address))
+        if self.counterparty_address is not None:
+            output.extend(encode_string(self.counterparty_address))
+        if self.price is not None:
+            output.extend(encode_long(self.price))
+        output.extend(encode_long(self.refund_amount))
+        if self.fine is not None:
+            output.extend(encode_long(self.fine))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_offer_address, cursor = decode_string(raw_data, cursor)
+        if bool(flags & 1):
+            _value_counterparty_address, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_counterparty_address = None
+        if bool(flags & 2):
+            _value_price, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_price = None
+        _value_refund_amount, cursor = decode_long(raw_data, cursor)
+        if bool(flags & 4):
+            _value_fine, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_fine = None
+        return cls(
+            offer_address=_value_offer_address,
+            counterparty_address=_value_counterparty_address,
+            price=_value_price,
+            refund_amount=_value_refund_amount,
+            fine=_value_fine,
+        ), cursor
+
+
 class channels:
     AdminLogResults = ChannelsAdminLogResults
 
@@ -3094,10 +2693,10 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     ChatlistsChatlistUpdates,
     InputBusinessIntro,
     ContactsContactBirthdays,
-    StarGiftUnique,
     MessagesPreparedInlineMessage,
     WalletOwnershipProof,
     WalletExistingBalance,
+    WalletOnchainGiftActionOfferCancel,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -3130,10 +2729,10 @@ __all__ = (
     "ChatlistsChatlistUpdates",
     "InputBusinessIntro",
     "ContactsContactBirthdays",
-    "StarGiftUnique",
     "MessagesPreparedInlineMessage",
     "WalletOwnershipProof",
     "WalletExistingBalance",
+    "WalletOnchainGiftActionOfferCancel",
     "channels",
     "chatlists",
     "contacts",

@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: messages"
-description: "Layer 230 index of 259 canonical Telegram functions in the messages namespace from tdlib."
+description: "Layer 234 index of 271 canonical Telegram functions in the messages namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "messages"
 schema_source: "tdlib"
 ---
 
-## Layer 230 messages functions
+## Layer 234 messages functions
 
-Selected canonical functions in this namespace: 259.
+Selected canonical functions in this namespace: 271.
 
 ## Declarations
 
@@ -65,8 +65,11 @@ Selected canonical functions in this namespace: 259.
 - [`messages.editFactCheck`](/reference/telegram/functions/messages/edit-fact-check/): `Updates`
 - [`messages.editForumTopic`](/reference/telegram/functions/messages/edit-forum-topic/): `Updates`
 - [`messages.editInlineBotMessage`](/reference/telegram/functions/messages/edit-inline-bot-message/): `Bool`
+- [`messages.editInlineBotMessageWidgetData`](/reference/telegram/functions/messages/edit-inline-bot-message-widget-data/): `Bool`
 - [`messages.editMessage`](/reference/telegram/functions/messages/edit-message/): `Updates`
+- [`messages.editMessageWidgetData`](/reference/telegram/functions/messages/edit-message-widget-data/): `Updates`
 - [`messages.editQuickReplyShortcut`](/reference/telegram/functions/messages/edit-quick-reply-shortcut/): `Bool`
+- [`messages.editWidgetData`](/reference/telegram/functions/messages/edit-widget-data/): `Bool`
 - [`messages.exportChatInvite`](/reference/telegram/functions/messages/export-chat-invite/): `ExportedChatInvite`
 - [`messages.faveSticker`](/reference/telegram/functions/messages/fave-sticker/): `Bool`
 - [`messages.forwardMessages`](/reference/telegram/functions/messages/forward-messages/): `Updates`
@@ -81,6 +84,7 @@ Selected canonical functions in this namespace: 259.
 - [`messages.getAvailableReactions`](/reference/telegram/functions/messages/get-available-reactions/): `messages.AvailableReactions`
 - [`messages.getBotApp`](/reference/telegram/functions/messages/get-bot-app/): `messages.BotApp`
 - [`messages.getBotCallbackAnswer`](/reference/telegram/functions/messages/get-bot-callback-answer/): `messages.BotCallbackAnswer`
+- [`messages.getBotWidgetQueryAnswer`](/reference/telegram/functions/messages/get-bot-widget-query-answer/): `messages.BotWidgetQueryAnswer`
 - [`messages.getChatInviteImporters`](/reference/telegram/functions/messages/get-chat-invite-importers/): `messages.ChatInviteImporters`
 - [`messages.getChats`](/reference/telegram/functions/messages/get-chats/): `messages.Chats`
 - [`messages.getCommonChats`](/reference/telegram/functions/messages/get-common-chats/): `messages.Chats`
@@ -155,23 +159,28 @@ Selected canonical functions in this namespace: 259.
 - [`messages.getSearchCounters`](/reference/telegram/functions/messages/get-search-counters/): `Vector<messages.SearchCounter>`
 - [`messages.getSearchResultsCalendar`](/reference/telegram/functions/messages/get-search-results-calendar/): `messages.SearchResultsCalendar`
 - [`messages.getSearchResultsPositions`](/reference/telegram/functions/messages/get-search-results-positions/): `messages.SearchResultsPositions`
+- [`messages.getShareThemeBackdrops`](/reference/telegram/functions/messages/get-share-theme-backdrops/): `ShareThemeBackdrops`
 - [`messages.getSplitRanges`](/reference/telegram/functions/messages/get-split-ranges/): `Vector<MessageRange>`
 - [`messages.getSponsoredMessages`](/reference/telegram/functions/messages/get-sponsored-messages/): `messages.SponsoredMessages`
 - [`messages.getStickerSet`](/reference/telegram/functions/messages/get-sticker-set/): `messages.StickerSet`
 - [`messages.getStickers`](/reference/telegram/functions/messages/get-stickers/): `messages.Stickers`
 - [`messages.getSuggestedDialogFilters`](/reference/telegram/functions/messages/get-suggested-dialog-filters/): `Vector<DialogFilterSuggested>`
 - [`messages.getTopReactions`](/reference/telegram/functions/messages/get-top-reactions/): `messages.Reactions`
+- [`messages.getTranscriptionLangs`](/reference/telegram/functions/messages/get-transcription-langs/): `Vector<string>`
+- [`messages.getTranscriptionModels`](/reference/telegram/functions/messages/get-transcription-models/): `Vector<TranscriptionModel>`
 - [`messages.getUnreadMentions`](/reference/telegram/functions/messages/get-unread-mentions/): `messages.Messages`
 - [`messages.getUnreadPollVotes`](/reference/telegram/functions/messages/get-unread-poll-votes/): `messages.Messages`
 - [`messages.getUnreadReactions`](/reference/telegram/functions/messages/get-unread-reactions/): `messages.Messages`
 - [`messages.getWebPage`](/reference/telegram/functions/messages/get-web-page/): `messages.WebPage`
 - [`messages.getWebPagePreview`](/reference/telegram/functions/messages/get-web-page-preview/): `messages.WebPagePreview`
+- [`messages.getWidgetPublicData`](/reference/telegram/functions/messages/get-widget-public-data/): `messages.WidgetPublicData`
 - [`messages.hideAllChatJoinRequests`](/reference/telegram/functions/messages/hide-all-chat-join-requests/): `Updates`
 - [`messages.hideChatJoinRequest`](/reference/telegram/functions/messages/hide-chat-join-request/): `Updates`
 - [`messages.hidePeerSettingsBar`](/reference/telegram/functions/messages/hide-peer-settings-bar/): `Bool`
 - [`messages.importChatInvite`](/reference/telegram/functions/messages/import-chat-invite/): `messages.ChatInviteJoinResult`
 - [`messages.initHistoryImport`](/reference/telegram/functions/messages/init-history-import/): `messages.HistoryImport`
 - [`messages.installStickerSet`](/reference/telegram/functions/messages/install-sticker-set/): `messages.StickerSetInstallResult`
+- [`messages.inviteUsersToBot`](/reference/telegram/functions/messages/invite-users-to-bot/): `Bool`
 - [`messages.markDialogUnread`](/reference/telegram/functions/messages/mark-dialog-unread/): `Bool`
 - [`messages.migrateChat`](/reference/telegram/functions/messages/migrate-chat/): `Updates`
 - [`messages.prolongWebView`](/reference/telegram/functions/messages/prolong-web-view/): `Bool`
@@ -239,6 +248,7 @@ Selected canonical functions in this namespace: 259.
 - [`messages.setBotGuestChatResult`](/reference/telegram/functions/messages/set-bot-guest-chat-result/): `InputBotInlineMessageID`
 - [`messages.setBotPrecheckoutResults`](/reference/telegram/functions/messages/set-bot-precheckout-results/): `Bool`
 - [`messages.setBotShippingResults`](/reference/telegram/functions/messages/set-bot-shipping-results/): `Bool`
+- [`messages.setBotWidgetQueryAnswer`](/reference/telegram/functions/messages/set-bot-widget-query-answer/): `Bool`
 - [`messages.setChatAvailableReactions`](/reference/telegram/functions/messages/set-chat-available-reactions/): `Updates`
 - [`messages.setChatTheme`](/reference/telegram/functions/messages/set-chat-theme/): `Updates`
 - [`messages.setChatWallPaper`](/reference/telegram/functions/messages/set-chat-wall-paper/): `Updates`
@@ -249,6 +259,7 @@ Selected canonical functions in this namespace: 259.
 - [`messages.setHistoryTTL`](/reference/telegram/functions/messages/set-history-ttl/): `Updates`
 - [`messages.setInlineBotResults`](/reference/telegram/functions/messages/set-inline-bot-results/): `Bool`
 - [`messages.setInlineGameScore`](/reference/telegram/functions/messages/set-inline-game-score/): `Bool`
+- [`messages.setShareTheme`](/reference/telegram/functions/messages/set-share-theme/): `Bool`
 - [`messages.setTyping`](/reference/telegram/functions/messages/set-typing/): `Bool`
 - [`messages.startBot`](/reference/telegram/functions/messages/start-bot/): `Updates`
 - [`messages.startHistoryImport`](/reference/telegram/functions/messages/start-history-import/): `Bool`
@@ -264,6 +275,7 @@ Selected canonical functions in this namespace: 259.
 - [`messages.toggleSuggestedPostApproval`](/reference/telegram/functions/messages/toggle-suggested-post-approval/): `Updates`
 - [`messages.toggleTodoCompleted`](/reference/telegram/functions/messages/toggle-todo-completed/): `Updates`
 - [`messages.transcribeAudio`](/reference/telegram/functions/messages/transcribe-audio/): `messages.TranscribedAudio`
+- [`messages.transcribeAudioFile`](/reference/telegram/functions/messages/transcribe-audio-file/): `messages.TranscribedAudio`
 - [`messages.translateRichMessage`](/reference/telegram/functions/messages/translate-rich-message/): `messages.TranslatedRichMessage`
 - [`messages.translateText`](/reference/telegram/functions/messages/translate-text/): `messages.TranslatedText`
 - [`messages.uninstallStickerSet`](/reference/telegram/functions/messages/uninstall-sticker-set/): `Bool`

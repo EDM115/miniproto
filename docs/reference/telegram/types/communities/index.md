@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: communities"
-description: "Layer 230 index of 2 canonical Telegram types in the communities namespace from tdlib."
+description: "Layer 234 index of 2 canonical Telegram types in the communities namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "communities"
 schema_source: "tdlib"
 ---
 
-## Layer 230 communities types
+## Layer 234 communities types
 
 Selected canonical types in this namespace: 2.
 

@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: stats.MegagroupStats"
-description: "Layer 230 result-family index for 1 canonical constructors returning stats.MegagroupStats from tdlib."
+description: "Layer 234 result-family index for 1 canonical constructors returning stats.MegagroupStats from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `stats.MegagroupStats`
+## Layer 234 result family `stats.MegagroupStats`
 
 Selected canonical constructors in this family: 1.
 

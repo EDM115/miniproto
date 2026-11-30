@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: payments.StarGiftActiveAuctions"
-description: "Layer 230 result-family index for 2 canonical constructors returning payments.StarGiftActiveAuctions from tdlib."
+description: "Layer 234 result-family index for 2 canonical constructors returning payments.StarGiftActiveAuctions from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `payments.StarGiftActiveAuctions`
+## Layer 234 result family `payments.StarGiftActiveAuctions`
 
 Selected canonical constructors in this family: 2.
 

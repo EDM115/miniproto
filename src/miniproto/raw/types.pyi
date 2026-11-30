@@ -497,6 +497,37 @@ class InputMediaStakeDice(TLConstructor):
     client_seed: bytes
     def __init__(self, *, game_hash: str, ton_amount: int, client_seed: bytes) -> None: ...
 
+class InputMediaWidget(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    allow_queries: bool
+    shared_widget: bool
+    width: int
+    height: int
+    html: str
+    public_data: str | None
+    chat_data: str | None
+    def __init__(
+        self,
+        *,
+        allow_queries: bool = ...,
+        shared_widget: bool = ...,
+        width: int,
+        height: int,
+        html: str,
+        public_data: str | None = ...,
+        chat_data: str | None = ...,
+    ) -> None: ...
+
+class InputMediaWidgetId(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    widget_id: int
+    chat_data: str | None
+    def __init__(self, *, widget_id: int, chat_data: str | None = ...) -> None: ...
+
 class InputChatPhotoEmpty(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -775,6 +806,7 @@ class User(TLConstructor):
     bot_can_manage_bots: bool
     bot_guestchat: bool
     bot_guard: bool
+    bot_forum_sidebar: bool
     id: int
     access_hash: int | None
     first_name: str | None
@@ -829,6 +861,7 @@ class User(TLConstructor):
         bot_can_manage_bots: bool = ...,
         bot_guestchat: bool = ...,
         bot_guard: bool = ...,
+        bot_forum_sidebar: bool = ...,
         id: int,
         access_hash: int | None = ...,
         first_name: str | None = ...,
@@ -1004,6 +1037,8 @@ class Channel(TLConstructor):
     broadcast_messages_allowed: bool
     monoforum: bool
     forum_tabs: bool
+    in_news: bool
+    forum_sidebar: bool
     id: int
     access_hash: int | None
     title: str
@@ -1026,6 +1061,7 @@ class Channel(TLConstructor):
     send_paid_messages_stars: int | None
     linked_monoforum_id: int | None
     linked_community_id: int | None
+    pinned_msg_id: int | None
     def __init__(
         self,
         *,
@@ -1057,6 +1093,8 @@ class Channel(TLConstructor):
         broadcast_messages_allowed: bool = ...,
         monoforum: bool = ...,
         forum_tabs: bool = ...,
+        in_news: bool = ...,
+        forum_sidebar: bool = ...,
         id: int,
         access_hash: int | None = ...,
         title: str,
@@ -1079,6 +1117,7 @@ class Channel(TLConstructor):
         send_paid_messages_stars: int | None = ...,
         linked_monoforum_id: int | None = ...,
         linked_community_id: int | None = ...,
+        pinned_msg_id: int | None = ...,
     ) -> None: ...
 
 class ChannelForbidden(TLConstructor):
@@ -1267,6 +1306,7 @@ class ChannelFull(TLConstructor):
     send_paid_messages_stars: int | None
     main_tab: Any | None
     guard_bot_id: int | None
+    share_theme: Any | None
     def __init__(
         self,
         *,
@@ -1338,6 +1378,7 @@ class ChannelFull(TLConstructor):
         send_paid_messages_stars: int | None = ...,
         main_tab: Any | None = ...,
         guard_bot_id: int | None = ...,
+        share_theme: Any | None = ...,
     ) -> None: ...
 
 class CommunityFull(TLConstructor):
@@ -1348,6 +1389,7 @@ class CommunityFull(TLConstructor):
     about: str
     chat_photo: Any
     linked_peers: tuple[Any, ...]
+    notify_settings: Any | None
     admins_count: int | None
     kicked_count: int | None
     peer_link_requests_pending: int | None
@@ -1358,6 +1400,7 @@ class CommunityFull(TLConstructor):
         about: str,
         chat_photo: Any,
         linked_peers: tuple[Any, ...],
+        notify_settings: Any | None = ...,
         admins_count: int | None = ...,
         kicked_count: int | None = ...,
         peer_link_requests_pending: int | None = ...,
@@ -1852,6 +1895,35 @@ class MessageMediaVideoStream(TLConstructor):
     rtmp_stream: bool
     call: Any
     def __init__(self, *, rtmp_stream: bool = ..., call: Any) -> None: ...
+
+class MessageMediaWidget(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    is_copy: bool
+    can_query: bool
+    background_query: bool
+    width: int
+    height: int
+    payload: bytes
+    public_data: str | None
+    public_data_hash: int | None
+    chat_data: str | None
+    widget_id: int | None
+    def __init__(
+        self,
+        *,
+        is_copy: bool = ...,
+        can_query: bool = ...,
+        background_query: bool = ...,
+        width: int,
+        height: int,
+        payload: bytes,
+        public_data: str | None = ...,
+        public_data_hash: int | None = ...,
+        chat_data: str | None = ...,
+        widget_id: int | None = ...,
+    ) -> None: ...
 
 class MessageActionEmpty(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -2610,6 +2682,7 @@ class MessageActionGramTransfer(TLConstructor):
     peer_address: str
     transaction_id: str
     comment: str | None
+    onramp_provider_name: str | None
     def __init__(
         self,
         *,
@@ -2618,6 +2691,7 @@ class MessageActionGramTransfer(TLConstructor):
         peer_address: str,
         transaction_id: str,
         comment: str | None = ...,
+        onramp_provider_name: str | None = ...,
     ) -> None: ...
 
 class MessageActionWalletTonConnectRequest(TLConstructor):
@@ -2642,6 +2716,58 @@ class MessageActionWalletTonConnectRequest(TLConstructor):
         trace_id: str | None = ...,
         dapp_name: str | None = ...,
     ) -> None: ...
+
+class MessageActionNoPaidMessagesTokenUsed(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class MessageActionStarGiftOnchainOffer(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    accepted: bool
+    declined: bool
+    cancelled: bool
+    expired: bool
+    settled: bool
+    buyer: bool
+    cancelling: bool
+    offer_id: int
+    gift: Any
+    amount: int
+    fee_bps: int
+    expires_at: int
+    offer_address: str
+    buyer_refund: int | None
+    fine: int | None
+    def __init__(
+        self,
+        *,
+        accepted: bool = ...,
+        declined: bool = ...,
+        cancelled: bool = ...,
+        expired: bool = ...,
+        settled: bool = ...,
+        buyer: bool = ...,
+        cancelling: bool = ...,
+        offer_id: int,
+        gift: Any,
+        amount: int,
+        fee_bps: int,
+        expires_at: int,
+        offer_address: str,
+        buyer_refund: int | None = ...,
+        fine: int | None = ...,
+    ) -> None: ...
+
+class MessageActionBotInvite(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    inviter_id: int
+    def __init__(self, *, inviter_id: int) -> None: ...
 
 class Dialog(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -3014,6 +3140,8 @@ class PeerSettings(TLConstructor):
     phone_country: str | None
     name_change_date: int | None
     photo_change_date: int | None
+    bot_inviter_id: int | None
+    bot_owner_id: int | None
     def __init__(
         self,
         *,
@@ -3038,6 +3166,8 @@ class PeerSettings(TLConstructor):
         phone_country: str | None = ...,
         name_change_date: int | None = ...,
         photo_change_date: int | None = ...,
+        bot_inviter_id: int | None = ...,
+        bot_owner_id: int | None = ...,
     ) -> None: ...
 
 class WallPaper(TLConstructor):
@@ -3199,6 +3329,8 @@ class UserFull(TLConstructor):
     saved_music: Any | None
     note: Any | None
     bot_manager_id: int | None
+    wallet_card: Any | None
+    share_theme: Any | None
     def __init__(
         self,
         *,
@@ -3260,6 +3392,8 @@ class UserFull(TLConstructor):
         saved_music: Any | None = ...,
         note: Any | None = ...,
         bot_manager_id: int | None = ...,
+        wallet_card: Any | None = ...,
+        share_theme: Any | None = ...,
     ) -> None: ...
 
 class Contact(TLConstructor):
@@ -3343,12 +3477,19 @@ class MessagesDialogs(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
+    topics: tuple[Any, ...] | None
     dialogs: tuple[Any, ...]
     messages: tuple[Any, ...]
     chats: tuple[Any, ...]
     users: tuple[Any, ...]
     def __init__(
-        self, *, dialogs: tuple[Any, ...], messages: tuple[Any, ...], chats: tuple[Any, ...], users: tuple[Any, ...]
+        self,
+        *,
+        topics: tuple[Any, ...] | None = ...,
+        dialogs: tuple[Any, ...],
+        messages: tuple[Any, ...],
+        chats: tuple[Any, ...],
+        users: tuple[Any, ...],
     ) -> None: ...
 
 class MessagesDialogsSlice(TLConstructor):
@@ -3356,6 +3497,7 @@ class MessagesDialogsSlice(TLConstructor):
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
     count: int
+    topics: tuple[Any, ...] | None
     dialogs: tuple[Any, ...]
     messages: tuple[Any, ...]
     chats: tuple[Any, ...]
@@ -3364,6 +3506,7 @@ class MessagesDialogsSlice(TLConstructor):
         self,
         *,
         count: int,
+        topics: tuple[Any, ...] | None = ...,
         dialogs: tuple[Any, ...],
         messages: tuple[Any, ...],
         chats: tuple[Any, ...],
@@ -3842,7 +3985,11 @@ class UpdateChannelTooLong(TLConstructor):
     RESULT_TYPE: ClassVar[str]
     channel_id: int
     pts: int | None
-    def __init__(self, *, channel_id: int, pts: int | None = ...) -> None: ...
+    last_msg_id: int | None
+    last_msg_date: int | None
+    def __init__(
+        self, *, channel_id: int, pts: int | None = ..., last_msg_id: int | None = ..., last_msg_date: int | None = ...
+    ) -> None: ...
 
 class UpdateChannel(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -5247,6 +5394,136 @@ class UpdateWalletTonConnectPendingDisconnect(TLConstructor):
     session_ids: tuple[int, ...]
     def __init__(self, *, session_ids: tuple[int, ...]) -> None: ...
 
+class UpdateEditForumTopic(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    topic_id: int
+    title: str | None
+    icon_emoji_id: int | None
+    closed: bool | None
+    hidden: bool | None
+    def __init__(
+        self,
+        *,
+        peer: Any,
+        topic_id: int,
+        title: str | None = ...,
+        icon_emoji_id: int | None = ...,
+        closed: bool | None = ...,
+        hidden: bool | None = ...,
+    ) -> None: ...
+
+class UpdateBotWidgetQuery(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    query_id: int
+    query_type: Any
+    user_id: int
+    peer: Any
+    msg_id: int
+    chat_instance: int
+    chat_type: str
+    data: bytes
+    widget_id: int | None
+    wallet_card: Any | None
+    def __init__(
+        self,
+        *,
+        query_id: int,
+        query_type: Any,
+        user_id: int,
+        peer: Any,
+        msg_id: int,
+        chat_instance: int,
+        chat_type: str,
+        data: bytes,
+        widget_id: int | None = ...,
+        wallet_card: Any | None = ...,
+    ) -> None: ...
+
+class UpdateInlineBotWidgetQuery(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    query_id: int
+    query_type: Any
+    user_id: int
+    inline_message_id: Any
+    chat_instance: int
+    chat_type: str
+    data: bytes
+    widget_id: int | None
+    wallet_card: Any | None
+    def __init__(
+        self,
+        *,
+        query_id: int,
+        query_type: Any,
+        user_id: int,
+        inline_message_id: Any,
+        chat_instance: int,
+        chat_type: str,
+        data: bytes,
+        widget_id: int | None = ...,
+        wallet_card: Any | None = ...,
+    ) -> None: ...
+
+class UpdateBotWidgetCopyQuery(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    query_id: int
+    query_type: Any
+    user_id: int
+    data: bytes
+    widget_id: int
+    wallet_card: Any | None
+    def __init__(
+        self,
+        *,
+        query_id: int,
+        query_type: Any,
+        user_id: int,
+        data: bytes,
+        widget_id: int,
+        wallet_card: Any | None = ...,
+    ) -> None: ...
+
+class UpdateMessageWidgetData(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    msg_id: int
+    public_data: str | None
+    public_data_hash: int | None
+    chat_data: str | None
+    pts: int
+    pts_count: int
+    def __init__(
+        self,
+        *,
+        peer: Any,
+        msg_id: int,
+        public_data: str | None = ...,
+        public_data_hash: int | None = ...,
+        chat_data: str | None = ...,
+        pts: int,
+        pts_count: int,
+    ) -> None: ...
+
+class UpdateTranscribedAudioFile(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    pending: bool
+    transcription_id: int
+    text: str
+    def __init__(self, *, pending: bool = ..., transcription_id: int, text: str) -> None: ...
+
 class UpdatesState(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -5270,6 +5547,7 @@ class UpdatesDifference(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
+    topics: tuple[Any, ...] | None
     new_messages: tuple[Any, ...]
     new_encrypted_messages: tuple[Any, ...]
     other_updates: tuple[Any, ...]
@@ -5279,6 +5557,7 @@ class UpdatesDifference(TLConstructor):
     def __init__(
         self,
         *,
+        topics: tuple[Any, ...] | None = ...,
         new_messages: tuple[Any, ...],
         new_encrypted_messages: tuple[Any, ...],
         other_updates: tuple[Any, ...],
@@ -5291,6 +5570,7 @@ class UpdatesDifferenceSlice(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
+    topics: tuple[Any, ...] | None
     new_messages: tuple[Any, ...]
     new_encrypted_messages: tuple[Any, ...]
     other_updates: tuple[Any, ...]
@@ -5300,6 +5580,7 @@ class UpdatesDifferenceSlice(TLConstructor):
     def __init__(
         self,
         *,
+        topics: tuple[Any, ...] | None = ...,
         new_messages: tuple[Any, ...],
         new_encrypted_messages: tuple[Any, ...],
         other_updates: tuple[Any, ...],
@@ -5559,6 +5840,7 @@ class Config(TLConstructor):
     revoke_pm_inbox: bool
     blocked_mode: bool
     force_try_ipv6: bool
+    fpnv_allowed: bool
     date: int
     expires: int
     test_mode: bool
@@ -5609,6 +5891,7 @@ class Config(TLConstructor):
         revoke_pm_inbox: bool = ...,
         blocked_mode: bool = ...,
         force_try_ipv6: bool = ...,
+        fpnv_allowed: bool = ...,
         date: int,
         expires: int,
         test_mode: bool,
@@ -7461,6 +7744,7 @@ class UpdatesChannelDifferenceTooLong(TLConstructor):
     RESULT_TYPE: ClassVar[str]
     final: bool
     timeout: int | None
+    topics: tuple[Any, ...] | None
     dialog: Any
     messages: tuple[Any, ...]
     chats: tuple[Any, ...]
@@ -7470,6 +7754,7 @@ class UpdatesChannelDifferenceTooLong(TLConstructor):
         *,
         final: bool = ...,
         timeout: int | None = ...,
+        topics: tuple[Any, ...] | None = ...,
         dialog: Any,
         messages: tuple[Any, ...],
         chats: tuple[Any, ...],
@@ -7483,6 +7768,7 @@ class UpdatesChannelDifference(TLConstructor):
     final: bool
     pts: int
     timeout: int | None
+    topics: tuple[Any, ...] | None
     new_messages: tuple[Any, ...]
     other_updates: tuple[Any, ...]
     chats: tuple[Any, ...]
@@ -7493,6 +7779,7 @@ class UpdatesChannelDifference(TLConstructor):
         final: bool = ...,
         pts: int,
         timeout: int | None = ...,
+        topics: tuple[Any, ...] | None = ...,
         new_messages: tuple[Any, ...],
         other_updates: tuple[Any, ...],
         chats: tuple[Any, ...],
@@ -7865,6 +8152,58 @@ class InputBotInlineMessageRichMessage(TLConstructor):
     rich_message: Any
     def __init__(self, *, reply_markup: Any | None = ..., rich_message: Any) -> None: ...
 
+class InputBotInlineMessageWidget(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    allow_queries: bool
+    shared_widget: bool
+    invert_media: bool
+    width: int
+    height: int
+    html: str
+    public_data: str | None
+    chat_data: str | None
+    reply_markup: Any | None
+    message: str
+    entities: tuple[Any, ...] | None
+    def __init__(
+        self,
+        *,
+        allow_queries: bool = ...,
+        shared_widget: bool = ...,
+        invert_media: bool = ...,
+        width: int,
+        height: int,
+        html: str,
+        public_data: str | None = ...,
+        chat_data: str | None = ...,
+        reply_markup: Any | None = ...,
+        message: str,
+        entities: tuple[Any, ...] | None = ...,
+    ) -> None: ...
+
+class InputBotInlineMessageWidgetId(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    invert_media: bool
+    widget_id: int
+    chat_data: str | None
+    reply_markup: Any | None
+    message: str
+    entities: tuple[Any, ...] | None
+    def __init__(
+        self,
+        *,
+        invert_media: bool = ...,
+        widget_id: int,
+        chat_data: str | None = ...,
+        reply_markup: Any | None = ...,
+        message: str,
+        entities: tuple[Any, ...] | None = ...,
+    ) -> None: ...
+
 class InputBotInlineResult(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -8080,6 +8419,37 @@ class BotInlineMessageRichMessage(TLConstructor):
     reply_markup: Any | None
     rich_message: Any
     def __init__(self, *, reply_markup: Any | None = ..., rich_message: Any) -> None: ...
+
+class BotInlineMessageWidget(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    invert_media: bool
+    width: int
+    height: int
+    payload: bytes
+    public_data: str | None
+    public_data_hash: int | None
+    chat_data: str | None
+    reply_markup: Any | None
+    widget_id: int | None
+    message: str
+    entities: tuple[Any, ...] | None
+    def __init__(
+        self,
+        *,
+        invert_media: bool = ...,
+        width: int,
+        height: int,
+        payload: bytes,
+        public_data: str | None = ...,
+        public_data_hash: int | None = ...,
+        chat_data: str | None = ...,
+        reply_markup: Any | None = ...,
+        widget_id: int | None = ...,
+        message: str,
+        entities: tuple[Any, ...] | None = ...,
+    ) -> None: ...
 
 class BotInlineResult(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -8394,6 +8764,7 @@ class MessagesPeerDialogs(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
+    topics: tuple[Any, ...] | None
     dialogs: tuple[Any, ...]
     messages: tuple[Any, ...]
     chats: tuple[Any, ...]
@@ -8402,6 +8773,7 @@ class MessagesPeerDialogs(TLConstructor):
     def __init__(
         self,
         *,
+        topics: tuple[Any, ...] | None = ...,
         dialogs: tuple[Any, ...],
         messages: tuple[Any, ...],
         chats: tuple[Any, ...],
@@ -8512,7 +8884,8 @@ class DraftMessageEmpty(TLConstructor):
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
     date: int | None
-    def __init__(self, *, date: int | None = ...) -> None: ...
+    ai_style: Any | None
+    def __init__(self, *, date: int | None = ..., ai_style: Any | None = ...) -> None: ...
 
 class DraftMessage(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -8528,6 +8901,7 @@ class DraftMessage(TLConstructor):
     effect: int | None
     suggested_post: Any | None
     rich_message: Any | None
+    ai_style: Any | None
     def __init__(
         self,
         *,
@@ -8541,6 +8915,7 @@ class DraftMessage(TLConstructor):
         effect: int | None = ...,
         suggested_post: Any | None = ...,
         rich_message: Any | None = ...,
+        ai_style: Any | None = ...,
     ) -> None: ...
 
 class MessagesFeaturedStickersNotModified(TLConstructor):
@@ -9314,9 +9689,10 @@ class PageBlockBlockquoteBlocks(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
+    collapsed: bool
     blocks: tuple[Any, ...]
     caption: Any
-    def __init__(self, *, blocks: tuple[Any, ...], caption: Any) -> None: ...
+    def __init__(self, *, collapsed: bool = ..., blocks: tuple[Any, ...], caption: Any) -> None: ...
 
 class PageBlockButtonRow(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -11909,6 +12285,7 @@ class UrlAuthResultRequest(TLConstructor):
     request_phone_number: bool
     match_codes_first: bool
     is_app: bool
+    request_wallet: bool
     bot: Any
     domain: str
     browser: str | None
@@ -11918,6 +12295,8 @@ class UrlAuthResultRequest(TLConstructor):
     match_codes: tuple[str, ...] | None
     user_id_hint: int | None
     verified_app_name: str | None
+    tc_session_id: int | None
+    tc_client_id: str | None
     def __init__(
         self,
         *,
@@ -11925,6 +12304,7 @@ class UrlAuthResultRequest(TLConstructor):
         request_phone_number: bool = ...,
         match_codes_first: bool = ...,
         is_app: bool = ...,
+        request_wallet: bool = ...,
         bot: Any,
         domain: str,
         browser: str | None = ...,
@@ -11934,6 +12314,8 @@ class UrlAuthResultRequest(TLConstructor):
         match_codes: tuple[str, ...] | None = ...,
         user_id_hint: int | None = ...,
         verified_app_name: str | None = ...,
+        tc_session_id: int | None = ...,
+        tc_client_id: str | None = ...,
     ) -> None: ...
 
 class UrlAuthResultAccepted(TLConstructor):
@@ -12693,6 +13075,7 @@ class MessageReplyHeader(TLConstructor):
     quote_offset: int | None
     todo_item_id: int | None
     poll_option: bytes | None
+    quote_rich: tuple[Any, ...] | None
     def __init__(
         self,
         *,
@@ -12710,6 +13093,7 @@ class MessageReplyHeader(TLConstructor):
         quote_offset: int | None = ...,
         todo_item_id: int | None = ...,
         poll_option: bytes | None = ...,
+        quote_rich: tuple[Any, ...] | None = ...,
     ) -> None: ...
 
 class MessageReplyStoryHeader(TLConstructor):
@@ -14368,6 +14752,7 @@ class MessagesForumTopics(TLConstructor):
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
     order_by_create_date: bool
+    top_icons: tuple[int, ...] | None
     count: int
     topics: tuple[Any, ...]
     messages: tuple[Any, ...]
@@ -14378,6 +14763,7 @@ class MessagesForumTopics(TLConstructor):
         self,
         *,
         order_by_create_date: bool = ...,
+        top_icons: tuple[int, ...] | None = ...,
         count: int,
         topics: tuple[Any, ...],
         messages: tuple[Any, ...],
@@ -15003,6 +15389,7 @@ class InputReplyToMessage(TLConstructor):
     monoforum_peer_id: Any | None
     todo_item_id: int | None
     poll_option: bytes | None
+    quote_rich: tuple[Any, ...] | None
     def __init__(
         self,
         *,
@@ -15015,6 +15402,7 @@ class InputReplyToMessage(TLConstructor):
         monoforum_peer_id: Any | None = ...,
         todo_item_id: int | None = ...,
         poll_option: bytes | None = ...,
+        quote_rich: tuple[Any, ...] | None = ...,
     ) -> None: ...
 
 class InputReplyToStory(TLConstructor):
@@ -16793,6 +17181,11 @@ class StarGiftUnique(TLConstructor):
     theme_available: bool
     burned: bool
     crafted: bool
+    onchain_sale: bool
+    fixed_sale: bool
+    my_sale: bool
+    offer_min_amount: int | None
+    fee_bps: int | None
     id: int
     gift_id: int
     title: str
@@ -16823,6 +17216,11 @@ class StarGiftUnique(TLConstructor):
         theme_available: bool = ...,
         burned: bool = ...,
         crafted: bool = ...,
+        onchain_sale: bool = ...,
+        fixed_sale: bool = ...,
+        my_sale: bool = ...,
+        offer_min_amount: int | None = ...,
+        fee_bps: int | None = ...,
         id: int,
         gift_id: int,
         title: str,
@@ -18975,6 +19373,29 @@ class WalletTransactionPeerUnsupported(TLConstructor):
     RESULT_TYPE: ClassVar[str]
     def __init__(self) -> None: ...
 
+class WalletTransactionPeerChannel(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    channel_id: int
+    address: str
+    domain: str | None
+    def __init__(self, *, channel_id: int, address: str, domain: str | None = ...) -> None: ...
+
+class WalletTransactionPeerTelegramGift(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    own_profile: bool
+    def __init__(self, *, own_profile: bool = ...) -> None: ...
+
+class WalletTransactionPeerOnchainGift(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    action: Any
+    def __init__(self, *, action: Any) -> None: ...
+
 class WalletTransaction(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -18984,6 +19405,7 @@ class WalletTransaction(TLConstructor):
     failed: bool
     key_change: bool
     comment_encrypted: bool
+    suspected_spam: bool
     id: str
     amount: int
     fee: int
@@ -19000,6 +19422,7 @@ class WalletTransaction(TLConstructor):
         failed: bool = ...,
         key_change: bool = ...,
         comment_encrypted: bool = ...,
+        suspected_spam: bool = ...,
         id: str,
         amount: int,
         fee: int,
@@ -19205,6 +19628,7 @@ class WalletNftItem(TLConstructor):
     lottie: Any | None
     attributes: tuple[Any, ...] | None
     extra: Any | None
+    gift: Any | None
     def __init__(
         self,
         *,
@@ -19220,6 +19644,7 @@ class WalletNftItem(TLConstructor):
         lottie: Any | None = ...,
         attributes: tuple[Any, ...] | None = ...,
         extra: Any | None = ...,
+        gift: Any | None = ...,
     ) -> None: ...
 
 class WalletNftItems(TLConstructor):
@@ -19237,6 +19662,363 @@ class AuthFirebasePnvIntent(TLConstructor):
     nonce: str
     digital_credential_payload: str
     def __init__(self, *, nonce: str, digital_credential_payload: str) -> None: ...
+
+class InputTonConnectOauthSession(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    session_id: int
+    challenge_answer: bytes
+    body: bytes
+    proof: Any
+    def __init__(self, *, session_id: int, challenge_answer: bytes, body: bytes, proof: Any) -> None: ...
+
+class ExportedNoPaidMessagesToken(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    token: str
+    url: str
+    expires: int | None
+    def __init__(self, *, token: str, url: str, expires: int | None = ...) -> None: ...
+
+class ShareThemeDefault(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class ShareThemeEmojiBackdrop(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    backdrop_id: int | None
+    emojis: tuple[Any, ...] | None
+    def __init__(self, *, backdrop_id: int | None = ..., emojis: tuple[Any, ...] | None = ...) -> None: ...
+
+class ShareThemeGift(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    stargift: Any
+    def __init__(self, *, stargift: Any) -> None: ...
+
+class InputShareThemeGift(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    stargift: Any
+    def __init__(self, *, stargift: Any) -> None: ...
+
+class ShareThemeBackdropOption(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    backdrop_id: int
+    name: str
+    center_color: int
+    edge_color: int
+    pattern_color: int
+    text_color: int
+    def __init__(
+        self, *, backdrop_id: int, name: str, center_color: int, edge_color: int, pattern_color: int, text_color: int
+    ) -> None: ...
+
+class ShareThemeBackdropsNotModified(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class ShareThemeBackdrops(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    hash: int
+    backdrops: tuple[Any, ...]
+    def __init__(self, *, hash: int, backdrops: tuple[Any, ...]) -> None: ...
+
+class InputWalletCardSticker(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    coordinates: Any
+    nft_address: str
+    def __init__(self, *, coordinates: Any, nft_address: str) -> None: ...
+
+class WalletCardSticker(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    coordinates: Any
+    nft: Any
+    def __init__(self, *, coordinates: Any, nft: Any) -> None: ...
+
+class WalletCard(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    stickers: tuple[Any, ...] | None
+    bg_nft_item: Any | None
+    address: str
+    balance: int
+    def __init__(
+        self, *, stickers: tuple[Any, ...] | None = ..., bg_nft_item: Any | None = ..., address: str, balance: int
+    ) -> None: ...
+
+class PaymentsStarGiftDepositPayload(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    nft_address: str
+    payload: bytes
+    amount: int
+    def __init__(self, *, nft_address: str, payload: bytes, amount: int) -> None: ...
+
+class UserWallet(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    address: str
+    balance: int
+    public_key: bytes | None
+    state_init: bytes | None
+    def __init__(
+        self, *, address: str, balance: int, public_key: bytes | None = ..., state_init: bytes | None = ...
+    ) -> None: ...
+
+class WidgetQueryTypeData(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    with_wallet: bool
+    def __init__(self, *, with_wallet: bool = ...) -> None: ...
+
+class WidgetQueryTypeSignData(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    wallet: Any
+    sign_data: Any
+    def __init__(self, *, wallet: Any, sign_data: Any) -> None: ...
+
+class WidgetQueryTypeSentTransaction(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    wallet: Any
+    msg_hash: str
+    def __init__(self, *, wallet: Any, msg_hash: str) -> None: ...
+
+class MessagesBotWidgetQueryAnswer(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    result: str | None
+    def __init__(self, *, result: str | None = ...) -> None: ...
+
+class MessagesWidgetPublicDataNotModified(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    period: int
+    def __init__(self, *, period: int) -> None: ...
+
+class MessagesWidgetPublicData(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    hash: int
+    data: str
+    period: int
+    def __init__(self, *, hash: int, data: str, period: int) -> None: ...
+
+class WalletOnchainGiftActionBuy(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class WalletOnchainGiftActionDelist(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class WalletOnchainGiftActionChangePrice(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    old_price: int | None
+    new_price: int
+    def __init__(self, *, old_price: int | None = ..., new_price: int) -> None: ...
+
+class WalletOnchainGiftActionOfferCreate(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    offer_address: str
+    counterparty_address: str | None
+    price: int
+    amount: int
+    service_fee: int
+    expires_at: int | None
+    def __init__(
+        self,
+        *,
+        offer_address: str,
+        counterparty_address: str | None = ...,
+        price: int,
+        amount: int,
+        service_fee: int,
+        expires_at: int | None = ...,
+    ) -> None: ...
+
+class WalletOnchainGiftActionOfferAccept(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    buyer: bool
+    offer_address: str
+    counterparty_address: str
+    price: int
+    service_fee: int
+    def __init__(
+        self, *, buyer: bool = ..., offer_address: str, counterparty_address: str, price: int, service_fee: int
+    ) -> None: ...
+
+class WalletOnchainGiftActionOfferCancel(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    offer_address: str
+    counterparty_address: str | None
+    price: int | None
+    refund_amount: int
+    fine: int | None
+    def __init__(
+        self,
+        *,
+        offer_address: str,
+        counterparty_address: str | None = ...,
+        price: int | None = ...,
+        refund_amount: int,
+        fine: int | None = ...,
+    ) -> None: ...
+
+class WalletOnchainGiftActionOfferDecline(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    offer_address: str
+    counterparty_address: str | None
+    price: int | None
+    refund_amount: int
+    def __init__(
+        self, *, offer_address: str, counterparty_address: str | None = ..., price: int | None = ..., refund_amount: int
+    ) -> None: ...
+
+class WalletOnchainGiftActionOfferExpire(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    offer_address: str
+    counterparty_address: str | None
+    price: int | None
+    refund_amount: int
+    def __init__(
+        self, *, offer_address: str, counterparty_address: str | None = ..., price: int | None = ..., refund_amount: int
+    ) -> None: ...
+
+class PaymentsStarGiftOnchainSalePayload(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    gasless_available: bool
+    nft_address: str
+    amount: int
+    payload: bytes
+    def __init__(self, *, gasless_available: bool = ..., nft_address: str, amount: int, payload: bytes) -> None: ...
+
+class PaymentsStarGiftOnchainFixedSalePayload(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    sale_address: str
+    messages: tuple[Any, ...]
+    gasless_messages: tuple[Any, ...] | None
+    def __init__(
+        self, *, sale_address: str, messages: tuple[Any, ...], gasless_messages: tuple[Any, ...] | None = ...
+    ) -> None: ...
+
+class PaymentsStarGiftOnchainOfferTxInitState(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    code: bytes
+    data: bytes
+    def __init__(self, *, code: bytes, data: bytes) -> None: ...
+
+class PaymentsStarGiftOnchainOfferTxMessage(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    destination: str
+    value: int
+    mode: int
+    body: bytes
+    init_state: Any | None
+    def __init__(
+        self, *, destination: str, value: int, mode: int, body: bytes, init_state: Any | None = ...
+    ) -> None: ...
+
+class PaymentsStarGiftOnchainOfferTx(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    offer_id: int
+    offer_address: str
+    expires_at: int
+    message: Any
+    gasless_message: Any | None
+    rent_budget: int | None
+    execution_allowance: int | None
+    forward_amount: int | None
+    fine: int | None
+    def __init__(
+        self,
+        *,
+        offer_id: int,
+        offer_address: str,
+        expires_at: int,
+        message: Any,
+        gasless_message: Any | None = ...,
+        rent_budget: int | None = ...,
+        execution_allowance: int | None = ...,
+        forward_amount: int | None = ...,
+        fine: int | None = ...,
+    ) -> None: ...
+
+class InputAiComposeStyle(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    emojify: bool
+    proofread: bool
+    tone: Any | None
+    to_lang: str | None
+    def __init__(
+        self, *, emojify: bool = ..., proofread: bool = ..., tone: Any | None = ..., to_lang: str | None = ...
+    ) -> None: ...
+
+class TranscriptionModel(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    document: Any
+    languages: tuple[str, ...]
+    version: int
+    def __init__(self, *, document: Any, languages: tuple[str, ...], version: int) -> None: ...
 
 class account:
     AuthorizationForm = AccountAuthorizationForm
@@ -19415,6 +20197,7 @@ class messages:
     BotCallbackAnswer = MessagesBotCallbackAnswer
     BotPreparedInlineMessage = MessagesBotPreparedInlineMessage
     BotResults = MessagesBotResults
+    BotWidgetQueryAnswer = MessagesBotWidgetQueryAnswer
     ChannelMessages = MessagesChannelMessages
     ChatAdminsWithInvites = MessagesChatAdminsWithInvites
     ChatFull = MessagesChatFull
@@ -19497,6 +20280,8 @@ class messages:
     VotesList = MessagesVotesList
     WebPage = MessagesWebPage
     WebPagePreview = MessagesWebPagePreview
+    WidgetPublicData = MessagesWidgetPublicData
+    WidgetPublicDataNotModified = MessagesWidgetPublicDataNotModified
 
 class payments:
     BankCardData = PaymentsBankCardData
@@ -19524,6 +20309,12 @@ class payments:
     StarGiftAuctionState = PaymentsStarGiftAuctionState
     StarGiftCollections = PaymentsStarGiftCollections
     StarGiftCollectionsNotModified = PaymentsStarGiftCollectionsNotModified
+    StarGiftDepositPayload = PaymentsStarGiftDepositPayload
+    StarGiftOnchainFixedSalePayload = PaymentsStarGiftOnchainFixedSalePayload
+    StarGiftOnchainOfferTx = PaymentsStarGiftOnchainOfferTx
+    StarGiftOnchainOfferTxInitState = PaymentsStarGiftOnchainOfferTxInitState
+    StarGiftOnchainOfferTxMessage = PaymentsStarGiftOnchainOfferTxMessage
+    StarGiftOnchainSalePayload = PaymentsStarGiftOnchainSalePayload
     StarGiftUpgradeAttributes = PaymentsStarGiftUpgradeAttributes
     StarGiftUpgradePreview = PaymentsStarGiftUpgradePreview
     StarGiftWithdrawalUrl = PaymentsStarGiftWithdrawalUrl
@@ -19627,6 +20418,8 @@ class users:
     UsersSlice = UsersUsersSlice
 
 class wallet:
+    Card = WalletCard
+    CardSticker = WalletCardSticker
     EncryptedSecretPhrasePart = WalletEncryptedSecretPhrasePart
     ExistingBalance = WalletExistingBalance
     HolderDc = WalletHolderDc

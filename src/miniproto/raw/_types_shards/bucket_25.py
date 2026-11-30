@@ -3401,6 +3401,63 @@ class ToncenterApiResponse(TLConstructor):
         return cls(response=_value_response), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WalletTransactionPeerTelegramGift(TLConstructor):
+    own_profile: bool = False
+    CONSTRUCTOR_ID: ClassVar[int] = 0xF4729499
+    QUALNAME: ClassVar[str] = "walletTransactionPeerTelegramGift"
+    RESULT_TYPE: ClassVar[str] = "WalletTransactionPeer"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="own_profile",
+            python_name="own_profile",
+            type="true",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.own_profile:
+            flags |= 1
+        output.extend(encode_int(flags))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_own_profile = bool(flags & 1)
+        return cls(own_profile=_value_own_profile), cursor
+
+
 class auth:
     SentCodeTypeFlashCall = AuthSentCodeTypeFlashCall
 
@@ -3467,6 +3524,7 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     PaidReactionPrivacyAnonymous,
     ProfileTabLinks,
     ToncenterApiResponse,
+    WalletTransactionPeerTelegramGift,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -3509,6 +3567,7 @@ __all__ = (
     "PaidReactionPrivacyAnonymous",
     "ProfileTabLinks",
     "ToncenterApiResponse",
+    "WalletTransactionPeerTelegramGift",
     "auth",
     "chatlists",
     "contacts",

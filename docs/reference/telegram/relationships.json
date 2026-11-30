@@ -1,5 +1,5 @@
 {
-  "layer": 230,
+  "layer": 234,
   "relationships": [
     {
       "relation": "accepts_type_family",
@@ -1508,6 +1508,38 @@
     {
       "relation": "accepts_type_family",
       "source": {
+        "constructor_id": "0x5d9939c0",
+        "kind": "function",
+        "path": "telegram/functions/aicompose/set-chat-style.md",
+        "qualified_name": "aicompose.setChatStyle"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-ai-compose-style/index.md",
+        "qualified_name": "InputAiComposeStyle",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x5d9939c0",
+        "kind": "function",
+        "path": "telegram/functions/aicompose/set-chat-style.md",
+        "qualified_name": "aicompose.setChatStyle"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-peer/index.md",
+        "qualified_name": "InputPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
         "constructor_id": "0x903bcf59",
         "kind": "function",
         "path": "telegram/functions/aicompose/update-tone.md",
@@ -2248,6 +2280,38 @@
         "kind": "function",
         "path": "telegram/functions/bots/set-bot-menu-button.md",
         "qualified_name": "bots.setBotMenuButton"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-user/index.md",
+        "qualified_name": "InputUser",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x7cc0c0ca",
+        "kind": "function",
+        "path": "telegram/functions/bots/set-bot-settings.md",
+        "qualified_name": "bots.setBotSettings"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x7cc0c0ca",
+        "kind": "function",
+        "path": "telegram/functions/bots/set-bot-settings.md",
+        "qualified_name": "bots.setBotSettings"
       },
       "target": {
         "constructor_id": null,
@@ -3396,7 +3460,7 @@
     {
       "relation": "accepts_type_family",
       "source": {
-        "constructor_id": "0x3ff75734",
+        "constructor_id": "0xa2952b54",
         "kind": "function",
         "path": "telegram/functions/channels/toggle-forum.md",
         "qualified_name": "channels.toggleForum"
@@ -3412,7 +3476,7 @@
     {
       "relation": "accepts_type_family",
       "source": {
-        "constructor_id": "0x3ff75734",
+        "constructor_id": "0xa2952b54",
         "kind": "function",
         "path": "telegram/functions/channels/toggle-forum.md",
         "qualified_name": "channels.toggleForum"
@@ -4276,6 +4340,22 @@
     {
       "relation": "accepts_type_family",
       "source": {
+        "constructor_id": "0x35a7c6ca",
+        "kind": "function",
+        "path": "telegram/functions/contacts/import-no-paid-messages-token.md",
+        "qualified_name": "contacts.importNoPaidMessagesToken"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-user/index.md",
+        "qualified_name": "InputUser",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
         "constructor_id": "0x1ae373ac",
         "kind": "function",
         "path": "telegram/functions/contacts/reset-top-peer-rating.md",
@@ -5092,7 +5172,7 @@
     {
       "relation": "accepts_type_family",
       "source": {
-        "constructor_id": "0x67a3f0de",
+        "constructor_id": "0x18dd4e92",
         "kind": "function",
         "path": "telegram/functions/messages/accept-url-auth.md",
         "qualified_name": "messages.acceptUrlAuth"
@@ -5102,6 +5182,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/input-peer/index.md",
         "qualified_name": "InputPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x18dd4e92",
+        "kind": "function",
+        "path": "telegram/functions/messages/accept-url-auth.md",
+        "qualified_name": "messages.acceptUrlAuth"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-ton-connect-oauth-session/index.md",
+        "qualified_name": "InputTonConnectOauthSession",
         "selected_layer": true
       }
     },
@@ -5828,6 +5924,22 @@
     {
       "relation": "accepts_type_family",
       "source": {
+        "constructor_id": "0x6396ce2b",
+        "kind": "function",
+        "path": "telegram/functions/messages/edit-inline-bot-message-widget-data.md",
+        "qualified_name": "messages.editInlineBotMessageWidgetData"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-bot-inline-message-id/index.md",
+        "qualified_name": "InputBotInlineMessageID",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
         "constructor_id": "0xb106e66c",
         "kind": "function",
         "path": "telegram/functions/messages/edit-message.md",
@@ -5902,6 +6014,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/reply-markup/index.md",
         "qualified_name": "ReplyMarkup",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0xf624bc1e",
+        "kind": "function",
+        "path": "telegram/functions/messages/edit-message-widget-data.md",
+        "qualified_name": "messages.editMessageWidgetData"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-peer/index.md",
+        "qualified_name": "InputPeer",
         "selected_layer": true
       }
     },
@@ -6132,6 +6260,38 @@
     {
       "relation": "accepts_type_family",
       "source": {
+        "constructor_id": "0x5c550579",
+        "kind": "function",
+        "path": "telegram/functions/messages/get-bot-widget-query-answer.md",
+        "qualified_name": "messages.getBotWidgetQueryAnswer"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-peer/index.md",
+        "qualified_name": "InputPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x5c550579",
+        "kind": "function",
+        "path": "telegram/functions/messages/get-bot-widget-query-answer.md",
+        "qualified_name": "messages.getBotWidgetQueryAnswer"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/widget-query-type/index.md",
+        "qualified_name": "WidgetQueryType",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
         "constructor_id": "0xdf04dd4e",
         "kind": "function",
         "path": "telegram/functions/messages/get-chat-invite-importers.md",
@@ -6308,7 +6468,23 @@
     {
       "relation": "accepts_type_family",
       "source": {
-        "constructor_id": "0x3ba47bff",
+        "constructor_id": "0xc68c219a",
+        "kind": "function",
+        "path": "telegram/functions/messages/get-forum-topics.md",
+        "qualified_name": "messages.getForumTopics"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0xc68c219a",
         "kind": "function",
         "path": "telegram/functions/messages/get-forum-topics.md",
         "qualified_name": "messages.getForumTopics"
@@ -7012,6 +7188,22 @@
     {
       "relation": "accepts_type_family",
       "source": {
+        "constructor_id": "0xba6cd9aa",
+        "kind": "function",
+        "path": "telegram/functions/messages/get-transcription-langs.md",
+        "qualified_name": "messages.getTranscriptionLangs"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-peer/index.md",
+        "qualified_name": "InputPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
         "constructor_id": "0xf107e790",
         "kind": "function",
         "path": "telegram/functions/messages/get-unread-mentions.md",
@@ -7070,6 +7262,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/message-entity/index.md",
         "qualified_name": "MessageEntity",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x6fc53181",
+        "kind": "function",
+        "path": "telegram/functions/messages/get-widget-public-data.md",
+        "qualified_name": "messages.getWidgetPublicData"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-peer/index.md",
+        "qualified_name": "InputPeer",
         "selected_layer": true
       }
     },
@@ -7198,6 +7406,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/input-sticker-set/index.md",
         "qualified_name": "InputStickerSet",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x1db7effb",
+        "kind": "function",
+        "path": "telegram/functions/messages/invite-users-to-bot.md",
+        "qualified_name": "messages.inviteUsersToBot"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-user/index.md",
+        "qualified_name": "InputUser",
         "selected_layer": true
       }
     },
@@ -9108,6 +9332,38 @@
     {
       "relation": "accepts_type_family",
       "source": {
+        "constructor_id": "0x698a9b1a",
+        "kind": "function",
+        "path": "telegram/functions/messages/set-share-theme.md",
+        "qualified_name": "messages.setShareTheme"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-peer/index.md",
+        "qualified_name": "InputPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x698a9b1a",
+        "kind": "function",
+        "path": "telegram/functions/messages/set-share-theme.md",
+        "qualified_name": "messages.setShareTheme"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/share-theme/index.md",
+        "qualified_name": "ShareTheme",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
         "constructor_id": "0x58943ee2",
         "kind": "function",
         "path": "telegram/functions/messages/set-typing.md",
@@ -9422,6 +9678,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/input-peer/index.md",
         "qualified_name": "InputPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x072d2ef7",
+        "kind": "function",
+        "path": "telegram/functions/messages/transcribe-audio-file.md",
+        "qualified_name": "messages.transcribeAudioFile"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-file/index.md",
+        "qualified_name": "InputFile",
         "selected_layer": true
       }
     },
@@ -9764,6 +10036,38 @@
     {
       "relation": "accepts_type_family",
       "source": {
+        "constructor_id": "0x5c76a369",
+        "kind": "function",
+        "path": "telegram/functions/payments/buy-star-gift-onchain.md",
+        "qualified_name": "payments.buyStarGiftOnchain"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-peer/index.md",
+        "qualified_name": "InputPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x5c76a369",
+        "kind": "function",
+        "path": "telegram/functions/payments/buy-star-gift-onchain.md",
+        "qualified_name": "payments.buyStarGiftOnchain"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/text-with-entities/index.md",
+        "qualified_name": "TextWithEntities",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
         "constructor_id": "0x4fdc5ea7",
         "kind": "function",
         "path": "telegram/functions/payments/can-purchase-store.md",
@@ -9908,10 +10212,58 @@
     {
       "relation": "accepts_type_family",
       "source": {
+        "constructor_id": "0x3cdaf8aa",
+        "kind": "function",
+        "path": "telegram/functions/payments/delete-star-gift.md",
+        "qualified_name": "payments.deleteStarGift"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-saved-star-gift/index.md",
+        "qualified_name": "InputSavedStarGift",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
         "constructor_id": "0xad5648e8",
         "kind": "function",
         "path": "telegram/functions/payments/delete-star-gift-collection.md",
         "qualified_name": "payments.deleteStarGiftCollection"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-peer/index.md",
+        "qualified_name": "InputPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0xc0a2ea9f",
+        "kind": "function",
+        "path": "telegram/functions/payments/deposit-star-gift.md",
+        "qualified_name": "payments.depositStarGift"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-peer/index.md",
+        "qualified_name": "InputPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x4aa5f0fe",
+        "kind": "function",
+        "path": "telegram/functions/payments/display-star-gift.md",
+        "qualified_name": "payments.displayStarGift"
       },
       "target": {
         "constructor_id": null,
@@ -10180,23 +10532,7 @@
     {
       "relation": "accepts_type_family",
       "source": {
-        "constructor_id": "0xd06e93a8",
-        "kind": "function",
-        "path": "telegram/functions/payments/get-star-gift-withdrawal-url.md",
-        "qualified_name": "payments.getStarGiftWithdrawalUrl"
-      },
-      "target": {
-        "constructor_id": null,
-        "kind": "result_family",
-        "path": "telegram/types/results/input-check-password-srp/index.md",
-        "qualified_name": "InputCheckPasswordSRP",
-        "selected_layer": true
-      }
-    },
-    {
-      "relation": "accepts_type_family",
-      "source": {
-        "constructor_id": "0xd06e93a8",
+        "constructor_id": "0xc8ca817b",
         "kind": "function",
         "path": "telegram/functions/payments/get-star-gift-withdrawal-url.md",
         "qualified_name": "payments.getStarGiftWithdrawalUrl"
@@ -10734,6 +11070,38 @@
         "kind": "result_family",
         "path": "telegram/types/results/payment-requested-info/index.md",
         "qualified_name": "PaymentRequestedInfo",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0xec2030ae",
+        "kind": "function",
+        "path": "telegram/functions/payments/withdraw-star-gift.md",
+        "qualified_name": "payments.withdrawStarGift"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-saved-star-gift/index.md",
+        "qualified_name": "InputSavedStarGift",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x5717e709",
+        "kind": "function",
+        "path": "telegram/functions/payments/withdraw-stars-revenue-to-wallet.md",
+        "qualified_name": "payments.withdrawStarsRevenueToWallet"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-peer/index.md",
+        "qualified_name": "InputPeer",
         "selected_layer": true
       }
     },
@@ -13458,6 +13826,22 @@
       }
     },
     {
+      "relation": "accepts_type_family",
+      "source": {
+        "constructor_id": "0x068509ac",
+        "kind": "function",
+        "path": "telegram/functions/wallet/set-card-stickers.md",
+        "qualified_name": "wallet.setCardStickers"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-wallet-card-sticker/index.md",
+        "qualified_name": "InputWalletCardSticker",
+        "selected_layer": true
+      }
+    },
+    {
       "relation": "constructor_result_family",
       "source": {
         "constructor_id": "0x4679b65f",
@@ -15476,6 +15860,22 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0xbaa17834",
+        "kind": "type",
+        "path": "telegram/types/base/bot-inline-message-widget.md",
+        "qualified_name": "botInlineMessageWidget"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bot-inline-message/index.md",
+        "qualified_name": "BotInlineMessage",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x11965f3a",
         "kind": "type",
         "path": "telegram/types/base/bot-inline-result.md",
@@ -16020,7 +16420,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0xd49f34c6",
+        "constructor_id": "0x7ad15240",
         "kind": "type",
         "path": "telegram/types/base/channel.md",
         "qualified_name": "channel"
@@ -16916,7 +17316,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0xa04e8d3a",
+        "constructor_id": "0xc4c4dd40",
         "kind": "type",
         "path": "telegram/types/base/channel-full.md",
         "qualified_name": "channelFull"
@@ -17924,7 +18324,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0xcbb7a507",
+        "constructor_id": "0x706702fb",
         "kind": "type",
         "path": "telegram/types/base/community-full.md",
         "qualified_name": "communityFull"
@@ -18676,7 +19076,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x60fe3294",
+        "constructor_id": "0x9cb1d4fa",
         "kind": "type",
         "path": "telegram/types/base/draft-message.md",
         "qualified_name": "draftMessage"
@@ -18692,7 +19092,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x1b0c841a",
+        "constructor_id": "0x22c44bc8",
         "kind": "type",
         "path": "telegram/types/base/draft-message-empty.md",
         "qualified_name": "draftMessageEmpty"
@@ -19262,6 +19662,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/exported-message-link/index.md",
         "qualified_name": "ExportedMessageLink",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x695dd042",
+        "kind": "type",
+        "path": "telegram/types/base/exported-no-paid-messages-token.md",
+        "qualified_name": "exportedNoPaidMessagesToken"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/exported-no-paid-messages-token/index.md",
+        "qualified_name": "ExportedNoPaidMessagesToken",
         "selected_layer": true
       }
     },
@@ -20452,6 +20868,22 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0xa82101f0",
+        "kind": "type",
+        "path": "telegram/types/base/input-ai-compose-style.md",
+        "qualified_name": "inputAiComposeStyle"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-ai-compose-style/index.md",
+        "qualified_name": "InputAiComposeStyle",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x1fe9a9bf",
         "kind": "type",
         "path": "telegram/types/base/input-ai-compose-tone-default.md",
@@ -20728,6 +21160,38 @@
         "kind": "type",
         "path": "telegram/types/base/input-bot-inline-message-text.md",
         "qualified_name": "inputBotInlineMessageText"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-bot-inline-message/index.md",
+        "qualified_name": "InputBotInlineMessage",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xf597a3f0",
+        "kind": "type",
+        "path": "telegram/types/base/input-bot-inline-message-widget.md",
+        "qualified_name": "inputBotInlineMessageWidget"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-bot-inline-message/index.md",
+        "qualified_name": "InputBotInlineMessage",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xfe8b792b",
+        "kind": "type",
+        "path": "telegram/types/base/input-bot-inline-message-widget-id.md",
+        "qualified_name": "inputBotInlineMessageWidgetId"
       },
       "target": {
         "constructor_id": null,
@@ -22196,6 +22660,38 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x44f6c04e",
+        "kind": "type",
+        "path": "telegram/types/base/input-media-widget.md",
+        "qualified_name": "inputMediaWidget"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-media/index.md",
+        "qualified_name": "InputMedia",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x7c855cb5",
+        "kind": "type",
+        "path": "telegram/types/base/input-media-widget-id.md",
+        "qualified_name": "inputMediaWidgetId"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-media/index.md",
+        "qualified_name": "InputMedia",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0xacfa1a7e",
         "kind": "type",
         "path": "telegram/types/base/input-message-callback-query.md",
@@ -23556,7 +24052,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x3bd4b7c2",
+        "constructor_id": "0x75c1ad70",
         "kind": "type",
         "path": "telegram/types/base/input-reply-to-message.md",
         "qualified_name": "inputReplyToMessage"
@@ -23966,6 +24462,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/send-message-action/index.md",
         "qualified_name": "SendMessageAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x3fb92b5b",
+        "kind": "type",
+        "path": "telegram/types/base/input-share-theme-gift.md",
+        "qualified_name": "inputShareThemeGift"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/share-theme/index.md",
+        "qualified_name": "ShareTheme",
         "selected_layer": true
       }
     },
@@ -24500,6 +25012,22 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x629f66ce",
+        "kind": "type",
+        "path": "telegram/types/base/input-ton-connect-oauth-session.md",
+        "qualified_name": "inputTonConnectOauthSession"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-ton-connect-oauth-session/index.md",
+        "qualified_name": "InputTonConnectOauthSession",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0xf21158c6",
         "kind": "type",
         "path": "telegram/types/base/input-user.md",
@@ -24606,6 +25134,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/input-wall-paper/index.md",
         "qualified_name": "InputWallPaper",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x57df45a7",
+        "kind": "type",
+        "path": "telegram/types/base/input-wallet-card-sticker.md",
+        "qualified_name": "inputWalletCardSticker"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/input-wallet-card-sticker/index.md",
+        "qualified_name": "InputWalletCardSticker",
         "selected_layer": true
       }
     },
@@ -25300,6 +25844,22 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0xe509b17b",
+        "kind": "type",
+        "path": "telegram/types/base/message-action-bot-invite.md",
+        "qualified_name": "messageActionBotInvite"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/message-action/index.md",
+        "qualified_name": "MessageAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x5d20bae8",
         "kind": "type",
         "path": "telegram/types/base/message-action-change-community.md",
@@ -25716,7 +26276,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x9329ea33",
+        "constructor_id": "0x34f87469",
         "kind": "type",
         "path": "telegram/types/base/message-action-gram-transfer.md",
         "qualified_name": "messageActionGramTransfer"
@@ -25848,6 +26408,22 @@
         "kind": "type",
         "path": "telegram/types/base/message-action-no-forwards-toggle.md",
         "qualified_name": "messageActionNoForwardsToggle"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/message-action/index.md",
+        "qualified_name": "MessageAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xc1d2f1c6",
+        "kind": "type",
+        "path": "telegram/types/base/message-action-no-paid-messages-token-used.md",
+        "qualified_name": "messageActionNoPaidMessagesTokenUsed"
       },
       "target": {
         "constructor_id": null,
@@ -26152,6 +26728,22 @@
         "kind": "type",
         "path": "telegram/types/base/message-action-star-gift.md",
         "qualified_name": "messageActionStarGift"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/message-action/index.md",
+        "qualified_name": "MessageAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x444a6568",
+        "kind": "type",
+        "path": "telegram/types/base/message-action-star-gift-onchain-offer.md",
+        "qualified_name": "messageActionStarGiftOnchainOffer"
       },
       "target": {
         "constructor_id": null,
@@ -27172,6 +27764,22 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x2238f214",
+        "kind": "type",
+        "path": "telegram/types/base/message-media-widget.md",
+        "qualified_name": "messageMediaWidget"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/message-media/index.md",
+        "qualified_name": "MessageMedia",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x8c79b63c",
         "kind": "type",
         "path": "telegram/types/base/message-peer-reaction.md",
@@ -27300,7 +27908,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x1b97dd66",
+        "constructor_id": "0xddb5ab75",
         "kind": "type",
         "path": "telegram/types/base/message-reply-header.md",
         "qualified_name": "messageReplyHeader"
@@ -27604,6 +28212,22 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x95b73023",
+        "kind": "type",
+        "path": "telegram/types/messages/bot-widget-query-answer.md",
+        "qualified_name": "messages.botWidgetQueryAnswer"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/messages-bot-widget-query-answer/index.md",
+        "qualified_name": "messages.BotWidgetQueryAnswer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0xc776ba4e",
         "kind": "type",
         "path": "telegram/types/messages/channel-messages.md",
@@ -27828,7 +28452,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x15ba6c40",
+        "constructor_id": "0x2dfdd993",
         "kind": "type",
         "path": "telegram/types/messages/dialogs.md",
         "qualified_name": "messages.dialogs"
@@ -27860,7 +28484,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x71e094f3",
+        "constructor_id": "0xd1747044",
         "kind": "type",
         "path": "telegram/types/messages/dialogs-slice.md",
         "qualified_name": "messages.dialogsSlice"
@@ -28084,7 +28708,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x367617d3",
+        "constructor_id": "0xa9ce6e95",
         "kind": "type",
         "path": "telegram/types/messages/forum-topics.md",
         "qualified_name": "messages.forumTopics"
@@ -28356,7 +28980,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x3371c354",
+        "constructor_id": "0xa749f3e5",
         "kind": "type",
         "path": "telegram/types/messages/peer-dialogs.md",
         "qualified_name": "messages.peerDialogs"
@@ -28916,6 +29540,38 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x04493bff",
+        "kind": "type",
+        "path": "telegram/types/messages/widget-public-data.md",
+        "qualified_name": "messages.widgetPublicData"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/messages-widget-public-data/index.md",
+        "qualified_name": "messages.WidgetPublicData",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xb9196e57",
+        "kind": "type",
+        "path": "telegram/types/messages/widget-public-data-not-modified.md",
+        "qualified_name": "messages.widgetPublicDataNotModified"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/messages-widget-public-data/index.md",
+        "qualified_name": "messages.WidgetPublicData",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x628c9224",
         "kind": "type",
         "path": "telegram/types/base/missing-invitee.md",
@@ -29332,7 +29988,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x0e6e47c4",
+        "constructor_id": "0x2613f896",
         "kind": "type",
         "path": "telegram/types/base/page-block-blockquote-blocks.md",
         "qualified_name": "pageBlockBlockquoteBlocks"
@@ -30612,6 +31268,102 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x725bb4eb",
+        "kind": "type",
+        "path": "telegram/types/payments/star-gift-deposit-payload.md",
+        "qualified_name": "payments.starGiftDepositPayload"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-deposit-payload/index.md",
+        "qualified_name": "payments.StarGiftDepositPayload",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x82f9c2b7",
+        "kind": "type",
+        "path": "telegram/types/payments/star-gift-onchain-fixed-sale-payload.md",
+        "qualified_name": "payments.starGiftOnchainFixedSalePayload"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-sale-payload/index.md",
+        "qualified_name": "payments.StarGiftOnchainSalePayload",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xfe5681cf",
+        "kind": "type",
+        "path": "telegram/types/payments/star-gift-onchain-offer-tx.md",
+        "qualified_name": "payments.starGiftOnchainOfferTx"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-offer-tx/index.md",
+        "qualified_name": "payments.StarGiftOnchainOfferTx",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x08d6e475",
+        "kind": "type",
+        "path": "telegram/types/payments/star-gift-onchain-offer-tx-init-state.md",
+        "qualified_name": "payments.starGiftOnchainOfferTxInitState"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-offer-tx-init-state/index.md",
+        "qualified_name": "payments.StarGiftOnchainOfferTxInitState",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x889c8615",
+        "kind": "type",
+        "path": "telegram/types/payments/star-gift-onchain-offer-tx-message.md",
+        "qualified_name": "payments.starGiftOnchainOfferTxMessage"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-offer-tx-message/index.md",
+        "qualified_name": "payments.StarGiftOnchainOfferTxMessage",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x3d1356f0",
+        "kind": "type",
+        "path": "telegram/types/payments/star-gift-onchain-sale-payload.md",
+        "qualified_name": "payments.starGiftOnchainSalePayload"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-sale-payload/index.md",
+        "qualified_name": "payments.StarGiftOnchainSalePayload",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x46c6e36f",
         "kind": "type",
         "path": "telegram/types/payments/star-gift-upgrade-attributes.md",
@@ -30948,7 +31700,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0xf47741f7",
+        "constructor_id": "0x2441c84b",
         "kind": "type",
         "path": "telegram/types/base/peer-settings.md",
         "qualified_name": "peerSettings"
@@ -33972,6 +34724,102 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x45c1d652",
+        "kind": "type",
+        "path": "telegram/types/base/share-theme-backdrop-option.md",
+        "qualified_name": "shareThemeBackdropOption"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/share-theme-backdrop-option/index.md",
+        "qualified_name": "ShareThemeBackdropOption",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xaaeadce0",
+        "kind": "type",
+        "path": "telegram/types/base/share-theme-backdrops.md",
+        "qualified_name": "shareThemeBackdrops"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/share-theme-backdrops/index.md",
+        "qualified_name": "ShareThemeBackdrops",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x7a3f6dff",
+        "kind": "type",
+        "path": "telegram/types/base/share-theme-backdrops-not-modified.md",
+        "qualified_name": "shareThemeBackdropsNotModified"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/share-theme-backdrops/index.md",
+        "qualified_name": "ShareThemeBackdrops",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x95ace84f",
+        "kind": "type",
+        "path": "telegram/types/base/share-theme-default.md",
+        "qualified_name": "shareThemeDefault"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/share-theme/index.md",
+        "qualified_name": "ShareTheme",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x64b334e1",
+        "kind": "type",
+        "path": "telegram/types/base/share-theme-emoji-backdrop.md",
+        "qualified_name": "shareThemeEmojiBackdrop"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/share-theme/index.md",
+        "qualified_name": "ShareTheme",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xebece66d",
+        "kind": "type",
+        "path": "telegram/types/base/share-theme-gift.md",
+        "qualified_name": "shareThemeGift"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/share-theme/index.md",
+        "qualified_name": "ShareTheme",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0xb6213cdf",
         "kind": "type",
         "path": "telegram/types/base/shipping-option.md",
@@ -34484,7 +35332,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x85f0a9cd",
+        "constructor_id": "0x87214192",
         "kind": "type",
         "path": "telegram/types/base/star-gift-unique.md",
         "qualified_name": "starGiftUnique"
@@ -36692,6 +37540,22 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x00c16f15",
+        "kind": "type",
+        "path": "telegram/types/base/transcription-model.md",
+        "qualified_name": "transcriptionModel"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/transcription-model/index.md",
+        "qualified_name": "TranscriptionModel",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x3fedd339",
         "kind": "type",
         "path": "telegram/types/base/true.md",
@@ -37092,6 +37956,38 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0xfa89bef7",
+        "kind": "type",
+        "path": "telegram/types/base/update-bot-widget-copy-query.md",
+        "qualified_name": "updateBotWidgetCopyQuery"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/update/index.md",
+        "qualified_name": "Update",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xb373fe68",
+        "kind": "type",
+        "path": "telegram/types/base/update-bot-widget-query.md",
+        "qualified_name": "updateBotWidgetQuery"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/update/index.md",
+        "qualified_name": "Update",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x1ea2fda7",
         "kind": "type",
         "path": "telegram/types/base/update-business-bot-callback-query.md",
@@ -37204,7 +38100,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x108d941f",
+        "constructor_id": "0x0f4e4e5a",
         "kind": "type",
         "path": "telegram/types/base/update-channel-too-long.md",
         "qualified_name": "updateChannelTooLong"
@@ -37700,6 +38596,22 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x2366665c",
+        "kind": "type",
+        "path": "telegram/types/base/update-edit-forum-topic.md",
+        "qualified_name": "updateEditForumTopic"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/update/index.md",
+        "qualified_name": "Update",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0xe40370a3",
         "kind": "type",
         "path": "telegram/types/base/update-edit-message.md",
@@ -37956,6 +38868,22 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0xa5f07e08",
+        "kind": "type",
+        "path": "telegram/types/base/update-inline-bot-widget-query.md",
+        "qualified_name": "updateInlineBotWidgetQuery"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/update/index.md",
+        "qualified_name": "Update",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0xbdac7e70",
         "kind": "type",
         "path": "telegram/types/base/update-join-chat-web-view-decision.md",
@@ -38104,6 +39032,22 @@
         "kind": "type",
         "path": "telegram/types/base/update-message-reactions.md",
         "qualified_name": "updateMessageReactions"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/update/index.md",
+        "qualified_name": "Update",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xbbb078dd",
+        "kind": "type",
+        "path": "telegram/types/base/update-message-widget-data.md",
+        "qualified_name": "updateMessageWidgetData"
       },
       "target": {
         "constructor_id": null,
@@ -39268,6 +40212,22 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x734c2e7b",
+        "kind": "type",
+        "path": "telegram/types/base/update-transcribed-audio-file.md",
+        "qualified_name": "updateTranscribedAudioFile"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/update/index.md",
+        "qualified_name": "Update",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x20529438",
         "kind": "type",
         "path": "telegram/types/base/update-user.md",
@@ -39508,7 +40468,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x2064674e",
+        "constructor_id": "0xd29de13d",
         "kind": "type",
         "path": "telegram/types/updates/channel-difference.md",
         "qualified_name": "updates.channelDifference"
@@ -39540,7 +40500,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0xa4bcc6fe",
+        "constructor_id": "0x15b37781",
         "kind": "type",
         "path": "telegram/types/updates/channel-difference-too-long.md",
         "qualified_name": "updates.channelDifferenceTooLong"
@@ -39556,7 +40516,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x00f49ca0",
+        "constructor_id": "0xb78fca40",
         "kind": "type",
         "path": "telegram/types/updates/difference.md",
         "qualified_name": "updates.difference"
@@ -39588,7 +40548,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0xa8fb1981",
+        "constructor_id": "0x07c52f53",
         "kind": "type",
         "path": "telegram/types/updates/difference-slice.md",
         "qualified_name": "updates.differenceSlice"
@@ -39780,7 +40740,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x3cd623ec",
+        "constructor_id": "0xbdca6167",
         "kind": "type",
         "path": "telegram/types/base/url-auth-result-request.md",
         "qualified_name": "urlAuthResultRequest"
@@ -39828,7 +40788,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x06cbe645",
+        "constructor_id": "0xb90c2afd",
         "kind": "type",
         "path": "telegram/types/base/user-full.md",
         "qualified_name": "userFull"
@@ -39966,6 +40926,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/user-status/index.md",
         "qualified_name": "UserStatus",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x454d2737",
+        "kind": "type",
+        "path": "telegram/types/base/user-wallet.md",
+        "qualified_name": "userWallet"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/user-wallet/index.md",
+        "qualified_name": "UserWallet",
         "selected_layer": true
       }
     },
@@ -40180,6 +41156,38 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x8ed043b1",
+        "kind": "type",
+        "path": "telegram/types/wallet/card.md",
+        "qualified_name": "wallet.card"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-card/index.md",
+        "qualified_name": "wallet.Card",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xf3010cba",
+        "kind": "type",
+        "path": "telegram/types/wallet/card-sticker.md",
+        "qualified_name": "wallet.cardSticker"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-card-sticker/index.md",
+        "qualified_name": "wallet.CardSticker",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x18e82537",
         "kind": "type",
         "path": "telegram/types/wallet/encrypted-secret-phrase-part.md",
@@ -40244,7 +41252,7 @@
     {
       "relation": "constructor_result_family",
       "source": {
-        "constructor_id": "0x3441fd1c",
+        "constructor_id": "0x173dfaf3",
         "kind": "type",
         "path": "telegram/types/wallet/nft-item.md",
         "qualified_name": "wallet.nftItem"
@@ -40388,6 +41396,134 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0xf932b52d",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-onchain-gift-action-buy.md",
+        "qualified_name": "walletOnchainGiftActionBuy"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-onchain-gift-action/index.md",
+        "qualified_name": "WalletOnchainGiftAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x480a59bd",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-onchain-gift-action-change-price.md",
+        "qualified_name": "walletOnchainGiftActionChangePrice"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-onchain-gift-action/index.md",
+        "qualified_name": "WalletOnchainGiftAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x9a082f8e",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-onchain-gift-action-delist.md",
+        "qualified_name": "walletOnchainGiftActionDelist"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-onchain-gift-action/index.md",
+        "qualified_name": "WalletOnchainGiftAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xf4d60e48",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-onchain-gift-action-offer-accept.md",
+        "qualified_name": "walletOnchainGiftActionOfferAccept"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-onchain-gift-action/index.md",
+        "qualified_name": "WalletOnchainGiftAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x65c8b78d",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-onchain-gift-action-offer-cancel.md",
+        "qualified_name": "walletOnchainGiftActionOfferCancel"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-onchain-gift-action/index.md",
+        "qualified_name": "WalletOnchainGiftAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xe50fd20e",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-onchain-gift-action-offer-create.md",
+        "qualified_name": "walletOnchainGiftActionOfferCreate"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-onchain-gift-action/index.md",
+        "qualified_name": "WalletOnchainGiftAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xc5a854ec",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-onchain-gift-action-offer-decline.md",
+        "qualified_name": "walletOnchainGiftActionOfferDecline"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-onchain-gift-action/index.md",
+        "qualified_name": "WalletOnchainGiftAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xda858ed0",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-onchain-gift-action-offer-expire.md",
+        "qualified_name": "walletOnchainGiftActionOfferExpire"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-onchain-gift-action/index.md",
+        "qualified_name": "WalletOnchainGiftAction",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0x60bccb0d",
         "kind": "type",
         "path": "telegram/types/base/wallet-ownership-proof.md",
@@ -40468,10 +41604,58 @@
     {
       "relation": "constructor_result_family",
       "source": {
+        "constructor_id": "0x54e70c31",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-transaction-peer-channel.md",
+        "qualified_name": "walletTransactionPeerChannel"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-transaction-peer/index.md",
+        "qualified_name": "WalletTransactionPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x4af4aff8",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-transaction-peer-onchain-gift.md",
+        "qualified_name": "walletTransactionPeerOnchainGift"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-transaction-peer/index.md",
+        "qualified_name": "WalletTransactionPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
         "constructor_id": "0xe595186e",
         "kind": "type",
         "path": "telegram/types/base/wallet-transaction-peer-onramp.md",
         "qualified_name": "walletTransactionPeerOnramp"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-transaction-peer/index.md",
+        "qualified_name": "WalletTransactionPeer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xf4729499",
+        "kind": "type",
+        "path": "telegram/types/base/wallet-transaction-peer-telegram-gift.md",
+        "qualified_name": "walletTransactionPeerTelegramGift"
       },
       "target": {
         "constructor_id": null,
@@ -40798,6 +41982,54 @@
         "kind": "result_family",
         "path": "telegram/types/results/web-view-result/index.md",
         "qualified_name": "WebViewResult",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x16d8cf0b",
+        "kind": "type",
+        "path": "telegram/types/base/widget-query-type-data.md",
+        "qualified_name": "widgetQueryTypeData"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/widget-query-type/index.md",
+        "qualified_name": "WidgetQueryType",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0xff3b33b4",
+        "kind": "type",
+        "path": "telegram/types/base/widget-query-type-sent-transaction.md",
+        "qualified_name": "widgetQueryTypeSentTransaction"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/widget-query-type/index.md",
+        "qualified_name": "WidgetQueryType",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "constructor_result_family",
+      "source": {
+        "constructor_id": "0x192047dc",
+        "kind": "type",
+        "path": "telegram/types/base/widget-query-type-sign-data.md",
+        "qualified_name": "widgetQueryTypeSignData"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/widget-query-type/index.md",
+        "qualified_name": "WidgetQueryType",
         "selected_layer": true
       }
     },
@@ -42948,6 +44180,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0x5d9939c0",
+        "kind": "function",
+        "path": "telegram/functions/aicompose/set-chat-style.md",
+        "qualified_name": "aicompose.setChatStyle"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0x903bcf59",
         "kind": "function",
         "path": "telegram/functions/aicompose/update-tone.md",
@@ -43988,6 +45236,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0x7cc0c0ca",
+        "kind": "function",
+        "path": "telegram/functions/bots/set-bot-settings.md",
+        "qualified_name": "bots.setBotSettings"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/user/index.md",
+        "qualified_name": "User",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0xf4946757",
         "kind": "function",
         "path": "telegram/functions/bots/set-custom-verification.md",
@@ -44804,7 +46068,7 @@
     {
       "relation": "returns_type_family",
       "source": {
-        "constructor_id": "0x3ff75734",
+        "constructor_id": "0xa2952b54",
         "kind": "function",
         "path": "telegram/functions/channels/toggle-forum.md",
         "qualified_name": "channels.toggleForum"
@@ -45460,6 +46724,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0x83c586ae",
+        "kind": "function",
+        "path": "telegram/functions/contacts/export-no-paid-messages-token.md",
+        "qualified_name": "contacts.exportNoPaidMessagesToken"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/exported-no-paid-messages-token/index.md",
+        "qualified_name": "ExportedNoPaidMessagesToken",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0xdaeda864",
         "kind": "function",
         "path": "telegram/functions/contacts/get-birthdays.md",
@@ -45614,6 +46894,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/contacts-imported-contacts/index.md",
         "qualified_name": "contacts.ImportedContacts",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0x35a7c6ca",
+        "kind": "function",
+        "path": "telegram/functions/contacts/import-no-paid-messages-token.md",
+        "qualified_name": "contacts.importNoPaidMessagesToken"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/user/index.md",
+        "qualified_name": "User",
         "selected_layer": true
       }
     },
@@ -46660,7 +47956,7 @@
     {
       "relation": "returns_type_family",
       "source": {
-        "constructor_id": "0x67a3f0de",
+        "constructor_id": "0x18dd4e92",
         "kind": "function",
         "path": "telegram/functions/messages/accept-url-auth.md",
         "qualified_name": "messages.acceptUrlAuth"
@@ -47396,6 +48692,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0x6396ce2b",
+        "kind": "function",
+        "path": "telegram/functions/messages/edit-inline-bot-message-widget-data.md",
+        "qualified_name": "messages.editInlineBotMessageWidgetData"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0xb106e66c",
         "kind": "function",
         "path": "telegram/functions/messages/edit-message.md",
@@ -47412,10 +48724,42 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0xf624bc1e",
+        "kind": "function",
+        "path": "telegram/functions/messages/edit-message-widget-data.md",
+        "qualified_name": "messages.editMessageWidgetData"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/updates/index.md",
+        "qualified_name": "Updates",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0x5c003cef",
         "kind": "function",
         "path": "telegram/functions/messages/edit-quick-reply-shortcut.md",
         "qualified_name": "messages.editQuickReplyShortcut"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0xeac343c0",
+        "kind": "function",
+        "path": "telegram/functions/messages/edit-widget-data.md",
+        "qualified_name": "messages.editWidgetData"
       },
       "target": {
         "constructor_id": null,
@@ -47646,6 +48990,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/messages-bot-callback-answer/index.md",
         "qualified_name": "messages.BotCallbackAnswer",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0x5c550579",
+        "kind": "function",
+        "path": "telegram/functions/messages/get-bot-widget-query-answer.md",
+        "qualified_name": "messages.getBotWidgetQueryAnswer"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/messages-bot-widget-query-answer/index.md",
+        "qualified_name": "messages.BotWidgetQueryAnswer",
         "selected_layer": true
       }
     },
@@ -48116,7 +49476,7 @@
     {
       "relation": "returns_type_family",
       "source": {
-        "constructor_id": "0x3ba47bff",
+        "constructor_id": "0xc68c219a",
         "kind": "function",
         "path": "telegram/functions/messages/get-forum-topics.md",
         "qualified_name": "messages.getForumTopics"
@@ -48836,6 +50196,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0xf4599ef2",
+        "kind": "function",
+        "path": "telegram/functions/messages/get-share-theme-backdrops.md",
+        "qualified_name": "messages.getShareThemeBackdrops"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/share-theme-backdrops/index.md",
+        "qualified_name": "ShareThemeBackdrops",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0x1cff7e08",
         "kind": "function",
         "path": "telegram/functions/messages/get-split-ranges.md",
@@ -48932,6 +50308,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0x081f6321",
+        "kind": "function",
+        "path": "telegram/functions/messages/get-transcription-models.md",
+        "qualified_name": "messages.getTranscriptionModels"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/transcription-model/index.md",
+        "qualified_name": "TranscriptionModel",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0xf107e790",
         "kind": "function",
         "path": "telegram/functions/messages/get-unread-mentions.md",
@@ -49006,6 +50398,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/messages-web-page-preview/index.md",
         "qualified_name": "messages.WebPagePreview",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0x6fc53181",
+        "kind": "function",
+        "path": "telegram/functions/messages/get-widget-public-data.md",
+        "qualified_name": "messages.getWidgetPublicData"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/messages-widget-public-data/index.md",
+        "qualified_name": "messages.WidgetPublicData",
         "selected_layer": true
       }
     },
@@ -49102,6 +50510,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/messages-sticker-set-install-result/index.md",
         "qualified_name": "messages.StickerSetInstallResult",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0x1db7effb",
+        "kind": "function",
+        "path": "telegram/functions/messages/invite-users-to-bot.md",
+        "qualified_name": "messages.inviteUsersToBot"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
         "selected_layer": true
       }
     },
@@ -50164,6 +51588,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0xf8cdec6a",
+        "kind": "function",
+        "path": "telegram/functions/messages/set-bot-widget-query-answer.md",
+        "qualified_name": "messages.setBotWidgetQueryAnswer"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0x864b2581",
         "kind": "function",
         "path": "telegram/functions/messages/set-chat-available-reactions.md",
@@ -50312,6 +51752,22 @@
         "kind": "function",
         "path": "telegram/functions/messages/set-inline-game-score.md",
         "qualified_name": "messages.setInlineGameScore"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0x698a9b1a",
+        "kind": "function",
+        "path": "telegram/functions/messages/set-share-theme.md",
+        "qualified_name": "messages.setShareTheme"
       },
       "target": {
         "constructor_id": null,
@@ -50564,6 +52020,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0x072d2ef7",
+        "kind": "function",
+        "path": "telegram/functions/messages/transcribe-audio-file.md",
+        "qualified_name": "messages.transcribeAudioFile"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/messages-transcribed-audio/index.md",
+        "qualified_name": "messages.TranscribedAudio",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0x1a542004",
         "kind": "function",
         "path": "telegram/functions/messages/translate-rich-message.md",
@@ -50772,6 +52244,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0xfbba9ede",
+        "kind": "function",
+        "path": "telegram/functions/payments/accept-star-gift-onchain-offer.md",
+        "qualified_name": "payments.acceptStarGiftOnchainOffer"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-offer-tx/index.md",
+        "qualified_name": "payments.StarGiftOnchainOfferTx",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0xf6e26854",
         "kind": "function",
         "path": "telegram/functions/payments/apply-gift-code.md",
@@ -50836,6 +52324,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0x5c76a369",
+        "kind": "function",
+        "path": "telegram/functions/payments/buy-star-gift-onchain.md",
+        "qualified_name": "payments.buyStarGiftOnchain"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-sale-payload/index.md",
+        "qualified_name": "payments.StarGiftOnchainSalePayload",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0x4fdc5ea7",
         "kind": "function",
         "path": "telegram/functions/payments/can-purchase-store.md",
@@ -50846,6 +52350,38 @@
         "kind": "result_family",
         "path": "telegram/types/results/bool/index.md",
         "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0x1c12babc",
+        "kind": "function",
+        "path": "telegram/functions/payments/cancel-star-gift-onchain-offer.md",
+        "qualified_name": "payments.cancelStarGiftOnchainOffer"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-offer-tx/index.md",
+        "qualified_name": "payments.StarGiftOnchainOfferTx",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0xa24f493a",
+        "kind": "function",
+        "path": "telegram/functions/payments/cancel-star-gift-onchain-sale.md",
+        "qualified_name": "payments.cancelStarGiftOnchainSale"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-sale-payload/index.md",
+        "qualified_name": "payments.StarGiftOnchainSalePayload",
         "selected_layer": true
       }
     },
@@ -50996,10 +52532,74 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0x5a1186a6",
+        "kind": "function",
+        "path": "telegram/functions/payments/decline-star-gift-onchain-offer.md",
+        "qualified_name": "payments.declineStarGiftOnchainOffer"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/updates/index.md",
+        "qualified_name": "Updates",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0x3cdaf8aa",
+        "kind": "function",
+        "path": "telegram/functions/payments/delete-star-gift.md",
+        "qualified_name": "payments.deleteStarGift"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0xad5648e8",
         "kind": "function",
         "path": "telegram/functions/payments/delete-star-gift-collection.md",
         "qualified_name": "payments.deleteStarGiftCollection"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0xc0a2ea9f",
+        "kind": "function",
+        "path": "telegram/functions/payments/deposit-star-gift.md",
+        "qualified_name": "payments.depositStarGift"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-deposit-payload/index.md",
+        "qualified_name": "payments.StarGiftDepositPayload",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0x4aa5f0fe",
+        "kind": "function",
+        "path": "telegram/functions/payments/display-star-gift.md",
+        "qualified_name": "payments.displayStarGift"
       },
       "target": {
         "constructor_id": null,
@@ -51428,7 +53028,7 @@
     {
       "relation": "returns_type_family",
       "source": {
-        "constructor_id": "0xd06e93a8",
+        "constructor_id": "0xc8ca817b",
         "kind": "function",
         "path": "telegram/functions/payments/get-star-gift-withdrawal-url.md",
         "qualified_name": "payments.getStarGiftWithdrawalUrl"
@@ -51780,6 +53380,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0xb57d903e",
+        "kind": "function",
+        "path": "telegram/functions/payments/send-star-gift-onchain-offer.md",
+        "qualified_name": "payments.sendStarGiftOnchainOffer"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-offer-tx/index.md",
+        "qualified_name": "payments.StarGiftOnchainOfferTx",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0x7998c914",
         "kind": "function",
         "path": "telegram/functions/payments/send-stars-form.md",
@@ -51860,6 +53476,22 @@
     {
       "relation": "returns_type_family",
       "source": {
+        "constructor_id": "0xc240e3cf",
+        "kind": "function",
+        "path": "telegram/functions/payments/update-star-gift-onchain-price.md",
+        "qualified_name": "payments.updateStarGiftOnchainPrice"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/payments-star-gift-onchain-sale-payload/index.md",
+        "qualified_name": "payments.StarGiftOnchainSalePayload",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
         "constructor_id": "0xedbe6ccb",
         "kind": "function",
         "path": "telegram/functions/payments/update-star-gift-price.md",
@@ -51902,6 +53534,38 @@
         "kind": "result_family",
         "path": "telegram/types/results/payments-validated-requested-info/index.md",
         "qualified_name": "payments.ValidatedRequestedInfo",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0xec2030ae",
+        "kind": "function",
+        "path": "telegram/functions/payments/withdraw-star-gift.md",
+        "qualified_name": "payments.withdrawStarGift"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0x5717e709",
+        "kind": "function",
+        "path": "telegram/functions/payments/withdraw-stars-revenue-to-wallet.md",
+        "qualified_name": "payments.withdrawStarsRevenueToWallet"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/bool/index.md",
+        "qualified_name": "Bool",
         "selected_layer": true
       }
     },
@@ -54190,6 +55854,22 @@
         "kind": "result_family",
         "path": "telegram/types/results/updates/index.md",
         "qualified_name": "Updates",
+        "selected_layer": true
+      }
+    },
+    {
+      "relation": "returns_type_family",
+      "source": {
+        "constructor_id": "0x068509ac",
+        "kind": "function",
+        "path": "telegram/functions/wallet/set-card-stickers.md",
+        "qualified_name": "wallet.setCardStickers"
+      },
+      "target": {
+        "constructor_id": null,
+        "kind": "result_family",
+        "path": "telegram/types/results/wallet-card/index.md",
+        "qualified_name": "wallet.Card",
         "selected_layer": true
       }
     },
@@ -71412,7 +73092,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ff75734",
+        "constructor_id": "0xa2952b54",
         "kind": "function",
         "path": "telegram/functions/channels/toggle-forum.md",
         "qualified_name": "channels.toggleForum"
@@ -71428,7 +73108,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ff75734",
+        "constructor_id": "0xa2952b54",
         "kind": "function",
         "path": "telegram/functions/channels/toggle-forum.md",
         "qualified_name": "channels.toggleForum"
@@ -71444,7 +73124,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ff75734",
+        "constructor_id": "0xa2952b54",
         "kind": "function",
         "path": "telegram/functions/channels/toggle-forum.md",
         "qualified_name": "channels.toggleForum"
@@ -71460,7 +73140,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ff75734",
+        "constructor_id": "0xa2952b54",
         "kind": "function",
         "path": "telegram/functions/channels/toggle-forum.md",
         "qualified_name": "channels.toggleForum"
@@ -71476,7 +73156,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ff75734",
+        "constructor_id": "0xa2952b54",
         "kind": "function",
         "path": "telegram/functions/channels/toggle-forum.md",
         "qualified_name": "channels.toggleForum"
@@ -71492,7 +73172,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ff75734",
+        "constructor_id": "0xa2952b54",
         "kind": "function",
         "path": "telegram/functions/channels/toggle-forum.md",
         "qualified_name": "channels.toggleForum"
@@ -71508,7 +73188,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ff75734",
+        "constructor_id": "0xa2952b54",
         "kind": "function",
         "path": "telegram/functions/channels/toggle-forum.md",
         "qualified_name": "channels.toggleForum"
@@ -76820,7 +78500,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x67a3f0de",
+        "constructor_id": "0x18dd4e92",
         "kind": "function",
         "path": "telegram/functions/messages/accept-url-auth.md",
         "qualified_name": "messages.acceptUrlAuth"
@@ -76836,7 +78516,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x67a3f0de",
+        "constructor_id": "0x18dd4e92",
         "kind": "function",
         "path": "telegram/functions/messages/accept-url-auth.md",
         "qualified_name": "messages.acceptUrlAuth"
@@ -85348,7 +87028,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ba47bff",
+        "constructor_id": "0xc68c219a",
         "kind": "function",
         "path": "telegram/functions/messages/get-forum-topics.md",
         "qualified_name": "messages.getForumTopics"
@@ -85364,7 +87044,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ba47bff",
+        "constructor_id": "0xc68c219a",
         "kind": "function",
         "path": "telegram/functions/messages/get-forum-topics.md",
         "qualified_name": "messages.getForumTopics"
@@ -85380,7 +87060,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ba47bff",
+        "constructor_id": "0xc68c219a",
         "kind": "function",
         "path": "telegram/functions/messages/get-forum-topics.md",
         "qualified_name": "messages.getForumTopics"
@@ -85396,7 +87076,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0x3ba47bff",
+        "constructor_id": "0xc68c219a",
         "kind": "function",
         "path": "telegram/functions/messages/get-forum-topics.md",
         "qualified_name": "messages.getForumTopics"
@@ -106468,7 +108148,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0xd06e93a8",
+        "constructor_id": "0xc8ca817b",
         "kind": "function",
         "path": "telegram/functions/payments/get-star-gift-withdrawal-url.md",
         "qualified_name": "payments.getStarGiftWithdrawalUrl"
@@ -106484,7 +108164,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0xd06e93a8",
+        "constructor_id": "0xc8ca817b",
         "kind": "function",
         "path": "telegram/functions/payments/get-star-gift-withdrawal-url.md",
         "qualified_name": "payments.getStarGiftWithdrawalUrl"
@@ -106500,7 +108180,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0xd06e93a8",
+        "constructor_id": "0xc8ca817b",
         "kind": "function",
         "path": "telegram/functions/payments/get-star-gift-withdrawal-url.md",
         "qualified_name": "payments.getStarGiftWithdrawalUrl"
@@ -106516,7 +108196,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0xd06e93a8",
+        "constructor_id": "0xc8ca817b",
         "kind": "function",
         "path": "telegram/functions/payments/get-star-gift-withdrawal-url.md",
         "qualified_name": "payments.getStarGiftWithdrawalUrl"
@@ -106532,7 +108212,7 @@
     {
       "relation": "rpc_error",
       "source": {
-        "constructor_id": "0xd06e93a8",
+        "constructor_id": "0xc8ca817b",
         "kind": "function",
         "path": "telegram/functions/payments/get-star-gift-withdrawal-url.md",
         "qualified_name": "payments.getStarGiftWithdrawalUrl"

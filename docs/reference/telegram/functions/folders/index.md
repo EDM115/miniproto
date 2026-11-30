@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: folders"
-description: "Layer 230 index of 1 canonical Telegram functions in the folders namespace from tdlib."
+description: "Layer 234 index of 1 canonical Telegram functions in the folders namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "folders"
 schema_source: "tdlib"
 ---
 
-## Layer 230 folders functions
+## Layer 234 folders functions
 
 Selected canonical functions in this namespace: 1.
 

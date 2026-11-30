@@ -1126,6 +1126,98 @@ class MessagesRequestChatJoinWebView(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesGetBotWidgetQueryAnswer(TLRequest):
+    peer: Any
+    msg_id: int
+    query_type: Any
+    data: bytes
+    CONSTRUCTOR_ID: ClassVar[int] = 0x5C550579
+    QUALNAME: ClassVar[str] = "messages.getBotWidgetQueryAnswer"
+    RESULT_TYPE: ClassVar[str] = "messages.BotWidgetQueryAnswer"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="peer",
+            python_name="peer",
+            type="InputPeer",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="msg_id",
+            python_name="msg_id",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="query_type",
+            python_name="query_type",
+            type="WidgetQueryType",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="data",
+            python_name="data",
+            type="bytes",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_value("InputPeer", self.peer))
+        output.extend(encode_int(self.msg_id))
+        output.extend(encode_value("WidgetQueryType", self.query_type))
+        output.extend(encode_bytes(self.data))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_peer, cursor = decode_value("InputPeer", raw_data, cursor)
+        _value_msg_id, cursor = decode_int(raw_data, cursor)
+        _value_query_type, cursor = decode_value("WidgetQueryType", raw_data, cursor)
+        _value_data, cursor = decode_bytes(raw_data, cursor)
+        return cls(peer=_value_peer, msg_id=_value_msg_id, query_type=_value_query_type, data=_value_data), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PhotosUpdateProfilePhoto(TLRequest):
     fallback: bool = False
     bot: Any | None = None
@@ -1966,6 +2058,7 @@ class channels:
 
 class messages:
     GetAvailableEffects = MessagesGetAvailableEffects
+    GetBotWidgetQueryAnswer = MessagesGetBotWidgetQueryAnswer
     GetSavedDialogs = MessagesGetSavedDialogs
     MigrateChat = MessagesMigrateChat
     ReorderStickerSets = MessagesReorderStickerSets
@@ -2015,6 +2108,7 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     MessagesGetAvailableEffects,
     MessagesReportMusicListen,
     MessagesRequestChatJoinWebView,
+    MessagesGetBotWidgetQueryAnswer,
     PhotosUpdateProfilePhoto,
     ChannelsSetStickers,
     ChannelsRestrictSponsoredMessages,
@@ -2044,6 +2138,7 @@ __all__ = (
     "MessagesGetAvailableEffects",
     "MessagesReportMusicListen",
     "MessagesRequestChatJoinWebView",
+    "MessagesGetBotWidgetQueryAnswer",
     "PhotosUpdateProfilePhoto",
     "ChannelsSetStickers",
     "ChannelsRestrictSponsoredMessages",

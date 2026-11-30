@@ -11,7 +11,7 @@ The `0.1.x` Cargo package records source provenance for the bundled PyO3 acceler
 
 ## Version metadata and historical evidence
 
-`pyproject.toml` and `rust/miniproto/Cargo.toml` declare version `0.1.0`. The [changelog](https://github.com/EDM115/miniproto/blob/master/CHANGELOG.md) describes that Alpha's API and compatibility boundary.
+`pyproject.toml` and `rust/miniproto/Cargo.toml` declare version `0.1.1`. The [changelog](https://github.com/EDM115/miniproto/blob/master/CHANGELOG.md) describes that Alpha's API and compatibility boundary.
 
 Historical hosted [CI](https://github.com/EDM115/miniproto/actions/runs/32228452630), [documentation](https://github.com/EDM115/miniproto/actions/runs/32228472756) and [24 wheel lanes](https://github.com/EDM115/miniproto/actions/runs/32228463727) passed on 2026-08-19 at commit `c81533922ba63c89337f3959b881109c3b7e5dec`. Those results apply to that commit; later source or dependency changes need fresh validation.
 
@@ -131,7 +131,7 @@ foreach ($file in Get-ChildItem $downloadRoot -Recurse -File) {
 Validate the exact set, embedded package metadata, manifest provenance and hashes with the same stdlib-only tool used in Actions:
 
 ```pwsh
-$version = "0.1.0"
+$version = "0.1.1"
 $runAttempt = gh api "repos/$repository/actions/runs/$runId" --jq .run_attempt
 
 uv run miniproto-release-artifacts verify `
@@ -283,11 +283,11 @@ Never use `--allow-dirty` or `--no-verify` for a release. A crates.io version ca
 
 ## Post-publication verification
 
-After the protected workflow reports success, verify all three public surfaces without rebuilding or mutating the release. Set `$version` to the candidate; the example uses `0.1.0`.
+After the protected workflow reports success, verify all three public surfaces without rebuilding or mutating the release. Set `$version` to the candidate; the example uses `0.1.1`.
 
 ```pwsh
 $repository = "EDM115/miniproto"
-$version = "0.1.0"
+$version = "0.1.1"
 $tag = "v$version"
 
 gh release view $tag `
@@ -298,7 +298,7 @@ $postRelease = ".tmp/post-release-$version"
 uv venv --python 3.14 $postRelease
 $python = Join-Path $postRelease "Scripts/python.exe"
 uv pip install --python $python "miniproto==$version"
-& $python -I -c 'import importlib.metadata as m; import miniproto; from miniproto import _native; assert m.version("miniproto") == "0.1.0"; assert _native.native_available(); print(m.version("miniproto"))'
+& $python -I -c 'import importlib.metadata as m; import miniproto; from miniproto import _native; assert m.version("miniproto") == "0.1.1"; assert _native.native_available(); print(m.version("miniproto"))'
 
 cargo info "miniproto@$version"
 ```

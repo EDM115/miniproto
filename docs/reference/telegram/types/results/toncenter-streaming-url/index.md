@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: toncenter.StreamingUrl"
-description: "Layer 230 result-family index for 1 canonical constructors returning toncenter.StreamingUrl from tdlib."
+description: "Layer 234 result-family index for 1 canonical constructors returning toncenter.StreamingUrl from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `toncenter.StreamingUrl`
+## Layer 234 result family `toncenter.StreamingUrl`
 
 Selected canonical constructors in this family: 1.
 

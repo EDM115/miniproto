@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: phone"
-description: "Layer 230 index of 43 canonical Telegram functions in the phone namespace from tdlib."
+description: "Layer 234 index of 43 canonical Telegram functions in the phone namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "phone"
 schema_source: "tdlib"
 ---
 
-## Layer 230 phone functions
+## Layer 234 phone functions
 
 Selected canonical functions in this namespace: 43.
 

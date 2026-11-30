@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: RichText"
-description: "Layer 230 result-family index for 32 canonical constructors returning RichText from tdlib."
+description: "Layer 234 result-family index for 32 canonical constructors returning RichText from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `RichText`
+## Layer 234 result family `RichText`
 
 Selected canonical constructors in this family: 32.
 

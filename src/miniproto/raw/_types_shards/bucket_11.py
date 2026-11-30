@@ -71,6 +71,477 @@ class MessageActionChatJoinedByRequest(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PeerSettings(TLConstructor):
+    report_spam: bool = False
+    add_contact: bool = False
+    block_contact: bool = False
+    share_contact: bool = False
+    need_contacts_exception: bool = False
+    report_geo: bool = False
+    autoarchived: bool = False
+    invite_members: bool = False
+    request_chat_broadcast: bool = False
+    business_bot_paused: bool = False
+    business_bot_can_reply: bool = False
+    geo_distance: int | None = None
+    request_chat_title: str | None = None
+    request_chat_date: int | None = None
+    business_bot_id: int | None = None
+    business_bot_manage_url: str | None = None
+    charge_paid_message_stars: int | None = None
+    registration_month: str | None = None
+    phone_country: str | None = None
+    name_change_date: int | None = None
+    photo_change_date: int | None = None
+    bot_inviter_id: int | None = None
+    bot_owner_id: int | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x2441C84B
+    QUALNAME: ClassVar[str] = "peerSettings"
+    RESULT_TYPE: ClassVar[str] = "PeerSettings"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="report_spam",
+            python_name="report_spam",
+            type="true",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="add_contact",
+            python_name="add_contact",
+            type="true",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="block_contact",
+            python_name="block_contact",
+            type="true",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="share_contact",
+            python_name="share_contact",
+            type="true",
+            flag="flags",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="need_contacts_exception",
+            python_name="need_contacts_exception",
+            type="true",
+            flag="flags",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="report_geo",
+            python_name="report_geo",
+            type="true",
+            flag="flags",
+            flag_index=5,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="autoarchived",
+            python_name="autoarchived",
+            type="true",
+            flag="flags",
+            flag_index=7,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="invite_members",
+            python_name="invite_members",
+            type="true",
+            flag="flags",
+            flag_index=8,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="request_chat_broadcast",
+            python_name="request_chat_broadcast",
+            type="true",
+            flag="flags",
+            flag_index=10,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="business_bot_paused",
+            python_name="business_bot_paused",
+            type="true",
+            flag="flags",
+            flag_index=11,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="business_bot_can_reply",
+            python_name="business_bot_can_reply",
+            type="true",
+            flag="flags",
+            flag_index=12,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="geo_distance",
+            python_name="geo_distance",
+            type="int",
+            flag="flags",
+            flag_index=6,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="request_chat_title",
+            python_name="request_chat_title",
+            type="string",
+            flag="flags",
+            flag_index=9,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="request_chat_date",
+            python_name="request_chat_date",
+            type="int",
+            flag="flags",
+            flag_index=9,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="business_bot_id",
+            python_name="business_bot_id",
+            type="long",
+            flag="flags",
+            flag_index=13,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="business_bot_manage_url",
+            python_name="business_bot_manage_url",
+            type="string",
+            flag="flags",
+            flag_index=13,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="charge_paid_message_stars",
+            python_name="charge_paid_message_stars",
+            type="long",
+            flag="flags",
+            flag_index=14,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="registration_month",
+            python_name="registration_month",
+            type="string",
+            flag="flags",
+            flag_index=15,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="phone_country",
+            python_name="phone_country",
+            type="string",
+            flag="flags",
+            flag_index=16,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="name_change_date",
+            python_name="name_change_date",
+            type="int",
+            flag="flags",
+            flag_index=17,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="photo_change_date",
+            python_name="photo_change_date",
+            type="int",
+            flag="flags",
+            flag_index=18,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="bot_inviter_id",
+            python_name="bot_inviter_id",
+            type="long",
+            flag="flags",
+            flag_index=19,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="bot_owner_id",
+            python_name="bot_owner_id",
+            type="long",
+            flag="flags",
+            flag_index=20,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.report_spam:
+            flags |= 1
+        if self.add_contact:
+            flags |= 2
+        if self.block_contact:
+            flags |= 4
+        if self.share_contact:
+            flags |= 8
+        if self.need_contacts_exception:
+            flags |= 16
+        if self.report_geo:
+            flags |= 32
+        if self.autoarchived:
+            flags |= 128
+        if self.invite_members:
+            flags |= 256
+        if self.request_chat_broadcast:
+            flags |= 1024
+        if self.business_bot_paused:
+            flags |= 2048
+        if self.business_bot_can_reply:
+            flags |= 4096
+        if self.geo_distance is not None:
+            flags |= 64
+        if self.request_chat_title is not None:
+            flags |= 512
+        if self.request_chat_date is not None:
+            flags |= 512
+        if self.business_bot_id is not None:
+            flags |= 8192
+        if self.business_bot_manage_url is not None:
+            flags |= 8192
+        if self.charge_paid_message_stars is not None:
+            flags |= 16384
+        if self.registration_month is not None:
+            flags |= 32768
+        if self.phone_country is not None:
+            flags |= 65536
+        if self.name_change_date is not None:
+            flags |= 131072
+        if self.photo_change_date is not None:
+            flags |= 262144
+        if self.bot_inviter_id is not None:
+            flags |= 524288
+        if self.bot_owner_id is not None:
+            flags |= 1048576
+        output.extend(encode_int(flags))
+        if self.geo_distance is not None:
+            output.extend(encode_int(self.geo_distance))
+        if self.request_chat_title is not None:
+            output.extend(encode_string(self.request_chat_title))
+        if self.request_chat_date is not None:
+            output.extend(encode_int(self.request_chat_date))
+        if self.business_bot_id is not None:
+            output.extend(encode_long(self.business_bot_id))
+        if self.business_bot_manage_url is not None:
+            output.extend(encode_string(self.business_bot_manage_url))
+        if self.charge_paid_message_stars is not None:
+            output.extend(encode_long(self.charge_paid_message_stars))
+        if self.registration_month is not None:
+            output.extend(encode_string(self.registration_month))
+        if self.phone_country is not None:
+            output.extend(encode_string(self.phone_country))
+        if self.name_change_date is not None:
+            output.extend(encode_int(self.name_change_date))
+        if self.photo_change_date is not None:
+            output.extend(encode_int(self.photo_change_date))
+        if self.bot_inviter_id is not None:
+            output.extend(encode_long(self.bot_inviter_id))
+        if self.bot_owner_id is not None:
+            output.extend(encode_long(self.bot_owner_id))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_report_spam = bool(flags & 1)
+        _value_add_contact = bool(flags & 2)
+        _value_block_contact = bool(flags & 4)
+        _value_share_contact = bool(flags & 8)
+        _value_need_contacts_exception = bool(flags & 16)
+        _value_report_geo = bool(flags & 32)
+        _value_autoarchived = bool(flags & 128)
+        _value_invite_members = bool(flags & 256)
+        _value_request_chat_broadcast = bool(flags & 1024)
+        _value_business_bot_paused = bool(flags & 2048)
+        _value_business_bot_can_reply = bool(flags & 4096)
+        if bool(flags & 64):
+            _value_geo_distance, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_geo_distance = None
+        if bool(flags & 512):
+            _value_request_chat_title, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_request_chat_title = None
+        if bool(flags & 512):
+            _value_request_chat_date, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_request_chat_date = None
+        if bool(flags & 8192):
+            _value_business_bot_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_business_bot_id = None
+        if bool(flags & 8192):
+            _value_business_bot_manage_url, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_business_bot_manage_url = None
+        if bool(flags & 16384):
+            _value_charge_paid_message_stars, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_charge_paid_message_stars = None
+        if bool(flags & 32768):
+            _value_registration_month, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_registration_month = None
+        if bool(flags & 65536):
+            _value_phone_country, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_phone_country = None
+        if bool(flags & 131072):
+            _value_name_change_date, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_name_change_date = None
+        if bool(flags & 262144):
+            _value_photo_change_date, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_photo_change_date = None
+        if bool(flags & 524288):
+            _value_bot_inviter_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_bot_inviter_id = None
+        if bool(flags & 1048576):
+            _value_bot_owner_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_bot_owner_id = None
+        return cls(
+            report_spam=_value_report_spam,
+            add_contact=_value_add_contact,
+            block_contact=_value_block_contact,
+            share_contact=_value_share_contact,
+            need_contacts_exception=_value_need_contacts_exception,
+            report_geo=_value_report_geo,
+            autoarchived=_value_autoarchived,
+            invite_members=_value_invite_members,
+            request_chat_broadcast=_value_request_chat_broadcast,
+            business_bot_paused=_value_business_bot_paused,
+            business_bot_can_reply=_value_business_bot_can_reply,
+            geo_distance=_value_geo_distance,
+            request_chat_title=_value_request_chat_title,
+            request_chat_date=_value_request_chat_date,
+            business_bot_id=_value_business_bot_id,
+            business_bot_manage_url=_value_business_bot_manage_url,
+            charge_paid_message_stars=_value_charge_paid_message_stars,
+            registration_month=_value_registration_month,
+            phone_country=_value_phone_country,
+            name_change_date=_value_name_change_date,
+            photo_change_date=_value_photo_change_date,
+            bot_inviter_id=_value_bot_inviter_id,
+            bot_owner_id=_value_bot_owner_id,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Contact(TLConstructor):
     user_id: int
     mutual: bool
@@ -1708,6 +2179,63 @@ class RichMessage(TLConstructor):
         ), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WidgetQueryTypeData(TLConstructor):
+    with_wallet: bool = False
+    CONSTRUCTOR_ID: ClassVar[int] = 0x16D8CF0B
+    QUALNAME: ClassVar[str] = "widgetQueryTypeData"
+    RESULT_TYPE: ClassVar[str] = "WidgetQueryType"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="with_wallet",
+            python_name="with_wallet",
+            type="true",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.with_wallet:
+            flags |= 1
+        output.extend(encode_int(flags))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_with_wallet = bool(flags & 1)
+        return cls(with_wallet=_value_with_wallet), cursor
+
+
 class messages:
     EmojiGroups = MessagesEmojiGroups
     HistoryImport = MessagesHistoryImport
@@ -1715,6 +2243,7 @@ class messages:
 
 ALL_TYPES: tuple[type[TLConstructor], ...] = (
     MessageActionChatJoinedByRequest,
+    PeerSettings,
     Contact,
     UpdateAttachMenuBots,
     UpdateNewStoryReaction,
@@ -1737,11 +2266,13 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     StarsTransactionPeerPlayMarket,
     ReportResultReported,
     RichMessage,
+    WidgetQueryTypeData,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
 __all__ = (
     "MessageActionChatJoinedByRequest",
+    "PeerSettings",
     "Contact",
     "UpdateAttachMenuBots",
     "UpdateNewStoryReaction",
@@ -1764,6 +2295,7 @@ __all__ = (
     "StarsTransactionPeerPlayMarket",
     "ReportResultReported",
     "RichMessage",
+    "WidgetQueryTypeData",
     "messages",
     "CONSTRUCTOR_ID_MAP",
     "NAME_MAP",

@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: auth"
-description: "Layer 230 index of 30 canonical Telegram functions in the auth namespace from tdlib."
+description: "Layer 234 index of 30 canonical Telegram functions in the auth namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "auth"
 schema_source: "tdlib"
 ---
 
-## Layer 230 auth functions
+## Layer 234 auth functions
 
 Selected canonical functions in this namespace: 30.
 

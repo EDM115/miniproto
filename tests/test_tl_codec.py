@@ -349,6 +349,16 @@ def _assert_layer230_wire(value: TLObject, expected_hex: str) -> None:
 # fmt: on
 
 
+def test_layer234_star_gift_withdrawal_preserves_reserved_flags_word() -> None:
+    request = functions.PaymentsGetStarGiftWithdrawalUrl(
+        stargift=types.InputSavedStarGiftUser(msg_id=42), tmp_password=b"abc"
+    )
+    payload = bytes.fromhex("7b81cac8 00000000 95972769 2a000000 03616263")
+    assert request.serialize() == payload
+    assert type(request).deserialize(payload) == request
+    assert type(request).deserialize(payload[:4] + bytes.fromhex("00000080") + payload[8:]) == request
+
+
 def _vector_header(count: int) -> bytes:
     return bytes.fromhex("15c4b51c") + count.to_bytes(4, "little", signed=True)
 

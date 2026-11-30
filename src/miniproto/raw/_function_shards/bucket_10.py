@@ -86,6 +86,70 @@ class AccountGetWallPaper(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ContactsImportNoPaidMessagesToken(TLRequest):
+    user_id: Any
+    token: str
+    CONSTRUCTOR_ID: ClassVar[int] = 0x35A7C6CA
+    QUALNAME: ClassVar[str] = "contacts.importNoPaidMessagesToken"
+    RESULT_TYPE: ClassVar[str] = "User"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="user_id",
+            python_name="user_id",
+            type="InputUser",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="token",
+            python_name="token",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_value("InputUser", self.user_id))
+        output.extend(encode_string(self.token))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_user_id, cursor = decode_value("InputUser", raw_data, cursor)
+        _value_token, cursor = decode_string(raw_data, cursor)
+        return cls(user_id=_value_user_id, token=_value_token), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MessagesDeleteHistory(TLRequest):
     just_clear: bool = False
     revoke: bool = False
@@ -1035,6 +1099,144 @@ class MessagesSearchStickers(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesSetBotWidgetQueryAnswer(TLRequest):
+    query_id: int
+    result: str | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0xF8CDEC6A
+    QUALNAME: ClassVar[str] = "messages.setBotWidgetQueryAnswer"
+    RESULT_TYPE: ClassVar[str] = "Bool"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="query_id",
+            python_name="query_id",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="result",
+            python_name="result",
+            type="string",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.result is not None:
+            flags |= 1
+        output.extend(encode_int(flags))
+        output.extend(encode_long(self.query_id))
+        if self.result is not None:
+            output.extend(encode_string(self.result))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_query_id, cursor = decode_long(raw_data, cursor)
+        if bool(flags & 1):
+            _value_result, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_result = None
+        return cls(query_id=_value_query_id, result=_value_result), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesGetTranscriptionLangs(TLRequest):
+    peer: Any | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0xBA6CD9AA
+    QUALNAME: ClassVar[str] = "messages.getTranscriptionLangs"
+    RESULT_TYPE: ClassVar[str] = "Vector<string>"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="peer",
+            python_name="peer",
+            type="InputPeer",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.peer is not None:
+            flags |= 1
+        output.extend(encode_int(flags))
+        if self.peer is not None:
+            output.extend(encode_value("InputPeer", self.peer))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        if bool(flags & 1):
+            _value_peer, cursor = decode_value("InputPeer", raw_data, cursor)
+        else:
+            _value_peer = None
+        return cls(peer=_value_peer), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class UpdatesGetState(TLRequest):
     pass
     CONSTRUCTOR_ID: ClassVar[int] = 0xEDD4882A
@@ -1332,6 +1534,385 @@ class BotsAddUsername(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class BotsSetBotSettings(TLRequest):
+    bot: Any | None = None
+    inline_mode: bool | None = None
+    inline_placeholder: str | None = None
+    inline_geo: bool | None = None
+    inline_feedback: int | None = None
+    nochats: bool | None = None
+    chat_history: bool | None = None
+    business: bool | None = None
+    can_manage_bots: bool | None = None
+    guestchat: bool | None = None
+    guard: bool | None = None
+    forum_view: bool | None = None
+    forum_can_manage_topics: bool | None = None
+    forum_sidebar: bool | None = None
+    bot_to_bot_communication_mode: bool | None = None
+    callback_mode: str | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x7CC0C0CA
+    QUALNAME: ClassVar[str] = "bots.setBotSettings"
+    RESULT_TYPE: ClassVar[str] = "User"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="bot",
+            python_name="bot",
+            type="InputUser",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="inline_mode",
+            python_name="inline_mode",
+            type="Bool",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="inline_placeholder",
+            python_name="inline_placeholder",
+            type="string",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="inline_geo",
+            python_name="inline_geo",
+            type="Bool",
+            flag="flags",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="inline_feedback",
+            python_name="inline_feedback",
+            type="int",
+            flag="flags",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="nochats",
+            python_name="nochats",
+            type="Bool",
+            flag="flags",
+            flag_index=5,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="chat_history",
+            python_name="chat_history",
+            type="Bool",
+            flag="flags",
+            flag_index=6,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="business",
+            python_name="business",
+            type="Bool",
+            flag="flags",
+            flag_index=7,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="can_manage_bots",
+            python_name="can_manage_bots",
+            type="Bool",
+            flag="flags",
+            flag_index=8,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="guestchat",
+            python_name="guestchat",
+            type="Bool",
+            flag="flags",
+            flag_index=9,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="guard",
+            python_name="guard",
+            type="Bool",
+            flag="flags",
+            flag_index=10,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="forum_view",
+            python_name="forum_view",
+            type="Bool",
+            flag="flags",
+            flag_index=11,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="forum_can_manage_topics",
+            python_name="forum_can_manage_topics",
+            type="Bool",
+            flag="flags",
+            flag_index=12,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="forum_sidebar",
+            python_name="forum_sidebar",
+            type="Bool",
+            flag="flags",
+            flag_index=13,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="bot_to_bot_communication_mode",
+            python_name="bot_to_bot_communication_mode",
+            type="Bool",
+            flag="flags",
+            flag_index=14,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="callback_mode",
+            python_name="callback_mode",
+            type="string",
+            flag="flags",
+            flag_index=15,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.bot is not None:
+            flags |= 1
+        if self.inline_mode is not None:
+            flags |= 2
+        if self.inline_placeholder is not None:
+            flags |= 4
+        if self.inline_geo is not None:
+            flags |= 8
+        if self.inline_feedback is not None:
+            flags |= 16
+        if self.nochats is not None:
+            flags |= 32
+        if self.chat_history is not None:
+            flags |= 64
+        if self.business is not None:
+            flags |= 128
+        if self.can_manage_bots is not None:
+            flags |= 256
+        if self.guestchat is not None:
+            flags |= 512
+        if self.guard is not None:
+            flags |= 1024
+        if self.forum_view is not None:
+            flags |= 2048
+        if self.forum_can_manage_topics is not None:
+            flags |= 4096
+        if self.forum_sidebar is not None:
+            flags |= 8192
+        if self.bot_to_bot_communication_mode is not None:
+            flags |= 16384
+        if self.callback_mode is not None:
+            flags |= 32768
+        output.extend(encode_int(flags))
+        if self.bot is not None:
+            output.extend(encode_value("InputUser", self.bot))
+        if self.inline_mode is not None:
+            output.extend(encode_bool(self.inline_mode))
+        if self.inline_placeholder is not None:
+            output.extend(encode_string(self.inline_placeholder))
+        if self.inline_geo is not None:
+            output.extend(encode_bool(self.inline_geo))
+        if self.inline_feedback is not None:
+            output.extend(encode_int(self.inline_feedback))
+        if self.nochats is not None:
+            output.extend(encode_bool(self.nochats))
+        if self.chat_history is not None:
+            output.extend(encode_bool(self.chat_history))
+        if self.business is not None:
+            output.extend(encode_bool(self.business))
+        if self.can_manage_bots is not None:
+            output.extend(encode_bool(self.can_manage_bots))
+        if self.guestchat is not None:
+            output.extend(encode_bool(self.guestchat))
+        if self.guard is not None:
+            output.extend(encode_bool(self.guard))
+        if self.forum_view is not None:
+            output.extend(encode_bool(self.forum_view))
+        if self.forum_can_manage_topics is not None:
+            output.extend(encode_bool(self.forum_can_manage_topics))
+        if self.forum_sidebar is not None:
+            output.extend(encode_bool(self.forum_sidebar))
+        if self.bot_to_bot_communication_mode is not None:
+            output.extend(encode_bool(self.bot_to_bot_communication_mode))
+        if self.callback_mode is not None:
+            output.extend(encode_string(self.callback_mode))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        if bool(flags & 1):
+            _value_bot, cursor = decode_value("InputUser", raw_data, cursor)
+        else:
+            _value_bot = None
+        if bool(flags & 2):
+            _value_inline_mode, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_inline_mode = None
+        if bool(flags & 4):
+            _value_inline_placeholder, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_inline_placeholder = None
+        if bool(flags & 8):
+            _value_inline_geo, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_inline_geo = None
+        if bool(flags & 16):
+            _value_inline_feedback, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_inline_feedback = None
+        if bool(flags & 32):
+            _value_nochats, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_nochats = None
+        if bool(flags & 64):
+            _value_chat_history, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_chat_history = None
+        if bool(flags & 128):
+            _value_business, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_business = None
+        if bool(flags & 256):
+            _value_can_manage_bots, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_can_manage_bots = None
+        if bool(flags & 512):
+            _value_guestchat, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_guestchat = None
+        if bool(flags & 1024):
+            _value_guard, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_guard = None
+        if bool(flags & 2048):
+            _value_forum_view, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_forum_view = None
+        if bool(flags & 4096):
+            _value_forum_can_manage_topics, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_forum_can_manage_topics = None
+        if bool(flags & 8192):
+            _value_forum_sidebar, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_forum_sidebar = None
+        if bool(flags & 16384):
+            _value_bot_to_bot_communication_mode, cursor = decode_bool(raw_data, cursor)
+        else:
+            _value_bot_to_bot_communication_mode = None
+        if bool(flags & 32768):
+            _value_callback_mode, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_callback_mode = None
+        return cls(
+            bot=_value_bot,
+            inline_mode=_value_inline_mode,
+            inline_placeholder=_value_inline_placeholder,
+            inline_geo=_value_inline_geo,
+            inline_feedback=_value_inline_feedback,
+            nochats=_value_nochats,
+            chat_history=_value_chat_history,
+            business=_value_business,
+            can_manage_bots=_value_can_manage_bots,
+            guestchat=_value_guestchat,
+            guard=_value_guard,
+            forum_view=_value_forum_view,
+            forum_can_manage_topics=_value_forum_can_manage_topics,
+            forum_sidebar=_value_forum_sidebar,
+            bot_to_bot_communication_mode=_value_bot_to_bot_communication_mode,
+            callback_mode=_value_callback_mode,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PaymentsRefundStarsCharge(TLRequest):
     user_id: Any
     charge_id: str
@@ -1521,6 +2102,56 @@ class PaymentsTransferStarGift(TLRequest):
         _value_stargift, cursor = decode_value("InputSavedStarGift", raw_data, cursor)
         _value_to_id, cursor = decode_value("InputPeer", raw_data, cursor)
         return cls(stargift=_value_stargift, to_id=_value_to_id), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PaymentsDeleteStarGift(TLRequest):
+    stargift: Any
+    CONSTRUCTOR_ID: ClassVar[int] = 0x3CDAF8AA
+    QUALNAME: ClassVar[str] = "payments.deleteStarGift"
+    RESULT_TYPE: ClassVar[str] = "Bool"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="stargift",
+            python_name="stargift",
+            type="InputSavedStarGift",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_value("InputSavedStarGift", self.stargift))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_stargift, cursor = decode_value("InputSavedStarGift", raw_data, cursor)
+        return cls(stargift=_value_stargift), cursor
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -2005,11 +2636,16 @@ class bots:
     AddUsername = BotsAddUsername
     ReorderPreviewMedias = BotsReorderPreviewMedias
     SetBotGroupDefaultAdminRights = BotsSetBotGroupDefaultAdminRights
+    SetBotSettings = BotsSetBotSettings
 
 
 class communities:
     ToggleCommunityCollapsedInDialogs = CommunitiesToggleCommunityCollapsedInDialogs
     TogglePeerLink = CommunitiesTogglePeerLink
+
+
+class contacts:
+    ImportNoPaidMessagesToken = ContactsImportNoPaidMessagesToken
 
 
 class langpack:
@@ -2019,18 +2655,21 @@ class langpack:
 class messages:
     DeleteHistory = MessagesDeleteHistory
     GetPaidReactionPrivacy = MessagesGetPaidReactionPrivacy
+    GetTranscriptionLangs = MessagesGetTranscriptionLangs
     HideAllChatJoinRequests = MessagesHideAllChatJoinRequests
     ReadEncryptedHistory = MessagesReadEncryptedHistory
     SearchStickerSets = MessagesSearchStickerSets
     SearchStickers = MessagesSearchStickers
     SendScheduledMessages = MessagesSendScheduledMessages
     SetBotCallbackAnswer = MessagesSetBotCallbackAnswer
+    SetBotWidgetQueryAnswer = MessagesSetBotWidgetQueryAnswer
     ToggleStickerSets = MessagesToggleStickerSets
     UpdateDialogFilter = MessagesUpdateDialogFilter
 
 
 class payments:
     ConnectStarRefBot = PaymentsConnectStarRefBot
+    DeleteStarGift = PaymentsDeleteStarGift
     RefundStarsCharge = PaymentsRefundStarsCharge
     TransferStarGift = PaymentsTransferStarGift
 
@@ -2057,6 +2696,7 @@ class upload:
 
 ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     AccountGetWallPaper,
+    ContactsImportNoPaidMessagesToken,
     MessagesDeleteHistory,
     MessagesReadEncryptedHistory,
     MessagesSetBotCallbackAnswer,
@@ -2067,14 +2707,18 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     MessagesHideAllChatJoinRequests,
     MessagesGetPaidReactionPrivacy,
     MessagesSearchStickers,
+    MessagesSetBotWidgetQueryAnswer,
+    MessagesGetTranscriptionLangs,
     UpdatesGetState,
     UploadGetFileHashes,
     BotsSetBotGroupDefaultAdminRights,
     BotsReorderPreviewMedias,
     BotsAddUsername,
+    BotsSetBotSettings,
     PaymentsRefundStarsCharge,
     PaymentsConnectStarRefBot,
     PaymentsTransferStarGift,
+    PaymentsDeleteStarGift,
     StickersChangeStickerPosition,
     PhoneEditGroupCallTitle,
     LangpackGetLangPack,
@@ -2087,6 +2731,7 @@ CONSTRUCTOR_ID_MAP: dict[int, type[TLRequest]] = {entry.CONSTRUCTOR_ID: entry fo
 NAME_MAP: dict[str, type[TLRequest]] = {entry.QUALNAME: entry for entry in ALL_FUNCTIONS}
 __all__ = (
     "AccountGetWallPaper",
+    "ContactsImportNoPaidMessagesToken",
     "MessagesDeleteHistory",
     "MessagesReadEncryptedHistory",
     "MessagesSetBotCallbackAnswer",
@@ -2097,14 +2742,18 @@ __all__ = (
     "MessagesHideAllChatJoinRequests",
     "MessagesGetPaidReactionPrivacy",
     "MessagesSearchStickers",
+    "MessagesSetBotWidgetQueryAnswer",
+    "MessagesGetTranscriptionLangs",
     "UpdatesGetState",
     "UploadGetFileHashes",
     "BotsSetBotGroupDefaultAdminRights",
     "BotsReorderPreviewMedias",
     "BotsAddUsername",
+    "BotsSetBotSettings",
     "PaymentsRefundStarsCharge",
     "PaymentsConnectStarRefBot",
     "PaymentsTransferStarGift",
+    "PaymentsDeleteStarGift",
     "StickersChangeStickerPosition",
     "PhoneEditGroupCallTitle",
     "LangpackGetLangPack",
@@ -2116,6 +2765,7 @@ __all__ = (
     "aicompose",
     "bots",
     "communities",
+    "contacts",
     "langpack",
     "messages",
     "payments",

@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: BotInlineMessage"
-description: "Layer 230 result-family index for 8 canonical constructors returning BotInlineMessage from tdlib."
+description: "Layer 234 result-family index for 9 canonical constructors returning BotInlineMessage from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `BotInlineMessage`
+## Layer 234 result family `BotInlineMessage`
 
-Selected canonical constructors in this family: 8.
+Selected canonical constructors in this family: 9.
 
 ## Constructors
 
@@ -26,3 +26,4 @@ Selected canonical constructors in this family: 8.
 - [`botInlineMessageMediaWebPage`](/reference/telegram/types/base/bot-inline-message-media-web-page/): `BotInlineMessage`
 - [`botInlineMessageRichMessage`](/reference/telegram/types/base/bot-inline-message-rich-message/): `BotInlineMessage`
 - [`botInlineMessageText`](/reference/telegram/types/base/bot-inline-message-text/): `BotInlineMessage`
+- [`botInlineMessageWidget`](/reference/telegram/types/base/bot-inline-message-widget/): `BotInlineMessage`

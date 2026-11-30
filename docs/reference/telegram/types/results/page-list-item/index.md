@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: PageListItem"
-description: "Layer 230 result-family index for 2 canonical constructors returning PageListItem from tdlib."
+description: "Layer 234 result-family index for 2 canonical constructors returning PageListItem from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `PageListItem`
+## Layer 234 result family `PageListItem`
 
 Selected canonical constructors in this family: 2.
 

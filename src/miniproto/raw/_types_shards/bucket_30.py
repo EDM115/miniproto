@@ -767,6 +767,7 @@ class Config(TLConstructor):
     revoke_pm_inbox: bool = False
     blocked_mode: bool = False
     force_try_ipv6: bool = False
+    fpnv_allowed: bool = False
     date: int
     expires: int
     test_mode: bool
@@ -863,6 +864,17 @@ class Config(TLConstructor):
             type="true",
             flag="flags",
             flag_index=14,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="fpnv_allowed",
+            python_name="fpnv_allowed",
+            type="true",
+            flag="flags",
+            flag_index=17,
             is_optional=True,
             is_true_flag=True,
             is_vector=False,
@@ -1353,6 +1365,8 @@ class Config(TLConstructor):
             flags |= 256
         if self.force_try_ipv6:
             flags |= 16384
+        if self.fpnv_allowed:
+            flags |= 131072
         if self.tmp_sessions is not None:
             flags |= 1
         if self.autoupdate_url_prefix is not None:
@@ -1453,6 +1467,7 @@ class Config(TLConstructor):
         _value_revoke_pm_inbox = bool(flags & 64)
         _value_blocked_mode = bool(flags & 256)
         _value_force_try_ipv6 = bool(flags & 16384)
+        _value_fpnv_allowed = bool(flags & 131072)
         _value_date, cursor = decode_int(raw_data, cursor)
         _value_expires, cursor = decode_int(raw_data, cursor)
         _value_test_mode, cursor = decode_bool(raw_data, cursor)
@@ -1534,6 +1549,7 @@ class Config(TLConstructor):
             revoke_pm_inbox=_value_revoke_pm_inbox,
             blocked_mode=_value_blocked_mode,
             force_try_ipv6=_value_force_try_ipv6,
+            fpnv_allowed=_value_fpnv_allowed,
             date=_value_date,
             expires=_value_expires,
             test_mode=_value_test_mode,

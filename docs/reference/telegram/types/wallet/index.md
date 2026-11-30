@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: wallet"
-description: "Layer 230 index of 13 canonical Telegram types in the wallet namespace from tdlib."
+description: "Layer 234 index of 15 canonical Telegram types in the wallet namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,12 +12,14 @@ namespace: "wallet"
 schema_source: "tdlib"
 ---
 
-## Layer 230 wallet types
+## Layer 234 wallet types
 
-Selected canonical types in this namespace: 13.
+Selected canonical types in this namespace: 15.
 
 ## Declarations
 
+- [`wallet.card`](/reference/telegram/types/wallet/card/): `wallet.Card`
+- [`wallet.cardSticker`](/reference/telegram/types/wallet/card-sticker/): `wallet.CardSticker`
 - [`wallet.encryptedSecretPhrasePart`](/reference/telegram/types/wallet/encrypted-secret-phrase-part/): `wallet.EncryptedSecretPhrasePart`
 - [`wallet.existingBalance`](/reference/telegram/types/wallet/existing-balance/): `wallet.ExistingBalance`
 - [`wallet.holderDc`](/reference/telegram/types/wallet/holder-dc/): `wallet.HolderDc`

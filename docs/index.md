@@ -1,12 +1,12 @@
 ---
 title: A Python client core for Telegram MTProto
-description: miniproto is an async-first Telegram MTProto client core for Python with explicit lifecycle, encrypted sessions, generated Layer 230 bindings and bundled Rust acceleration.
+description: miniproto is an async-first Telegram MTProto client core for Python with explicit lifecycle, encrypted sessions, generated Layer 234 bindings and bundled Rust acceleration.
 slug: /
 template: splash
 generated: false
 hero:
   title: A Python client core for Telegram MTProto
-  tagline: A compact, async-first Telegram client core with explicit state, generated Layer 230 bindings, encrypted sessions and bundled Rust acceleration where measurements justify it.
+  tagline: A compact, async-first Telegram client core with explicit state, generated Layer 234 bindings, encrypted sessions and bundled Rust acceleration where measurements justify it.
   actions:
     - text: Five-minute quickstart
       link: ./start/quickstart/
@@ -22,7 +22,7 @@ hero:
 
 <div class="mp-mechanism" role="list" aria-label="miniproto architecture">
   <article role="listitem"><span>01</span><strong>Python API</strong><p>Python APIs cover lifecycle, authorization, peers, updates, messages, media, sessions, retries and typed errors.</p></article>
-  <article role="listitem"><span>02</span><strong>Layer 230 schema</strong><p>Generated classes expose the pinned Telegram functions and constructors, with source metadata and links to related results and errors.</p></article>
+  <article role="listitem"><span>02</span><strong>Layer 234 schema</strong><p>Generated classes expose the pinned Telegram functions and constructors, with source metadata and links to related results and errors.</p></article>
   <article role="listitem"><span>03</span><strong>Rust acceleration</strong><p>Transport framing, cryptography and selected TL constructors use native implementations when their capabilities are available, with supported Python fallbacks.</p></article>
 </div>
 
@@ -76,7 +76,7 @@ The generated Markdown is versioned with the source. The documentation workflow 
 
 <div class="mp-reference-links">
   <a href="./reference/python/miniproto/"><strong>Python reference</strong><span>Public modules, classes, methods, parameters, aliases and source links extracted statically with Griffe.</span></a>
-  <a href="./reference/telegram/"><strong>Telegram reference</strong><span>Every Layer 230 function, type, constructor, parameter, known RPC error and Python-visible import path.</span></a>
+  <a href="./reference/telegram/"><strong>Telegram reference</strong><span>Every Layer 234 function, type, constructor, parameter, known RPC error and Python-visible import path.</span></a>
   <a href="./reference/rust/miniproto-native/"><strong>Rust reference</strong><span>Public and PyO3-facing items normalized from nightly rustdoc JSON and cargo-docs-md.</span></a>
 </div>
 

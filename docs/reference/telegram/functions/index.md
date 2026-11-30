@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions"
-description: "Layer 230 index of 854 canonical Telegram functions from tdlib."
+description: "Layer 234 index of 883 canonical Telegram functions from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "functions"
 schema_source: "tdlib"
 ---
 
-## Layer 230 functions
+## Layer 234 functions
 
-Selected canonical functions: 854.
+Selected canonical functions: 883.
 
 ## Canonical source
 
@@ -156,6 +156,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`aicompose.getToneExample`](/reference/telegram/functions/aicompose/get-tone-example/): `AiComposeToneExample`
 - [`aicompose.getTones`](/reference/telegram/functions/aicompose/get-tones/): `aicompose.Tones`
 - [`aicompose.saveTone`](/reference/telegram/functions/aicompose/save-tone/): `Bool`
+- [`aicompose.setChatStyle`](/reference/telegram/functions/aicompose/set-chat-style/): `Bool`
 - [`aicompose.updateTone`](/reference/telegram/functions/aicompose/update-tone/): `AiComposeTone`
 - [`auth.acceptLoginToken`](/reference/telegram/functions/auth/accept-login-token/): `Authorization`
 - [`auth.bindTempAuthKey`](/reference/telegram/functions/auth/bind-temp-auth-key/): `Bool`
@@ -221,6 +222,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`bots.setBotGroupDefaultAdminRights`](/reference/telegram/functions/bots/set-bot-group-default-admin-rights/): `Bool`
 - [`bots.setBotInfo`](/reference/telegram/functions/bots/set-bot-info/): `Bool`
 - [`bots.setBotMenuButton`](/reference/telegram/functions/bots/set-bot-menu-button/): `Bool`
+- [`bots.setBotSettings`](/reference/telegram/functions/bots/set-bot-settings/): `User`
 - [`bots.setCustomVerification`](/reference/telegram/functions/bots/set-custom-verification/): `Bool`
 - [`bots.setJoinChatResults`](/reference/telegram/functions/bots/set-join-chat-results/): `Bool`
 - [`bots.toggleUserEmojiStatusPermission`](/reference/telegram/functions/bots/toggle-user-emoji-status-permission/): `Bool`
@@ -313,6 +315,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`contacts.deleteContacts`](/reference/telegram/functions/contacts/delete-contacts/): `Updates`
 - [`contacts.editCloseFriends`](/reference/telegram/functions/contacts/edit-close-friends/): `Bool`
 - [`contacts.exportContactToken`](/reference/telegram/functions/contacts/export-contact-token/): `ExportedContactToken`
+- [`contacts.exportNoPaidMessagesToken`](/reference/telegram/functions/contacts/export-no-paid-messages-token/): `ExportedNoPaidMessagesToken`
 - [`contacts.getBirthdays`](/reference/telegram/functions/contacts/get-birthdays/): `contacts.ContactBirthdays`
 - [`contacts.getBlocked`](/reference/telegram/functions/contacts/get-blocked/): `contacts.Blocked`
 - [`contacts.getContactIDs`](/reference/telegram/functions/contacts/get-contact-ids/): `Vector<int>`
@@ -324,6 +327,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`contacts.getTopPeers`](/reference/telegram/functions/contacts/get-top-peers/): `contacts.TopPeers`
 - [`contacts.importContactToken`](/reference/telegram/functions/contacts/import-contact-token/): `User`
 - [`contacts.importContacts`](/reference/telegram/functions/contacts/import-contacts/): `contacts.ImportedContacts`
+- [`contacts.importNoPaidMessagesToken`](/reference/telegram/functions/contacts/import-no-paid-messages-token/): `User`
 - [`contacts.resetSaved`](/reference/telegram/functions/contacts/reset-saved/): `Bool`
 - [`contacts.resetTopPeerRating`](/reference/telegram/functions/contacts/reset-top-peer-rating/): `Bool`
 - [`contacts.resolvePhone`](/reference/telegram/functions/contacts/resolve-phone/): `contacts.ResolvedPeer`
@@ -435,8 +439,11 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`messages.editFactCheck`](/reference/telegram/functions/messages/edit-fact-check/): `Updates`
 - [`messages.editForumTopic`](/reference/telegram/functions/messages/edit-forum-topic/): `Updates`
 - [`messages.editInlineBotMessage`](/reference/telegram/functions/messages/edit-inline-bot-message/): `Bool`
+- [`messages.editInlineBotMessageWidgetData`](/reference/telegram/functions/messages/edit-inline-bot-message-widget-data/): `Bool`
 - [`messages.editMessage`](/reference/telegram/functions/messages/edit-message/): `Updates`
+- [`messages.editMessageWidgetData`](/reference/telegram/functions/messages/edit-message-widget-data/): `Updates`
 - [`messages.editQuickReplyShortcut`](/reference/telegram/functions/messages/edit-quick-reply-shortcut/): `Bool`
+- [`messages.editWidgetData`](/reference/telegram/functions/messages/edit-widget-data/): `Bool`
 - [`messages.exportChatInvite`](/reference/telegram/functions/messages/export-chat-invite/): `ExportedChatInvite`
 - [`messages.faveSticker`](/reference/telegram/functions/messages/fave-sticker/): `Bool`
 - [`messages.forwardMessages`](/reference/telegram/functions/messages/forward-messages/): `Updates`
@@ -451,6 +458,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`messages.getAvailableReactions`](/reference/telegram/functions/messages/get-available-reactions/): `messages.AvailableReactions`
 - [`messages.getBotApp`](/reference/telegram/functions/messages/get-bot-app/): `messages.BotApp`
 - [`messages.getBotCallbackAnswer`](/reference/telegram/functions/messages/get-bot-callback-answer/): `messages.BotCallbackAnswer`
+- [`messages.getBotWidgetQueryAnswer`](/reference/telegram/functions/messages/get-bot-widget-query-answer/): `messages.BotWidgetQueryAnswer`
 - [`messages.getChatInviteImporters`](/reference/telegram/functions/messages/get-chat-invite-importers/): `messages.ChatInviteImporters`
 - [`messages.getChats`](/reference/telegram/functions/messages/get-chats/): `messages.Chats`
 - [`messages.getCommonChats`](/reference/telegram/functions/messages/get-common-chats/): `messages.Chats`
@@ -525,23 +533,28 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`messages.getSearchCounters`](/reference/telegram/functions/messages/get-search-counters/): `Vector<messages.SearchCounter>`
 - [`messages.getSearchResultsCalendar`](/reference/telegram/functions/messages/get-search-results-calendar/): `messages.SearchResultsCalendar`
 - [`messages.getSearchResultsPositions`](/reference/telegram/functions/messages/get-search-results-positions/): `messages.SearchResultsPositions`
+- [`messages.getShareThemeBackdrops`](/reference/telegram/functions/messages/get-share-theme-backdrops/): `ShareThemeBackdrops`
 - [`messages.getSplitRanges`](/reference/telegram/functions/messages/get-split-ranges/): `Vector<MessageRange>`
 - [`messages.getSponsoredMessages`](/reference/telegram/functions/messages/get-sponsored-messages/): `messages.SponsoredMessages`
 - [`messages.getStickerSet`](/reference/telegram/functions/messages/get-sticker-set/): `messages.StickerSet`
 - [`messages.getStickers`](/reference/telegram/functions/messages/get-stickers/): `messages.Stickers`
 - [`messages.getSuggestedDialogFilters`](/reference/telegram/functions/messages/get-suggested-dialog-filters/): `Vector<DialogFilterSuggested>`
 - [`messages.getTopReactions`](/reference/telegram/functions/messages/get-top-reactions/): `messages.Reactions`
+- [`messages.getTranscriptionLangs`](/reference/telegram/functions/messages/get-transcription-langs/): `Vector<string>`
+- [`messages.getTranscriptionModels`](/reference/telegram/functions/messages/get-transcription-models/): `Vector<TranscriptionModel>`
 - [`messages.getUnreadMentions`](/reference/telegram/functions/messages/get-unread-mentions/): `messages.Messages`
 - [`messages.getUnreadPollVotes`](/reference/telegram/functions/messages/get-unread-poll-votes/): `messages.Messages`
 - [`messages.getUnreadReactions`](/reference/telegram/functions/messages/get-unread-reactions/): `messages.Messages`
 - [`messages.getWebPage`](/reference/telegram/functions/messages/get-web-page/): `messages.WebPage`
 - [`messages.getWebPagePreview`](/reference/telegram/functions/messages/get-web-page-preview/): `messages.WebPagePreview`
+- [`messages.getWidgetPublicData`](/reference/telegram/functions/messages/get-widget-public-data/): `messages.WidgetPublicData`
 - [`messages.hideAllChatJoinRequests`](/reference/telegram/functions/messages/hide-all-chat-join-requests/): `Updates`
 - [`messages.hideChatJoinRequest`](/reference/telegram/functions/messages/hide-chat-join-request/): `Updates`
 - [`messages.hidePeerSettingsBar`](/reference/telegram/functions/messages/hide-peer-settings-bar/): `Bool`
 - [`messages.importChatInvite`](/reference/telegram/functions/messages/import-chat-invite/): `messages.ChatInviteJoinResult`
 - [`messages.initHistoryImport`](/reference/telegram/functions/messages/init-history-import/): `messages.HistoryImport`
 - [`messages.installStickerSet`](/reference/telegram/functions/messages/install-sticker-set/): `messages.StickerSetInstallResult`
+- [`messages.inviteUsersToBot`](/reference/telegram/functions/messages/invite-users-to-bot/): `Bool`
 - [`messages.markDialogUnread`](/reference/telegram/functions/messages/mark-dialog-unread/): `Bool`
 - [`messages.migrateChat`](/reference/telegram/functions/messages/migrate-chat/): `Updates`
 - [`messages.prolongWebView`](/reference/telegram/functions/messages/prolong-web-view/): `Bool`
@@ -609,6 +622,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`messages.setBotGuestChatResult`](/reference/telegram/functions/messages/set-bot-guest-chat-result/): `InputBotInlineMessageID`
 - [`messages.setBotPrecheckoutResults`](/reference/telegram/functions/messages/set-bot-precheckout-results/): `Bool`
 - [`messages.setBotShippingResults`](/reference/telegram/functions/messages/set-bot-shipping-results/): `Bool`
+- [`messages.setBotWidgetQueryAnswer`](/reference/telegram/functions/messages/set-bot-widget-query-answer/): `Bool`
 - [`messages.setChatAvailableReactions`](/reference/telegram/functions/messages/set-chat-available-reactions/): `Updates`
 - [`messages.setChatTheme`](/reference/telegram/functions/messages/set-chat-theme/): `Updates`
 - [`messages.setChatWallPaper`](/reference/telegram/functions/messages/set-chat-wall-paper/): `Updates`
@@ -619,6 +633,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`messages.setHistoryTTL`](/reference/telegram/functions/messages/set-history-ttl/): `Updates`
 - [`messages.setInlineBotResults`](/reference/telegram/functions/messages/set-inline-bot-results/): `Bool`
 - [`messages.setInlineGameScore`](/reference/telegram/functions/messages/set-inline-game-score/): `Bool`
+- [`messages.setShareTheme`](/reference/telegram/functions/messages/set-share-theme/): `Bool`
 - [`messages.setTyping`](/reference/telegram/functions/messages/set-typing/): `Bool`
 - [`messages.startBot`](/reference/telegram/functions/messages/start-bot/): `Updates`
 - [`messages.startHistoryImport`](/reference/telegram/functions/messages/start-history-import/): `Bool`
@@ -634,6 +649,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`messages.toggleSuggestedPostApproval`](/reference/telegram/functions/messages/toggle-suggested-post-approval/): `Updates`
 - [`messages.toggleTodoCompleted`](/reference/telegram/functions/messages/toggle-todo-completed/): `Updates`
 - [`messages.transcribeAudio`](/reference/telegram/functions/messages/transcribe-audio/): `messages.TranscribedAudio`
+- [`messages.transcribeAudioFile`](/reference/telegram/functions/messages/transcribe-audio-file/): `messages.TranscribedAudio`
 - [`messages.translateRichMessage`](/reference/telegram/functions/messages/translate-rich-message/): `messages.TranslatedRichMessage`
 - [`messages.translateText`](/reference/telegram/functions/messages/translate-text/): `messages.TranslatedText`
 - [`messages.uninstallStickerSet`](/reference/telegram/functions/messages/uninstall-sticker-set/): `Bool`
@@ -647,11 +663,15 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`messages.uploadImportedMedia`](/reference/telegram/functions/messages/upload-imported-media/): `MessageMedia`
 - [`messages.uploadMedia`](/reference/telegram/functions/messages/upload-media/): `MessageMedia`
 - [`messages.viewSponsoredMessage`](/reference/telegram/functions/messages/view-sponsored-message/): `Bool`
+- [`payments.acceptStarGiftOnchainOffer`](/reference/telegram/functions/payments/accept-star-gift-onchain-offer/): `payments.StarGiftOnchainOfferTx`
 - [`payments.applyGiftCode`](/reference/telegram/functions/payments/apply-gift-code/): `Updates`
 - [`payments.assignAppStoreTransaction`](/reference/telegram/functions/payments/assign-app-store-transaction/): `Updates`
 - [`payments.assignPlayMarketTransaction`](/reference/telegram/functions/payments/assign-play-market-transaction/): `Updates`
 - [`payments.botCancelStarsSubscription`](/reference/telegram/functions/payments/bot-cancel-stars-subscription/): `Bool`
+- [`payments.buyStarGiftOnchain`](/reference/telegram/functions/payments/buy-star-gift-onchain/): `payments.StarGiftOnchainSalePayload`
 - [`payments.canPurchaseStore`](/reference/telegram/functions/payments/can-purchase-store/): `Bool`
+- [`payments.cancelStarGiftOnchainOffer`](/reference/telegram/functions/payments/cancel-star-gift-onchain-offer/): `payments.StarGiftOnchainOfferTx`
+- [`payments.cancelStarGiftOnchainSale`](/reference/telegram/functions/payments/cancel-star-gift-onchain-sale/): `payments.StarGiftOnchainSalePayload`
 - [`payments.changeStarsSubscription`](/reference/telegram/functions/payments/change-stars-subscription/): `Bool`
 - [`payments.checkCanSendGift`](/reference/telegram/functions/payments/check-can-send-gift/): `payments.CheckCanSendGiftResult`
 - [`payments.checkGiftCode`](/reference/telegram/functions/payments/check-gift-code/): `payments.CheckedGiftCode`
@@ -661,7 +681,11 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`payments.craftStarGift`](/reference/telegram/functions/payments/craft-star-gift/): `Updates`
 - [`payments.createOnrampSession`](/reference/telegram/functions/payments/create-onramp-session/): `OnrampSession`
 - [`payments.createStarGiftCollection`](/reference/telegram/functions/payments/create-star-gift-collection/): `StarGiftCollection`
+- [`payments.declineStarGiftOnchainOffer`](/reference/telegram/functions/payments/decline-star-gift-onchain-offer/): `Updates`
+- [`payments.deleteStarGift`](/reference/telegram/functions/payments/delete-star-gift/): `Bool`
 - [`payments.deleteStarGiftCollection`](/reference/telegram/functions/payments/delete-star-gift-collection/): `Bool`
+- [`payments.depositStarGift`](/reference/telegram/functions/payments/deposit-star-gift/): `payments.StarGiftDepositPayload`
+- [`payments.displayStarGift`](/reference/telegram/functions/payments/display-star-gift/): `Bool`
 - [`payments.editConnectedStarRefBot`](/reference/telegram/functions/payments/edit-connected-star-ref-bot/): `payments.ConnectedStarRefBots`
 - [`payments.exportInvoice`](/reference/telegram/functions/payments/export-invoice/): `payments.ExportedInvoice`
 - [`payments.fulfillStarsSubscription`](/reference/telegram/functions/payments/fulfill-stars-subscription/): `Bool`
@@ -711,14 +735,18 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`payments.saveStarGift`](/reference/telegram/functions/payments/save-star-gift/): `Bool`
 - [`payments.sendPaymentForm`](/reference/telegram/functions/payments/send-payment-form/): `payments.PaymentResult`
 - [`payments.sendStarGiftOffer`](/reference/telegram/functions/payments/send-star-gift-offer/): `Updates`
+- [`payments.sendStarGiftOnchainOffer`](/reference/telegram/functions/payments/send-star-gift-onchain-offer/): `payments.StarGiftOnchainOfferTx`
 - [`payments.sendStarsForm`](/reference/telegram/functions/payments/send-stars-form/): `payments.PaymentResult`
 - [`payments.toggleChatStarGiftNotifications`](/reference/telegram/functions/payments/toggle-chat-star-gift-notifications/): `Bool`
 - [`payments.toggleStarGiftsPinnedToTop`](/reference/telegram/functions/payments/toggle-star-gifts-pinned-to-top/): `Bool`
 - [`payments.transferStarGift`](/reference/telegram/functions/payments/transfer-star-gift/): `Updates`
 - [`payments.updateStarGiftCollection`](/reference/telegram/functions/payments/update-star-gift-collection/): `StarGiftCollection`
+- [`payments.updateStarGiftOnchainPrice`](/reference/telegram/functions/payments/update-star-gift-onchain-price/): `payments.StarGiftOnchainSalePayload`
 - [`payments.updateStarGiftPrice`](/reference/telegram/functions/payments/update-star-gift-price/): `Updates`
 - [`payments.upgradeStarGift`](/reference/telegram/functions/payments/upgrade-star-gift/): `Updates`
 - [`payments.validateRequestedInfo`](/reference/telegram/functions/payments/validate-requested-info/): `payments.ValidatedRequestedInfo`
+- [`payments.withdrawStarGift`](/reference/telegram/functions/payments/withdraw-star-gift/): `Bool`
+- [`payments.withdrawStarsRevenueToWallet`](/reference/telegram/functions/payments/withdraw-stars-revenue-to-wallet/): `Bool`
 - [`phone.acceptCall`](/reference/telegram/functions/phone/accept-call/): `phone.PhoneCall`
 - [`phone.checkGroupCall`](/reference/telegram/functions/phone/check-group-call/): `Vector<int>`
 - [`phone.confirmCall`](/reference/telegram/functions/phone/confirm-call/): `phone.PhoneCall`
@@ -867,6 +895,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`wallet.getUserAddresses`](/reference/telegram/functions/wallet/get-user-addresses/): `wallet.UserAddresses`
 - [`wallet.replaceWallet`](/reference/telegram/functions/wallet/replace-wallet/): `WalletState`
 - [`wallet.sendTransfer`](/reference/telegram/functions/wallet/send-transfer/): `Updates`
+- [`wallet.setCardStickers`](/reference/telegram/functions/wallet/set-card-stickers/): `wallet.Card`
 - [`wallet.tonConnectClaimRequest`](/reference/telegram/functions/wallet/ton-connect-claim-request/): `Bool`
 - [`wallet.tonConnectCloseSession`](/reference/telegram/functions/wallet/ton-connect-close-session/): `Bool`
 - [`wallet.tonConnectCreateSession`](/reference/telegram/functions/wallet/ton-connect-create-session/): `TonConnectSession`

@@ -58,7 +58,7 @@ These seven leads came from source inspection. The unchecked items remain open q
 
 ## Alpha scope
 
-- [ ] Confirm `0.1.0`, the Alpha classifier, compatibility warning and specified breaking changes. Python and Cargo versions must match. The Cargo package currently contains the PyO3 `cdylib`, a supported external Rust library API remains deferred.
+- [ ] Confirm the candidate version, the Alpha classifier, compatibility warning and specified breaking changes. Python and Cargo versions must match. The Cargo package currently contains the PyO3 `cdylib`, a supported external Rust library API remains deferred.
 - [ ] Confirm Python 3.13, 3.14 and 3.14t on the declared x86-64/ARM64 targets, with 3.13t and ARMv7 excluded. Windows ARM64 omits base `cryptography` and requires native capabilities for applicable AES/Scrypt operations.
 - [ ] Preserve or specify changes to the documented lifecycle and data contracts: local authorization flags, storage closure on disconnect, competing update iterators, application-owned shutdown, persistence before application side effects, borrowed cache ownership and separate transfer/cache/output memory budgets. Keep the media rollback and running-thread assembly limits in [the media guide](../media.md).
 - [ ] Preserve the requested published Alpha installation wording and `master`-tracking documentation. Verify public registry and deployed-site state at the publication boundary.
@@ -67,7 +67,7 @@ These seven leads came from source inspection. The unchecked items remain open q
 
 Run from the repository root with project Python through plain `uv run`, PowerShell 7 and frozen development/docs dependencies. Record interpreter/ABI/architecture, native capabilities, dependency presence, build/runtime GIL state and tool versions. Include Rust/Cargo, uv, Ruff, ty, Maturin, Node, pnpm, Chrome, nightly and cargo-docs-md. The Rust documentation renderer uses floating nightly. See [development commands](../development.md).
 
-- [ ] **Validate locks and metadata.** Run `uv lock --check`, inspect Python/Cargo `0.1.0`, schema/native metadata and classifiers. Correct drift through a reviewed change.
+- [ ] **Validate locks and metadata.** Run `uv lock --check`, inspect the Python and Cargo candidate versions, schema/native metadata and classifiers. Correct drift through a reviewed change.
 - [ ] **Complete all 22 offline aggregate stages.** Require every expected stage in `release-check.json` to pass, inspect pending stages and explain expected skips. The 9-stage quick mode omits acceptance work. `--keep-going` preserves the first failure for diagnosis. Offline mode forces both integration guards off but inherits `MINIPROTO_STRESS`. Record whether stress ran there or separately.
 
 ```pwsh
@@ -98,7 +98,7 @@ finally {
 - [ ] **Close POSIX, ABI and platform gaps.** Run the permission test on Linux/macOS and quality/tests on the supported interpreters. Prove the free-threaded build and runtime GIL state after native import, declared dependencies, protected-session round trips and concurrent native outputs.
 - [ ] **Review performance evidence.** Preserve failed samples and pair reports with their actual native artifact. The existing checked framing workload requires 2x in each supported TCP mode on 72-byte production-adapter frames, hot TL requires 1.5x for its eligible four-operation mix. Compare broader measurements with agreed same-host/ABI/workload baselines and investigate regressions, retain these thresholds' workload limits.
 - [ ] **Verify isolated packages.** Install wheel and sdist separately with dependencies, use `-I` outside the checkout and verify environment-local imports/native capabilities. Inspect version, metadata, license, typing, raw shards, schema and tool payload. Compare installed console-script names with `pyproject.toml` and exercise all 19 helps. The aggregate's clean-import smoke covers fewer operations, retain the extra checks separately.
-- [ ] **Validate references and the site.** Regenerate approved source/docstring changes, review the diff, then check freshness, Rust parameter coverage, current Layer 230 labels, configured frontend checks, brand prebuild, routes/assets/links, five Pagefind filters and all seven Chrome cases. Inspect handwritten schema labels as well as generated outputs. Recheck affected examples/CLI syntax. Oxfmt is a separate check. `--skip-install` requires a frozen frontend dependency install already in place.
+- [ ] **Validate references and the site.** Regenerate approved source/docstring changes, review the diff, then check freshness, Rust parameter coverage, current layer labels, configured frontend checks, brand prebuild, routes/assets/links, five Pagefind filters and all seven Chrome cases. Inspect handwritten schema labels as well as generated outputs. Recheck affected examples/CLI syntax. Oxfmt is a separate check. `--skip-install` requires a frozen frontend dependency install already in place.
 
 ```pwsh
 pnpm --dir docs-site format --check
@@ -159,7 +159,7 @@ gh pr checks 4 --repo $repository
 gh api "repos/$repository/actions/runs/$runId" --jq '{id: .id, attempt: .run_attempt, headSha: .head_sha, event: .event, status: .status, conclusion: .conclusion, url: .html_url}'
 ```
 
-- [ ] **Require candidate CI.** Inspect Ubuntu Python 3.13/3.14/3.14t quality/stress with live disabled, separate GIL-disabled native/dependency/threaded acceptance, Rust 1.99 checks and all 12 benchmark platform/ABI cells. Ordinary CI's sdist validates continuous source packaging, release input comes from the manual build workflow.
+- [ ] **Require candidate CI.** Inspect Ubuntu Python 3.13/3.14/3.14t quality/stress with live disabled, separate GIL-disabled native/dependency/threaded acceptance, Rust checks and all 12 benchmark platform/ABI cells. Ordinary CI's sdist validates continuous source packaging, release input comes from the manual build workflow.
 - [ ] **Require candidate documentation evidence.** Inspect frozen reference/site/browser/static validation under `/miniproto` and the SHA-labelled portable artifact. PR jobs build only. Master push and every manual docs dispatch deploy to `gh-pages`, including a selected non-master ref. Obtain publication authorization before using manual dispatch.
 - [ ] **Obtain all 24 wheel lanes from one manual build.** Record source SHA/ref, run ID/attempt/event, result and artifact expiry. Each wheel must install and execute on its intended runner/container. Inspect GIL/native/dependency/protected-session/threaded-output/entry-point evidence. Record emulated Linux ARM64 container execution separately from native hardware. Rebuild when the intended release SHA changes.
 

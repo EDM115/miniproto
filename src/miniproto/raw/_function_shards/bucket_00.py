@@ -1230,6 +1230,96 @@ class MessagesDeleteQuickReplyShortcut(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesEditWidgetData(TLRequest):
+    widget_id: int
+    public_data: str
+    cache_time: int | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0xEAC343C0
+    QUALNAME: ClassVar[str] = "messages.editWidgetData"
+    RESULT_TYPE: ClassVar[str] = "Bool"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="widget_id",
+            python_name="widget_id",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="public_data",
+            python_name="public_data",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="cache_time",
+            python_name="cache_time",
+            type="int",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.cache_time is not None:
+            flags |= 1
+        output.extend(encode_int(flags))
+        output.extend(encode_long(self.widget_id))
+        output.extend(encode_string(self.public_data))
+        if self.cache_time is not None:
+            output.extend(encode_int(self.cache_time))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_widget_id, cursor = decode_long(raw_data, cursor)
+        _value_public_data, cursor = decode_string(raw_data, cursor)
+        if bool(flags & 1):
+            _value_cache_time, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_cache_time = None
+        return cls(widget_id=_value_widget_id, public_data=_value_public_data, cache_time=_value_cache_time), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class HelpGetTimezonesList(TLRequest):
     hash: int
     CONSTRUCTOR_ID: ClassVar[int] = 0x49B30240
@@ -2594,6 +2684,82 @@ class PremiumGetBoostsList(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class AicomposeSetChatStyle(TLRequest):
+    peer: Any
+    style: Any | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x5D9939C0
+    QUALNAME: ClassVar[str] = "aicompose.setChatStyle"
+    RESULT_TYPE: ClassVar[str] = "Bool"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="peer",
+            python_name="peer",
+            type="InputPeer",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="style",
+            python_name="style",
+            type="InputAiComposeStyle",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.style is not None:
+            flags |= 1
+        output.extend(encode_int(flags))
+        output.extend(encode_value("InputPeer", self.peer))
+        if self.style is not None:
+            output.extend(encode_value("InputAiComposeStyle", self.style))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_peer, cursor = decode_value("InputPeer", raw_data, cursor)
+        if bool(flags & 1):
+            _value_style, cursor = decode_value("InputAiComposeStyle", raw_data, cursor)
+        else:
+            _value_style = None
+        return cls(peer=_value_peer, style=_value_style), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class WalletGetExistingWaltBalance(TLRequest):
     pass
     CONSTRUCTOR_ID: ClassVar[int] = 0x691F4360
@@ -2637,6 +2803,10 @@ class account:
     UpdatePersonalChannel = AccountUpdatePersonalChannel
 
 
+class aicompose:
+    SetChatStyle = AicomposeSetChatStyle
+
+
 class auth:
     InitFirebasePnvLogin = AuthInitFirebasePnvLogin
 
@@ -2659,6 +2829,7 @@ class help:
 class messages:
     DeleteQuickReplyShortcut = MessagesDeleteQuickReplyShortcut
     DiscardEncryption = MessagesDiscardEncryption
+    EditWidgetData = MessagesEditWidgetData
     GetPinnedSavedDialogs = MessagesGetPinnedSavedDialogs
     GetRecentLocations = MessagesGetRecentLocations
     GetSearchCounters = MessagesGetSearchCounters
@@ -2722,6 +2893,7 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     MessagesSearchSentMedia,
     MessagesGetPinnedSavedDialogs,
     MessagesDeleteQuickReplyShortcut,
+    MessagesEditWidgetData,
     HelpGetTimezonesList,
     ChannelsGetAdminLog,
     ChannelsGetLeftChannels,
@@ -2740,6 +2912,7 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     StoriesExportStoryLink,
     StoriesGetChatsToSend,
     PremiumGetBoostsList,
+    AicomposeSetChatStyle,
     WalletGetExistingWaltBalance,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLRequest]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_FUNCTIONS}
@@ -2762,6 +2935,7 @@ __all__ = (
     "MessagesSearchSentMedia",
     "MessagesGetPinnedSavedDialogs",
     "MessagesDeleteQuickReplyShortcut",
+    "MessagesEditWidgetData",
     "HelpGetTimezonesList",
     "ChannelsGetAdminLog",
     "ChannelsGetLeftChannels",
@@ -2780,8 +2954,10 @@ __all__ = (
     "StoriesExportStoryLink",
     "StoriesGetChatsToSend",
     "PremiumGetBoostsList",
+    "AicomposeSetChatStyle",
     "WalletGetExistingWaltBalance",
     "account",
+    "aicompose",
     "auth",
     "channels",
     "contacts",

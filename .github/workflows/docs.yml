@@ -24,22 +24,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.14"
           enable-cache: true
           cache-suffix: docs
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6.1.0
+      - name: Set up pnpm and Node.js and install frontend dependencies
+        uses: pnpm/setup@v3
         with:
-          package_json_file: docs-site/package.json
-
-      - name: Bump Node.js to v26
-        uses: actions/setup-node@v7
-        with:
-          check-latest: true
-          node-version: 26
+          working-directory: docs-site
+          node-version-file: .node-version
+          require-lockfile: true
+          cache: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
@@ -48,10 +45,8 @@ jobs:
       - name: Install Rust documentation renderer
         run: cargo install cargo-docs-md --locked
 
-      - name: Install locked Python and frontend dependencies
-        run: |
-          uv sync --extra dev,docs --frozen
-          pnpm --dir docs-site install --frozen-lockfile
+      - name: Install locked Python dependencies
+        run: uv sync --extra dev,docs --frozen
 
       - name: Check committed references, static site, search and browser acceptance
         run: uv run miniproto-docs --check --build --skip-install

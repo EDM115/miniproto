@@ -178,6 +178,172 @@ class UpdatePeerWallpaper(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class UpdateMessageWidgetData(TLConstructor):
+    peer: Any
+    msg_id: int
+    public_data: str | None = None
+    public_data_hash: int | None = None
+    chat_data: str | None = None
+    pts: int
+    pts_count: int
+    CONSTRUCTOR_ID: ClassVar[int] = 0xBBB078DD
+    QUALNAME: ClassVar[str] = "updateMessageWidgetData"
+    RESULT_TYPE: ClassVar[str] = "Update"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="peer",
+            python_name="peer",
+            type="Peer",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="msg_id",
+            python_name="msg_id",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="public_data",
+            python_name="public_data",
+            type="string",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="public_data_hash",
+            python_name="public_data_hash",
+            type="long",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="chat_data",
+            python_name="chat_data",
+            type="string",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="pts",
+            python_name="pts",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="pts_count",
+            python_name="pts_count",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.public_data is not None:
+            flags |= 1
+        if self.public_data_hash is not None:
+            flags |= 1
+        if self.chat_data is not None:
+            flags |= 2
+        output.extend(encode_int(flags))
+        output.extend(encode_value("Peer", self.peer))
+        output.extend(encode_int(self.msg_id))
+        if self.public_data is not None:
+            output.extend(encode_string(self.public_data))
+        if self.public_data_hash is not None:
+            output.extend(encode_long(self.public_data_hash))
+        if self.chat_data is not None:
+            output.extend(encode_string(self.chat_data))
+        output.extend(encode_int(self.pts))
+        output.extend(encode_int(self.pts_count))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_peer, cursor = decode_value("Peer", raw_data, cursor)
+        _value_msg_id, cursor = decode_int(raw_data, cursor)
+        if bool(flags & 1):
+            _value_public_data, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_public_data = None
+        if bool(flags & 1):
+            _value_public_data_hash, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_public_data_hash = None
+        if bool(flags & 2):
+            _value_chat_data, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_chat_data = None
+        _value_pts, cursor = decode_int(raw_data, cursor)
+        _value_pts_count, cursor = decode_int(raw_data, cursor)
+        return cls(
+            peer=_value_peer,
+            msg_id=_value_msg_id,
+            public_data=_value_public_data,
+            public_data_hash=_value_public_data_hash,
+            chat_data=_value_chat_data,
+            pts=_value_pts,
+            pts_count=_value_pts_count,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MessagesDhConfig(TLConstructor):
     g: int
     p: bytes
@@ -2178,6 +2344,7 @@ class stories:
 ALL_TYPES: tuple[type[TLConstructor], ...] = (
     UpdateWebViewResultSent,
     UpdatePeerWallpaper,
+    UpdateMessageWidgetData,
     MessagesDhConfig,
     ContactsFound,
     InputPrivacyKeyAddedByPhone,
@@ -2213,6 +2380,7 @@ NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in A
 __all__ = (
     "UpdateWebViewResultSent",
     "UpdatePeerWallpaper",
+    "UpdateMessageWidgetData",
     "MessagesDhConfig",
     "ContactsFound",
     "InputPrivacyKeyAddedByPhone",

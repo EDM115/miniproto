@@ -1928,7 +1928,8 @@ class ChannelsToggleForum(TLRequest):
     channel: Any
     enabled: bool
     tabs: bool
-    CONSTRUCTOR_ID: ClassVar[int] = 0x3FF75734
+    sidebar: bool
+    CONSTRUCTOR_ID: ClassVar[int] = 0xA2952B54
     QUALNAME: ClassVar[str] = "channels.toggleForum"
     RESULT_TYPE: ClassVar[str] = "Updates"
     TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
@@ -1965,6 +1966,17 @@ class ChannelsToggleForum(TLRequest):
             is_vector=False,
             vector_item_type=None,
         ),
+        TLField(
+            name="sidebar",
+            python_name="sidebar",
+            type="Bool",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
     )
     TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
 
@@ -1978,6 +1990,7 @@ class ChannelsToggleForum(TLRequest):
         output.extend(encode_value("InputChannel", self.channel))
         output.extend(encode_bool(self.enabled))
         output.extend(encode_bool(self.tabs))
+        output.extend(encode_bool(self.sidebar))
         return bytes(output)
 
     @classmethod
@@ -1998,7 +2011,8 @@ class ChannelsToggleForum(TLRequest):
         _value_channel, cursor = decode_value("InputChannel", raw_data, cursor)
         _value_enabled, cursor = decode_bool(raw_data, cursor)
         _value_tabs, cursor = decode_bool(raw_data, cursor)
-        return cls(channel=_value_channel, enabled=_value_enabled, tabs=_value_tabs), cursor
+        _value_sidebar, cursor = decode_bool(raw_data, cursor)
+        return cls(channel=_value_channel, enabled=_value_enabled, tabs=_value_tabs, sidebar=_value_sidebar), cursor
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

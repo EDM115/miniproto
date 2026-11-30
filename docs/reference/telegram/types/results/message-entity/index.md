@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: MessageEntity"
-description: "Layer 230 result-family index for 26 canonical constructors returning MessageEntity from tdlib."
+description: "Layer 234 result-family index for 26 canonical constructors returning MessageEntity from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `MessageEntity`
+## Layer 234 result family `MessageEntity`
 
 Selected canonical constructors in this family: 26.
 

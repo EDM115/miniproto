@@ -18,6 +18,7 @@ from types import ModuleType
 
 import pytest
 import yaml
+from tools.ci_summary import release_summary
 
 
 def _release_artifacts_module() -> ModuleType:
@@ -185,6 +186,9 @@ def test_manifest_records_and_verifies_the_complete_release_candidate(tmp_path: 
         expected_event="workflow_dispatch",
     )
     assert verified == manifest
+    summary = release_summary(manifest_path)
+    assert "24 wheels" in summary
+    assert all(item["name"] in summary for item in manifest["artifacts"])
 
 
 def test_manifest_verification_rejects_modified_artifact_bytes(tmp_path: Path) -> None:

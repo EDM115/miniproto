@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: InputChatTheme"
-description: "Layer 230 result-family index for 3 canonical constructors returning InputChatTheme from tdlib."
+description: "Layer 234 result-family index for 3 canonical constructors returning InputChatTheme from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `InputChatTheme`
+## Layer 234 result family `InputChatTheme`
 
 Selected canonical constructors in this family: 3.
 

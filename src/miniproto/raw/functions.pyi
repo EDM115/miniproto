@@ -1743,6 +1743,22 @@ class ContactsUpdateContactNote(TLRequest):
     note: Any
     def __init__(self, *, id: Any, note: Any) -> None: ...
 
+class ContactsExportNoPaidMessagesToken(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    revoke: bool
+    temporary: bool
+    def __init__(self, *, revoke: bool = ..., temporary: bool = ...) -> None: ...
+
+class ContactsImportNoPaidMessagesToken(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    user_id: Any
+    token: str
+    def __init__(self, *, user_id: Any, token: str) -> None: ...
+
 class MessagesGetMessages(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -3067,6 +3083,7 @@ class MessagesAcceptUrlAuth(TLRequest):
     button_id: int | None
     url: str | None
     match_code: str | None
+    tonconnect_session: Any | None
     def __init__(
         self,
         *,
@@ -3077,6 +3094,7 @@ class MessagesAcceptUrlAuth(TLRequest):
         button_id: int | None = ...,
         url: str | None = ...,
         match_code: str | None = ...,
+        tonconnect_session: Any | None = ...,
     ) -> None: ...
 
 class MessagesHidePeerSettingsBar(TLRequest):
@@ -4362,12 +4380,23 @@ class MessagesGetForumTopics(TLRequest):
     RESULT_TYPE: ClassVar[str]
     peer: Any
     q: str | None
+    icon_emoji_id: int | None
+    closed: bool | None
     offset_date: int
     offset_id: int
     offset_topic: int
     limit: int
     def __init__(
-        self, *, peer: Any, q: str | None = ..., offset_date: int, offset_id: int, offset_topic: int, limit: int
+        self,
+        *,
+        peer: Any,
+        q: str | None = ...,
+        icon_emoji_id: int | None = ...,
+        closed: bool | None = ...,
+        offset_date: int,
+        offset_id: int,
+        offset_topic: int,
+        limit: int,
     ) -> None: ...
 
 class MessagesGetForumTopicsByID(TLRequest):
@@ -4678,6 +4707,105 @@ class MessagesRequestChatJoinWebView(TLRequest):
     theme_params: Any | None
     platform: str
     def __init__(self, *, query_id: int, theme_params: Any | None = ..., platform: str) -> None: ...
+
+class MessagesSetShareTheme(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    theme: Any
+    def __init__(self, *, peer: Any, theme: Any) -> None: ...
+
+class MessagesGetShareThemeBackdrops(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    hash: int
+    def __init__(self, *, hash: int) -> None: ...
+
+class MessagesGetBotWidgetQueryAnswer(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    msg_id: int
+    query_type: Any
+    data: bytes
+    def __init__(self, *, peer: Any, msg_id: int, query_type: Any, data: bytes) -> None: ...
+
+class MessagesSetBotWidgetQueryAnswer(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    query_id: int
+    result: str | None
+    def __init__(self, *, query_id: int, result: str | None = ...) -> None: ...
+
+class MessagesEditMessageWidgetData(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    id: int
+    public_data: str | None
+    chat_data: str | None
+    def __init__(self, *, peer: Any, id: int, public_data: str | None = ..., chat_data: str | None = ...) -> None: ...
+
+class MessagesEditInlineBotMessageWidgetData(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    id: Any
+    public_data: str | None
+    chat_data: str | None
+    def __init__(self, *, id: Any, public_data: str | None = ..., chat_data: str | None = ...) -> None: ...
+
+class MessagesEditWidgetData(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    widget_id: int
+    public_data: str
+    cache_time: int | None
+    def __init__(self, *, widget_id: int, public_data: str, cache_time: int | None = ...) -> None: ...
+
+class MessagesGetWidgetPublicData(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    msg_id: int
+    hash: int
+    def __init__(self, *, peer: Any, msg_id: int, hash: int) -> None: ...
+
+class MessagesTranscribeAudioFile(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    file: Any
+    def __init__(self, *, file: Any) -> None: ...
+
+class MessagesGetTranscriptionLangs(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any | None
+    def __init__(self, *, peer: Any | None = ...) -> None: ...
+
+class MessagesInviteUsersToBot(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    bot: Any
+    users: tuple[Any, ...]
+    def __init__(self, *, bot: Any, users: tuple[Any, ...]) -> None: ...
+
+class MessagesGetTranscriptionModels(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    version: int
+    def __init__(self, *, version: int) -> None: ...
 
 class UpdatesGetState(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -5416,7 +5544,8 @@ class ChannelsToggleForum(TLRequest):
     channel: Any
     enabled: bool
     tabs: bool
-    def __init__(self, *, channel: Any, enabled: bool, tabs: bool) -> None: ...
+    sidebar: bool
+    def __init__(self, *, channel: Any, enabled: bool, tabs: bool, sidebar: bool) -> None: ...
 
 class ChannelsToggleAntiSpam(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -5904,6 +6033,47 @@ class BotsRemoveUsername(TLRequest):
     username: str
     def __init__(self, *, bot: Any, username: str) -> None: ...
 
+class BotsSetBotSettings(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    bot: Any | None
+    inline_mode: bool | None
+    inline_placeholder: str | None
+    inline_geo: bool | None
+    inline_feedback: int | None
+    nochats: bool | None
+    chat_history: bool | None
+    business: bool | None
+    can_manage_bots: bool | None
+    guestchat: bool | None
+    guard: bool | None
+    forum_view: bool | None
+    forum_can_manage_topics: bool | None
+    forum_sidebar: bool | None
+    bot_to_bot_communication_mode: bool | None
+    callback_mode: str | None
+    def __init__(
+        self,
+        *,
+        bot: Any | None = ...,
+        inline_mode: bool | None = ...,
+        inline_placeholder: str | None = ...,
+        inline_geo: bool | None = ...,
+        inline_feedback: int | None = ...,
+        nochats: bool | None = ...,
+        chat_history: bool | None = ...,
+        business: bool | None = ...,
+        can_manage_bots: bool | None = ...,
+        guestchat: bool | None = ...,
+        guard: bool | None = ...,
+        forum_view: bool | None = ...,
+        forum_can_manage_topics: bool | None = ...,
+        forum_sidebar: bool | None = ...,
+        bot_to_bot_communication_mode: bool | None = ...,
+        callback_mode: str | None = ...,
+    ) -> None: ...
+
 class PaymentsGetPaymentForm(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -6319,8 +6489,8 @@ class PaymentsGetStarGiftWithdrawalUrl(TLRequest):
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
     stargift: Any
-    password: Any
-    def __init__(self, *, stargift: Any, password: Any) -> None: ...
+    tmp_password: bytes
+    def __init__(self, *, stargift: Any, tmp_password: bytes) -> None: ...
 
 class PaymentsToggleChatStarGiftNotifications(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -6353,6 +6523,8 @@ class PaymentsGetResaleStarGifts(TLRequest):
     sort_by_num: bool
     for_craft: bool
     stars_only: bool
+    ton_only: bool
+    fragment_only: bool
     attributes_hash: int | None
     gift_id: int
     attributes: tuple[Any, ...] | None
@@ -6365,6 +6537,8 @@ class PaymentsGetResaleStarGifts(TLRequest):
         sort_by_num: bool = ...,
         for_craft: bool = ...,
         stars_only: bool = ...,
+        ton_only: bool = ...,
+        fragment_only: bool = ...,
         attributes_hash: int | None = ...,
         gift_id: int,
         attributes: tuple[Any, ...] | None = ...,
@@ -6608,6 +6782,114 @@ class PaymentsCreateOnrampSession(TLRequest):
         fail_return_url: str | None = ...,
         crypto_amount: str | None = ...,
     ) -> None: ...
+
+class PaymentsWithdrawStarGift(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    keep_on_profile: bool
+    stargift: Any
+    tmp_password: bytes
+    def __init__(self, *, keep_on_profile: bool = ..., stargift: Any, tmp_password: bytes) -> None: ...
+
+class PaymentsDepositStarGift(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    hide_sender: bool
+    peer: Any
+    slug: str
+    def __init__(self, *, hide_sender: bool = ..., peer: Any, slug: str) -> None: ...
+
+class PaymentsDisplayStarGift(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any | None
+    slug: str
+    def __init__(self, *, peer: Any | None = ..., slug: str) -> None: ...
+
+class PaymentsDeleteStarGift(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    stargift: Any
+    def __init__(self, *, stargift: Any) -> None: ...
+
+class PaymentsWithdrawStarsRevenueToWallet(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    ton: bool
+    peer: Any
+    amount: int | None
+    tmp_password: bytes
+    def __init__(self, *, ton: bool = ..., peer: Any, amount: int | None = ..., tmp_password: bytes) -> None: ...
+
+class PaymentsBuyStarGiftOnchain(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    show_name: bool
+    slug: str
+    expected_amount: int
+    peer: Any | None
+    message: Any | None
+    def __init__(
+        self,
+        *,
+        show_name: bool = ...,
+        slug: str,
+        expected_amount: int,
+        peer: Any | None = ...,
+        message: Any | None = ...,
+    ) -> None: ...
+
+class PaymentsUpdateStarGiftOnchainPrice(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    slug: str
+    amount: int
+    def __init__(self, *, slug: str, amount: int) -> None: ...
+
+class PaymentsCancelStarGiftOnchainSale(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    slug: str
+    def __init__(self, *, slug: str) -> None: ...
+
+class PaymentsSendStarGiftOnchainOffer(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    slug: str
+    amount: int
+    duration: int
+    random_id: int
+    def __init__(self, *, slug: str, amount: int, duration: int, random_id: int) -> None: ...
+
+class PaymentsAcceptStarGiftOnchainOffer(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    offer_msg_id: int
+    def __init__(self, *, offer_msg_id: int) -> None: ...
+
+class PaymentsDeclineStarGiftOnchainOffer(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    offer_msg_id: int
+    def __init__(self, *, offer_msg_id: int) -> None: ...
+
+class PaymentsCancelStarGiftOnchainOffer(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    offer_msg_id: int
+    def __init__(self, *, offer_msg_id: int) -> None: ...
 
 class StickersCreateStickerSet(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -7914,6 +8196,14 @@ class AicomposeGetToneExample(TLRequest):
     num: int
     def __init__(self, *, tone: Any, num: int) -> None: ...
 
+class AicomposeSetChatStyle(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    style: Any | None
+    def __init__(self, *, peer: Any, style: Any | None = ...) -> None: ...
+
 class CommunitiesCreate(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -8344,6 +8634,14 @@ class WalletTonConnectGetSessions(TLRequest):
     RESULT_TYPE: ClassVar[str]
     def __init__(self) -> None: ...
 
+class WalletSetCardStickers(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    stickers: tuple[Any, ...]
+    bg_nft_address: str | None
+    def __init__(self, *, stickers: tuple[Any, ...], bg_nft_address: str | None = ...) -> None: ...
+
 class account:
     AcceptAuthorization = AccountAcceptAuthorization
     CancelPasswordEmail = AccountCancelPasswordEmail
@@ -8481,6 +8779,7 @@ class aicompose:
     GetToneExample = AicomposeGetToneExample
     GetTones = AicomposeGetTones
     SaveTone = AicomposeSaveTone
+    SetChatStyle = AicomposeSetChatStyle
     UpdateTone = AicomposeUpdateTone
 
 class auth:
@@ -8550,6 +8849,7 @@ class bots:
     SetBotGroupDefaultAdminRights = BotsSetBotGroupDefaultAdminRights
     SetBotInfo = BotsSetBotInfo
     SetBotMenuButton = BotsSetBotMenuButton
+    SetBotSettings = BotsSetBotSettings
     SetCustomVerification = BotsSetCustomVerification
     SetJoinChatResults = BotsSetJoinChatResults
     ToggleUserEmojiStatusPermission = BotsToggleUserEmojiStatusPermission
@@ -8650,6 +8950,7 @@ class contacts:
     DeleteContacts = ContactsDeleteContacts
     EditCloseFriends = ContactsEditCloseFriends
     ExportContactToken = ContactsExportContactToken
+    ExportNoPaidMessagesToken = ContactsExportNoPaidMessagesToken
     GetBirthdays = ContactsGetBirthdays
     GetBlocked = ContactsGetBlocked
     GetContactIDs = ContactsGetContactIDs
@@ -8661,6 +8962,7 @@ class contacts:
     GetTopPeers = ContactsGetTopPeers
     ImportContactToken = ContactsImportContactToken
     ImportContacts = ContactsImportContacts
+    ImportNoPaidMessagesToken = ContactsImportNoPaidMessagesToken
     ResetSaved = ContactsResetSaved
     ResetTopPeerRating = ContactsResetTopPeerRating
     ResolvePhone = ContactsResolvePhone
@@ -8769,8 +9071,11 @@ class messages:
     EditFactCheck = MessagesEditFactCheck
     EditForumTopic = MessagesEditForumTopic
     EditInlineBotMessage = MessagesEditInlineBotMessage
+    EditInlineBotMessageWidgetData = MessagesEditInlineBotMessageWidgetData
     EditMessage = MessagesEditMessage
+    EditMessageWidgetData = MessagesEditMessageWidgetData
     EditQuickReplyShortcut = MessagesEditQuickReplyShortcut
+    EditWidgetData = MessagesEditWidgetData
     ExportChatInvite = MessagesExportChatInvite
     FaveSticker = MessagesFaveSticker
     ForwardMessages = MessagesForwardMessages
@@ -8785,6 +9090,7 @@ class messages:
     GetAvailableReactions = MessagesGetAvailableReactions
     GetBotApp = MessagesGetBotApp
     GetBotCallbackAnswer = MessagesGetBotCallbackAnswer
+    GetBotWidgetQueryAnswer = MessagesGetBotWidgetQueryAnswer
     GetChatInviteImporters = MessagesGetChatInviteImporters
     GetChats = MessagesGetChats
     GetCommonChats = MessagesGetCommonChats
@@ -8859,23 +9165,28 @@ class messages:
     GetSearchCounters = MessagesGetSearchCounters
     GetSearchResultsCalendar = MessagesGetSearchResultsCalendar
     GetSearchResultsPositions = MessagesGetSearchResultsPositions
+    GetShareThemeBackdrops = MessagesGetShareThemeBackdrops
     GetSplitRanges = MessagesGetSplitRanges
     GetSponsoredMessages = MessagesGetSponsoredMessages
     GetStickerSet = MessagesGetStickerSet
     GetStickers = MessagesGetStickers
     GetSuggestedDialogFilters = MessagesGetSuggestedDialogFilters
     GetTopReactions = MessagesGetTopReactions
+    GetTranscriptionLangs = MessagesGetTranscriptionLangs
+    GetTranscriptionModels = MessagesGetTranscriptionModels
     GetUnreadMentions = MessagesGetUnreadMentions
     GetUnreadPollVotes = MessagesGetUnreadPollVotes
     GetUnreadReactions = MessagesGetUnreadReactions
     GetWebPage = MessagesGetWebPage
     GetWebPagePreview = MessagesGetWebPagePreview
+    GetWidgetPublicData = MessagesGetWidgetPublicData
     HideAllChatJoinRequests = MessagesHideAllChatJoinRequests
     HideChatJoinRequest = MessagesHideChatJoinRequest
     HidePeerSettingsBar = MessagesHidePeerSettingsBar
     ImportChatInvite = MessagesImportChatInvite
     InitHistoryImport = MessagesInitHistoryImport
     InstallStickerSet = MessagesInstallStickerSet
+    InviteUsersToBot = MessagesInviteUsersToBot
     MarkDialogUnread = MessagesMarkDialogUnread
     MigrateChat = MessagesMigrateChat
     ProlongWebView = MessagesProlongWebView
@@ -8943,6 +9254,7 @@ class messages:
     SetBotGuestChatResult = MessagesSetBotGuestChatResult
     SetBotPrecheckoutResults = MessagesSetBotPrecheckoutResults
     SetBotShippingResults = MessagesSetBotShippingResults
+    SetBotWidgetQueryAnswer = MessagesSetBotWidgetQueryAnswer
     SetChatAvailableReactions = MessagesSetChatAvailableReactions
     SetChatTheme = MessagesSetChatTheme
     SetChatWallPaper = MessagesSetChatWallPaper
@@ -8953,6 +9265,7 @@ class messages:
     SetHistoryTTL = MessagesSetHistoryTTL
     SetInlineBotResults = MessagesSetInlineBotResults
     SetInlineGameScore = MessagesSetInlineGameScore
+    SetShareTheme = MessagesSetShareTheme
     SetTyping = MessagesSetTyping
     StartBot = MessagesStartBot
     StartHistoryImport = MessagesStartHistoryImport
@@ -8968,6 +9281,7 @@ class messages:
     ToggleSuggestedPostApproval = MessagesToggleSuggestedPostApproval
     ToggleTodoCompleted = MessagesToggleTodoCompleted
     TranscribeAudio = MessagesTranscribeAudio
+    TranscribeAudioFile = MessagesTranscribeAudioFile
     TranslateRichMessage = MessagesTranslateRichMessage
     TranslateText = MessagesTranslateText
     UninstallStickerSet = MessagesUninstallStickerSet
@@ -8983,11 +9297,15 @@ class messages:
     ViewSponsoredMessage = MessagesViewSponsoredMessage
 
 class payments:
+    AcceptStarGiftOnchainOffer = PaymentsAcceptStarGiftOnchainOffer
     ApplyGiftCode = PaymentsApplyGiftCode
     AssignAppStoreTransaction = PaymentsAssignAppStoreTransaction
     AssignPlayMarketTransaction = PaymentsAssignPlayMarketTransaction
     BotCancelStarsSubscription = PaymentsBotCancelStarsSubscription
+    BuyStarGiftOnchain = PaymentsBuyStarGiftOnchain
     CanPurchaseStore = PaymentsCanPurchaseStore
+    CancelStarGiftOnchainOffer = PaymentsCancelStarGiftOnchainOffer
+    CancelStarGiftOnchainSale = PaymentsCancelStarGiftOnchainSale
     ChangeStarsSubscription = PaymentsChangeStarsSubscription
     CheckCanSendGift = PaymentsCheckCanSendGift
     CheckGiftCode = PaymentsCheckGiftCode
@@ -8997,7 +9315,11 @@ class payments:
     CraftStarGift = PaymentsCraftStarGift
     CreateOnrampSession = PaymentsCreateOnrampSession
     CreateStarGiftCollection = PaymentsCreateStarGiftCollection
+    DeclineStarGiftOnchainOffer = PaymentsDeclineStarGiftOnchainOffer
+    DeleteStarGift = PaymentsDeleteStarGift
     DeleteStarGiftCollection = PaymentsDeleteStarGiftCollection
+    DepositStarGift = PaymentsDepositStarGift
+    DisplayStarGift = PaymentsDisplayStarGift
     EditConnectedStarRefBot = PaymentsEditConnectedStarRefBot
     ExportInvoice = PaymentsExportInvoice
     FulfillStarsSubscription = PaymentsFulfillStarsSubscription
@@ -9047,14 +9369,18 @@ class payments:
     SaveStarGift = PaymentsSaveStarGift
     SendPaymentForm = PaymentsSendPaymentForm
     SendStarGiftOffer = PaymentsSendStarGiftOffer
+    SendStarGiftOnchainOffer = PaymentsSendStarGiftOnchainOffer
     SendStarsForm = PaymentsSendStarsForm
     ToggleChatStarGiftNotifications = PaymentsToggleChatStarGiftNotifications
     ToggleStarGiftsPinnedToTop = PaymentsToggleStarGiftsPinnedToTop
     TransferStarGift = PaymentsTransferStarGift
     UpdateStarGiftCollection = PaymentsUpdateStarGiftCollection
+    UpdateStarGiftOnchainPrice = PaymentsUpdateStarGiftOnchainPrice
     UpdateStarGiftPrice = PaymentsUpdateStarGiftPrice
     UpgradeStarGift = PaymentsUpgradeStarGift
     ValidateRequestedInfo = PaymentsValidateRequestedInfo
+    WithdrawStarGift = PaymentsWithdrawStarGift
+    WithdrawStarsRevenueToWallet = PaymentsWithdrawStarsRevenueToWallet
 
 class phone:
     AcceptCall = PhoneAcceptCall
@@ -9227,6 +9553,7 @@ class wallet:
     GetUserAddresses = WalletGetUserAddresses
     ReplaceWallet = WalletReplaceWallet
     SendTransfer = WalletSendTransfer
+    SetCardStickers = WalletSetCardStickers
     TonConnectClaimRequest = WalletTonConnectClaimRequest
     TonConnectCloseSession = WalletTonConnectCloseSession
     TonConnectCreateSession = WalletTonConnectCreateSession

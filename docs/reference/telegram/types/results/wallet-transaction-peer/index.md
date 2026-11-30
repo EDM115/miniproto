@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: WalletTransactionPeer"
-description: "Layer 230 result-family index for 4 canonical constructors returning WalletTransactionPeer from tdlib."
+description: "Layer 234 result-family index for 7 canonical constructors returning WalletTransactionPeer from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,13 +12,16 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `WalletTransactionPeer`
+## Layer 234 result family `WalletTransactionPeer`
 
-Selected canonical constructors in this family: 4.
+Selected canonical constructors in this family: 7.
 
 ## Constructors
 
 - [`walletTransactionPeerAddress`](/reference/telegram/types/base/wallet-transaction-peer-address/): `WalletTransactionPeer`
+- [`walletTransactionPeerChannel`](/reference/telegram/types/base/wallet-transaction-peer-channel/): `WalletTransactionPeer`
+- [`walletTransactionPeerOnchainGift`](/reference/telegram/types/base/wallet-transaction-peer-onchain-gift/): `WalletTransactionPeer`
 - [`walletTransactionPeerOnramp`](/reference/telegram/types/base/wallet-transaction-peer-onramp/): `WalletTransactionPeer`
+- [`walletTransactionPeerTelegramGift`](/reference/telegram/types/base/wallet-transaction-peer-telegram-gift/): `WalletTransactionPeer`
 - [`walletTransactionPeerUnsupported`](/reference/telegram/types/base/wallet-transaction-peer-unsupported/): `WalletTransactionPeer`
 - [`walletTransactionPeerUser`](/reference/telegram/types/base/wallet-transaction-peer-user/): `WalletTransactionPeer`

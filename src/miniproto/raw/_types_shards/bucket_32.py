@@ -478,133 +478,6 @@ class UpdateChannelViewForumAsMessages(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class UpdatesDifference(TLConstructor):
-    new_messages: tuple[Any, ...]
-    new_encrypted_messages: tuple[Any, ...]
-    other_updates: tuple[Any, ...]
-    chats: tuple[Any, ...]
-    users: tuple[Any, ...]
-    state: Any
-    CONSTRUCTOR_ID: ClassVar[int] = 0x00F49CA0
-    QUALNAME: ClassVar[str] = "updates.difference"
-    RESULT_TYPE: ClassVar[str] = "updates.Difference"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="new_messages",
-            python_name="new_messages",
-            type="Vector<Message>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="Message",
-        ),
-        TLField(
-            name="new_encrypted_messages",
-            python_name="new_encrypted_messages",
-            type="Vector<EncryptedMessage>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="EncryptedMessage",
-        ),
-        TLField(
-            name="other_updates",
-            python_name="other_updates",
-            type="Vector<Update>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="Update",
-        ),
-        TLField(
-            name="chats",
-            python_name="chats",
-            type="Vector<Chat>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="Chat",
-        ),
-        TLField(
-            name="users",
-            python_name="users",
-            type="Vector<User>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="User",
-        ),
-        TLField(
-            name="state",
-            python_name="state",
-            type="updates.State",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_vector(self.new_messages, "Message"))
-        output.extend(encode_vector(self.new_encrypted_messages, "EncryptedMessage"))
-        output.extend(encode_vector(self.other_updates, "Update"))
-        output.extend(encode_vector(self.chats, "Chat"))
-        output.extend(encode_vector(self.users, "User"))
-        output.extend(encode_value("updates.State", self.state))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_new_messages, cursor = decode_vector(raw_data, cursor, "Message")
-        _value_new_encrypted_messages, cursor = decode_vector(raw_data, cursor, "EncryptedMessage")
-        _value_other_updates, cursor = decode_vector(raw_data, cursor, "Update")
-        _value_chats, cursor = decode_vector(raw_data, cursor, "Chat")
-        _value_users, cursor = decode_vector(raw_data, cursor, "User")
-        _value_state, cursor = decode_value("updates.State", raw_data, cursor)
-        return cls(
-            new_messages=_value_new_messages,
-            new_encrypted_messages=_value_new_encrypted_messages,
-            other_updates=_value_other_updates,
-            chats=_value_chats,
-            users=_value_users,
-            state=_value_state,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class EncryptedChatEmpty(TLConstructor):
     id: int
     CONSTRUCTOR_ID: ClassVar[int] = 0xAB7EC0A0
@@ -2128,6 +2001,70 @@ class StarsTonAmount(TLConstructor):
         return cls(amount=_value_amount), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ShareThemeBackdrops(TLConstructor):
+    hash: int
+    backdrops: tuple[Any, ...]
+    CONSTRUCTOR_ID: ClassVar[int] = 0xAAEADCE0
+    QUALNAME: ClassVar[str] = "shareThemeBackdrops"
+    RESULT_TYPE: ClassVar[str] = "ShareThemeBackdrops"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="hash",
+            python_name="hash",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="backdrops",
+            python_name="backdrops",
+            type="Vector<ShareThemeBackdropOption>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="ShareThemeBackdropOption",
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_int(self.hash))
+        output.extend(encode_vector(self.backdrops, "ShareThemeBackdropOption"))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_hash, cursor = decode_int(raw_data, cursor)
+        _value_backdrops, cursor = decode_vector(raw_data, cursor, "ShareThemeBackdropOption")
+        return cls(hash=_value_hash, backdrops=_value_backdrops), cursor
+
+
 class account:
     Authorizations = AccountAuthorizations
 
@@ -2140,10 +2077,6 @@ class stats:
     PublicForwards = StatsPublicForwards
 
 
-class updates:
-    Difference = UpdatesDifference
-
-
 ALL_TYPES: tuple[type[TLConstructor], ...] = (
     MessageMediaEmpty,
     MessageActionTopicEdit,
@@ -2151,7 +2084,6 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     UpdateRecentStickers,
     UpdateGroupCall,
     UpdateChannelViewForumAsMessages,
-    UpdatesDifference,
     EncryptedChatEmpty,
     AccountAuthorizations,
     InputStickerSetShortName,
@@ -2174,6 +2106,7 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     InputBusinessAwayMessage,
     ReactionNotificationsFromAll,
     StarsTonAmount,
+    ShareThemeBackdrops,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -2184,7 +2117,6 @@ __all__ = (
     "UpdateRecentStickers",
     "UpdateGroupCall",
     "UpdateChannelViewForumAsMessages",
-    "UpdatesDifference",
     "EncryptedChatEmpty",
     "AccountAuthorizations",
     "InputStickerSetShortName",
@@ -2207,10 +2139,10 @@ __all__ = (
     "InputBusinessAwayMessage",
     "ReactionNotificationsFromAll",
     "StarsTonAmount",
+    "ShareThemeBackdrops",
     "account",
     "payments",
     "stats",
-    "updates",
     "CONSTRUCTOR_ID_MAP",
     "NAME_MAP",
 )

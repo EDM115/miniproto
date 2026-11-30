@@ -150,10 +150,12 @@ def test_check_upstream_writes_source_specific_report_without_updating_pins(
 ) -> None:
     snapshot = build_upstream_snapshot(fetch_url=_upstream_payloads().__getitem__, fetch_date="2026-08-12")
     report_path = tmp_path / "artifacts" / "schema-upstream-report.json"
+    summary_path = tmp_path / "step-summary.md"
+    summary_path.write_text("Previous step output\n\n", encoding="utf-8")
     monkeypatch.setattr(schema_update, "_REPO_ROOT", tmp_path)
     monkeypatch.setattr(schema_update, "build_upstream_snapshot", lambda: snapshot)
 
-    result = schema_update.main(["--check-upstream", "--report", str(report_path)])
+    result = schema_update.main(["--check-upstream", "--report", str(report_path), "--summary", str(summary_path)])
 
     assert result == 1
     assert not (tmp_path / "tools/schema/schema.tl").exists()
@@ -162,6 +164,10 @@ def test_check_upstream_writes_source_specific_report_without_updating_pins(
     assert report["sources"]["tdlib"]["role"] == "canonical_structure"
     assert report["comparisons"]["tdlib_vs_tdesktop"]["changed"] == []
     assert "tools/schema/schema.tl" in report["stale_pinned_inputs"]
+    summary = summary_path.read_text(encoding="utf-8")
+    assert summary.startswith("Previous step output\n\n")
+    assert "Validated upstream layer (TDLib / Telegram Desktop): **228**" in summary
+    assert "```diff\n--- pinned/tools/schema/schema.tl\n+++ upstream/tools/schema/schema.tl\n" in summary
 
 
 def test_stale_pinned_files_reports_only_changed_inputs(tmp_path: Path) -> None:

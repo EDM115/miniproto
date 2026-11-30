@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: messages.AvailableReactions"
-description: "Layer 230 result-family index for 2 canonical constructors returning messages.AvailableReactions from tdlib."
+description: "Layer 234 result-family index for 2 canonical constructors returning messages.AvailableReactions from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `messages.AvailableReactions`
+## Layer 234 result family `messages.AvailableReactions`
 
 Selected canonical constructors in this family: 2.
 

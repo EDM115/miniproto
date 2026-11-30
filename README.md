@@ -145,7 +145,7 @@ TL;DR: use `miniproto` when you need protocol-level control or want to build a f
 - [Release guide](https://miniproto.edm115.dev/project/release/): attested build artifacts, OIDC publishing, immutable releases and recovery boundaries
 - [Contributing](CONTRIBUTING.md): local setup and verification expectations
 - [Security policy](SECURITY.md): supported Alpha line, secret handling and private vulnerability reporting
-- [Changelog](CHANGELOG.md): complete `0.1.0` Alpha capability and limitation summary
+- [Changelog](CHANGELOG.md): changes and compatibility notes for each Alpha release
 
 ---
 

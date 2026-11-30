@@ -5,7 +5,7 @@ slug: /start/installation/
 generated: false
 ---
 
-The published `0.1.0` package is available from PyPI. Install it in an application project with uv:
+Install miniproto from PyPI in an application project with uv:
 
 ```zsh
 uv add miniproto
@@ -17,7 +17,7 @@ Or install it with pip:
 python -m pip install miniproto
 ```
 
-For development, clone the repository and install its toolchain dependencies. The source checkout requires Python 3.13 or newer and builds the bundled Rust/PyO3 extension, so install Rust as well as Python before synchronizing the project.
+For development, clone the repository and install its toolchain dependencies. The source checkout requires Python 3.13 or newer and Rust 1.100 or newer to build the bundled Rust/PyO3 extension.
 
 ```pwsh
 git clone https://github.com/EDM115/miniproto.git

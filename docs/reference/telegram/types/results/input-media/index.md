@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: InputMedia"
-description: "Layer 230 result-family index for 20 canonical constructors returning InputMedia from tdlib."
+description: "Layer 234 result-family index for 22 canonical constructors returning InputMedia from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `InputMedia`
+## Layer 234 result family `InputMedia`
 
-Selected canonical constructors in this family: 20.
+Selected canonical constructors in this family: 22.
 
 ## Constructors
 
@@ -38,3 +38,5 @@ Selected canonical constructors in this family: 20.
 - [`inputMediaUploadedPhoto`](/reference/telegram/types/base/input-media-uploaded-photo/): `InputMedia`
 - [`inputMediaVenue`](/reference/telegram/types/base/input-media-venue/): `InputMedia`
 - [`inputMediaWebPage`](/reference/telegram/types/base/input-media-web-page/): `InputMedia`
+- [`inputMediaWidget`](/reference/telegram/types/base/input-media-widget/): `InputMedia`
+- [`inputMediaWidgetId`](/reference/telegram/types/base/input-media-widget-id/): `InputMedia`

@@ -227,6 +227,152 @@ class MessageActionSuggestedPostSuccess(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessageActionGramTransfer(TLConstructor):
+    comment_encrypted: bool = False
+    amount: int
+    peer_address: str
+    transaction_id: str
+    comment: str | None = None
+    onramp_provider_name: str | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x34F87469
+    QUALNAME: ClassVar[str] = "messageActionGramTransfer"
+    RESULT_TYPE: ClassVar[str] = "MessageAction"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="comment_encrypted",
+            python_name="comment_encrypted",
+            type="true",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="amount",
+            python_name="amount",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="peer_address",
+            python_name="peer_address",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="transaction_id",
+            python_name="transaction_id",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="comment",
+            python_name="comment",
+            type="string",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="onramp_provider_name",
+            python_name="onramp_provider_name",
+            type="string",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.comment_encrypted:
+            flags |= 2
+        if self.comment is not None:
+            flags |= 1
+        if self.onramp_provider_name is not None:
+            flags |= 4
+        output.extend(encode_int(flags))
+        output.extend(encode_long(self.amount))
+        output.extend(encode_string(self.peer_address))
+        output.extend(encode_string(self.transaction_id))
+        if self.comment is not None:
+            output.extend(encode_string(self.comment))
+        if self.onramp_provider_name is not None:
+            output.extend(encode_string(self.onramp_provider_name))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_comment_encrypted = bool(flags & 2)
+        _value_amount, cursor = decode_long(raw_data, cursor)
+        _value_peer_address, cursor = decode_string(raw_data, cursor)
+        _value_transaction_id, cursor = decode_string(raw_data, cursor)
+        if bool(flags & 1):
+            _value_comment, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_comment = None
+        if bool(flags & 4):
+            _value_onramp_provider_name, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_onramp_provider_name = None
+        return cls(
+            comment_encrypted=_value_comment_encrypted,
+            amount=_value_amount,
+            peer_address=_value_peer_address,
+            transaction_id=_value_transaction_id,
+            comment=_value_comment,
+            onramp_provider_name=_value_onramp_provider_name,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class UpdateReadChannelOutbox(TLConstructor):
     channel_id: int
     max_id: int
@@ -1895,6 +2041,7 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     InputStickerSetThumbLegacy,
     MessageActionChannelMigrateFrom,
     MessageActionSuggestedPostSuccess,
+    MessageActionGramTransfer,
     UpdateReadChannelOutbox,
     InputStickerSetID,
     InputStickerSetEmojiDefaultTopicIcons,
@@ -1922,6 +2069,7 @@ __all__ = (
     "InputStickerSetThumbLegacy",
     "MessageActionChannelMigrateFrom",
     "MessageActionSuggestedPostSuccess",
+    "MessageActionGramTransfer",
     "UpdateReadChannelOutbox",
     "InputStickerSetID",
     "InputStickerSetEmojiDefaultTopicIcons",

@@ -7,7 +7,7 @@ generated: false
 
 ## Is miniproto stable enough for production?
 
-`0.1.0` is Alpha, and the [release notes](https://github.com/EDM115/miniproto/blob/master/CHANGELOG.md) advise against production use. The public API and operational defaults may change, including through breaking changes. The repository includes deterministic unit and fake-server tests, source/native checks and benchmark smoke runs. Passing offline checks does not establish behavior for a particular account, data center, network, permission or Telegram response.
+The `0.1.x` series is Alpha, and the [release notes](https://github.com/EDM115/miniproto/blob/master/CHANGELOG.md) advise against production use. The public API and operational defaults may change, including through breaking changes. The repository includes deterministic unit and fake-server tests, source/native checks and benchmark smoke runs. Passing offline checks does not establish behavior for a particular account, data center, network, permission or Telegram response.
 
 ## Which Python versions and platforms are covered?
 

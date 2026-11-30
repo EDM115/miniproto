@@ -633,6 +633,102 @@ class MessagesCheckUrlAuthMatchCode(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesEditInlineBotMessageWidgetData(TLRequest):
+    id: Any
+    public_data: str | None = None
+    chat_data: str | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x6396CE2B
+    QUALNAME: ClassVar[str] = "messages.editInlineBotMessageWidgetData"
+    RESULT_TYPE: ClassVar[str] = "Bool"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="id",
+            python_name="id",
+            type="InputBotInlineMessageID",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="public_data",
+            python_name="public_data",
+            type="string",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="chat_data",
+            python_name="chat_data",
+            type="string",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.public_data is not None:
+            flags |= 1
+        if self.chat_data is not None:
+            flags |= 2
+        output.extend(encode_int(flags))
+        output.extend(encode_value("InputBotInlineMessageID", self.id))
+        if self.public_data is not None:
+            output.extend(encode_string(self.public_data))
+        if self.chat_data is not None:
+            output.extend(encode_string(self.chat_data))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_id, cursor = decode_value("InputBotInlineMessageID", raw_data, cursor)
+        if bool(flags & 1):
+            _value_public_data, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_public_data = None
+        if bool(flags & 2):
+            _value_chat_data, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_chat_data = None
+        return cls(id=_value_id, public_data=_value_public_data, chat_data=_value_chat_data), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class HelpGetConfig(TLRequest):
     pass
     CONSTRUCTOR_ID: ClassVar[int] = 0xC4F9186B
@@ -1736,6 +1832,7 @@ class messages:
     CheckUrlAuthMatchCode = MessagesCheckUrlAuthMatchCode
     DeleteChatUser = MessagesDeleteChatUser
     DeleteExportedChatInvite = MessagesDeleteExportedChatInvite
+    EditInlineBotMessageWidgetData = MessagesEditInlineBotMessageWidgetData
     GetAttachMenuBots = MessagesGetAttachMenuBots
     GetScheduledHistory = MessagesGetScheduledHistory
     SaveGif = MessagesSaveGif
@@ -1768,6 +1865,7 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     MessagesDeleteExportedChatInvite,
     MessagesGetAttachMenuBots,
     MessagesCheckUrlAuthMatchCode,
+    MessagesEditInlineBotMessageWidgetData,
     HelpGetConfig,
     ChannelsExportMessageLink,
     ChannelsToggleAntiSpam,
@@ -1796,6 +1894,7 @@ __all__ = (
     "MessagesDeleteExportedChatInvite",
     "MessagesGetAttachMenuBots",
     "MessagesCheckUrlAuthMatchCode",
+    "MessagesEditInlineBotMessageWidgetData",
     "HelpGetConfig",
     "ChannelsExportMessageLink",
     "ChannelsToggleAntiSpam",

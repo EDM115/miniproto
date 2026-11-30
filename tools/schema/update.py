@@ -15,8 +15,11 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import date
+from difflib import unified_diff
+from itertools import islice
 from pathlib import Path
 from typing import Any
 
@@ -102,6 +105,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--report", type=Path, help="write a machine-readable upstream source and drift report to this path"
     )
+    parser.add_argument("--summary", type=Path, help="append a Markdown upstream comparison to this path")
     args = parser.parse_args(argv)
 
     snapshot = build_upstream_snapshot()
@@ -121,6 +125,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             newline="",
         )
         print(f"wrote upstream schema report: {args.report}")
+    if args.summary is not None:
+        with args.summary.open("a", encoding="utf-8", newline="\n") as target:
+            target.write(render_upstream_summary(snapshot, files, stale_schema, provenance_only, root=_REPO_ROOT))
     if args.check_upstream:
         if stale_schema:
             for path in stale_schema:
@@ -335,6 +342,64 @@ def render_upstream_report(
             "comparisons": snapshot.source_diff,
         }
     )
+
+
+def render_upstream_summary(
+    snapshot: UpstreamSchemaSnapshot,
+    files: Mapping[Path, str],
+    stale_schema: Sequence[Path],
+    provenance_only: Sequence[Path],
+    *,
+    root: Path,
+) -> str:
+    """Describe semantic and provenance drift and show bounded unified diffs for stale pins.
+
+    Args:
+        snapshot: Validated upstream snapshot with schema and RPC error layers.
+        files: Expected contents of all pinned files.
+        stale_schema: Paths with schema input changes that require regeneration.
+        provenance_only: Paths with changes limited to provenance metadata.
+        root: Repository root used to display relative paths.
+    """
+    metadata = root / "tools/schema/schema-metadata.json"
+    pinned_layer = "unknown"
+    if metadata.is_file():
+        with suppress(TypeError, ValueError):
+            pinned_layer = str(_load_json(metadata.read_bytes(), source=str(metadata)).get("schema_layer", "unknown"))
+    status = (
+        "Schema inputs changed (refresh required)"
+        if stale_schema
+        else "Schema inputs match (provenance changed)"
+        if provenance_only
+        else "All pinned inputs match upstream"
+    )
+    lines = [
+        "## Upstream schema freshness",
+        "",
+        f"**{status}**",
+        "",
+        f"- Pinned layer: **{pinned_layer}**",
+        f"- Validated upstream layer (TDLib / Telegram Desktop): **{snapshot.schema_layer}**",
+        f"- Core RPC error layer: **{snapshot.rpc_errors.get('layer', 'unknown')}**",
+    ]
+    for paths, heading in ((stale_schema, "Schema input differences"), (provenance_only, "Provenance differences")):
+        if paths:
+            lines.extend(("", f"### {heading}"))
+        for path in paths:
+            name = path.relative_to(root).as_posix()
+            previous = path.read_text(encoding="utf-8") if path.is_file() else ""
+            diff = unified_diff(
+                previous.splitlines(), files[path].splitlines(), f"pinned/{name}", f"upstream/{name}", n=1, lineterm=""
+            )
+            excerpt = list(islice(diff, 81))
+            lines.extend(("", f"`{name}`", "", "```diff"))
+            lines.extend(line if len(line) <= 800 else f"{line[:800]} …" for line in excerpt[:80])
+            if not excerpt:
+                lines.append("! End-of-file newline changed")
+            elif len(excerpt) > 80:
+                lines.append("! Diff truncated after 80 lines")
+            lines.append("```")
+    return "\n".join(lines) + "\n\n"
 
 
 def write_pinned_files(files: Mapping[Path, str]) -> None:

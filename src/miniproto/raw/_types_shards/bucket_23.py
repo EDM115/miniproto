@@ -2708,6 +2708,56 @@ class WebDomainException(TLConstructor):
         return cls(domain=_value_domain, url=_value_url, title=_value_title, favicon=_value_favicon), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesWidgetPublicDataNotModified(TLConstructor):
+    period: int
+    CONSTRUCTOR_ID: ClassVar[int] = 0xB9196E57
+    QUALNAME: ClassVar[str] = "messages.widgetPublicDataNotModified"
+    RESULT_TYPE: ClassVar[str] = "messages.WidgetPublicData"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="period",
+            python_name="period",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_int(self.period))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_period, cursor = decode_int(raw_data, cursor)
+        return cls(period=_value_period), cursor
+
+
 class bots:
     RequestedButton = BotsRequestedButton
 
@@ -2727,6 +2777,7 @@ class messages:
     CheckedHistoryImportPeer = MessagesCheckedHistoryImportPeer
     FavedStickers = MessagesFavedStickers
     TranscribedAudio = MessagesTranscribedAudio
+    WidgetPublicDataNotModified = MessagesWidgetPublicDataNotModified
 
 
 class payments:
@@ -2769,6 +2820,7 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     BotsRequestedButton,
     InputAiComposeToneSlug,
     WebDomainException,
+    MessagesWidgetPublicDataNotModified,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -2804,6 +2856,7 @@ __all__ = (
     "BotsRequestedButton",
     "InputAiComposeToneSlug",
     "WebDomainException",
+    "MessagesWidgetPublicDataNotModified",
     "bots",
     "channels",
     "help",

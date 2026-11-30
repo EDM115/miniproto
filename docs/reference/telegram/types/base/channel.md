@@ -10,7 +10,7 @@ source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
 schema_source: "tdlib"
-constructor_id: "0xd49f34c6"
+constructor_id: "0x7ad15240"
 ---
 
 # `channel`
@@ -20,7 +20,7 @@ No description provided by the pinned schema.
 ## Signature
 
 ```tl
-channel#d49f34c6 flags:# creator:flags.0?true left:flags.2?true broadcast:flags.5?true verified:flags.7?true megagroup:flags.8?true restricted:flags.9?true signatures:flags.11?true min:flags.12?true scam:flags.19?true has_link:flags.20?true has_geo:flags.21?true slowmode_enabled:flags.22?true call_active:flags.23?true call_not_empty:flags.24?true fake:flags.25?true gigagroup:flags.26?true noforwards:flags.27?true join_to_send:flags.28?true join_request:flags.29?true forum:flags.30?true flags2:# stories_hidden:flags2.1?true stories_hidden_min:flags2.2?true stories_unavailable:flags2.3?true signature_profiles:flags2.12?true autotranslation:flags2.15?true broadcast_messages_allowed:flags2.16?true monoforum:flags2.17?true forum_tabs:flags2.19?true id:long access_hash:flags.13?long title:string username:flags.6?string photo:ChatPhoto date:int restriction_reason:flags.9?Vector<RestrictionReason> admin_rights:flags.14?ChatAdminRights banned_rights:flags.15?ChatBannedRights default_banned_rights:flags.18?ChatBannedRights participants_count:flags.17?int usernames:flags2.0?Vector<Username> stories_max_id:flags2.4?RecentStory color:flags2.7?PeerColor profile_color:flags2.8?PeerColor emoji_status:flags2.9?EmojiStatus level:flags2.10?int subscription_until_date:flags2.11?int bot_verification_icon:flags2.13?long send_paid_messages_stars:flags2.14?long linked_monoforum_id:flags2.18?long linked_community_id:flags2.20?long = Chat;
+channel#7ad15240 flags:# creator:flags.0?true left:flags.2?true broadcast:flags.5?true verified:flags.7?true megagroup:flags.8?true restricted:flags.9?true signatures:flags.11?true min:flags.12?true scam:flags.19?true has_link:flags.20?true has_geo:flags.21?true slowmode_enabled:flags.22?true call_active:flags.23?true call_not_empty:flags.24?true fake:flags.25?true gigagroup:flags.26?true noforwards:flags.27?true join_to_send:flags.28?true join_request:flags.29?true forum:flags.30?true flags2:# stories_hidden:flags2.1?true stories_hidden_min:flags2.2?true stories_unavailable:flags2.3?true signature_profiles:flags2.12?true autotranslation:flags2.15?true broadcast_messages_allowed:flags2.16?true monoforum:flags2.17?true forum_tabs:flags2.19?true in_news:flags2.21?true forum_sidebar:flags2.23?true id:long access_hash:flags.13?long title:string username:flags.6?string photo:ChatPhoto date:int restriction_reason:flags.9?Vector<RestrictionReason> admin_rights:flags.14?ChatAdminRights banned_rights:flags.15?ChatBannedRights default_banned_rights:flags.18?ChatBannedRights participants_count:flags.17?int usernames:flags2.0?Vector<Username> stories_max_id:flags2.4?RecentStory color:flags2.7?PeerColor profile_color:flags2.8?PeerColor emoji_status:flags2.9?EmojiStatus level:flags2.10?int subscription_until_date:flags2.11?int bot_verification_icon:flags2.13?long send_paid_messages_stars:flags2.14?long linked_monoforum_id:flags2.18?long linked_community_id:flags2.20?long pinned_msg_id:flags2.22?int = Chat;
 ```
 
 ## Result type
@@ -61,6 +61,8 @@ channel#d49f34c6 flags:# creator:flags.0?true left:flags.2?true broadcast:flags.
 | broadcast_messages_allowed | flags2.16?true | flags2.16 | — | No description provided by the pinned schema. |
 | monoforum | flags2.17?true | flags2.17 | — | No description provided by the pinned schema. |
 | forum_tabs | flags2.19?true | flags2.19 | — | No description provided by the pinned schema. |
+| in_news | flags2.21?true | flags2.21 | — | No description provided by the pinned schema. |
+| forum_sidebar | flags2.23?true | flags2.23 | — | No description provided by the pinned schema. |
 | id | long | — | — | No description provided by the pinned schema. |
 | access_hash | flags.13?long | flags.13 | — | No description provided by the pinned schema. |
 | title | string | — | — | No description provided by the pinned schema. |
@@ -83,6 +85,7 @@ channel#d49f34c6 flags:# creator:flags.0?true left:flags.2?true broadcast:flags.
 | send_paid_messages_stars | flags2.14?long | flags2.14 | — | No description provided by the pinned schema. |
 | linked_monoforum_id | flags2.18?long | flags2.18 | — | No description provided by the pinned schema. |
 | linked_community_id | flags2.20?long | flags2.20 | — | No description provided by the pinned schema. |
+| pinned_msg_id | flags2.22?int | flags2.22 | — | No description provided by the pinned schema. |
 
 ## Flags
 
@@ -116,6 +119,8 @@ channel#d49f34c6 flags:# creator:flags.0?true left:flags.2?true broadcast:flags.
 | broadcast_messages_allowed | 16 | Controlled by `flags2`; present when this bit is set. |
 | monoforum | 17 | Controlled by `flags2`; present when this bit is set. |
 | forum_tabs | 19 | Controlled by `flags2`; present when this bit is set. |
+| in_news | 21 | Controlled by `flags2`; present when this bit is set. |
+| forum_sidebar | 23 | Controlled by `flags2`; present when this bit is set. |
 | access_hash | 13 | Controlled by `flags`; present when this bit is set. |
 | username | 6 | Controlled by `flags`; present when this bit is set. |
 | restriction_reason | 9 | Controlled by `flags`; present when this bit is set. |
@@ -134,6 +139,7 @@ channel#d49f34c6 flags:# creator:flags.0?true left:flags.2?true broadcast:flags.
 | send_paid_messages_stars | 14 | Controlled by `flags2`; present when this bit is set. |
 | linked_monoforum_id | 18 | Controlled by `flags2`; present when this bit is set. |
 | linked_community_id | 20 | Controlled by `flags2`; present when this bit is set. |
+| pinned_msg_id | 22 | Controlled by `flags2`; present when this bit is set. |
 
 ## Python binding
 
@@ -167,9 +173,9 @@ constructor_type = Channel
 - structural source: `tdlib`
 - canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
 - prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 230 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
+- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
 
 ## Source-diff notes
 
-- tdlib_vs_core: changed_count=55; core_only_count=18; overlap_count=2338; tdlib_only_count=225
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2553; tdesktop_only=null; tdlib_only=accessPointRule, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
+- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret

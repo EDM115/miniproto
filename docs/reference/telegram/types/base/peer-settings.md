@@ -10,7 +10,7 @@ source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
 schema_source: "tdlib"
-constructor_id: "0xf47741f7"
+constructor_id: "0x2441c84b"
 ---
 
 # `peerSettings`
@@ -20,7 +20,7 @@ No description provided by the pinned schema.
 ## Signature
 
 ```tl
-peerSettings#f47741f7 flags:# report_spam:flags.0?true add_contact:flags.1?true block_contact:flags.2?true share_contact:flags.3?true need_contacts_exception:flags.4?true report_geo:flags.5?true autoarchived:flags.7?true invite_members:flags.8?true request_chat_broadcast:flags.10?true business_bot_paused:flags.11?true business_bot_can_reply:flags.12?true geo_distance:flags.6?int request_chat_title:flags.9?string request_chat_date:flags.9?int business_bot_id:flags.13?long business_bot_manage_url:flags.13?string charge_paid_message_stars:flags.14?long registration_month:flags.15?string phone_country:flags.16?string name_change_date:flags.17?int photo_change_date:flags.18?int = PeerSettings;
+peerSettings#2441c84b flags:# report_spam:flags.0?true add_contact:flags.1?true block_contact:flags.2?true share_contact:flags.3?true need_contacts_exception:flags.4?true report_geo:flags.5?true autoarchived:flags.7?true invite_members:flags.8?true request_chat_broadcast:flags.10?true business_bot_paused:flags.11?true business_bot_can_reply:flags.12?true geo_distance:flags.6?int request_chat_title:flags.9?string request_chat_date:flags.9?int business_bot_id:flags.13?long business_bot_manage_url:flags.13?string charge_paid_message_stars:flags.14?long registration_month:flags.15?string phone_country:flags.16?string name_change_date:flags.17?int photo_change_date:flags.18?int bot_inviter_id:flags.19?long bot_owner_id:flags.20?long = PeerSettings;
 ```
 
 ## Result type
@@ -53,6 +53,8 @@ peerSettings#f47741f7 flags:# report_spam:flags.0?true add_contact:flags.1?true 
 | phone_country | flags.16?string | flags.16 | — | No description provided by the pinned schema. |
 | name_change_date | flags.17?int | flags.17 | — | No description provided by the pinned schema. |
 | photo_change_date | flags.18?int | flags.18 | — | No description provided by the pinned schema. |
+| bot_inviter_id | flags.19?long | flags.19 | — | No description provided by the pinned schema. |
+| bot_owner_id | flags.20?long | flags.20 | — | No description provided by the pinned schema. |
 
 ## Flags
 
@@ -79,6 +81,8 @@ peerSettings#f47741f7 flags:# report_spam:flags.0?true add_contact:flags.1?true 
 | phone_country | 16 | Controlled by `flags`; present when this bit is set. |
 | name_change_date | 17 | Controlled by `flags`; present when this bit is set. |
 | photo_change_date | 18 | Controlled by `flags`; present when this bit is set. |
+| bot_inviter_id | 19 | Controlled by `flags`; present when this bit is set. |
+| bot_owner_id | 20 | Controlled by `flags`; present when this bit is set. |
 
 ## Python binding
 
@@ -111,9 +115,9 @@ constructor_type = PeerSettings
 - structural source: `tdlib`
 - canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
 - prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 230 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
+- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
 
 ## Source-diff notes
 
-- tdlib_vs_core: changed_count=55; core_only_count=18; overlap_count=2338; tdlib_only_count=225
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2553; tdesktop_only=null; tdlib_only=accessPointRule, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
+- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret

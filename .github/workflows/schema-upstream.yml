@@ -14,16 +14,24 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.4.0
 
       - name: Install Python
         run: uv python install 3.14
 
-      - name: Sync locked development environment
-        run: uv sync --extra dev,docs --frozen
-
       - name: Compare all upstream schema sources with the pinned snapshot
-        run: uv run miniproto-schema-update --check-upstream --report .tmp/schema-upstream/schema-upstream-report.json
+        shell: bash
+        run: |
+          report=.tmp/schema-upstream/schema-upstream-report.json
+          if uv run --no-project --python 3.14 python -m tools.schema.update --check-upstream --report "$report" --summary "$GITHUB_STEP_SUMMARY"; then
+            exit 0
+          else
+            status=$?
+            if [[ ! -s "$GITHUB_STEP_SUMMARY" ]]; then
+              printf '## Upstream schema freshness\n\nThe comparison failed. See the step log for details.\n' >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit "$status"
+          fi
 
       - name: Upload source comparison report
         if: always()

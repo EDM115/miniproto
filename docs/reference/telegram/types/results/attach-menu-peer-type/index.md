@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: AttachMenuPeerType"
-description: "Layer 230 result-family index for 5 canonical constructors returning AttachMenuPeerType from tdlib."
+description: "Layer 234 result-family index for 5 canonical constructors returning AttachMenuPeerType from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `AttachMenuPeerType`
+## Layer 234 result family `AttachMenuPeerType`
 
 Selected canonical constructors in this family: 5.
 

@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: messages.SavedReactionTags"
-description: "Layer 230 result-family index for 2 canonical constructors returning messages.SavedReactionTags from tdlib."
+description: "Layer 234 result-family index for 2 canonical constructors returning messages.SavedReactionTags from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `messages.SavedReactionTags`
+## Layer 234 result family `messages.SavedReactionTags`
 
 Selected canonical constructors in this family: 2.
 

@@ -998,6 +998,348 @@ class InputSecureValue(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class UrlAuthResultRequest(TLConstructor):
+    request_write_access: bool = False
+    request_phone_number: bool = False
+    match_codes_first: bool = False
+    is_app: bool = False
+    request_wallet: bool = False
+    bot: Any
+    domain: str
+    browser: str | None = None
+    platform: str | None = None
+    ip: str | None = None
+    region: str | None = None
+    match_codes: tuple[str, ...] | None = None
+    user_id_hint: int | None = None
+    verified_app_name: str | None = None
+    tc_session_id: int | None = None
+    tc_client_id: str | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0xBDCA6167
+    QUALNAME: ClassVar[str] = "urlAuthResultRequest"
+    RESULT_TYPE: ClassVar[str] = "UrlAuthResult"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="request_write_access",
+            python_name="request_write_access",
+            type="true",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="request_phone_number",
+            python_name="request_phone_number",
+            type="true",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="match_codes_first",
+            python_name="match_codes_first",
+            type="true",
+            flag="flags",
+            flag_index=5,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="is_app",
+            python_name="is_app",
+            type="true",
+            flag="flags",
+            flag_index=6,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="request_wallet",
+            python_name="request_wallet",
+            type="true",
+            flag="flags",
+            flag_index=8,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="bot",
+            python_name="bot",
+            type="User",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="domain",
+            python_name="domain",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="browser",
+            python_name="browser",
+            type="string",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="platform",
+            python_name="platform",
+            type="string",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="ip",
+            python_name="ip",
+            type="string",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="region",
+            python_name="region",
+            type="string",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="match_codes",
+            python_name="match_codes",
+            type="Vector<string>",
+            flag="flags",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="string",
+        ),
+        TLField(
+            name="user_id_hint",
+            python_name="user_id_hint",
+            type="long",
+            flag="flags",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="verified_app_name",
+            python_name="verified_app_name",
+            type="string",
+            flag="flags",
+            flag_index=7,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="tc_session_id",
+            python_name="tc_session_id",
+            type="long",
+            flag="flags",
+            flag_index=9,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="tc_client_id",
+            python_name="tc_client_id",
+            type="string",
+            flag="flags",
+            flag_index=10,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.request_write_access:
+            flags |= 1
+        if self.request_phone_number:
+            flags |= 2
+        if self.match_codes_first:
+            flags |= 32
+        if self.is_app:
+            flags |= 64
+        if self.request_wallet:
+            flags |= 256
+        if self.browser is not None:
+            flags |= 4
+        if self.platform is not None:
+            flags |= 4
+        if self.ip is not None:
+            flags |= 4
+        if self.region is not None:
+            flags |= 4
+        if self.match_codes is not None:
+            flags |= 8
+        if self.user_id_hint is not None:
+            flags |= 16
+        if self.verified_app_name is not None:
+            flags |= 128
+        if self.tc_session_id is not None:
+            flags |= 512
+        if self.tc_client_id is not None:
+            flags |= 1024
+        output.extend(encode_int(flags))
+        output.extend(encode_value("User", self.bot))
+        output.extend(encode_string(self.domain))
+        if self.browser is not None:
+            output.extend(encode_string(self.browser))
+        if self.platform is not None:
+            output.extend(encode_string(self.platform))
+        if self.ip is not None:
+            output.extend(encode_string(self.ip))
+        if self.region is not None:
+            output.extend(encode_string(self.region))
+        if self.match_codes is not None:
+            output.extend(encode_vector(self.match_codes, "string"))
+        if self.user_id_hint is not None:
+            output.extend(encode_long(self.user_id_hint))
+        if self.verified_app_name is not None:
+            output.extend(encode_string(self.verified_app_name))
+        if self.tc_session_id is not None:
+            output.extend(encode_long(self.tc_session_id))
+        if self.tc_client_id is not None:
+            output.extend(encode_string(self.tc_client_id))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_request_write_access = bool(flags & 1)
+        _value_request_phone_number = bool(flags & 2)
+        _value_match_codes_first = bool(flags & 32)
+        _value_is_app = bool(flags & 64)
+        _value_request_wallet = bool(flags & 256)
+        _value_bot, cursor = decode_value("User", raw_data, cursor)
+        _value_domain, cursor = decode_string(raw_data, cursor)
+        if bool(flags & 4):
+            _value_browser, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_browser = None
+        if bool(flags & 4):
+            _value_platform, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_platform = None
+        if bool(flags & 4):
+            _value_ip, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_ip = None
+        if bool(flags & 4):
+            _value_region, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_region = None
+        if bool(flags & 8):
+            _value_match_codes, cursor = decode_vector(raw_data, cursor, "string")
+        else:
+            _value_match_codes = None
+        if bool(flags & 16):
+            _value_user_id_hint, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_user_id_hint = None
+        if bool(flags & 128):
+            _value_verified_app_name, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_verified_app_name = None
+        if bool(flags & 512):
+            _value_tc_session_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_tc_session_id = None
+        if bool(flags & 1024):
+            _value_tc_client_id, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_tc_client_id = None
+        return cls(
+            request_write_access=_value_request_write_access,
+            request_phone_number=_value_request_phone_number,
+            match_codes_first=_value_match_codes_first,
+            is_app=_value_is_app,
+            request_wallet=_value_request_wallet,
+            bot=_value_bot,
+            domain=_value_domain,
+            browser=_value_browser,
+            platform=_value_platform,
+            ip=_value_ip,
+            region=_value_region,
+            match_codes=_value_match_codes,
+            user_id_hint=_value_user_id_hint,
+            verified_app_name=_value_verified_app_name,
+            tc_session_id=_value_tc_session_id,
+            tc_client_id=_value_tc_client_id,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class WebPageAttributeStory(TLConstructor):
     peer: Any
     id: int
@@ -1591,6 +1933,70 @@ class MessagesChatInviteJoinResultOk(TLConstructor):
         return cls(updates=_value_updates), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InputWalletCardSticker(TLConstructor):
+    coordinates: Any
+    nft_address: str
+    CONSTRUCTOR_ID: ClassVar[int] = 0x57DF45A7
+    QUALNAME: ClassVar[str] = "inputWalletCardSticker"
+    RESULT_TYPE: ClassVar[str] = "InputWalletCardSticker"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="coordinates",
+            python_name="coordinates",
+            type="MediaAreaCoordinates",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="nft_address",
+            python_name="nft_address",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_value("MediaAreaCoordinates", self.coordinates))
+        output.extend(encode_string(self.nft_address))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_coordinates, cursor = decode_value("MediaAreaCoordinates", raw_data, cursor)
+        _value_nft_address, cursor = decode_string(raw_data, cursor)
+        return cls(coordinates=_value_coordinates, nft_address=_value_nft_address), cursor
+
+
 class auth:
     SentCodeTypeCall = AuthSentCodeTypeCall
 
@@ -1612,12 +2018,14 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     ChannelAdminLogEventActionChangeStickerSet,
     InputDialogPeerFolder,
     InputSecureValue,
+    UrlAuthResultRequest,
     WebPageAttributeStory,
     SearchResultPosition,
     PostInteractionCountersStory,
     MonoForumDialog,
     InputBusinessChatLink,
     MessagesChatInviteJoinResultOk,
+    InputWalletCardSticker,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -1634,12 +2042,14 @@ __all__ = (
     "ChannelAdminLogEventActionChangeStickerSet",
     "InputDialogPeerFolder",
     "InputSecureValue",
+    "UrlAuthResultRequest",
     "WebPageAttributeStory",
     "SearchResultPosition",
     "PostInteractionCountersStory",
     "MonoForumDialog",
     "InputBusinessChatLink",
     "MessagesChatInviteJoinResultOk",
+    "InputWalletCardSticker",
     "auth",
     "messages",
     "CONSTRUCTOR_ID_MAP",

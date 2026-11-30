@@ -21,6 +21,7 @@ from tools.bench.reporting import (
     sample_statistics,
     write_benchmark_report,
 )
+from tools.ci_summary import benchmark_smoke_summary
 
 from miniproto.file_id import encode_file_id
 from miniproto.media.download import MediaDownloadResult
@@ -89,6 +90,20 @@ def test_write_benchmark_report_is_deterministic_and_creates_parent(tmp_path: Pa
     write_benchmark_report(destination, report)
 
     assert destination.read_text(encoding="utf-8") == json.dumps(report, indent=2, sort_keys=True) + "\n"
+
+
+def test_benchmark_smoke_summary_reports_timed_codec_cases(tmp_path: Path) -> None:
+    write_benchmark_report(
+        tmp_path / "lazy-raw-codec.json",
+        {"class_identity": {"facade_is_shard": True}, "decode_full_100": {"median_ms": 1.25}},
+    )
+    (tmp_path / "imports.json").touch()
+
+    summary = benchmark_smoke_summary(tmp_path, label="linux-cp314", outcome="failure")
+
+    assert "decode_full_100" in summary and "1.2500 ms" in summary
+    assert "class_identity" not in summary
+    assert "Benchmark step: failure" in summary
 
 
 def test_loop_lag_probe_lifecycle_reports_samples_and_callback_overhead() -> None:

@@ -28,4 +28,4 @@ Replace the placeholder credentials before running it. The sample is syntactical
 
 `invoke()` applies the configured timeout and retry policy, handles eligible flood waits and follows data-center migrations. It can raise `RpcError`, `FloodWait`, `TimeoutError` or `ConnectionError`. Set `retry=True` only for idempotent requests or operations Telegram deduplicates. A quick acknowledgement confirms packet receipt, not the RPC result.
 
-See [Raw API](../raw-api.md) for Layer 230 provenance, lazy loading and runtime limits. The generated [Telegram function reference](../reference/telegram/functions/index.md) has a page for each pinned function.
+See [Raw API](../raw-api.md) for Layer 234 provenance, lazy loading and runtime limits. The generated [Telegram function reference](../reference/telegram/functions/index.md) has a page for each pinned function.

@@ -4,7 +4,7 @@ This static Astro/Starlight site loads canonical Markdown from `../docs`. It lea
 
 ## Frontend-only iteration
 
-Use the current Node.js 26 with PNPM 11. From this directory, invoke pnpm directly:
+Use the current Node.js 26 with pnpm 12. From this directory, invoke pnpm directly:
 
 ```zsh
 pnpm install --frozen-lockfile
@@ -29,7 +29,7 @@ docker build --file docs-site/Dockerfile --tag miniproto-docs .
 docker run --rm --publish 6743:6743 miniproto-docs
 ```
 
-To build the site and package it in one Docker invocation, use the `source-runtime` target. It uses `node:26-alpine` and the pnpm version declared by `package.json` (`pnpm@11.28.5`). The Dockerfile caps Node's old-space heap at 1536 MiB with `NODE_OPTIONS=--max-old-space-size=1536`; the builder needs additional memory for Node's other allocations and build overhead. Build the static artifact first and use the default target when that headroom is unavailable.
+To build the site and package it in one Docker invocation, use the `source-runtime` target. It uses `node:26-alpine` and the pnpm version declared by `package.json` (`pnpm@12.23.0`). The Dockerfile caps Node's old-space heap at 1536 MiB with `NODE_OPTIONS=--max-old-space-size=1536`; the builder needs additional memory for Node's other allocations and build overhead. Build the static artifact first and use the default target when that headroom is unavailable.
 
 ```zsh
 docker build --file docs-site/Dockerfile --target source-runtime --build-arg MINIPROTO_DOCS_SITE=https://miniproto.edm115.dev --tag miniproto-docs .

@@ -1309,6 +1309,70 @@ class MessagesReadSavedHistory(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesInviteUsersToBot(TLRequest):
+    bot: Any
+    users: tuple[Any, ...]
+    CONSTRUCTOR_ID: ClassVar[int] = 0x1DB7EFFB
+    QUALNAME: ClassVar[str] = "messages.inviteUsersToBot"
+    RESULT_TYPE: ClassVar[str] = "Bool"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="bot",
+            python_name="bot",
+            type="InputUser",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="users",
+            python_name="users",
+            type="Vector<InputUser>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="InputUser",
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_value("InputUser", self.bot))
+        output.extend(encode_vector(self.users, "InputUser"))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_bot, cursor = decode_value("InputUser", raw_data, cursor)
+        _value_users, cursor = decode_vector(raw_data, cursor, "InputUser")
+        return cls(bot=_value_bot, users=_value_users), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ChannelsGetChannels(TLRequest):
     id: tuple[Any, ...]
     CONSTRUCTOR_ID: ClassVar[int] = 0x0A7F6BBB
@@ -1585,6 +1649,75 @@ class PaymentsGetPaymentForm(TLRequest):
         else:
             _value_theme_params = None
         return cls(invoice=_value_invoice, theme_params=_value_theme_params), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PaymentsGetStarGiftWithdrawalUrl(TLRequest):
+    stargift: Any
+    tmp_password: bytes
+    CONSTRUCTOR_ID: ClassVar[int] = 0xC8CA817B
+    QUALNAME: ClassVar[str] = "payments.getStarGiftWithdrawalUrl"
+    RESULT_TYPE: ClassVar[str] = "payments.StarGiftWithdrawalUrl"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="stargift",
+            python_name="stargift",
+            type="InputSavedStarGift",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="tmp_password",
+            python_name="tmp_password",
+            type="bytes",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        output.extend(encode_int(flags))
+        output.extend(encode_value("InputSavedStarGift", self.stargift))
+        output.extend(encode_bytes(self.tmp_password))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _, cursor = decode_int(raw_data, cursor)
+        _value_stargift, cursor = decode_value("InputSavedStarGift", raw_data, cursor)
+        _value_tmp_password, cursor = decode_bytes(raw_data, cursor)
+        return cls(stargift=_value_stargift, tmp_password=_value_tmp_password), cursor
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -2263,6 +2396,7 @@ class messages:
     GetRecentStickers = MessagesGetRecentStickers
     GetSavedReactionTags = MessagesGetSavedReactionTags
     InitHistoryImport = MessagesInitHistoryImport
+    InviteUsersToBot = MessagesInviteUsersToBot
     ReadSavedHistory = MessagesReadSavedHistory
     Report = MessagesReport
     ReportSpam = MessagesReportSpam
@@ -2271,6 +2405,7 @@ class messages:
 
 class payments:
     GetPaymentForm = PaymentsGetPaymentForm
+    GetStarGiftWithdrawalUrl = PaymentsGetStarGiftWithdrawalUrl
 
 
 class phone:
@@ -2301,10 +2436,12 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     MessagesGetSavedReactionTags,
     MessagesRequestMainWebView,
     MessagesReadSavedHistory,
+    MessagesInviteUsersToBot,
     ChannelsGetChannels,
     ChannelsDeleteParticipantHistory,
     ChannelsUpdatePaidMessagesPrice,
     PaymentsGetPaymentForm,
+    PaymentsGetStarGiftWithdrawalUrl,
     PhoneGetGroupCall,
     PhoneCreateConferenceCall,
     ChatlistsHideChatlistUpdates,
@@ -2332,10 +2469,12 @@ __all__ = (
     "MessagesGetSavedReactionTags",
     "MessagesRequestMainWebView",
     "MessagesReadSavedHistory",
+    "MessagesInviteUsersToBot",
     "ChannelsGetChannels",
     "ChannelsDeleteParticipantHistory",
     "ChannelsUpdatePaidMessagesPrice",
     "PaymentsGetPaymentForm",
+    "PaymentsGetStarGiftWithdrawalUrl",
     "PhoneGetGroupCall",
     "PhoneCreateConferenceCall",
     "ChatlistsHideChatlistUpdates",

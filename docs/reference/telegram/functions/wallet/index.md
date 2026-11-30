@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: wallet"
-description: "Layer 230 index of 25 canonical Telegram functions in the wallet namespace from tdlib."
+description: "Layer 234 index of 26 canonical Telegram functions in the wallet namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "wallet"
 schema_source: "tdlib"
 ---
 
-## Layer 230 wallet functions
+## Layer 234 wallet functions
 
-Selected canonical functions in this namespace: 25.
+Selected canonical functions in this namespace: 26.
 
 ## Declarations
 
@@ -34,6 +34,7 @@ Selected canonical functions in this namespace: 25.
 - [`wallet.getUserAddresses`](/reference/telegram/functions/wallet/get-user-addresses/): `wallet.UserAddresses`
 - [`wallet.replaceWallet`](/reference/telegram/functions/wallet/replace-wallet/): `WalletState`
 - [`wallet.sendTransfer`](/reference/telegram/functions/wallet/send-transfer/): `Updates`
+- [`wallet.setCardStickers`](/reference/telegram/functions/wallet/set-card-stickers/): `wallet.Card`
 - [`wallet.tonConnectClaimRequest`](/reference/telegram/functions/wallet/ton-connect-claim-request/): `Bool`
 - [`wallet.tonConnectCloseSession`](/reference/telegram/functions/wallet/ton-connect-close-session/): `Bool`
 - [`wallet.tonConnectCreateSession`](/reference/telegram/functions/wallet/ton-connect-create-session/): `TonConnectSession`

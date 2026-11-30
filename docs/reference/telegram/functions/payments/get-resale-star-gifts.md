@@ -20,7 +20,7 @@ No description provided by the pinned schema.
 ## Signature
 
 ```tl
-payments.getResaleStarGifts#7a5fa236 flags:# sort_by_price:flags.1?true sort_by_num:flags.2?true for_craft:flags.4?true stars_only:flags.5?true attributes_hash:flags.0?long gift_id:long attributes:flags.3?Vector<StarGiftAttributeId> offset:string limit:int = payments.ResaleStarGifts;
+payments.getResaleStarGifts#7a5fa236 flags:# sort_by_price:flags.1?true sort_by_num:flags.2?true for_craft:flags.4?true stars_only:flags.5?true ton_only:flags.6?true fragment_only:flags.7?true attributes_hash:flags.0?long gift_id:long attributes:flags.3?Vector<StarGiftAttributeId> offset:string limit:int = payments.ResaleStarGifts;
 ```
 
 ## Result type
@@ -36,6 +36,8 @@ payments.getResaleStarGifts#7a5fa236 flags:# sort_by_price:flags.1?true sort_by_
 | sort_by_num | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
 | for_craft | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
 | stars_only | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
+| ton_only | flags.6?true | flags.6 | — | No description provided by the pinned schema. |
+| fragment_only | flags.7?true | flags.7 | — | No description provided by the pinned schema. |
 | attributes_hash | flags.0?long | flags.0 | — | No description provided by the pinned schema. |
 | gift_id | long | — | — | No description provided by the pinned schema. |
 | attributes | flags.3?Vector<StarGiftAttributeId> | flags.3 | — | No description provided by the pinned schema. |
@@ -50,6 +52,8 @@ payments.getResaleStarGifts#7a5fa236 flags:# sort_by_price:flags.1?true sort_by_
 | sort_by_num | 2 | Controlled by `flags`; present when this bit is set. |
 | for_craft | 4 | Controlled by `flags`; present when this bit is set. |
 | stars_only | 5 | Controlled by `flags`; present when this bit is set. |
+| ton_only | 6 | Controlled by `flags`; present when this bit is set. |
+| fragment_only | 7 | Controlled by `flags`; present when this bit is set. |
 | attributes_hash | 0 | Controlled by `flags`; present when this bit is set. |
 | attributes | 3 | Controlled by `flags`; present when this bit is set. |
 
@@ -102,9 +106,9 @@ Known selected constructors: [`payments.resaleStarGifts`](/reference/telegram/ty
 - structural source: `tdlib`
 - canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
 - prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 230 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
+- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
 
 ## Source-diff notes
 
-- tdlib_vs_core: changed_count=55; core_only_count=18; overlap_count=2338; tdlib_only_count=225
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2553; tdesktop_only=null; tdlib_only=accessPointRule, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
+- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret

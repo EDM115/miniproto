@@ -174,6 +174,9 @@ jobs:
               --deny-self-hosted-runners
           done < <(find release-artifacts -maxdepth 1 -type f -print0 | sort -z)
 
+      - name: Summarize verified release artifacts
+        run: python -m tools.ci_summary release release-artifacts/release-manifest.json
+
       - name: Stage verified publication inputs
         shell: bash
         run: |
@@ -299,7 +302,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          toolchain: "1.99.0"
+          toolchain: "1.100.1"
 
       - name: Download the attested Cargo package for registry comparison
         uses: actions/download-artifact@v8

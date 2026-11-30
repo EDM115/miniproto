@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: contacts"
-description: "Layer 230 index of 28 canonical Telegram functions in the contacts namespace from tdlib."
+description: "Layer 234 index of 30 canonical Telegram functions in the contacts namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "contacts"
 schema_source: "tdlib"
 ---
 
-## Layer 230 contacts functions
+## Layer 234 contacts functions
 
-Selected canonical functions in this namespace: 28.
+Selected canonical functions in this namespace: 30.
 
 ## Declarations
 
@@ -26,6 +26,7 @@ Selected canonical functions in this namespace: 28.
 - [`contacts.deleteContacts`](/reference/telegram/functions/contacts/delete-contacts/): `Updates`
 - [`contacts.editCloseFriends`](/reference/telegram/functions/contacts/edit-close-friends/): `Bool`
 - [`contacts.exportContactToken`](/reference/telegram/functions/contacts/export-contact-token/): `ExportedContactToken`
+- [`contacts.exportNoPaidMessagesToken`](/reference/telegram/functions/contacts/export-no-paid-messages-token/): `ExportedNoPaidMessagesToken`
 - [`contacts.getBirthdays`](/reference/telegram/functions/contacts/get-birthdays/): `contacts.ContactBirthdays`
 - [`contacts.getBlocked`](/reference/telegram/functions/contacts/get-blocked/): `contacts.Blocked`
 - [`contacts.getContactIDs`](/reference/telegram/functions/contacts/get-contact-ids/): `Vector<int>`
@@ -37,6 +38,7 @@ Selected canonical functions in this namespace: 28.
 - [`contacts.getTopPeers`](/reference/telegram/functions/contacts/get-top-peers/): `contacts.TopPeers`
 - [`contacts.importContactToken`](/reference/telegram/functions/contacts/import-contact-token/): `User`
 - [`contacts.importContacts`](/reference/telegram/functions/contacts/import-contacts/): `contacts.ImportedContacts`
+- [`contacts.importNoPaidMessagesToken`](/reference/telegram/functions/contacts/import-no-paid-messages-token/): `User`
 - [`contacts.resetSaved`](/reference/telegram/functions/contacts/reset-saved/): `Bool`
 - [`contacts.resetTopPeerRating`](/reference/telegram/functions/contacts/reset-top-peer-rating/): `Bool`
 - [`contacts.resolvePhone`](/reference/telegram/functions/contacts/resolve-phone/): `contacts.ResolvedPeer`

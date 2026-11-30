@@ -796,145 +796,6 @@ class MessagesDeleteSavedHistory(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class MessagesGetForumTopics(TLRequest):
-    peer: Any
-    q: str | None = None
-    offset_date: int
-    offset_id: int
-    offset_topic: int
-    limit: int
-    CONSTRUCTOR_ID: ClassVar[int] = 0x3BA47BFF
-    QUALNAME: ClassVar[str] = "messages.getForumTopics"
-    RESULT_TYPE: ClassVar[str] = "messages.ForumTopics"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="peer",
-            python_name="peer",
-            type="InputPeer",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="q",
-            python_name="q",
-            type="string",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="offset_date",
-            python_name="offset_date",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="offset_id",
-            python_name="offset_id",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="offset_topic",
-            python_name="offset_topic",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="limit",
-            python_name="limit",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.q is not None:
-            flags |= 1
-        output.extend(encode_int(flags))
-        output.extend(encode_value("InputPeer", self.peer))
-        if self.q is not None:
-            output.extend(encode_string(self.q))
-        output.extend(encode_int(self.offset_date))
-        output.extend(encode_int(self.offset_id))
-        output.extend(encode_int(self.offset_topic))
-        output.extend(encode_int(self.limit))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_peer, cursor = decode_value("InputPeer", raw_data, cursor)
-        if bool(flags & 1):
-            _value_q, cursor = decode_string(raw_data, cursor)
-        else:
-            _value_q = None
-        _value_offset_date, cursor = decode_int(raw_data, cursor)
-        _value_offset_id, cursor = decode_int(raw_data, cursor)
-        _value_offset_topic, cursor = decode_int(raw_data, cursor)
-        _value_limit, cursor = decode_int(raw_data, cursor)
-        return cls(
-            peer=_value_peer,
-            q=_value_q,
-            offset_date=_value_offset_date,
-            offset_id=_value_offset_id,
-            offset_topic=_value_offset_topic,
-            limit=_value_limit,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class HelpGetDeepLinkInfo(TLRequest):
     path: str
     CONSTRUCTOR_ID: ClassVar[int] = 0x3FEDC75F
@@ -1141,6 +1002,91 @@ class PaymentsGetStarsStatus(TLRequest):
         _value_ton = bool(flags & 1)
         _value_peer, cursor = decode_value("InputPeer", raw_data, cursor)
         return cls(ton=_value_ton, peer=_value_peer), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PaymentsDepositStarGift(TLRequest):
+    hide_sender: bool = False
+    peer: Any
+    slug: str
+    CONSTRUCTOR_ID: ClassVar[int] = 0xC0A2EA9F
+    QUALNAME: ClassVar[str] = "payments.depositStarGift"
+    RESULT_TYPE: ClassVar[str] = "payments.StarGiftDepositPayload"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="hide_sender",
+            python_name="hide_sender",
+            type="true",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="peer",
+            python_name="peer",
+            type="InputPeer",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="slug",
+            python_name="slug",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.hide_sender:
+            flags |= 1
+        output.extend(encode_int(flags))
+        output.extend(encode_value("InputPeer", self.peer))
+        output.extend(encode_string(self.slug))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_hide_sender = bool(flags & 1)
+        _value_peer, cursor = decode_value("InputPeer", raw_data, cursor)
+        _value_slug, cursor = decode_string(raw_data, cursor)
+        return cls(hide_sender=_value_hide_sender, peer=_value_peer, slug=_value_slug), cursor
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1914,11 +1860,11 @@ class help:
 class messages:
     DeleteSavedHistory = MessagesDeleteSavedHistory
     GetDocumentByHash = MessagesGetDocumentByHash
-    GetForumTopics = MessagesGetForumTopics
     SendMedia = MessagesSendMedia
 
 
 class payments:
+    DepositStarGift = PaymentsDepositStarGift
     GetStarsStatus = PaymentsGetStarsStatus
 
 
@@ -1947,10 +1893,10 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     MessagesSendMedia,
     MessagesGetDocumentByHash,
     MessagesDeleteSavedHistory,
-    MessagesGetForumTopics,
     HelpGetDeepLinkInfo,
     ChannelsGetSendAs,
     PaymentsGetStarsStatus,
+    PaymentsDepositStarGift,
     PhoneEditGroupCallParticipant,
     PhoneExportGroupCallInvite,
     ChatlistsCheckChatlistInvite,
@@ -1969,10 +1915,10 @@ __all__ = (
     "MessagesSendMedia",
     "MessagesGetDocumentByHash",
     "MessagesDeleteSavedHistory",
-    "MessagesGetForumTopics",
     "HelpGetDeepLinkInfo",
     "ChannelsGetSendAs",
     "PaymentsGetStarsStatus",
+    "PaymentsDepositStarGift",
     "PhoneEditGroupCallParticipant",
     "PhoneExportGroupCallInvite",
     "ChatlistsCheckChatlistInvite",

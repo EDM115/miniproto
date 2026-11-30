@@ -6,6 +6,23 @@
 
 </div>
 
+## `v0.1.1` - Telegram Layer 234 and release tooling
+
+### Breaking changes
+
+💥🧩 schema : move the raw Telegram API from Layer 230 to Layer 234 and update wire IDs or field layouts for `channel`, `draftMessage`, `inputReplyToMessage`, `channels.toggleForum`, `messages.acceptUrlAuth`, `messages.getForumTopics` and `payments.getStarGiftWithdrawalUrl`. Regenerate any independent TL bindings and review calls that construct these raw objects directly.  
+💥📦️ package : require Rust 1.100 or later to build the Rust extension from source
+
+### Features
+
+✨ feat : add 53 Telegram constructors and 29 RPC methods and regenerate the Python bindings, Rust fast-path metadata and Telegram reference
+
+### Tooling & Other changes
+
+📦️ build : refresh Python, Rust and docs-site dependencies and lockfiles, upgrade to pnpm 12  
+👷 ci : add Markdown job summaries with upstream schema diffs, release distributions and benchmark results alongside the machine-readable artifacts  
+👷 ci : refresh GitHub Actions dependencies and set up Node.js and pnpm together with `pnpm/setup` for the docs build
+
 ## `v0.1.0` - First Alpha release
 
 > [!IMPORTANT]  

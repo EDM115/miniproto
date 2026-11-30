@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: MessageMedia"
-description: "Layer 230 result-family index for 19 canonical constructors returning MessageMedia from tdlib."
+description: "Layer 234 result-family index for 20 canonical constructors returning MessageMedia from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `MessageMedia`
+## Layer 234 result family `MessageMedia`
 
-Selected canonical constructors in this family: 19.
+Selected canonical constructors in this family: 20.
 
 ## Constructors
 
@@ -37,3 +37,4 @@ Selected canonical constructors in this family: 19.
 - [`messageMediaVenue`](/reference/telegram/types/base/message-media-venue/): `MessageMedia`
 - [`messageMediaVideoStream`](/reference/telegram/types/base/message-media-video-stream/): `MessageMedia`
 - [`messageMediaWebPage`](/reference/telegram/types/base/message-media-web-page/): `MessageMedia`
+- [`messageMediaWidget`](/reference/telegram/types/base/message-media-widget/): `MessageMedia`

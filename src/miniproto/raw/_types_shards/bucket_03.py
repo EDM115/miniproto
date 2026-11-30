@@ -203,6 +203,7 @@ class User(TLConstructor):
     bot_can_manage_bots: bool = False
     bot_guestchat: bool = False
     bot_guard: bool = False
+    bot_forum_sidebar: bool = False
     id: int
     access_hash: int | None = None
     first_name: str | None = None
@@ -559,6 +560,17 @@ class User(TLConstructor):
             vector_item_type=None,
         ),
         TLField(
+            name="bot_forum_sidebar",
+            python_name="bot_forum_sidebar",
+            type="true",
+            flag="flags2",
+            flag_index=22,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
             name="id",
             python_name="id",
             type="long",
@@ -864,6 +876,8 @@ class User(TLConstructor):
             flags2 |= 524288
         if self.bot_guard:
             flags2 |= 1048576
+        if self.bot_forum_sidebar:
+            flags2 |= 4194304
         if self.access_hash is not None:
             flags |= 1
         if self.first_name is not None:
@@ -998,6 +1012,7 @@ class User(TLConstructor):
         _value_bot_can_manage_bots = bool(flags2 & 262144)
         _value_bot_guestchat = bool(flags2 & 524288)
         _value_bot_guard = bool(flags2 & 1048576)
+        _value_bot_forum_sidebar = bool(flags2 & 4194304)
         _value_id, cursor = decode_long(raw_data, cursor)
         if bool(flags & 1):
             _value_access_hash, cursor = decode_long(raw_data, cursor)
@@ -1110,6 +1125,7 @@ class User(TLConstructor):
             bot_can_manage_bots=_value_bot_can_manage_bots,
             bot_guestchat=_value_bot_guestchat,
             bot_guard=_value_bot_guard,
+            bot_forum_sidebar=_value_bot_forum_sidebar,
             id=_value_id,
             access_hash=_value_access_hash,
             first_name=_value_first_name,
@@ -2708,6 +2724,7 @@ class WalletTransaction(TLConstructor):
     failed: bool = False
     key_change: bool = False
     comment_encrypted: bool = False
+    suspected_spam: bool = False
     id: str
     amount: int
     fee: int
@@ -2770,6 +2787,17 @@ class WalletTransaction(TLConstructor):
             type="true",
             flag="flags",
             flag_index=6,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="suspected_spam",
+            python_name="suspected_spam",
+            type="true",
+            flag="flags",
+            flag_index=8,
             is_optional=True,
             is_true_flag=True,
             is_vector=False,
@@ -2886,6 +2914,8 @@ class WalletTransaction(TLConstructor):
             flags |= 32
         if self.comment_encrypted:
             flags |= 64
+        if self.suspected_spam:
+            flags |= 256
         if self.comment is not None:
             flags |= 8
         if self.tx_hash is not None:
@@ -2928,6 +2958,7 @@ class WalletTransaction(TLConstructor):
         _value_failed = bool(flags & 4)
         _value_key_change = bool(flags & 32)
         _value_comment_encrypted = bool(flags & 64)
+        _value_suspected_spam = bool(flags & 256)
         _value_id, cursor = decode_string(raw_data, cursor)
         _value_amount, cursor = decode_long(raw_data, cursor)
         _value_fee, cursor = decode_long(raw_data, cursor)
@@ -2951,6 +2982,7 @@ class WalletTransaction(TLConstructor):
             failed=_value_failed,
             key_change=_value_key_change,
             comment_encrypted=_value_comment_encrypted,
+            suspected_spam=_value_suspected_spam,
             id=_value_id,
             amount=_value_amount,
             fee=_value_fee,

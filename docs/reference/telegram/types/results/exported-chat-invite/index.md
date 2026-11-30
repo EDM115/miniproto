@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: ExportedChatInvite"
-description: "Layer 230 result-family index for 2 canonical constructors returning ExportedChatInvite from tdlib."
+description: "Layer 234 result-family index for 2 canonical constructors returning ExportedChatInvite from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `ExportedChatInvite`
+## Layer 234 result family `ExportedChatInvite`
 
 Selected canonical constructors in this family: 2.
 

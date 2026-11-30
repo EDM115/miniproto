@@ -30,11 +30,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
           cache-suffix: py${{ matrix.python-version }}
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          toolchain: "1.100.1"
+          cache-key: py${{ matrix.python-version }}
 
       - name: Sync locked development environment
         run: uv sync --extra dev,docs --frozen
@@ -66,7 +71,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
@@ -74,7 +79,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          toolchain: "1.99.0"
+          toolchain: "1.100.1"
 
       - name: Sync dependencies and build native extension
         run: |
@@ -109,7 +114,7 @@ jobs:
           PY
 
   rust:
-    name: Rust 1.99 checks
+    name: Rust checks
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
@@ -118,7 +123,7 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: clippy, rustfmt
-          toolchain: "1.99.0"
+          toolchain: "1.100.1"
 
       - name: Clippy
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings
@@ -188,14 +193,14 @@ jobs:
           python-version: ${{ matrix.python.python-version }}
           architecture: ${{ matrix.platform.python-architecture }}
 
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
           cache-suffix: benchmark-${{ matrix.platform.platform }}-${{ matrix.platform.arch }}-${{ matrix.python.artifact }}
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          toolchain: "1.99.0"
+          toolchain: "1.100.1"
           cache-key: ${{ matrix.python.artifact }}
 
       - name: Sync and build native extension
@@ -278,6 +283,7 @@ jobs:
           PY
 
       - name: Run deterministic benchmark gates
+        id: benchmark
         shell: bash
         run: |
           set -euo pipefail
@@ -291,6 +297,13 @@ jobs:
           uv run --no-sync miniproto-bench-tl-fast-paths --mode smoke --json .tmp/benchmark-smoke/tl-fast-paths.json > .tmp/benchmark-smoke/tl-fast-paths.log
           uv run --no-sync miniproto-bench-transport-framing --mode smoke --json .tmp/benchmark-smoke/transport-framing.json > .tmp/benchmark-smoke/transport-framing.log
           uv run --no-sync miniproto-profile-lazy-raw-codec > .tmp/benchmark-smoke/lazy-raw-codec.json
+
+      - name: Summarize deterministic benchmark results
+        if: ${{ !cancelled() && steps.benchmark.outcome != 'skipped' }}
+        run: >-
+          uv run --no-sync python -m tools.ci_summary benchmark-smoke .tmp/benchmark-smoke
+          --label ${{ matrix.platform.platform }}-${{ matrix.platform.arch }}-${{ matrix.python.artifact }}
+          --outcome ${{ steps.benchmark.outcome }}
 
       - name: Upload benchmark artifacts
         uses: actions/upload-artifact@v7
@@ -308,7 +321,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.14"
           enable-cache: true
@@ -316,12 +329,23 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          toolchain: "1.99.0"
+          toolchain: "1.100.1"
 
       - name: Build sdist
         run: |
           uv sync --extra dev,docs --frozen
           uv run maturin sdist --out dist
+
+      - name: Summarize source distribution
+        shell: bash
+        run: |
+          {
+            printf '## Python source distribution\n\n'
+            for archive in dist/*.tar.gz; do
+              size=$(stat -c %s "$archive")
+              printf -- '- `%s` (%s bytes)\n' "${archive##*/}" "$size"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload sdist
         uses: actions/upload-artifact@v7

@@ -10,18 +10,18 @@ categories = ["api-bindings", "cryptography", "network-programming"]
 publish = ["crates-io"]
 readme = "README.md"
 repository = "https://github.com/EDM115/miniproto"
-rust-version = "1.99"
-version = "0.1.0"
+rust-version = "1.100"
+version = "0.1.1"
 
 [dependencies]
-aes = "~0.9.3"
+aes = "~0.9.4"
 aes-gcm = "~0.11.1"
 cipher = "~0.5.2"
 getrandom = "~0.4.3"
 pyo3 = { version = "~0.30.1", features = ["experimental-async"] }
 scrypt = "~0.12.0"
 sha1 = "~0.11.0"
-sha2 = "~0.11.1"
+sha2 = "~0.11.2"
 subtle = "~2.6.1"
 
 [lib]

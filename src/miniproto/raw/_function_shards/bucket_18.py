@@ -570,6 +570,207 @@ class MessagesGetEmojiKeywordsLanguages(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesAcceptUrlAuth(TLRequest):
+    write_allowed: bool = False
+    share_phone_number: bool = False
+    peer: Any | None = None
+    msg_id: int | None = None
+    button_id: int | None = None
+    url: str | None = None
+    match_code: str | None = None
+    tonconnect_session: Any | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x18DD4E92
+    QUALNAME: ClassVar[str] = "messages.acceptUrlAuth"
+    RESULT_TYPE: ClassVar[str] = "UrlAuthResult"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="write_allowed",
+            python_name="write_allowed",
+            type="true",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="share_phone_number",
+            python_name="share_phone_number",
+            type="true",
+            flag="flags",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="peer",
+            python_name="peer",
+            type="InputPeer",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="msg_id",
+            python_name="msg_id",
+            type="int",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="button_id",
+            python_name="button_id",
+            type="int",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="url",
+            python_name="url",
+            type="string",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="match_code",
+            python_name="match_code",
+            type="string",
+            flag="flags",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="tonconnect_session",
+            python_name="tonconnect_session",
+            type="InputTonConnectOauthSession",
+            flag="flags",
+            flag_index=5,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.write_allowed:
+            flags |= 1
+        if self.share_phone_number:
+            flags |= 8
+        if self.peer is not None:
+            flags |= 2
+        if self.msg_id is not None:
+            flags |= 2
+        if self.button_id is not None:
+            flags |= 2
+        if self.url is not None:
+            flags |= 4
+        if self.match_code is not None:
+            flags |= 16
+        if self.tonconnect_session is not None:
+            flags |= 32
+        output.extend(encode_int(flags))
+        if self.peer is not None:
+            output.extend(encode_value("InputPeer", self.peer))
+        if self.msg_id is not None:
+            output.extend(encode_int(self.msg_id))
+        if self.button_id is not None:
+            output.extend(encode_int(self.button_id))
+        if self.url is not None:
+            output.extend(encode_string(self.url))
+        if self.match_code is not None:
+            output.extend(encode_string(self.match_code))
+        if self.tonconnect_session is not None:
+            output.extend(encode_value("InputTonConnectOauthSession", self.tonconnect_session))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_write_allowed = bool(flags & 1)
+        _value_share_phone_number = bool(flags & 8)
+        if bool(flags & 2):
+            _value_peer, cursor = decode_value("InputPeer", raw_data, cursor)
+        else:
+            _value_peer = None
+        if bool(flags & 2):
+            _value_msg_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_msg_id = None
+        if bool(flags & 2):
+            _value_button_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_button_id = None
+        if bool(flags & 4):
+            _value_url, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_url = None
+        if bool(flags & 16):
+            _value_match_code, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_match_code = None
+        if bool(flags & 32):
+            _value_tonconnect_session, cursor = decode_value("InputTonConnectOauthSession", raw_data, cursor)
+        else:
+            _value_tonconnect_session = None
+        return cls(
+            write_allowed=_value_write_allowed,
+            share_phone_number=_value_share_phone_number,
+            peer=_value_peer,
+            msg_id=_value_msg_id,
+            button_id=_value_button_id,
+            url=_value_url,
+            match_code=_value_match_code,
+            tonconnect_session=_value_tonconnect_session,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MessagesUploadImportedMedia(TLRequest):
     peer: Any
     import_id: int
@@ -927,6 +1128,56 @@ class MessagesGetUnreadPollVotes(TLRequest):
             max_id=_value_max_id,
             min_id=_value_min_id,
         ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesGetShareThemeBackdrops(TLRequest):
+    hash: int
+    CONSTRUCTOR_ID: ClassVar[int] = 0xF4599EF2
+    QUALNAME: ClassVar[str] = "messages.getShareThemeBackdrops"
+    RESULT_TYPE: ClassVar[str] = "ShareThemeBackdrops"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="hash",
+            python_name="hash",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_int(self.hash))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_hash, cursor = decode_int(raw_data, cursor)
+        return cls(hash=_value_hash), cursor
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1629,12 +1880,14 @@ class contacts:
 
 
 class messages:
+    AcceptUrlAuth = MessagesAcceptUrlAuth
     DeleteMessages = MessagesDeleteMessages
     GetArchivedStickers = MessagesGetArchivedStickers
     GetAttachMenuBot = MessagesGetAttachMenuBot
     GetEmojiKeywordsLanguages = MessagesGetEmojiKeywordsLanguages
     GetPinnedDialogs = MessagesGetPinnedDialogs
     GetRecentReactions = MessagesGetRecentReactions
+    GetShareThemeBackdrops = MessagesGetShareThemeBackdrops
     GetUnreadPollVotes = MessagesGetUnreadPollVotes
     UploadImportedMedia = MessagesUploadImportedMedia
 
@@ -1670,10 +1923,12 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     MessagesGetArchivedStickers,
     MessagesGetPinnedDialogs,
     MessagesGetEmojiKeywordsLanguages,
+    MessagesAcceptUrlAuth,
     MessagesUploadImportedMedia,
     MessagesGetAttachMenuBot,
     MessagesGetRecentReactions,
     MessagesGetUnreadPollVotes,
+    MessagesGetShareThemeBackdrops,
     ChannelsSetDiscussionGroup,
     BotsGetPopularAppBots,
     BotsToggleUserEmojiStatusPermission,
@@ -1695,10 +1950,12 @@ __all__ = (
     "MessagesGetArchivedStickers",
     "MessagesGetPinnedDialogs",
     "MessagesGetEmojiKeywordsLanguages",
+    "MessagesAcceptUrlAuth",
     "MessagesUploadImportedMedia",
     "MessagesGetAttachMenuBot",
     "MessagesGetRecentReactions",
     "MessagesGetUnreadPollVotes",
+    "MessagesGetShareThemeBackdrops",
     "ChannelsSetDiscussionGroup",
     "BotsGetPopularAppBots",
     "BotsToggleUserEmojiStatusPermission",

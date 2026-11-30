@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: messages.Chats"
-description: "Layer 230 result-family index for 2 canonical constructors returning messages.Chats from tdlib."
+description: "Layer 234 result-family index for 2 canonical constructors returning messages.Chats from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `messages.Chats`
+## Layer 234 result family `messages.Chats`
 
 Selected canonical constructors in this family: 2.
 

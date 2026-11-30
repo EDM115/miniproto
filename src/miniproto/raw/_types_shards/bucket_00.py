@@ -276,6 +276,2326 @@ class StorageFilePng(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Channel(TLConstructor):
+    creator: bool = False
+    left: bool = False
+    broadcast: bool = False
+    verified: bool = False
+    megagroup: bool = False
+    restricted: bool = False
+    signatures: bool = False
+    min: bool = False
+    scam: bool = False
+    has_link: bool = False
+    has_geo: bool = False
+    slowmode_enabled: bool = False
+    call_active: bool = False
+    call_not_empty: bool = False
+    fake: bool = False
+    gigagroup: bool = False
+    noforwards: bool = False
+    join_to_send: bool = False
+    join_request: bool = False
+    forum: bool = False
+    stories_hidden: bool = False
+    stories_hidden_min: bool = False
+    stories_unavailable: bool = False
+    signature_profiles: bool = False
+    autotranslation: bool = False
+    broadcast_messages_allowed: bool = False
+    monoforum: bool = False
+    forum_tabs: bool = False
+    in_news: bool = False
+    forum_sidebar: bool = False
+    id: int
+    access_hash: int | None = None
+    title: str
+    username: str | None = None
+    photo: Any
+    date: int
+    restriction_reason: tuple[Any, ...] | None = None
+    admin_rights: Any | None = None
+    banned_rights: Any | None = None
+    default_banned_rights: Any | None = None
+    participants_count: int | None = None
+    usernames: tuple[Any, ...] | None = None
+    stories_max_id: Any | None = None
+    color: Any | None = None
+    profile_color: Any | None = None
+    emoji_status: Any | None = None
+    level: int | None = None
+    subscription_until_date: int | None = None
+    bot_verification_icon: int | None = None
+    send_paid_messages_stars: int | None = None
+    linked_monoforum_id: int | None = None
+    linked_community_id: int | None = None
+    pinned_msg_id: int | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x7AD15240
+    QUALNAME: ClassVar[str] = "channel"
+    RESULT_TYPE: ClassVar[str] = "Chat"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="creator",
+            python_name="creator",
+            type="true",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="left",
+            python_name="left",
+            type="true",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="broadcast",
+            python_name="broadcast",
+            type="true",
+            flag="flags",
+            flag_index=5,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="verified",
+            python_name="verified",
+            type="true",
+            flag="flags",
+            flag_index=7,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="megagroup",
+            python_name="megagroup",
+            type="true",
+            flag="flags",
+            flag_index=8,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="restricted",
+            python_name="restricted",
+            type="true",
+            flag="flags",
+            flag_index=9,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="signatures",
+            python_name="signatures",
+            type="true",
+            flag="flags",
+            flag_index=11,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="min",
+            python_name="min",
+            type="true",
+            flag="flags",
+            flag_index=12,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="scam",
+            python_name="scam",
+            type="true",
+            flag="flags",
+            flag_index=19,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="has_link",
+            python_name="has_link",
+            type="true",
+            flag="flags",
+            flag_index=20,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="has_geo",
+            python_name="has_geo",
+            type="true",
+            flag="flags",
+            flag_index=21,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="slowmode_enabled",
+            python_name="slowmode_enabled",
+            type="true",
+            flag="flags",
+            flag_index=22,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="call_active",
+            python_name="call_active",
+            type="true",
+            flag="flags",
+            flag_index=23,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="call_not_empty",
+            python_name="call_not_empty",
+            type="true",
+            flag="flags",
+            flag_index=24,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="fake",
+            python_name="fake",
+            type="true",
+            flag="flags",
+            flag_index=25,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="gigagroup",
+            python_name="gigagroup",
+            type="true",
+            flag="flags",
+            flag_index=26,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="noforwards",
+            python_name="noforwards",
+            type="true",
+            flag="flags",
+            flag_index=27,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="join_to_send",
+            python_name="join_to_send",
+            type="true",
+            flag="flags",
+            flag_index=28,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="join_request",
+            python_name="join_request",
+            type="true",
+            flag="flags",
+            flag_index=29,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="forum",
+            python_name="forum",
+            type="true",
+            flag="flags",
+            flag_index=30,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="stories_hidden",
+            python_name="stories_hidden",
+            type="true",
+            flag="flags2",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="stories_hidden_min",
+            python_name="stories_hidden_min",
+            type="true",
+            flag="flags2",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="stories_unavailable",
+            python_name="stories_unavailable",
+            type="true",
+            flag="flags2",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="signature_profiles",
+            python_name="signature_profiles",
+            type="true",
+            flag="flags2",
+            flag_index=12,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="autotranslation",
+            python_name="autotranslation",
+            type="true",
+            flag="flags2",
+            flag_index=15,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="broadcast_messages_allowed",
+            python_name="broadcast_messages_allowed",
+            type="true",
+            flag="flags2",
+            flag_index=16,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="monoforum",
+            python_name="monoforum",
+            type="true",
+            flag="flags2",
+            flag_index=17,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="forum_tabs",
+            python_name="forum_tabs",
+            type="true",
+            flag="flags2",
+            flag_index=19,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="in_news",
+            python_name="in_news",
+            type="true",
+            flag="flags2",
+            flag_index=21,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="forum_sidebar",
+            python_name="forum_sidebar",
+            type="true",
+            flag="flags2",
+            flag_index=23,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="id",
+            python_name="id",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="access_hash",
+            python_name="access_hash",
+            type="long",
+            flag="flags",
+            flag_index=13,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="title",
+            python_name="title",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="username",
+            python_name="username",
+            type="string",
+            flag="flags",
+            flag_index=6,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="photo",
+            python_name="photo",
+            type="ChatPhoto",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="date",
+            python_name="date",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="restriction_reason",
+            python_name="restriction_reason",
+            type="Vector<RestrictionReason>",
+            flag="flags",
+            flag_index=9,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="RestrictionReason",
+        ),
+        TLField(
+            name="admin_rights",
+            python_name="admin_rights",
+            type="ChatAdminRights",
+            flag="flags",
+            flag_index=14,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="banned_rights",
+            python_name="banned_rights",
+            type="ChatBannedRights",
+            flag="flags",
+            flag_index=15,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="default_banned_rights",
+            python_name="default_banned_rights",
+            type="ChatBannedRights",
+            flag="flags",
+            flag_index=18,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="participants_count",
+            python_name="participants_count",
+            type="int",
+            flag="flags",
+            flag_index=17,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="usernames",
+            python_name="usernames",
+            type="Vector<Username>",
+            flag="flags2",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="Username",
+        ),
+        TLField(
+            name="stories_max_id",
+            python_name="stories_max_id",
+            type="RecentStory",
+            flag="flags2",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="color",
+            python_name="color",
+            type="PeerColor",
+            flag="flags2",
+            flag_index=7,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="profile_color",
+            python_name="profile_color",
+            type="PeerColor",
+            flag="flags2",
+            flag_index=8,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="emoji_status",
+            python_name="emoji_status",
+            type="EmojiStatus",
+            flag="flags2",
+            flag_index=9,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="level",
+            python_name="level",
+            type="int",
+            flag="flags2",
+            flag_index=10,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="subscription_until_date",
+            python_name="subscription_until_date",
+            type="int",
+            flag="flags2",
+            flag_index=11,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="bot_verification_icon",
+            python_name="bot_verification_icon",
+            type="long",
+            flag="flags2",
+            flag_index=13,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="send_paid_messages_stars",
+            python_name="send_paid_messages_stars",
+            type="long",
+            flag="flags2",
+            flag_index=14,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="linked_monoforum_id",
+            python_name="linked_monoforum_id",
+            type="long",
+            flag="flags2",
+            flag_index=18,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="linked_community_id",
+            python_name="linked_community_id",
+            type="long",
+            flag="flags2",
+            flag_index=20,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="pinned_msg_id",
+            python_name="pinned_msg_id",
+            type="int",
+            flag="flags2",
+            flag_index=22,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+        TLFlagGroup(name="flags2", python_name="flags2", before_field_index=20),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        flags2 = 0
+        if self.creator:
+            flags |= 1
+        if self.left:
+            flags |= 4
+        if self.broadcast:
+            flags |= 32
+        if self.verified:
+            flags |= 128
+        if self.megagroup:
+            flags |= 256
+        if self.restricted:
+            flags |= 512
+        if self.signatures:
+            flags |= 2048
+        if self.min:
+            flags |= 4096
+        if self.scam:
+            flags |= 524288
+        if self.has_link:
+            flags |= 1048576
+        if self.has_geo:
+            flags |= 2097152
+        if self.slowmode_enabled:
+            flags |= 4194304
+        if self.call_active:
+            flags |= 8388608
+        if self.call_not_empty:
+            flags |= 16777216
+        if self.fake:
+            flags |= 33554432
+        if self.gigagroup:
+            flags |= 67108864
+        if self.noforwards:
+            flags |= 134217728
+        if self.join_to_send:
+            flags |= 268435456
+        if self.join_request:
+            flags |= 536870912
+        if self.forum:
+            flags |= 1073741824
+        if self.stories_hidden:
+            flags2 |= 2
+        if self.stories_hidden_min:
+            flags2 |= 4
+        if self.stories_unavailable:
+            flags2 |= 8
+        if self.signature_profiles:
+            flags2 |= 4096
+        if self.autotranslation:
+            flags2 |= 32768
+        if self.broadcast_messages_allowed:
+            flags2 |= 65536
+        if self.monoforum:
+            flags2 |= 131072
+        if self.forum_tabs:
+            flags2 |= 524288
+        if self.in_news:
+            flags2 |= 2097152
+        if self.forum_sidebar:
+            flags2 |= 8388608
+        if self.access_hash is not None:
+            flags |= 8192
+        if self.username is not None:
+            flags |= 64
+        if self.restriction_reason is not None:
+            flags |= 512
+        if self.admin_rights is not None:
+            flags |= 16384
+        if self.banned_rights is not None:
+            flags |= 32768
+        if self.default_banned_rights is not None:
+            flags |= 262144
+        if self.participants_count is not None:
+            flags |= 131072
+        if self.usernames is not None:
+            flags2 |= 1
+        if self.stories_max_id is not None:
+            flags2 |= 16
+        if self.color is not None:
+            flags2 |= 128
+        if self.profile_color is not None:
+            flags2 |= 256
+        if self.emoji_status is not None:
+            flags2 |= 512
+        if self.level is not None:
+            flags2 |= 1024
+        if self.subscription_until_date is not None:
+            flags2 |= 2048
+        if self.bot_verification_icon is not None:
+            flags2 |= 8192
+        if self.send_paid_messages_stars is not None:
+            flags2 |= 16384
+        if self.linked_monoforum_id is not None:
+            flags2 |= 262144
+        if self.linked_community_id is not None:
+            flags2 |= 1048576
+        if self.pinned_msg_id is not None:
+            flags2 |= 4194304
+        output.extend(encode_int(flags))
+        output.extend(encode_int(flags2))
+        output.extend(encode_long(self.id))
+        if self.access_hash is not None:
+            output.extend(encode_long(self.access_hash))
+        output.extend(encode_string(self.title))
+        if self.username is not None:
+            output.extend(encode_string(self.username))
+        output.extend(encode_value("ChatPhoto", self.photo))
+        output.extend(encode_int(self.date))
+        if self.restriction_reason is not None:
+            output.extend(encode_vector(self.restriction_reason, "RestrictionReason"))
+        if self.admin_rights is not None:
+            output.extend(encode_value("ChatAdminRights", self.admin_rights))
+        if self.banned_rights is not None:
+            output.extend(encode_value("ChatBannedRights", self.banned_rights))
+        if self.default_banned_rights is not None:
+            output.extend(encode_value("ChatBannedRights", self.default_banned_rights))
+        if self.participants_count is not None:
+            output.extend(encode_int(self.participants_count))
+        if self.usernames is not None:
+            output.extend(encode_vector(self.usernames, "Username"))
+        if self.stories_max_id is not None:
+            output.extend(encode_value("RecentStory", self.stories_max_id))
+        if self.color is not None:
+            output.extend(encode_value("PeerColor", self.color))
+        if self.profile_color is not None:
+            output.extend(encode_value("PeerColor", self.profile_color))
+        if self.emoji_status is not None:
+            output.extend(encode_value("EmojiStatus", self.emoji_status))
+        if self.level is not None:
+            output.extend(encode_int(self.level))
+        if self.subscription_until_date is not None:
+            output.extend(encode_int(self.subscription_until_date))
+        if self.bot_verification_icon is not None:
+            output.extend(encode_long(self.bot_verification_icon))
+        if self.send_paid_messages_stars is not None:
+            output.extend(encode_long(self.send_paid_messages_stars))
+        if self.linked_monoforum_id is not None:
+            output.extend(encode_long(self.linked_monoforum_id))
+        if self.linked_community_id is not None:
+            output.extend(encode_long(self.linked_community_id))
+        if self.pinned_msg_id is not None:
+            output.extend(encode_int(self.pinned_msg_id))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags2 = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_creator = bool(flags & 1)
+        _value_left = bool(flags & 4)
+        _value_broadcast = bool(flags & 32)
+        _value_verified = bool(flags & 128)
+        _value_megagroup = bool(flags & 256)
+        _value_restricted = bool(flags & 512)
+        _value_signatures = bool(flags & 2048)
+        _value_min = bool(flags & 4096)
+        _value_scam = bool(flags & 524288)
+        _value_has_link = bool(flags & 1048576)
+        _value_has_geo = bool(flags & 2097152)
+        _value_slowmode_enabled = bool(flags & 4194304)
+        _value_call_active = bool(flags & 8388608)
+        _value_call_not_empty = bool(flags & 16777216)
+        _value_fake = bool(flags & 33554432)
+        _value_gigagroup = bool(flags & 67108864)
+        _value_noforwards = bool(flags & 134217728)
+        _value_join_to_send = bool(flags & 268435456)
+        _value_join_request = bool(flags & 536870912)
+        _value_forum = bool(flags & 1073741824)
+        flags2, cursor = decode_int(raw_data, cursor)
+        _value_stories_hidden = bool(flags2 & 2)
+        _value_stories_hidden_min = bool(flags2 & 4)
+        _value_stories_unavailable = bool(flags2 & 8)
+        _value_signature_profiles = bool(flags2 & 4096)
+        _value_autotranslation = bool(flags2 & 32768)
+        _value_broadcast_messages_allowed = bool(flags2 & 65536)
+        _value_monoforum = bool(flags2 & 131072)
+        _value_forum_tabs = bool(flags2 & 524288)
+        _value_in_news = bool(flags2 & 2097152)
+        _value_forum_sidebar = bool(flags2 & 8388608)
+        _value_id, cursor = decode_long(raw_data, cursor)
+        if bool(flags & 8192):
+            _value_access_hash, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_access_hash = None
+        _value_title, cursor = decode_string(raw_data, cursor)
+        if bool(flags & 64):
+            _value_username, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_username = None
+        _value_photo, cursor = decode_value("ChatPhoto", raw_data, cursor)
+        _value_date, cursor = decode_int(raw_data, cursor)
+        if bool(flags & 512):
+            _value_restriction_reason, cursor = decode_vector(raw_data, cursor, "RestrictionReason")
+        else:
+            _value_restriction_reason = None
+        if bool(flags & 16384):
+            _value_admin_rights, cursor = decode_value("ChatAdminRights", raw_data, cursor)
+        else:
+            _value_admin_rights = None
+        if bool(flags & 32768):
+            _value_banned_rights, cursor = decode_value("ChatBannedRights", raw_data, cursor)
+        else:
+            _value_banned_rights = None
+        if bool(flags & 262144):
+            _value_default_banned_rights, cursor = decode_value("ChatBannedRights", raw_data, cursor)
+        else:
+            _value_default_banned_rights = None
+        if bool(flags & 131072):
+            _value_participants_count, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_participants_count = None
+        if bool(flags2 & 1):
+            _value_usernames, cursor = decode_vector(raw_data, cursor, "Username")
+        else:
+            _value_usernames = None
+        if bool(flags2 & 16):
+            _value_stories_max_id, cursor = decode_value("RecentStory", raw_data, cursor)
+        else:
+            _value_stories_max_id = None
+        if bool(flags2 & 128):
+            _value_color, cursor = decode_value("PeerColor", raw_data, cursor)
+        else:
+            _value_color = None
+        if bool(flags2 & 256):
+            _value_profile_color, cursor = decode_value("PeerColor", raw_data, cursor)
+        else:
+            _value_profile_color = None
+        if bool(flags2 & 512):
+            _value_emoji_status, cursor = decode_value("EmojiStatus", raw_data, cursor)
+        else:
+            _value_emoji_status = None
+        if bool(flags2 & 1024):
+            _value_level, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_level = None
+        if bool(flags2 & 2048):
+            _value_subscription_until_date, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_subscription_until_date = None
+        if bool(flags2 & 8192):
+            _value_bot_verification_icon, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_bot_verification_icon = None
+        if bool(flags2 & 16384):
+            _value_send_paid_messages_stars, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_send_paid_messages_stars = None
+        if bool(flags2 & 262144):
+            _value_linked_monoforum_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_linked_monoforum_id = None
+        if bool(flags2 & 1048576):
+            _value_linked_community_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_linked_community_id = None
+        if bool(flags2 & 4194304):
+            _value_pinned_msg_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_pinned_msg_id = None
+        return cls(
+            creator=_value_creator,
+            left=_value_left,
+            broadcast=_value_broadcast,
+            verified=_value_verified,
+            megagroup=_value_megagroup,
+            restricted=_value_restricted,
+            signatures=_value_signatures,
+            min=_value_min,
+            scam=_value_scam,
+            has_link=_value_has_link,
+            has_geo=_value_has_geo,
+            slowmode_enabled=_value_slowmode_enabled,
+            call_active=_value_call_active,
+            call_not_empty=_value_call_not_empty,
+            fake=_value_fake,
+            gigagroup=_value_gigagroup,
+            noforwards=_value_noforwards,
+            join_to_send=_value_join_to_send,
+            join_request=_value_join_request,
+            forum=_value_forum,
+            stories_hidden=_value_stories_hidden,
+            stories_hidden_min=_value_stories_hidden_min,
+            stories_unavailable=_value_stories_unavailable,
+            signature_profiles=_value_signature_profiles,
+            autotranslation=_value_autotranslation,
+            broadcast_messages_allowed=_value_broadcast_messages_allowed,
+            monoforum=_value_monoforum,
+            forum_tabs=_value_forum_tabs,
+            in_news=_value_in_news,
+            forum_sidebar=_value_forum_sidebar,
+            id=_value_id,
+            access_hash=_value_access_hash,
+            title=_value_title,
+            username=_value_username,
+            photo=_value_photo,
+            date=_value_date,
+            restriction_reason=_value_restriction_reason,
+            admin_rights=_value_admin_rights,
+            banned_rights=_value_banned_rights,
+            default_banned_rights=_value_default_banned_rights,
+            participants_count=_value_participants_count,
+            usernames=_value_usernames,
+            stories_max_id=_value_stories_max_id,
+            color=_value_color,
+            profile_color=_value_profile_color,
+            emoji_status=_value_emoji_status,
+            level=_value_level,
+            subscription_until_date=_value_subscription_until_date,
+            bot_verification_icon=_value_bot_verification_icon,
+            send_paid_messages_stars=_value_send_paid_messages_stars,
+            linked_monoforum_id=_value_linked_monoforum_id,
+            linked_community_id=_value_linked_community_id,
+            pinned_msg_id=_value_pinned_msg_id,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ChannelFull(TLConstructor):
+    can_view_participants: bool = False
+    can_set_username: bool = False
+    can_set_stickers: bool = False
+    hidden_prehistory: bool = False
+    can_set_location: bool = False
+    has_scheduled: bool = False
+    can_view_stats: bool = False
+    blocked: bool = False
+    can_delete_channel: bool = False
+    antispam: bool = False
+    participants_hidden: bool = False
+    translations_disabled: bool = False
+    stories_pinned_available: bool = False
+    view_forum_as_messages: bool = False
+    restricted_sponsored: bool = False
+    can_view_revenue: bool = False
+    paid_media_allowed: bool = False
+    can_view_stars_revenue: bool = False
+    paid_reactions_available: bool = False
+    stargifts_available: bool = False
+    paid_messages_available: bool = False
+    has_welcome_messages: bool = False
+    id: int
+    about: str
+    participants_count: int | None = None
+    admins_count: int | None = None
+    kicked_count: int | None = None
+    banned_count: int | None = None
+    online_count: int | None = None
+    read_inbox_max_id: int
+    read_outbox_max_id: int
+    unread_count: int
+    chat_photo: Any
+    notify_settings: Any
+    exported_invite: Any | None = None
+    bot_info: tuple[Any, ...]
+    migrated_from_chat_id: int | None = None
+    migrated_from_max_id: int | None = None
+    pinned_msg_id: int | None = None
+    stickerset: Any | None = None
+    available_min_id: int | None = None
+    folder_id: int | None = None
+    linked_chat_id: int | None = None
+    location: Any | None = None
+    slowmode_seconds: int | None = None
+    slowmode_next_send_date: int | None = None
+    stats_dc: int | None = None
+    pts: int
+    call: Any | None = None
+    ttl_period: int | None = None
+    pending_suggestions: tuple[str, ...] | None = None
+    groupcall_default_join_as: Any | None = None
+    theme_emoticon: str | None = None
+    requests_pending: int | None = None
+    recent_requesters: tuple[int, ...] | None = None
+    default_send_as: Any | None = None
+    available_reactions: Any | None = None
+    reactions_limit: int | None = None
+    stories: Any | None = None
+    wallpaper: Any | None = None
+    boosts_applied: int | None = None
+    boosts_unrestrict: int | None = None
+    emojiset: Any | None = None
+    bot_verification: Any | None = None
+    stargifts_count: int | None = None
+    send_paid_messages_stars: int | None = None
+    main_tab: Any | None = None
+    guard_bot_id: int | None = None
+    share_theme: Any | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0xC4C4DD40
+    QUALNAME: ClassVar[str] = "channelFull"
+    RESULT_TYPE: ClassVar[str] = "ChatFull"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="can_view_participants",
+            python_name="can_view_participants",
+            type="true",
+            flag="flags",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="can_set_username",
+            python_name="can_set_username",
+            type="true",
+            flag="flags",
+            flag_index=6,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="can_set_stickers",
+            python_name="can_set_stickers",
+            type="true",
+            flag="flags",
+            flag_index=7,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="hidden_prehistory",
+            python_name="hidden_prehistory",
+            type="true",
+            flag="flags",
+            flag_index=10,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="can_set_location",
+            python_name="can_set_location",
+            type="true",
+            flag="flags",
+            flag_index=16,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="has_scheduled",
+            python_name="has_scheduled",
+            type="true",
+            flag="flags",
+            flag_index=19,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="can_view_stats",
+            python_name="can_view_stats",
+            type="true",
+            flag="flags",
+            flag_index=20,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="blocked",
+            python_name="blocked",
+            type="true",
+            flag="flags",
+            flag_index=22,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="can_delete_channel",
+            python_name="can_delete_channel",
+            type="true",
+            flag="flags2",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="antispam",
+            python_name="antispam",
+            type="true",
+            flag="flags2",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="participants_hidden",
+            python_name="participants_hidden",
+            type="true",
+            flag="flags2",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="translations_disabled",
+            python_name="translations_disabled",
+            type="true",
+            flag="flags2",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="stories_pinned_available",
+            python_name="stories_pinned_available",
+            type="true",
+            flag="flags2",
+            flag_index=5,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="view_forum_as_messages",
+            python_name="view_forum_as_messages",
+            type="true",
+            flag="flags2",
+            flag_index=6,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="restricted_sponsored",
+            python_name="restricted_sponsored",
+            type="true",
+            flag="flags2",
+            flag_index=11,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="can_view_revenue",
+            python_name="can_view_revenue",
+            type="true",
+            flag="flags2",
+            flag_index=12,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="paid_media_allowed",
+            python_name="paid_media_allowed",
+            type="true",
+            flag="flags2",
+            flag_index=14,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="can_view_stars_revenue",
+            python_name="can_view_stars_revenue",
+            type="true",
+            flag="flags2",
+            flag_index=15,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="paid_reactions_available",
+            python_name="paid_reactions_available",
+            type="true",
+            flag="flags2",
+            flag_index=16,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="stargifts_available",
+            python_name="stargifts_available",
+            type="true",
+            flag="flags2",
+            flag_index=19,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="paid_messages_available",
+            python_name="paid_messages_available",
+            type="true",
+            flag="flags2",
+            flag_index=20,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="has_welcome_messages",
+            python_name="has_welcome_messages",
+            type="true",
+            flag="flags2",
+            flag_index=24,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="id",
+            python_name="id",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="about",
+            python_name="about",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="participants_count",
+            python_name="participants_count",
+            type="int",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="admins_count",
+            python_name="admins_count",
+            type="int",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="kicked_count",
+            python_name="kicked_count",
+            type="int",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="banned_count",
+            python_name="banned_count",
+            type="int",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="online_count",
+            python_name="online_count",
+            type="int",
+            flag="flags",
+            flag_index=13,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="read_inbox_max_id",
+            python_name="read_inbox_max_id",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="read_outbox_max_id",
+            python_name="read_outbox_max_id",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="unread_count",
+            python_name="unread_count",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="chat_photo",
+            python_name="chat_photo",
+            type="Photo",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="notify_settings",
+            python_name="notify_settings",
+            type="PeerNotifySettings",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="exported_invite",
+            python_name="exported_invite",
+            type="ExportedChatInvite",
+            flag="flags",
+            flag_index=23,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="bot_info",
+            python_name="bot_info",
+            type="Vector<BotInfo>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="BotInfo",
+        ),
+        TLField(
+            name="migrated_from_chat_id",
+            python_name="migrated_from_chat_id",
+            type="long",
+            flag="flags",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="migrated_from_max_id",
+            python_name="migrated_from_max_id",
+            type="int",
+            flag="flags",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="pinned_msg_id",
+            python_name="pinned_msg_id",
+            type="int",
+            flag="flags",
+            flag_index=5,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="stickerset",
+            python_name="stickerset",
+            type="StickerSet",
+            flag="flags",
+            flag_index=8,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="available_min_id",
+            python_name="available_min_id",
+            type="int",
+            flag="flags",
+            flag_index=9,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="folder_id",
+            python_name="folder_id",
+            type="int",
+            flag="flags",
+            flag_index=11,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="linked_chat_id",
+            python_name="linked_chat_id",
+            type="long",
+            flag="flags",
+            flag_index=14,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="location",
+            python_name="location",
+            type="ChannelLocation",
+            flag="flags",
+            flag_index=15,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="slowmode_seconds",
+            python_name="slowmode_seconds",
+            type="int",
+            flag="flags",
+            flag_index=17,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="slowmode_next_send_date",
+            python_name="slowmode_next_send_date",
+            type="int",
+            flag="flags",
+            flag_index=18,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="stats_dc",
+            python_name="stats_dc",
+            type="int",
+            flag="flags",
+            flag_index=12,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="pts",
+            python_name="pts",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="call",
+            python_name="call",
+            type="InputGroupCall",
+            flag="flags",
+            flag_index=21,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="ttl_period",
+            python_name="ttl_period",
+            type="int",
+            flag="flags",
+            flag_index=24,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="pending_suggestions",
+            python_name="pending_suggestions",
+            type="Vector<string>",
+            flag="flags",
+            flag_index=25,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="string",
+        ),
+        TLField(
+            name="groupcall_default_join_as",
+            python_name="groupcall_default_join_as",
+            type="Peer",
+            flag="flags",
+            flag_index=26,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="theme_emoticon",
+            python_name="theme_emoticon",
+            type="string",
+            flag="flags",
+            flag_index=27,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="requests_pending",
+            python_name="requests_pending",
+            type="int",
+            flag="flags",
+            flag_index=28,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="recent_requesters",
+            python_name="recent_requesters",
+            type="Vector<long>",
+            flag="flags",
+            flag_index=28,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="long",
+        ),
+        TLField(
+            name="default_send_as",
+            python_name="default_send_as",
+            type="Peer",
+            flag="flags",
+            flag_index=29,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="available_reactions",
+            python_name="available_reactions",
+            type="ChatReactions",
+            flag="flags",
+            flag_index=30,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="reactions_limit",
+            python_name="reactions_limit",
+            type="int",
+            flag="flags2",
+            flag_index=13,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="stories",
+            python_name="stories",
+            type="PeerStories",
+            flag="flags2",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="wallpaper",
+            python_name="wallpaper",
+            type="WallPaper",
+            flag="flags2",
+            flag_index=7,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="boosts_applied",
+            python_name="boosts_applied",
+            type="int",
+            flag="flags2",
+            flag_index=8,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="boosts_unrestrict",
+            python_name="boosts_unrestrict",
+            type="int",
+            flag="flags2",
+            flag_index=9,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="emojiset",
+            python_name="emojiset",
+            type="StickerSet",
+            flag="flags2",
+            flag_index=10,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="bot_verification",
+            python_name="bot_verification",
+            type="BotVerification",
+            flag="flags2",
+            flag_index=17,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="stargifts_count",
+            python_name="stargifts_count",
+            type="int",
+            flag="flags2",
+            flag_index=18,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="send_paid_messages_stars",
+            python_name="send_paid_messages_stars",
+            type="long",
+            flag="flags2",
+            flag_index=21,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="main_tab",
+            python_name="main_tab",
+            type="ProfileTab",
+            flag="flags2",
+            flag_index=22,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="guard_bot_id",
+            python_name="guard_bot_id",
+            type="long",
+            flag="flags2",
+            flag_index=23,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="share_theme",
+            python_name="share_theme",
+            type="ShareTheme",
+            flag="flags2",
+            flag_index=25,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+        TLFlagGroup(name="flags2", python_name="flags2", before_field_index=8),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        flags2 = 0
+        if self.can_view_participants:
+            flags |= 8
+        if self.can_set_username:
+            flags |= 64
+        if self.can_set_stickers:
+            flags |= 128
+        if self.hidden_prehistory:
+            flags |= 1024
+        if self.can_set_location:
+            flags |= 65536
+        if self.has_scheduled:
+            flags |= 524288
+        if self.can_view_stats:
+            flags |= 1048576
+        if self.blocked:
+            flags |= 4194304
+        if self.can_delete_channel:
+            flags2 |= 1
+        if self.antispam:
+            flags2 |= 2
+        if self.participants_hidden:
+            flags2 |= 4
+        if self.translations_disabled:
+            flags2 |= 8
+        if self.stories_pinned_available:
+            flags2 |= 32
+        if self.view_forum_as_messages:
+            flags2 |= 64
+        if self.restricted_sponsored:
+            flags2 |= 2048
+        if self.can_view_revenue:
+            flags2 |= 4096
+        if self.paid_media_allowed:
+            flags2 |= 16384
+        if self.can_view_stars_revenue:
+            flags2 |= 32768
+        if self.paid_reactions_available:
+            flags2 |= 65536
+        if self.stargifts_available:
+            flags2 |= 524288
+        if self.paid_messages_available:
+            flags2 |= 1048576
+        if self.has_welcome_messages:
+            flags2 |= 16777216
+        if self.participants_count is not None:
+            flags |= 1
+        if self.admins_count is not None:
+            flags |= 2
+        if self.kicked_count is not None:
+            flags |= 4
+        if self.banned_count is not None:
+            flags |= 4
+        if self.online_count is not None:
+            flags |= 8192
+        if self.exported_invite is not None:
+            flags |= 8388608
+        if self.migrated_from_chat_id is not None:
+            flags |= 16
+        if self.migrated_from_max_id is not None:
+            flags |= 16
+        if self.pinned_msg_id is not None:
+            flags |= 32
+        if self.stickerset is not None:
+            flags |= 256
+        if self.available_min_id is not None:
+            flags |= 512
+        if self.folder_id is not None:
+            flags |= 2048
+        if self.linked_chat_id is not None:
+            flags |= 16384
+        if self.location is not None:
+            flags |= 32768
+        if self.slowmode_seconds is not None:
+            flags |= 131072
+        if self.slowmode_next_send_date is not None:
+            flags |= 262144
+        if self.stats_dc is not None:
+            flags |= 4096
+        if self.call is not None:
+            flags |= 2097152
+        if self.ttl_period is not None:
+            flags |= 16777216
+        if self.pending_suggestions is not None:
+            flags |= 33554432
+        if self.groupcall_default_join_as is not None:
+            flags |= 67108864
+        if self.theme_emoticon is not None:
+            flags |= 134217728
+        if self.requests_pending is not None:
+            flags |= 268435456
+        if self.recent_requesters is not None:
+            flags |= 268435456
+        if self.default_send_as is not None:
+            flags |= 536870912
+        if self.available_reactions is not None:
+            flags |= 1073741824
+        if self.reactions_limit is not None:
+            flags2 |= 8192
+        if self.stories is not None:
+            flags2 |= 16
+        if self.wallpaper is not None:
+            flags2 |= 128
+        if self.boosts_applied is not None:
+            flags2 |= 256
+        if self.boosts_unrestrict is not None:
+            flags2 |= 512
+        if self.emojiset is not None:
+            flags2 |= 1024
+        if self.bot_verification is not None:
+            flags2 |= 131072
+        if self.stargifts_count is not None:
+            flags2 |= 262144
+        if self.send_paid_messages_stars is not None:
+            flags2 |= 2097152
+        if self.main_tab is not None:
+            flags2 |= 4194304
+        if self.guard_bot_id is not None:
+            flags2 |= 8388608
+        if self.share_theme is not None:
+            flags2 |= 33554432
+        output.extend(encode_int(flags))
+        output.extend(encode_int(flags2))
+        output.extend(encode_long(self.id))
+        output.extend(encode_string(self.about))
+        if self.participants_count is not None:
+            output.extend(encode_int(self.participants_count))
+        if self.admins_count is not None:
+            output.extend(encode_int(self.admins_count))
+        if self.kicked_count is not None:
+            output.extend(encode_int(self.kicked_count))
+        if self.banned_count is not None:
+            output.extend(encode_int(self.banned_count))
+        if self.online_count is not None:
+            output.extend(encode_int(self.online_count))
+        output.extend(encode_int(self.read_inbox_max_id))
+        output.extend(encode_int(self.read_outbox_max_id))
+        output.extend(encode_int(self.unread_count))
+        output.extend(encode_value("Photo", self.chat_photo))
+        output.extend(encode_value("PeerNotifySettings", self.notify_settings))
+        if self.exported_invite is not None:
+            output.extend(encode_value("ExportedChatInvite", self.exported_invite))
+        output.extend(encode_vector(self.bot_info, "BotInfo"))
+        if self.migrated_from_chat_id is not None:
+            output.extend(encode_long(self.migrated_from_chat_id))
+        if self.migrated_from_max_id is not None:
+            output.extend(encode_int(self.migrated_from_max_id))
+        if self.pinned_msg_id is not None:
+            output.extend(encode_int(self.pinned_msg_id))
+        if self.stickerset is not None:
+            output.extend(encode_value("StickerSet", self.stickerset))
+        if self.available_min_id is not None:
+            output.extend(encode_int(self.available_min_id))
+        if self.folder_id is not None:
+            output.extend(encode_int(self.folder_id))
+        if self.linked_chat_id is not None:
+            output.extend(encode_long(self.linked_chat_id))
+        if self.location is not None:
+            output.extend(encode_value("ChannelLocation", self.location))
+        if self.slowmode_seconds is not None:
+            output.extend(encode_int(self.slowmode_seconds))
+        if self.slowmode_next_send_date is not None:
+            output.extend(encode_int(self.slowmode_next_send_date))
+        if self.stats_dc is not None:
+            output.extend(encode_int(self.stats_dc))
+        output.extend(encode_int(self.pts))
+        if self.call is not None:
+            output.extend(encode_value("InputGroupCall", self.call))
+        if self.ttl_period is not None:
+            output.extend(encode_int(self.ttl_period))
+        if self.pending_suggestions is not None:
+            output.extend(encode_vector(self.pending_suggestions, "string"))
+        if self.groupcall_default_join_as is not None:
+            output.extend(encode_value("Peer", self.groupcall_default_join_as))
+        if self.theme_emoticon is not None:
+            output.extend(encode_string(self.theme_emoticon))
+        if self.requests_pending is not None:
+            output.extend(encode_int(self.requests_pending))
+        if self.recent_requesters is not None:
+            output.extend(encode_vector(self.recent_requesters, "long"))
+        if self.default_send_as is not None:
+            output.extend(encode_value("Peer", self.default_send_as))
+        if self.available_reactions is not None:
+            output.extend(encode_value("ChatReactions", self.available_reactions))
+        if self.reactions_limit is not None:
+            output.extend(encode_int(self.reactions_limit))
+        if self.stories is not None:
+            output.extend(encode_value("PeerStories", self.stories))
+        if self.wallpaper is not None:
+            output.extend(encode_value("WallPaper", self.wallpaper))
+        if self.boosts_applied is not None:
+            output.extend(encode_int(self.boosts_applied))
+        if self.boosts_unrestrict is not None:
+            output.extend(encode_int(self.boosts_unrestrict))
+        if self.emojiset is not None:
+            output.extend(encode_value("StickerSet", self.emojiset))
+        if self.bot_verification is not None:
+            output.extend(encode_value("BotVerification", self.bot_verification))
+        if self.stargifts_count is not None:
+            output.extend(encode_int(self.stargifts_count))
+        if self.send_paid_messages_stars is not None:
+            output.extend(encode_long(self.send_paid_messages_stars))
+        if self.main_tab is not None:
+            output.extend(encode_value("ProfileTab", self.main_tab))
+        if self.guard_bot_id is not None:
+            output.extend(encode_long(self.guard_bot_id))
+        if self.share_theme is not None:
+            output.extend(encode_value("ShareTheme", self.share_theme))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags2 = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_can_view_participants = bool(flags & 8)
+        _value_can_set_username = bool(flags & 64)
+        _value_can_set_stickers = bool(flags & 128)
+        _value_hidden_prehistory = bool(flags & 1024)
+        _value_can_set_location = bool(flags & 65536)
+        _value_has_scheduled = bool(flags & 524288)
+        _value_can_view_stats = bool(flags & 1048576)
+        _value_blocked = bool(flags & 4194304)
+        flags2, cursor = decode_int(raw_data, cursor)
+        _value_can_delete_channel = bool(flags2 & 1)
+        _value_antispam = bool(flags2 & 2)
+        _value_participants_hidden = bool(flags2 & 4)
+        _value_translations_disabled = bool(flags2 & 8)
+        _value_stories_pinned_available = bool(flags2 & 32)
+        _value_view_forum_as_messages = bool(flags2 & 64)
+        _value_restricted_sponsored = bool(flags2 & 2048)
+        _value_can_view_revenue = bool(flags2 & 4096)
+        _value_paid_media_allowed = bool(flags2 & 16384)
+        _value_can_view_stars_revenue = bool(flags2 & 32768)
+        _value_paid_reactions_available = bool(flags2 & 65536)
+        _value_stargifts_available = bool(flags2 & 524288)
+        _value_paid_messages_available = bool(flags2 & 1048576)
+        _value_has_welcome_messages = bool(flags2 & 16777216)
+        _value_id, cursor = decode_long(raw_data, cursor)
+        _value_about, cursor = decode_string(raw_data, cursor)
+        if bool(flags & 1):
+            _value_participants_count, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_participants_count = None
+        if bool(flags & 2):
+            _value_admins_count, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_admins_count = None
+        if bool(flags & 4):
+            _value_kicked_count, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_kicked_count = None
+        if bool(flags & 4):
+            _value_banned_count, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_banned_count = None
+        if bool(flags & 8192):
+            _value_online_count, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_online_count = None
+        _value_read_inbox_max_id, cursor = decode_int(raw_data, cursor)
+        _value_read_outbox_max_id, cursor = decode_int(raw_data, cursor)
+        _value_unread_count, cursor = decode_int(raw_data, cursor)
+        _value_chat_photo, cursor = decode_value("Photo", raw_data, cursor)
+        _value_notify_settings, cursor = decode_value("PeerNotifySettings", raw_data, cursor)
+        if bool(flags & 8388608):
+            _value_exported_invite, cursor = decode_value("ExportedChatInvite", raw_data, cursor)
+        else:
+            _value_exported_invite = None
+        _value_bot_info, cursor = decode_vector(raw_data, cursor, "BotInfo")
+        if bool(flags & 16):
+            _value_migrated_from_chat_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_migrated_from_chat_id = None
+        if bool(flags & 16):
+            _value_migrated_from_max_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_migrated_from_max_id = None
+        if bool(flags & 32):
+            _value_pinned_msg_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_pinned_msg_id = None
+        if bool(flags & 256):
+            _value_stickerset, cursor = decode_value("StickerSet", raw_data, cursor)
+        else:
+            _value_stickerset = None
+        if bool(flags & 512):
+            _value_available_min_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_available_min_id = None
+        if bool(flags & 2048):
+            _value_folder_id, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_folder_id = None
+        if bool(flags & 16384):
+            _value_linked_chat_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_linked_chat_id = None
+        if bool(flags & 32768):
+            _value_location, cursor = decode_value("ChannelLocation", raw_data, cursor)
+        else:
+            _value_location = None
+        if bool(flags & 131072):
+            _value_slowmode_seconds, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_slowmode_seconds = None
+        if bool(flags & 262144):
+            _value_slowmode_next_send_date, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_slowmode_next_send_date = None
+        if bool(flags & 4096):
+            _value_stats_dc, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_stats_dc = None
+        _value_pts, cursor = decode_int(raw_data, cursor)
+        if bool(flags & 2097152):
+            _value_call, cursor = decode_value("InputGroupCall", raw_data, cursor)
+        else:
+            _value_call = None
+        if bool(flags & 16777216):
+            _value_ttl_period, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_ttl_period = None
+        if bool(flags & 33554432):
+            _value_pending_suggestions, cursor = decode_vector(raw_data, cursor, "string")
+        else:
+            _value_pending_suggestions = None
+        if bool(flags & 67108864):
+            _value_groupcall_default_join_as, cursor = decode_value("Peer", raw_data, cursor)
+        else:
+            _value_groupcall_default_join_as = None
+        if bool(flags & 134217728):
+            _value_theme_emoticon, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_theme_emoticon = None
+        if bool(flags & 268435456):
+            _value_requests_pending, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_requests_pending = None
+        if bool(flags & 268435456):
+            _value_recent_requesters, cursor = decode_vector(raw_data, cursor, "long")
+        else:
+            _value_recent_requesters = None
+        if bool(flags & 536870912):
+            _value_default_send_as, cursor = decode_value("Peer", raw_data, cursor)
+        else:
+            _value_default_send_as = None
+        if bool(flags & 1073741824):
+            _value_available_reactions, cursor = decode_value("ChatReactions", raw_data, cursor)
+        else:
+            _value_available_reactions = None
+        if bool(flags2 & 8192):
+            _value_reactions_limit, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_reactions_limit = None
+        if bool(flags2 & 16):
+            _value_stories, cursor = decode_value("PeerStories", raw_data, cursor)
+        else:
+            _value_stories = None
+        if bool(flags2 & 128):
+            _value_wallpaper, cursor = decode_value("WallPaper", raw_data, cursor)
+        else:
+            _value_wallpaper = None
+        if bool(flags2 & 256):
+            _value_boosts_applied, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_boosts_applied = None
+        if bool(flags2 & 512):
+            _value_boosts_unrestrict, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_boosts_unrestrict = None
+        if bool(flags2 & 1024):
+            _value_emojiset, cursor = decode_value("StickerSet", raw_data, cursor)
+        else:
+            _value_emojiset = None
+        if bool(flags2 & 131072):
+            _value_bot_verification, cursor = decode_value("BotVerification", raw_data, cursor)
+        else:
+            _value_bot_verification = None
+        if bool(flags2 & 262144):
+            _value_stargifts_count, cursor = decode_int(raw_data, cursor)
+        else:
+            _value_stargifts_count = None
+        if bool(flags2 & 2097152):
+            _value_send_paid_messages_stars, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_send_paid_messages_stars = None
+        if bool(flags2 & 4194304):
+            _value_main_tab, cursor = decode_value("ProfileTab", raw_data, cursor)
+        else:
+            _value_main_tab = None
+        if bool(flags2 & 8388608):
+            _value_guard_bot_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_guard_bot_id = None
+        if bool(flags2 & 33554432):
+            _value_share_theme, cursor = decode_value("ShareTheme", raw_data, cursor)
+        else:
+            _value_share_theme = None
+        return cls(
+            can_view_participants=_value_can_view_participants,
+            can_set_username=_value_can_set_username,
+            can_set_stickers=_value_can_set_stickers,
+            hidden_prehistory=_value_hidden_prehistory,
+            can_set_location=_value_can_set_location,
+            has_scheduled=_value_has_scheduled,
+            can_view_stats=_value_can_view_stats,
+            blocked=_value_blocked,
+            can_delete_channel=_value_can_delete_channel,
+            antispam=_value_antispam,
+            participants_hidden=_value_participants_hidden,
+            translations_disabled=_value_translations_disabled,
+            stories_pinned_available=_value_stories_pinned_available,
+            view_forum_as_messages=_value_view_forum_as_messages,
+            restricted_sponsored=_value_restricted_sponsored,
+            can_view_revenue=_value_can_view_revenue,
+            paid_media_allowed=_value_paid_media_allowed,
+            can_view_stars_revenue=_value_can_view_stars_revenue,
+            paid_reactions_available=_value_paid_reactions_available,
+            stargifts_available=_value_stargifts_available,
+            paid_messages_available=_value_paid_messages_available,
+            has_welcome_messages=_value_has_welcome_messages,
+            id=_value_id,
+            about=_value_about,
+            participants_count=_value_participants_count,
+            admins_count=_value_admins_count,
+            kicked_count=_value_kicked_count,
+            banned_count=_value_banned_count,
+            online_count=_value_online_count,
+            read_inbox_max_id=_value_read_inbox_max_id,
+            read_outbox_max_id=_value_read_outbox_max_id,
+            unread_count=_value_unread_count,
+            chat_photo=_value_chat_photo,
+            notify_settings=_value_notify_settings,
+            exported_invite=_value_exported_invite,
+            bot_info=_value_bot_info,
+            migrated_from_chat_id=_value_migrated_from_chat_id,
+            migrated_from_max_id=_value_migrated_from_max_id,
+            pinned_msg_id=_value_pinned_msg_id,
+            stickerset=_value_stickerset,
+            available_min_id=_value_available_min_id,
+            folder_id=_value_folder_id,
+            linked_chat_id=_value_linked_chat_id,
+            location=_value_location,
+            slowmode_seconds=_value_slowmode_seconds,
+            slowmode_next_send_date=_value_slowmode_next_send_date,
+            stats_dc=_value_stats_dc,
+            pts=_value_pts,
+            call=_value_call,
+            ttl_period=_value_ttl_period,
+            pending_suggestions=_value_pending_suggestions,
+            groupcall_default_join_as=_value_groupcall_default_join_as,
+            theme_emoticon=_value_theme_emoticon,
+            requests_pending=_value_requests_pending,
+            recent_requesters=_value_recent_requesters,
+            default_send_as=_value_default_send_as,
+            available_reactions=_value_available_reactions,
+            reactions_limit=_value_reactions_limit,
+            stories=_value_stories,
+            wallpaper=_value_wallpaper,
+            boosts_applied=_value_boosts_applied,
+            boosts_unrestrict=_value_boosts_unrestrict,
+            emojiset=_value_emojiset,
+            bot_verification=_value_bot_verification,
+            stargifts_count=_value_stargifts_count,
+            send_paid_messages_stars=_value_send_paid_messages_stars,
+            main_tab=_value_main_tab,
+            guard_bot_id=_value_guard_bot_id,
+            share_theme=_value_share_theme,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MessageActionChatAddUser(TLConstructor):
     users: tuple[int, ...]
     CONSTRUCTOR_ID: ClassVar[int] = 0x15CEFD00
@@ -376,98 +2696,6 @@ class MessageActionChatJoinedViaCommunity(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class MessagesDialogs(TLConstructor):
-    dialogs: tuple[Any, ...]
-    messages: tuple[Any, ...]
-    chats: tuple[Any, ...]
-    users: tuple[Any, ...]
-    CONSTRUCTOR_ID: ClassVar[int] = 0x15BA6C40
-    QUALNAME: ClassVar[str] = "messages.dialogs"
-    RESULT_TYPE: ClassVar[str] = "messages.Dialogs"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="dialogs",
-            python_name="dialogs",
-            type="Vector<Dialog>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="Dialog",
-        ),
-        TLField(
-            name="messages",
-            python_name="messages",
-            type="Vector<Message>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="Message",
-        ),
-        TLField(
-            name="chats",
-            python_name="chats",
-            type="Vector<Chat>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="Chat",
-        ),
-        TLField(
-            name="users",
-            python_name="users",
-            type="Vector<User>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="User",
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_vector(self.dialogs, "Dialog"))
-        output.extend(encode_vector(self.messages, "Message"))
-        output.extend(encode_vector(self.chats, "Chat"))
-        output.extend(encode_vector(self.users, "User"))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_dialogs, cursor = decode_vector(raw_data, cursor, "Dialog")
-        _value_messages, cursor = decode_vector(raw_data, cursor, "Message")
-        _value_chats, cursor = decode_vector(raw_data, cursor, "Chat")
-        _value_users, cursor = decode_vector(raw_data, cursor, "User")
-        return cls(dialogs=_value_dialogs, messages=_value_messages, chats=_value_chats, users=_value_users), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class UpdateFolderPeers(TLConstructor):
     folder_peers: tuple[Any, ...]
     pts: int
@@ -543,6 +2771,160 @@ class UpdateFolderPeers(TLConstructor):
         _value_pts, cursor = decode_int(raw_data, cursor)
         _value_pts_count, cursor = decode_int(raw_data, cursor)
         return cls(folder_peers=_value_folder_peers, pts=_value_pts, pts_count=_value_pts_count), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UpdatesDifference(TLConstructor):
+    topics: tuple[Any, ...] | None = None
+    new_messages: tuple[Any, ...]
+    new_encrypted_messages: tuple[Any, ...]
+    other_updates: tuple[Any, ...]
+    chats: tuple[Any, ...]
+    users: tuple[Any, ...]
+    state: Any
+    CONSTRUCTOR_ID: ClassVar[int] = 0xB78FCA40
+    QUALNAME: ClassVar[str] = "updates.difference"
+    RESULT_TYPE: ClassVar[str] = "updates.Difference"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="topics",
+            python_name="topics",
+            type="Vector<ForumTopic>",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="ForumTopic",
+        ),
+        TLField(
+            name="new_messages",
+            python_name="new_messages",
+            type="Vector<Message>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="Message",
+        ),
+        TLField(
+            name="new_encrypted_messages",
+            python_name="new_encrypted_messages",
+            type="Vector<EncryptedMessage>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="EncryptedMessage",
+        ),
+        TLField(
+            name="other_updates",
+            python_name="other_updates",
+            type="Vector<Update>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="Update",
+        ),
+        TLField(
+            name="chats",
+            python_name="chats",
+            type="Vector<Chat>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="Chat",
+        ),
+        TLField(
+            name="users",
+            python_name="users",
+            type="Vector<User>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="User",
+        ),
+        TLField(
+            name="state",
+            python_name="state",
+            type="updates.State",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.topics is not None:
+            flags |= 1
+        output.extend(encode_int(flags))
+        if self.topics is not None:
+            output.extend(encode_vector(self.topics, "ForumTopic"))
+        output.extend(encode_vector(self.new_messages, "Message"))
+        output.extend(encode_vector(self.new_encrypted_messages, "EncryptedMessage"))
+        output.extend(encode_vector(self.other_updates, "Update"))
+        output.extend(encode_vector(self.chats, "Chat"))
+        output.extend(encode_vector(self.users, "User"))
+        output.extend(encode_value("updates.State", self.state))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        if bool(flags & 1):
+            _value_topics, cursor = decode_vector(raw_data, cursor, "ForumTopic")
+        else:
+            _value_topics = None
+        _value_new_messages, cursor = decode_vector(raw_data, cursor, "Message")
+        _value_new_encrypted_messages, cursor = decode_vector(raw_data, cursor, "EncryptedMessage")
+        _value_other_updates, cursor = decode_vector(raw_data, cursor, "Update")
+        _value_chats, cursor = decode_vector(raw_data, cursor, "Chat")
+        _value_users, cursor = decode_vector(raw_data, cursor, "User")
+        _value_state, cursor = decode_value("updates.State", raw_data, cursor)
+        return cls(
+            topics=_value_topics,
+            new_messages=_value_new_messages,
+            new_encrypted_messages=_value_new_encrypted_messages,
+            other_updates=_value_other_updates,
+            chats=_value_chats,
+            users=_value_users,
+            state=_value_state,
+        ), cursor
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1874,10 +4256,6 @@ class auth:
     LoginToken = AuthLoginToken
 
 
-class messages:
-    Dialogs = MessagesDialogs
-
-
 class phone:
     PhoneCall = PhonePhoneCall
 
@@ -1886,14 +4264,20 @@ class storage:
     FilePng = StorageFilePng
 
 
+class updates:
+    Difference = UpdatesDifference
+
+
 ALL_TYPES: tuple[type[TLConstructor], ...] = (
     InputPeerChannelFromMessage,
     InputChatUploadedPhoto,
     StorageFilePng,
+    Channel,
+    ChannelFull,
     MessageActionChatAddUser,
     MessageActionChatJoinedViaCommunity,
-    MessagesDialogs,
     UpdateFolderPeers,
+    UpdatesDifference,
     Updates,
     InputPrivacyKeyAbout,
     MessageEntityMentionName,
@@ -1922,10 +4306,12 @@ __all__ = (
     "InputPeerChannelFromMessage",
     "InputChatUploadedPhoto",
     "StorageFilePng",
+    "Channel",
+    "ChannelFull",
     "MessageActionChatAddUser",
     "MessageActionChatJoinedViaCommunity",
-    "MessagesDialogs",
     "UpdateFolderPeers",
+    "UpdatesDifference",
     "Updates",
     "InputPrivacyKeyAbout",
     "MessageEntityMentionName",
@@ -1948,9 +4334,9 @@ __all__ = (
     "JoinChatBotResultQueued",
     "ButtonTypeRequestGeoLocation",
     "auth",
-    "messages",
     "phone",
     "storage",
+    "updates",
     "CONSTRUCTOR_ID_MAP",
     "NAME_MAP",
 )

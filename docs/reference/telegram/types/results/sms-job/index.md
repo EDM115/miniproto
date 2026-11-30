@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: SmsJob"
-description: "Layer 230 result-family index for 1 canonical constructors returning SmsJob from tdlib."
+description: "Layer 234 result-family index for 1 canonical constructors returning SmsJob from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `SmsJob`
+## Layer 234 result family `SmsJob`
 
 Selected canonical constructors in this family: 1.
 

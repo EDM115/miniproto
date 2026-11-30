@@ -1042,6 +1042,56 @@ class MessagesEditChatCreator(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesTranscribeAudioFile(TLRequest):
+    file: Any
+    CONSTRUCTOR_ID: ClassVar[int] = 0x072D2EF7
+    QUALNAME: ClassVar[str] = "messages.transcribeAudioFile"
+    RESULT_TYPE: ClassVar[str] = "messages.TranscribedAudio"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="file",
+            python_name="file",
+            type="InputFile",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_value("InputFile", self.file))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_file, cursor = decode_value("InputFile", raw_data, cursor)
+        return cls(file=_value_file), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ChannelsReadHistory(TLRequest):
     channel: Any
     max_id: int
@@ -2237,6 +2287,7 @@ class messages:
     SearchCustomEmoji = MessagesSearchCustomEmoji
     SendScreenshotNotification = MessagesSendScreenshotNotification
     ToggleDialogPin = MessagesToggleDialogPin
+    TranscribeAudioFile = MessagesTranscribeAudioFile
     UploadEncryptedFile = MessagesUploadEncryptedFile
 
 
@@ -2274,6 +2325,7 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     MessagesSearchCustomEmoji,
     MessagesAppendTodoList,
     MessagesEditChatCreator,
+    MessagesTranscribeAudioFile,
     ChannelsReadHistory,
     ChannelsSetEmojiStickers,
     BotsSetCustomVerification,
@@ -2303,6 +2355,7 @@ __all__ = (
     "MessagesSearchCustomEmoji",
     "MessagesAppendTodoList",
     "MessagesEditChatCreator",
+    "MessagesTranscribeAudioFile",
     "ChannelsReadHistory",
     "ChannelsSetEmojiStickers",
     "BotsSetCustomVerification",

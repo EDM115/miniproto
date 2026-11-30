@@ -655,6 +655,78 @@ class ContactsGetStatuses(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ContactsExportNoPaidMessagesToken(TLRequest):
+    revoke: bool = False
+    temporary: bool = False
+    CONSTRUCTOR_ID: ClassVar[int] = 0x83C586AE
+    QUALNAME: ClassVar[str] = "contacts.exportNoPaidMessagesToken"
+    RESULT_TYPE: ClassVar[str] = "ExportedNoPaidMessagesToken"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="revoke",
+            python_name="revoke",
+            type="true",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="temporary",
+            python_name="temporary",
+            type="true",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.revoke:
+            flags |= 1
+        if self.temporary:
+            flags |= 2
+        output.extend(encode_int(flags))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_revoke = bool(flags & 1)
+        _value_temporary = bool(flags & 2)
+        return cls(revoke=_value_revoke, temporary=_value_temporary), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MessagesImportChatInvite(TLRequest):
     hash: str
     CONSTRUCTOR_ID: ClassVar[int] = 0xDE91436E
@@ -1414,6 +1486,93 @@ class ChannelsSetBoostsToUnblockRestrictions(TLRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PaymentsWithdrawStarGift(TLRequest):
+    keep_on_profile: bool = False
+    stargift: Any
+    tmp_password: bytes
+    CONSTRUCTOR_ID: ClassVar[int] = 0xEC2030AE
+    QUALNAME: ClassVar[str] = "payments.withdrawStarGift"
+    RESULT_TYPE: ClassVar[str] = "Bool"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="keep_on_profile",
+            python_name="keep_on_profile",
+            type="true",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="stargift",
+            python_name="stargift",
+            type="InputSavedStarGift",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="tmp_password",
+            python_name="tmp_password",
+            type="bytes",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.keep_on_profile:
+            flags |= 1
+        output.extend(encode_int(flags))
+        output.extend(encode_value("InputSavedStarGift", self.stargift))
+        output.extend(encode_bytes(self.tmp_password))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_keep_on_profile = bool(flags & 1)
+        _value_stargift, cursor = decode_value("InputSavedStarGift", raw_data, cursor)
+        _value_tmp_password, cursor = decode_bytes(raw_data, cursor)
+        return cls(
+            keep_on_profile=_value_keep_on_profile, stargift=_value_stargift, tmp_password=_value_tmp_password
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ChatlistsExportChatlistInvite(TLRequest):
     chatlist: Any
     title: str
@@ -1625,6 +1784,7 @@ class chatlists:
 
 
 class contacts:
+    ExportNoPaidMessagesToken = ContactsExportNoPaidMessagesToken
     GetStatuses = ContactsGetStatuses
 
 
@@ -1634,6 +1794,10 @@ class messages:
     GetPollVotes = MessagesGetPollVotes
     ImportChatInvite = MessagesImportChatInvite
     RequestAppWebView = MessagesRequestAppWebView
+
+
+class payments:
+    WithdrawStarGift = PaymentsWithdrawStarGift
 
 
 class wallet:
@@ -1654,6 +1818,7 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     AccountCreateBusinessChatLink,
     AccountResolveBusinessChatLink,
     ContactsGetStatuses,
+    ContactsExportNoPaidMessagesToken,
     MessagesImportChatInvite,
     MessagesGetPollVotes,
     MessagesGetChatInviteImporters,
@@ -1662,6 +1827,7 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     ChannelsDeleteMessages,
     ChannelsGetInactiveChannels,
     ChannelsSetBoostsToUnblockRestrictions,
+    PaymentsWithdrawStarGift,
     ChatlistsExportChatlistInvite,
     WalletTonConnectCloseSession,
     WalletTonConnectGetSessions,
@@ -1681,6 +1847,7 @@ __all__ = (
     "AccountCreateBusinessChatLink",
     "AccountResolveBusinessChatLink",
     "ContactsGetStatuses",
+    "ContactsExportNoPaidMessagesToken",
     "MessagesImportChatInvite",
     "MessagesGetPollVotes",
     "MessagesGetChatInviteImporters",
@@ -1689,6 +1856,7 @@ __all__ = (
     "ChannelsDeleteMessages",
     "ChannelsGetInactiveChannels",
     "ChannelsSetBoostsToUnblockRestrictions",
+    "PaymentsWithdrawStarGift",
     "ChatlistsExportChatlistInvite",
     "WalletTonConnectCloseSession",
     "WalletTonConnectGetSessions",
@@ -1697,6 +1865,7 @@ __all__ = (
     "chatlists",
     "contacts",
     "messages",
+    "payments",
     "wallet",
     "CONSTRUCTOR_ID_MAP",
     "NAME_MAP",

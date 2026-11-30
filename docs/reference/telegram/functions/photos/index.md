@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: photos"
-description: "Layer 230 index of 5 canonical Telegram functions in the photos namespace from tdlib."
+description: "Layer 234 index of 5 canonical Telegram functions in the photos namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "photos"
 schema_source: "tdlib"
 ---
 
-## Layer 230 photos functions
+## Layer 234 photos functions
 
 Selected canonical functions in this namespace: 5.
 

@@ -2792,6 +2792,120 @@ class InputAiComposeToneDefault(TLConstructor):
         return cls(tone=_value_tone), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ShareThemeBackdropsNotModified(TLConstructor):
+    pass
+    CONSTRUCTOR_ID: ClassVar[int] = 0x7A3F6DFF
+    QUALNAME: ClassVar[str] = "shareThemeBackdropsNotModified"
+    RESULT_TYPE: ClassVar[str] = "ShareThemeBackdrops"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = ()
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        return cls(), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesWidgetPublicData(TLConstructor):
+    hash: int
+    data: str
+    period: int
+    CONSTRUCTOR_ID: ClassVar[int] = 0x04493BFF
+    QUALNAME: ClassVar[str] = "messages.widgetPublicData"
+    RESULT_TYPE: ClassVar[str] = "messages.WidgetPublicData"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="hash",
+            python_name="hash",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="data",
+            python_name="data",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="period",
+            python_name="period",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_long(self.hash))
+        output.extend(encode_string(self.data))
+        output.extend(encode_int(self.period))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_hash, cursor = decode_long(raw_data, cursor)
+        _value_data, cursor = decode_string(raw_data, cursor)
+        _value_period, cursor = decode_int(raw_data, cursor)
+        return cls(hash=_value_hash, data=_value_data, period=_value_period), cursor
+
+
 class auth:
     SentCodePaymentRequired = AuthSentCodePaymentRequired
 
@@ -2802,6 +2916,7 @@ class help:
 
 class messages:
     SearchCounter = MessagesSearchCounter
+    WidgetPublicData = MessagesWidgetPublicData
 
 
 class phone:
@@ -2844,6 +2959,8 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     StarGiftAuctionStateFinished,
     Passkey,
     InputAiComposeToneDefault,
+    ShareThemeBackdropsNotModified,
+    MessagesWidgetPublicData,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -2879,6 +2996,8 @@ __all__ = (
     "StarGiftAuctionStateFinished",
     "Passkey",
     "InputAiComposeToneDefault",
+    "ShareThemeBackdropsNotModified",
+    "MessagesWidgetPublicData",
     "auth",
     "help",
     "messages",

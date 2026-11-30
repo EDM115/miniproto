@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: payments"
-description: "Layer 230 index of 38 canonical Telegram types in the payments namespace from tdlib."
+description: "Layer 234 index of 44 canonical Telegram types in the payments namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "payments"
 schema_source: "tdlib"
 ---
 
-## Layer 230 payments types
+## Layer 234 payments types
 
-Selected canonical types in this namespace: 38.
+Selected canonical types in this namespace: 44.
 
 ## Declarations
 
@@ -43,6 +43,12 @@ Selected canonical types in this namespace: 38.
 - [`payments.starGiftAuctionState`](/reference/telegram/types/payments/star-gift-auction-state/): `payments.StarGiftAuctionState`
 - [`payments.starGiftCollections`](/reference/telegram/types/payments/star-gift-collections/): `payments.StarGiftCollections`
 - [`payments.starGiftCollectionsNotModified`](/reference/telegram/types/payments/star-gift-collections-not-modified/): `payments.StarGiftCollections`
+- [`payments.starGiftDepositPayload`](/reference/telegram/types/payments/star-gift-deposit-payload/): `payments.StarGiftDepositPayload`
+- [`payments.starGiftOnchainFixedSalePayload`](/reference/telegram/types/payments/star-gift-onchain-fixed-sale-payload/): `payments.StarGiftOnchainSalePayload`
+- [`payments.starGiftOnchainOfferTx`](/reference/telegram/types/payments/star-gift-onchain-offer-tx/): `payments.StarGiftOnchainOfferTx`
+- [`payments.starGiftOnchainOfferTxInitState`](/reference/telegram/types/payments/star-gift-onchain-offer-tx-init-state/): `payments.StarGiftOnchainOfferTxInitState`
+- [`payments.starGiftOnchainOfferTxMessage`](/reference/telegram/types/payments/star-gift-onchain-offer-tx-message/): `payments.StarGiftOnchainOfferTxMessage`
+- [`payments.starGiftOnchainSalePayload`](/reference/telegram/types/payments/star-gift-onchain-sale-payload/): `payments.StarGiftOnchainSalePayload`
 - [`payments.starGiftUpgradeAttributes`](/reference/telegram/types/payments/star-gift-upgrade-attributes/): `payments.StarGiftUpgradeAttributes`
 - [`payments.starGiftUpgradePreview`](/reference/telegram/types/payments/star-gift-upgrade-preview/): `payments.StarGiftUpgradePreview`
 - [`payments.starGiftWithdrawalUrl`](/reference/telegram/types/payments/star-gift-withdrawal-url/): `payments.StarGiftWithdrawalUrl`

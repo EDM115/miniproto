@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: users"
-description: "Layer 230 index of 7 canonical Telegram functions in the users namespace from tdlib."
+description: "Layer 234 index of 7 canonical Telegram functions in the users namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "users"
 schema_source: "tdlib"
 ---
 
-## Layer 230 users functions
+## Layer 234 users functions
 
 Selected canonical functions in this namespace: 7.
 

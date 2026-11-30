@@ -588,6 +588,251 @@ class MessageEntityBankCard(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class BotInlineMessageWidget(TLConstructor):
+    invert_media: bool = False
+    width: int
+    height: int
+    payload: bytes
+    public_data: str | None = None
+    public_data_hash: int | None = None
+    chat_data: str | None = None
+    reply_markup: Any | None = None
+    widget_id: int | None = None
+    message: str
+    entities: tuple[Any, ...] | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0xBAA17834
+    QUALNAME: ClassVar[str] = "botInlineMessageWidget"
+    RESULT_TYPE: ClassVar[str] = "BotInlineMessage"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="invert_media",
+            python_name="invert_media",
+            type="true",
+            flag="flags",
+            flag_index=5,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="width",
+            python_name="width",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="height",
+            python_name="height",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="payload",
+            python_name="payload",
+            type="bytes",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="public_data",
+            python_name="public_data",
+            type="string",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="public_data_hash",
+            python_name="public_data_hash",
+            type="long",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="chat_data",
+            python_name="chat_data",
+            type="string",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="reply_markup",
+            python_name="reply_markup",
+            type="ReplyMarkup",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="widget_id",
+            python_name="widget_id",
+            type="long",
+            flag="flags",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="message",
+            python_name="message",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="entities",
+            python_name="entities",
+            type="Vector<MessageEntity>",
+            flag="flags",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="MessageEntity",
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.invert_media:
+            flags |= 32
+        if self.public_data is not None:
+            flags |= 1
+        if self.public_data_hash is not None:
+            flags |= 1
+        if self.chat_data is not None:
+            flags |= 2
+        if self.reply_markup is not None:
+            flags |= 4
+        if self.widget_id is not None:
+            flags |= 8
+        if self.entities is not None:
+            flags |= 16
+        output.extend(encode_int(flags))
+        output.extend(encode_int(self.width))
+        output.extend(encode_int(self.height))
+        output.extend(encode_bytes(self.payload))
+        if self.public_data is not None:
+            output.extend(encode_string(self.public_data))
+        if self.public_data_hash is not None:
+            output.extend(encode_long(self.public_data_hash))
+        if self.chat_data is not None:
+            output.extend(encode_string(self.chat_data))
+        if self.reply_markup is not None:
+            output.extend(encode_value("ReplyMarkup", self.reply_markup))
+        if self.widget_id is not None:
+            output.extend(encode_long(self.widget_id))
+        output.extend(encode_string(self.message))
+        if self.entities is not None:
+            output.extend(encode_vector(self.entities, "MessageEntity"))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_invert_media = bool(flags & 32)
+        _value_width, cursor = decode_int(raw_data, cursor)
+        _value_height, cursor = decode_int(raw_data, cursor)
+        _value_payload, cursor = decode_bytes(raw_data, cursor)
+        if bool(flags & 1):
+            _value_public_data, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_public_data = None
+        if bool(flags & 1):
+            _value_public_data_hash, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_public_data_hash = None
+        if bool(flags & 2):
+            _value_chat_data, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_chat_data = None
+        if bool(flags & 4):
+            _value_reply_markup, cursor = decode_value("ReplyMarkup", raw_data, cursor)
+        else:
+            _value_reply_markup = None
+        if bool(flags & 8):
+            _value_widget_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_widget_id = None
+        _value_message, cursor = decode_string(raw_data, cursor)
+        if bool(flags & 16):
+            _value_entities, cursor = decode_vector(raw_data, cursor, "MessageEntity")
+        else:
+            _value_entities = None
+        return cls(
+            invert_media=_value_invert_media,
+            width=_value_width,
+            height=_value_height,
+            payload=_value_payload,
+            public_data=_value_public_data,
+            public_data_hash=_value_public_data_hash,
+            chat_data=_value_chat_data,
+            reply_markup=_value_reply_markup,
+            widget_id=_value_widget_id,
+            message=_value_message,
+            entities=_value_entities,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ExportedMessageLink(TLConstructor):
     link: str
     html: str
@@ -1395,6 +1640,70 @@ class InlineButtonTypeWebView(TLConstructor):
         return cls(url=_value_url), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WidgetQueryTypeSentTransaction(TLConstructor):
+    wallet: Any
+    msg_hash: str
+    CONSTRUCTOR_ID: ClassVar[int] = 0xFF3B33B4
+    QUALNAME: ClassVar[str] = "widgetQueryTypeSentTransaction"
+    RESULT_TYPE: ClassVar[str] = "WidgetQueryType"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="wallet",
+            python_name="wallet",
+            type="UserWallet",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="msg_hash",
+            python_name="msg_hash",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        output.extend(encode_value("UserWallet", self.wallet))
+        output.extend(encode_string(self.msg_hash))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        _value_wallet, cursor = decode_value("UserWallet", raw_data, cursor)
+        _value_msg_hash, cursor = decode_string(raw_data, cursor)
+        return cls(wallet=_value_wallet, msg_hash=_value_msg_hash), cursor
+
+
 class account:
     TmpPassword = AccountTmpPassword
 
@@ -1420,6 +1729,7 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     UpdateSavedDialogPinned,
     InputPrivacyKeyNoPaidMessages,
     MessageEntityBankCard,
+    BotInlineMessageWidget,
     ExportedMessageLink,
     AccountTmpPassword,
     SecureRequiredTypeOneOf,
@@ -1432,6 +1742,7 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     PaymentsCheckCanSendGiftResultFail,
     InputInlineButtonTypeUrlAuth,
     InlineButtonTypeWebView,
+    WidgetQueryTypeSentTransaction,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -1444,6 +1755,7 @@ __all__ = (
     "UpdateSavedDialogPinned",
     "InputPrivacyKeyNoPaidMessages",
     "MessageEntityBankCard",
+    "BotInlineMessageWidget",
     "ExportedMessageLink",
     "AccountTmpPassword",
     "SecureRequiredTypeOneOf",
@@ -1456,6 +1768,7 @@ __all__ = (
     "PaymentsCheckCanSendGiftResultFail",
     "InputInlineButtonTypeUrlAuth",
     "InlineButtonTypeWebView",
+    "WidgetQueryTypeSentTransaction",
     "account",
     "messages",
     "payments",

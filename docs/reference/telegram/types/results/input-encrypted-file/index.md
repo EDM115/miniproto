@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: InputEncryptedFile"
-description: "Layer 230 result-family index for 4 canonical constructors returning InputEncryptedFile from tdlib."
+description: "Layer 234 result-family index for 4 canonical constructors returning InputEncryptedFile from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `InputEncryptedFile`
+## Layer 234 result family `InputEncryptedFile`
 
 Selected canonical constructors in this family: 4.
 

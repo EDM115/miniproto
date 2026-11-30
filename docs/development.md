@@ -11,7 +11,7 @@ This file is the command reference for routine `miniproto` development. Run comm
 
 - Python 3.13+ available through `uv`.
 - Rust toolchain with Cargo, rustfmt and Clippy.
-- The current Node.js 26 and pnpm 11 releases for the documentation site. CI asks for the latest Node 26 patch and installs the package-manager version declared in `docs-site/package.json` through `pnpm/action-setup`; Corepack is not used.
+- Node.js 26 and pnpm 12 for the documentation site. CI uses `pnpm/setup` to resolve Node.js from `docs-site/.node-version` and pnpm from `docs-site/package.json`, then installs the frontend dependencies from the frozen lockfile.
 - The current Rust nightly plus `cargo-docs-md` when regenerating Rust reference pages.
 - PyPI and crates.io credentials only for release publishing commands.
 
@@ -84,7 +84,7 @@ uv run miniproto-provision-benchmark-session --help
 uv run miniproto-schema-generate
 ```
 
-Run this after changing any pinned input under `tools/schema/`, `tools/schema/generate.py` or `tools/schema/parser.py`. It rewrites the Layer 230 lazy facades, stubs, registries, shards, errors and generated metadata from the normalized TDLib canonical model. Normal generation also refreshes only the schema layer and hash pins in `tools/schema/rust-fast-paths.json`, then validates its reviewed selection and renders the Rust/Python fast-path outputs. The `--check` option reports stale pins without rewriting them. Review `docs/raw-api.md` separately because it is maintained by hand.  
+Run this after changing any pinned input under `tools/schema/`, `tools/schema/generate.py` or `tools/schema/parser.py`. It rewrites the Layer 234 lazy facades, stubs, registries, shards, errors and generated metadata from the normalized TDLib canonical model. Normal generation also refreshes only the schema layer and hash pins in `tools/schema/rust-fast-paths.json`, then validates its reviewed selection and renders the Rust/Python fast-path outputs. The `--check` option reports stale pins without rewriting them. Review `docs/raw-api.md` separately because it is maintained by hand.  
 Custom TL and JSON schemas must use supported ASCII dotted identifiers with unambiguous generated classes, namespaces and aliases. Conditional fields must reference a unique preceding flags marker and use a decimal bit index from 0 through 31. Leading zeroes are accepted, valid bit 31 uses unsigned 32-bit flags encoding. Generation checks Python syntax before replacing output, reviewed service names are validated and escaped as Rust literals. These structural checks do not establish trust in imported prose.
 
 ## Update Pinned Schema Inputs
@@ -93,7 +93,7 @@ Custom TL and JSON schemas must use supported ASCII dotted identifiers with unam
 uv run miniproto-schema-update
 ```
 
-This fetches the TDLib and Telegram Desktop TL schemas plus the core JSON, schema page, layer changelog and RPC error sources. It validates every source in memory, stages each output in a temporary file and atomically replaces the pin only after validation: verbatim TDLib `schema.tl`, normalized canonical `schema.json`, verbatim `schema-tdesktop.tl`, core mirrors, RPC errors, source diff and metadata. TDLib owns structure. Layer 230 comes only from Telegram Desktop's strict end-of-file marker after all shared declarations match. Documentation falls back from TDLib to Telegram Desktop to core JSON. Run `uv run miniproto-schema-generate` afterwards to refresh generated raw modules, then review `docs/raw-api.md` for hand-maintained claims.
+This fetches the TDLib and Telegram Desktop TL schemas plus the core JSON, schema page, layer changelog and RPC error sources. It validates every source in memory, stages each output in a temporary file and atomically replaces the pin only after validation: verbatim TDLib `schema.tl`, normalized canonical `schema.json`, verbatim `schema-tdesktop.tl`, core mirrors, RPC errors, source diff and metadata. TDLib owns structure. Layer 234 comes only from Telegram Desktop's strict end-of-file marker after all shared declarations match. Documentation falls back from TDLib to Telegram Desktop to core JSON. Run `uv run miniproto-schema-generate` afterwards to refresh generated raw modules, then review `docs/raw-api.md` for hand-maintained claims.
 
 ## Schema Freshness Check
 
@@ -111,7 +111,7 @@ uv run miniproto-schema-update --check-upstream --report .tmp/schema-upstream-re
 
 This network-dependent check fails when pinned schema inputs or RPC error data differ, including changes within the same layer. Differences confined to source provenance, such as core HTML hashes, byte counts or the advisory changelog layer, pass with an explicit provenance-only message when all other pins and semantic metadata still match. The JSON report distinguishes `current`, `provenance_only` and `inputs_changed`, lists stale schema inputs separately from stale provenance metadata and retains all source hashes plus declaration comparisons without updating pins. The scheduled/manual `.github/workflows/schema-upstream.yml` job always uploads that report. Routine pull-request CI keeps using the offline generation check above so external availability cannot make deterministic CI flaky.
 
-When reviewing an update, inspect `tools/schema/schema-source-diff.json`, `tools/schema/schema-metadata.json` and the generated code diff before accepting it. Do not accept a newer file merely because its timestamp moved: a missing/malformed Desktop layer marker, any structural disagreement in shared TDLib/Desktop declarations, an unexpected constructor-ID collision or an unknown TL declaration is a hard failure. The current TDLib canonical snapshot omits Desktop's `null`, so `miniproto.raw.types.Null` is absent from Layer 230.
+When reviewing an update, inspect `tools/schema/schema-source-diff.json`, `tools/schema/schema-metadata.json` and the generated code diff before accepting it. Do not accept a newer file merely because its timestamp moved: a missing/malformed Desktop layer marker, any structural disagreement in shared TDLib/Desktop declarations, an unexpected constructor-ID collision or an unknown TL declaration is a hard failure. The current TDLib canonical snapshot omits Desktop's `null`, so `miniproto.raw.types.Null` is absent from Layer 234.
 
 ## Documentation
 
@@ -240,7 +240,7 @@ Custom `RawSender` implementations must expose `request(body, *, content_related
 
 The transport frame pump is stateful and drains arbitrary fragmented or coalesced socket chunks into payload, quick-ACK and transport-error events. The native Rust codec is selected only when its complete capability is present; unavailable builds use the behaviorally identical Python codec, while malformed network input never triggers a fallback retry. Abridged, intermediate and padded-intermediate have distinct quick-ACK wire forms and padded-intermediate adds real random 0–15 byte outbound padding. Oversized declared frames are rejected before payload allocation and receive buffers larger than the 1 MiB retained threshold are released after draining.
 
-Selected Layer 230 media and MTProto service constructors use generated Rust encode/decode fast paths. The reviewed selection in `tools/schema/rust-fast-paths.json` has 30 entries and pins their hashes and layer. `tools/schema/rust_fast.py` derives API layouts from normalized schema descriptors and emits `rust/miniproto/src/generated_tl.rs` plus `src/miniproto/tl/fast_metadata.py`. Unsupported, incomplete, changed, memoryview-sensitive or large generic cases remain on the canonical Python codec. Never hand-edit generated outputs. Schema `--check` validates that the selection, IDs, layouts, layer and source hash still reconcile.
+Selected Layer 234 media and MTProto service constructors use generated Rust encode/decode fast paths. The reviewed selection in `tools/schema/rust-fast-paths.json` has 30 entries and pins their hashes and layer. `tools/schema/rust_fast.py` derives API layouts from normalized schema descriptors and emits `rust/miniproto/src/generated_tl.rs` plus `src/miniproto/tl/fast_metadata.py`. Unsupported, incomplete, changed, memoryview-sensitive or large generic cases remain on the canonical Python codec. Never hand-edit generated outputs. Schema `--check` validates that the selection, IDs, layouts, layer and source hash still reconcile.
 
 ## Live Media-Limit Benchmark
 
@@ -334,7 +334,7 @@ For a focused local free-threaded check, build against an explicit `t` interpret
 
 ```pwsh
 uv venv .tmp/ft314 --python 3.14t
-uv run --python .tmp/ft314/Scripts/python.exe --with maturin==1.15.0 maturin build --release --locked -i .tmp/ft314/Scripts/python.exe --out .tmp/ft314-wheel
+uv run --python .tmp/ft314/Scripts/python.exe --with maturin==1.16.0 maturin build --release --locked -i .tmp/ft314/Scripts/python.exe --out .tmp/ft314-wheel
 $wheels = @(Get-ChildItem .tmp/ft314-wheel/*.whl)
 if ($wheels.Count -ne 1) { throw "Expected exactly one wheel, found $($wheels.Count)" }
 $wheel = $wheels[0]
@@ -367,7 +367,7 @@ gh workflow run publish-release.yml `
   --repo EDM115/miniproto `
   --ref master `
   -f build_run_id=<successful-build-run-id> `
-  -f version=0.1.0
+  -f version=0.1.1
 ```
 
 The supported publisher is the separate, protected `.github/workflows/publish-release.yml` workflow. It downloads one exact successful **Build release artifacts** run, verifies its source commit, shared version, complete file set, checksums and every build attestation, then publishes the 25 Python distributions through PyPI OIDC Trusted Publishing. The build workflow never receives publication authority.  

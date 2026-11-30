@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: Update"
-description: "Layer 230 result-family index for 170 canonical constructors returning Update from tdlib."
+description: "Layer 234 result-family index for 176 canonical constructors returning Update from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `Update`
+## Layer 234 result family `Update`
 
-Selected canonical constructors in this family: 170.
+Selected canonical constructors in this family: 176.
 
 ## Constructors
 
@@ -42,6 +42,8 @@ Selected canonical constructors in this family: 170.
 - [`updateBotStopped`](/reference/telegram/types/base/update-bot-stopped/): `Update`
 - [`updateBotWebhookJSON`](/reference/telegram/types/base/update-bot-webhook-json/): `Update`
 - [`updateBotWebhookJSONQuery`](/reference/telegram/types/base/update-bot-webhook-jsonquery/): `Update`
+- [`updateBotWidgetCopyQuery`](/reference/telegram/types/base/update-bot-widget-copy-query/): `Update`
+- [`updateBotWidgetQuery`](/reference/telegram/types/base/update-bot-widget-query/): `Update`
 - [`updateBusinessBotCallbackQuery`](/reference/telegram/types/base/update-business-bot-callback-query/): `Update`
 - [`updateChannel`](/reference/telegram/types/base/update-channel/): `Update`
 - [`updateChannelAvailableMessages`](/reference/telegram/types/base/update-channel-available-messages/): `Update`
@@ -80,6 +82,7 @@ Selected canonical constructors in this family: 170.
 - [`updateDraftMessage`](/reference/telegram/types/base/update-draft-message/): `Update`
 - [`updateEditChannelMessage`](/reference/telegram/types/base/update-edit-channel-message/): `Update`
 - [`updateEditEphemeralMessage`](/reference/telegram/types/base/update-edit-ephemeral-message/): `Update`
+- [`updateEditForumTopic`](/reference/telegram/types/base/update-edit-forum-topic/): `Update`
 - [`updateEditMessage`](/reference/telegram/types/base/update-edit-message/): `Update`
 - [`updateEmojiGameInfo`](/reference/telegram/types/base/update-emoji-game-info/): `Update`
 - [`updateEncryptedChatTyping`](/reference/telegram/types/base/update-encrypted-chat-typing/): `Update`
@@ -96,6 +99,7 @@ Selected canonical constructors in this family: 170.
 - [`updateGroupCallMessage`](/reference/telegram/types/base/update-group-call-message/): `Update`
 - [`updateGroupCallParticipants`](/reference/telegram/types/base/update-group-call-participants/): `Update`
 - [`updateInlineBotCallbackQuery`](/reference/telegram/types/base/update-inline-bot-callback-query/): `Update`
+- [`updateInlineBotWidgetQuery`](/reference/telegram/types/base/update-inline-bot-widget-query/): `Update`
 - [`updateJoinChatWebViewDecision`](/reference/telegram/types/base/update-join-chat-web-view-decision/): `Update`
 - [`updateLangPack`](/reference/telegram/types/base/update-lang-pack/): `Update`
 - [`updateLangPackTooLong`](/reference/telegram/types/base/update-lang-pack-too-long/): `Update`
@@ -106,6 +110,7 @@ Selected canonical constructors in this family: 170.
 - [`updateMessagePoll`](/reference/telegram/types/base/update-message-poll/): `Update`
 - [`updateMessagePollVote`](/reference/telegram/types/base/update-message-poll-vote/): `Update`
 - [`updateMessageReactions`](/reference/telegram/types/base/update-message-reactions/): `Update`
+- [`updateMessageWidgetData`](/reference/telegram/types/base/update-message-widget-data/): `Update`
 - [`updateMonoForumNoPaidException`](/reference/telegram/types/base/update-mono-forum-no-paid-exception/): `Update`
 - [`updateMoveStickerSetToTop`](/reference/telegram/types/base/update-move-sticker-set-to-top/): `Update`
 - [`updateNewAuthorization`](/reference/telegram/types/base/update-new-authorization/): `Update`
@@ -174,6 +179,7 @@ Selected canonical constructors in this family: 170.
 - [`updateStoryID`](/reference/telegram/types/base/update-story-id/): `Update`
 - [`updateTheme`](/reference/telegram/types/base/update-theme/): `Update`
 - [`updateTranscribedAudio`](/reference/telegram/types/base/update-transcribed-audio/): `Update`
+- [`updateTranscribedAudioFile`](/reference/telegram/types/base/update-transcribed-audio-file/): `Update`
 - [`updateUser`](/reference/telegram/types/base/update-user/): `Update`
 - [`updateUserEmojiStatus`](/reference/telegram/types/base/update-user-emoji-status/): `Update`
 - [`updateUserName`](/reference/telegram/types/base/update-user-name/): `Update`

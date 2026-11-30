@@ -312,7 +312,7 @@ def test_upload_file_fills_parts_across_nonuniform_short_reads(monkeypatch: pyte
 
     class AsyncShortReader(ShortReader):
         # upload_file explicitly supports awaited read methods on seekable readers
-        async def read(self, size: int | None = -1, /) -> bytes:  # ty: ignore[invalid-method-override]
+        async def read(self, size: int | None = -1, /) -> bytes:  # ty: ignore[incompatible-method-override]
             return ShortReader.read(self, size)
 
     async def scenario() -> None:

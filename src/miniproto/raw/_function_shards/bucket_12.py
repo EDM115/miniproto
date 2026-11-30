@@ -2594,6 +2594,82 @@ class WalletReplaceWallet(TLRequest):
         return cls(wallet=_value_wallet, password=_value_password), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WalletSetCardStickers(TLRequest):
+    stickers: tuple[Any, ...]
+    bg_nft_address: str | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x068509AC
+    QUALNAME: ClassVar[str] = "wallet.setCardStickers"
+    RESULT_TYPE: ClassVar[str] = "wallet.Card"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="stickers",
+            python_name="stickers",
+            type="Vector<InputWalletCardSticker>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="InputWalletCardSticker",
+        ),
+        TLField(
+            name="bg_nft_address",
+            python_name="bg_nft_address",
+            type="string",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.bg_nft_address is not None:
+            flags |= 1
+        output.extend(encode_int(flags))
+        output.extend(encode_vector(self.stickers, "InputWalletCardSticker"))
+        if self.bg_nft_address is not None:
+            output.extend(encode_string(self.bg_nft_address))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_stickers, cursor = decode_vector(raw_data, cursor, "InputWalletCardSticker")
+        if bool(flags & 1):
+            _value_bg_nft_address, cursor = decode_string(raw_data, cursor)
+        else:
+            _value_bg_nft_address = None
+        return cls(stickers=_value_stickers, bg_nft_address=_value_bg_nft_address), cursor
+
+
 class account:
     CheckUsername = AccountCheckUsername
     GetReactionsNotifySettings = AccountGetReactionsNotifySettings
@@ -2653,6 +2729,7 @@ class phone:
 class wallet:
     ExportSecretPhrase = WalletExportSecretPhrase
     ReplaceWallet = WalletReplaceWallet
+    SetCardStickers = WalletSetCardStickers
 
 
 ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
@@ -2687,6 +2764,7 @@ ALL_FUNCTIONS: tuple[type[TLRequest], ...] = (
     CommunitiesCreate,
     WalletExportSecretPhrase,
     WalletReplaceWallet,
+    WalletSetCardStickers,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLRequest]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_FUNCTIONS}
 NAME_MAP: dict[str, type[TLRequest]] = {entry.QUALNAME: entry for entry in ALL_FUNCTIONS}
@@ -2722,6 +2800,7 @@ __all__ = (
     "CommunitiesCreate",
     "WalletExportSecretPhrase",
     "WalletReplaceWallet",
+    "WalletSetCardStickers",
     "account",
     "auth",
     "channels",

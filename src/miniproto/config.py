@@ -66,14 +66,14 @@ class DeviceInfo:
     Attributes:
         device_model: Human-readable device model sent in Telegram initialization, defaulting to ``"miniproto"``.
         system_version: Operating-system version label sent to Telegram, defaulting to ``"unknown"``.
-        app_version: Application version label sent to Telegram, defaulting to ``"0.1.0"``.
+        app_version: Application version label sent to Telegram, defaulting to ``"0.1.1"``.
         lang_code: Preferred interface language code, defaulting to ``"en"``.
         system_lang_code: Device system language code, defaulting to ``"en"``.
     """
 
     device_model: str = "miniproto"
     system_version: str = "unknown"
-    app_version: str = "0.1.0"
+    app_version: str = "0.1.1"
     lang_code: str = "en"
     system_lang_code: str = "en"
 

@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: payments"
-description: "Layer 230 index of 72 canonical Telegram functions in the payments namespace from tdlib."
+description: "Layer 234 index of 84 canonical Telegram functions in the payments namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,17 +12,21 @@ namespace: "payments"
 schema_source: "tdlib"
 ---
 
-## Layer 230 payments functions
+## Layer 234 payments functions
 
-Selected canonical functions in this namespace: 72.
+Selected canonical functions in this namespace: 84.
 
 ## Declarations
 
+- [`payments.acceptStarGiftOnchainOffer`](/reference/telegram/functions/payments/accept-star-gift-onchain-offer/): `payments.StarGiftOnchainOfferTx`
 - [`payments.applyGiftCode`](/reference/telegram/functions/payments/apply-gift-code/): `Updates`
 - [`payments.assignAppStoreTransaction`](/reference/telegram/functions/payments/assign-app-store-transaction/): `Updates`
 - [`payments.assignPlayMarketTransaction`](/reference/telegram/functions/payments/assign-play-market-transaction/): `Updates`
 - [`payments.botCancelStarsSubscription`](/reference/telegram/functions/payments/bot-cancel-stars-subscription/): `Bool`
+- [`payments.buyStarGiftOnchain`](/reference/telegram/functions/payments/buy-star-gift-onchain/): `payments.StarGiftOnchainSalePayload`
 - [`payments.canPurchaseStore`](/reference/telegram/functions/payments/can-purchase-store/): `Bool`
+- [`payments.cancelStarGiftOnchainOffer`](/reference/telegram/functions/payments/cancel-star-gift-onchain-offer/): `payments.StarGiftOnchainOfferTx`
+- [`payments.cancelStarGiftOnchainSale`](/reference/telegram/functions/payments/cancel-star-gift-onchain-sale/): `payments.StarGiftOnchainSalePayload`
 - [`payments.changeStarsSubscription`](/reference/telegram/functions/payments/change-stars-subscription/): `Bool`
 - [`payments.checkCanSendGift`](/reference/telegram/functions/payments/check-can-send-gift/): `payments.CheckCanSendGiftResult`
 - [`payments.checkGiftCode`](/reference/telegram/functions/payments/check-gift-code/): `payments.CheckedGiftCode`
@@ -32,7 +36,11 @@ Selected canonical functions in this namespace: 72.
 - [`payments.craftStarGift`](/reference/telegram/functions/payments/craft-star-gift/): `Updates`
 - [`payments.createOnrampSession`](/reference/telegram/functions/payments/create-onramp-session/): `OnrampSession`
 - [`payments.createStarGiftCollection`](/reference/telegram/functions/payments/create-star-gift-collection/): `StarGiftCollection`
+- [`payments.declineStarGiftOnchainOffer`](/reference/telegram/functions/payments/decline-star-gift-onchain-offer/): `Updates`
+- [`payments.deleteStarGift`](/reference/telegram/functions/payments/delete-star-gift/): `Bool`
 - [`payments.deleteStarGiftCollection`](/reference/telegram/functions/payments/delete-star-gift-collection/): `Bool`
+- [`payments.depositStarGift`](/reference/telegram/functions/payments/deposit-star-gift/): `payments.StarGiftDepositPayload`
+- [`payments.displayStarGift`](/reference/telegram/functions/payments/display-star-gift/): `Bool`
 - [`payments.editConnectedStarRefBot`](/reference/telegram/functions/payments/edit-connected-star-ref-bot/): `payments.ConnectedStarRefBots`
 - [`payments.exportInvoice`](/reference/telegram/functions/payments/export-invoice/): `payments.ExportedInvoice`
 - [`payments.fulfillStarsSubscription`](/reference/telegram/functions/payments/fulfill-stars-subscription/): `Bool`
@@ -82,11 +90,15 @@ Selected canonical functions in this namespace: 72.
 - [`payments.saveStarGift`](/reference/telegram/functions/payments/save-star-gift/): `Bool`
 - [`payments.sendPaymentForm`](/reference/telegram/functions/payments/send-payment-form/): `payments.PaymentResult`
 - [`payments.sendStarGiftOffer`](/reference/telegram/functions/payments/send-star-gift-offer/): `Updates`
+- [`payments.sendStarGiftOnchainOffer`](/reference/telegram/functions/payments/send-star-gift-onchain-offer/): `payments.StarGiftOnchainOfferTx`
 - [`payments.sendStarsForm`](/reference/telegram/functions/payments/send-stars-form/): `payments.PaymentResult`
 - [`payments.toggleChatStarGiftNotifications`](/reference/telegram/functions/payments/toggle-chat-star-gift-notifications/): `Bool`
 - [`payments.toggleStarGiftsPinnedToTop`](/reference/telegram/functions/payments/toggle-star-gifts-pinned-to-top/): `Bool`
 - [`payments.transferStarGift`](/reference/telegram/functions/payments/transfer-star-gift/): `Updates`
 - [`payments.updateStarGiftCollection`](/reference/telegram/functions/payments/update-star-gift-collection/): `StarGiftCollection`
+- [`payments.updateStarGiftOnchainPrice`](/reference/telegram/functions/payments/update-star-gift-onchain-price/): `payments.StarGiftOnchainSalePayload`
 - [`payments.updateStarGiftPrice`](/reference/telegram/functions/payments/update-star-gift-price/): `Updates`
 - [`payments.upgradeStarGift`](/reference/telegram/functions/payments/upgrade-star-gift/): `Updates`
 - [`payments.validateRequestedInfo`](/reference/telegram/functions/payments/validate-requested-info/): `payments.ValidatedRequestedInfo`
+- [`payments.withdrawStarGift`](/reference/telegram/functions/payments/withdraw-star-gift/): `Bool`
+- [`payments.withdrawStarsRevenueToWallet`](/reference/telegram/functions/payments/withdraw-stars-revenue-to-wallet/): `Bool`

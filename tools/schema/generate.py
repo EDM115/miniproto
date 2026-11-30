@@ -1117,6 +1117,7 @@ def _codec_methods(
     for field in fields:
         if field.is_optional:
             validate_flag_index(field.flag_index, field_name=field.name)
+    used_flags = {field.flag for field in fields if field.is_optional}
     unsigned_flags = {field.flag for field in fields if field.is_optional and field.flag_index == 31}
     lines: list[str] = [
         "    def serialize(self) -> bytes:",
@@ -1224,11 +1225,13 @@ def _codec_methods(
             "                )",
         ]
     )
-    for _name, python_name, _before_field_index in flag_groups:
-        lines.append(f"        {python_name} = 0")
+    for name, python_name, _before_field_index in flag_groups:
+        if name in used_flags:
+            lines.append(f"        {python_name} = 0")
     for index, field in enumerate(fields):
-        for _name, python_name, _before_field_index in groups_by_index.get(index, ()):
-            lines.append(f"        {python_name}, cursor = decode_int(raw_data, cursor)")
+        for name, python_name, _before_field_index in groups_by_index.get(index, ()):
+            target = python_name if name in used_flags else "_"
+            lines.append(f"        {target}, cursor = decode_int(raw_data, cursor)")
         field_var = _field_value_var(field)
         if field.is_optional:
             flag_var = _flag_var(field, flag_groups)
@@ -1246,8 +1249,9 @@ def _codec_methods(
             )
         else:
             lines.append(f"        {field_var}, cursor = {_decode_expr(field)}")
-    for _name, python_name, _before_field_index in groups_by_index.get(len(fields), ()):
-        lines.append(f"        {python_name}, cursor = decode_int(raw_data, cursor)")
+    for name, python_name, _before_field_index in groups_by_index.get(len(fields), ()):
+        target = python_name if name in used_flags else "_"
+        lines.append(f"        {target}, cursor = decode_int(raw_data, cursor)")
     if fields:
         lines.append("        return cls(")
         for field in fields:

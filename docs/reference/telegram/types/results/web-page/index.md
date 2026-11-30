@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: WebPage"
-description: "Layer 230 result-family index for 4 canonical constructors returning WebPage from tdlib."
+description: "Layer 234 result-family index for 4 canonical constructors returning WebPage from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `WebPage`
+## Layer 234 result family `WebPage`
 
 Selected canonical constructors in this family: 4.
 

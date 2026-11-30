@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: MessageAction"
-description: "Layer 230 result-family index for 71 canonical constructors returning MessageAction from tdlib."
+description: "Layer 234 result-family index for 74 canonical constructors returning MessageAction from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,14 +12,15 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `MessageAction`
+## Layer 234 result family `MessageAction`
 
-Selected canonical constructors in this family: 71.
+Selected canonical constructors in this family: 74.
 
 ## Constructors
 
 - [`messageActionBoostApply`](/reference/telegram/types/base/message-action-boost-apply/): `MessageAction`
 - [`messageActionBotAllowed`](/reference/telegram/types/base/message-action-bot-allowed/): `MessageAction`
+- [`messageActionBotInvite`](/reference/telegram/types/base/message-action-bot-invite/): `MessageAction`
 - [`messageActionChangeCommunity`](/reference/telegram/types/base/message-action-change-community/): `MessageAction`
 - [`messageActionChangeCreator`](/reference/telegram/types/base/message-action-change-creator/): `MessageAction`
 - [`messageActionChannelCreate`](/reference/telegram/types/base/message-action-channel-create/): `MessageAction`
@@ -55,6 +56,7 @@ Selected canonical constructors in this family: 71.
 - [`messageActionNewCreatorPending`](/reference/telegram/types/base/message-action-new-creator-pending/): `MessageAction`
 - [`messageActionNoForwardsRequest`](/reference/telegram/types/base/message-action-no-forwards-request/): `MessageAction`
 - [`messageActionNoForwardsToggle`](/reference/telegram/types/base/message-action-no-forwards-toggle/): `MessageAction`
+- [`messageActionNoPaidMessagesTokenUsed`](/reference/telegram/types/base/message-action-no-paid-messages-token-used/): `MessageAction`
 - [`messageActionPaidMessagesPrice`](/reference/telegram/types/base/message-action-paid-messages-price/): `MessageAction`
 - [`messageActionPaidMessagesRefunded`](/reference/telegram/types/base/message-action-paid-messages-refunded/): `MessageAction`
 - [`messageActionPaymentRefunded`](/reference/telegram/types/base/message-action-payment-refunded/): `MessageAction`
@@ -74,6 +76,7 @@ Selected canonical constructors in this family: 71.
 - [`messageActionSetChatWallPaper`](/reference/telegram/types/base/message-action-set-chat-wall-paper/): `MessageAction`
 - [`messageActionSetMessagesTTL`](/reference/telegram/types/base/message-action-set-messages-ttl/): `MessageAction`
 - [`messageActionStarGift`](/reference/telegram/types/base/message-action-star-gift/): `MessageAction`
+- [`messageActionStarGiftOnchainOffer`](/reference/telegram/types/base/message-action-star-gift-onchain-offer/): `MessageAction`
 - [`messageActionStarGiftPurchaseOffer`](/reference/telegram/types/base/message-action-star-gift-purchase-offer/): `MessageAction`
 - [`messageActionStarGiftPurchaseOfferDeclined`](/reference/telegram/types/base/message-action-star-gift-purchase-offer-declined/): `MessageAction`
 - [`messageActionStarGiftUnique`](/reference/telegram/types/base/message-action-star-gift-unique/): `MessageAction`

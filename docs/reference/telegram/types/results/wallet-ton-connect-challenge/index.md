@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: wallet.TonConnectChallenge"
-description: "Layer 230 result-family index for 1 canonical constructors returning wallet.TonConnectChallenge from tdlib."
+description: "Layer 234 result-family index for 1 canonical constructors returning wallet.TonConnectChallenge from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `wallet.TonConnectChallenge`
+## Layer 234 result family `wallet.TonConnectChallenge`
 
 Selected canonical constructors in this family: 1.
 

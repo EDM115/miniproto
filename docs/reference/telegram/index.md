@@ -1,6 +1,6 @@
 ---
 title: "Telegram raw API"
-description: "Layer 230 Telegram raw API: 854 functions and 1709 type constructors from tdlib, with 818 separately pinned RPC errors."
+description: "Layer 234 Telegram raw API: 883 functions and 1762 type constructors from tdlib, with 818 separately pinned RPC errors."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,10 +12,10 @@ namespace: "telegram"
 schema_source: "tdlib"
 ---
 
-## Layer 230 selected surface
+## Layer 234 selected surface
 
-- [Functions](/reference/telegram/functions/): 854 canonical methods
-- [Types](/reference/telegram/types/): 1709 canonical constructors
+- [Functions](/reference/telegram/functions/): 883 canonical methods
+- [Types](/reference/telegram/types/): 1762 canonical constructors
 - [RPC errors](/reference/telegram/errors/): 818 pinned error records
 
 Canonical structure source: `tdlib`.

@@ -1903,6 +1903,8 @@ class PaymentsGetResaleStarGifts(TLRequest):
     sort_by_num: bool = False
     for_craft: bool = False
     stars_only: bool = False
+    ton_only: bool = False
+    fragment_only: bool = False
     attributes_hash: int | None = None
     gift_id: int
     attributes: tuple[Any, ...] | None = None
@@ -1951,6 +1953,28 @@ class PaymentsGetResaleStarGifts(TLRequest):
             type="true",
             flag="flags",
             flag_index=5,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="ton_only",
+            python_name="ton_only",
+            type="true",
+            flag="flags",
+            flag_index=6,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="fragment_only",
+            python_name="fragment_only",
+            type="true",
+            flag="flags",
+            flag_index=7,
             is_optional=True,
             is_true_flag=True,
             is_vector=False,
@@ -2032,6 +2056,10 @@ class PaymentsGetResaleStarGifts(TLRequest):
             flags |= 16
         if self.stars_only:
             flags |= 32
+        if self.ton_only:
+            flags |= 64
+        if self.fragment_only:
+            flags |= 128
         if self.attributes_hash is not None:
             flags |= 1
         if self.attributes is not None:
@@ -2067,6 +2095,8 @@ class PaymentsGetResaleStarGifts(TLRequest):
         _value_sort_by_num = bool(flags & 4)
         _value_for_craft = bool(flags & 16)
         _value_stars_only = bool(flags & 32)
+        _value_ton_only = bool(flags & 64)
+        _value_fragment_only = bool(flags & 128)
         if bool(flags & 1):
             _value_attributes_hash, cursor = decode_long(raw_data, cursor)
         else:
@@ -2083,6 +2113,8 @@ class PaymentsGetResaleStarGifts(TLRequest):
             sort_by_num=_value_sort_by_num,
             for_craft=_value_for_craft,
             stars_only=_value_stars_only,
+            ton_only=_value_ton_only,
+            fragment_only=_value_fragment_only,
             attributes_hash=_value_attributes_hash,
             gift_id=_value_gift_id,
             attributes=_value_attributes,

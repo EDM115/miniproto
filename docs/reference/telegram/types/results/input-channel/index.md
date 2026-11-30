@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: InputChannel"
-description: "Layer 230 result-family index for 3 canonical constructors returning InputChannel from tdlib."
+description: "Layer 234 result-family index for 3 canonical constructors returning InputChannel from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `InputChannel`
+## Layer 234 result family `InputChannel`
 
 Selected canonical constructors in this family: 3.
 

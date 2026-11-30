@@ -2071,6 +2071,250 @@ class InlineButtonTypeUserProfile(TLConstructor):
         return cls(user_id=_value_user_id), cursor
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ShareThemeDefault(TLConstructor):
+    pass
+    CONSTRUCTOR_ID: ClassVar[int] = 0x95ACE84F
+    QUALNAME: ClassVar[str] = "shareThemeDefault"
+    RESULT_TYPE: ClassVar[str] = "ShareTheme"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = ()
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        return cls(), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PaymentsStarGiftOnchainOfferTx(TLConstructor):
+    offer_id: int
+    offer_address: str
+    expires_at: int
+    message: Any
+    gasless_message: Any | None = None
+    rent_budget: int | None = None
+    execution_allowance: int | None = None
+    forward_amount: int | None = None
+    fine: int | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0xFE5681CF
+    QUALNAME: ClassVar[str] = "payments.starGiftOnchainOfferTx"
+    RESULT_TYPE: ClassVar[str] = "payments.StarGiftOnchainOfferTx"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="offer_id",
+            python_name="offer_id",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="offer_address",
+            python_name="offer_address",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="expires_at",
+            python_name="expires_at",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="message",
+            python_name="message",
+            type="payments.StarGiftOnchainOfferTxMessage",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="gasless_message",
+            python_name="gasless_message",
+            type="payments.StarGiftOnchainOfferTxMessage",
+            flag="flags",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="rent_budget",
+            python_name="rent_budget",
+            type="long",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="execution_allowance",
+            python_name="execution_allowance",
+            type="long",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="forward_amount",
+            python_name="forward_amount",
+            type="long",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="fine",
+            python_name="fine",
+            type="long",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.gasless_message is not None:
+            flags |= 8
+        if self.rent_budget is not None:
+            flags |= 1
+        if self.execution_allowance is not None:
+            flags |= 1
+        if self.forward_amount is not None:
+            flags |= 2
+        if self.fine is not None:
+            flags |= 4
+        output.extend(encode_int(flags))
+        output.extend(encode_long(self.offer_id))
+        output.extend(encode_string(self.offer_address))
+        output.extend(encode_int(self.expires_at))
+        output.extend(encode_value("payments.StarGiftOnchainOfferTxMessage", self.message))
+        if self.gasless_message is not None:
+            output.extend(encode_value("payments.StarGiftOnchainOfferTxMessage", self.gasless_message))
+        if self.rent_budget is not None:
+            output.extend(encode_long(self.rent_budget))
+        if self.execution_allowance is not None:
+            output.extend(encode_long(self.execution_allowance))
+        if self.forward_amount is not None:
+            output.extend(encode_long(self.forward_amount))
+        if self.fine is not None:
+            output.extend(encode_long(self.fine))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_offer_id, cursor = decode_long(raw_data, cursor)
+        _value_offer_address, cursor = decode_string(raw_data, cursor)
+        _value_expires_at, cursor = decode_int(raw_data, cursor)
+        _value_message, cursor = decode_value("payments.StarGiftOnchainOfferTxMessage", raw_data, cursor)
+        if bool(flags & 8):
+            _value_gasless_message, cursor = decode_value("payments.StarGiftOnchainOfferTxMessage", raw_data, cursor)
+        else:
+            _value_gasless_message = None
+        if bool(flags & 1):
+            _value_rent_budget, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_rent_budget = None
+        if bool(flags & 1):
+            _value_execution_allowance, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_execution_allowance = None
+        if bool(flags & 2):
+            _value_forward_amount, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_forward_amount = None
+        if bool(flags & 4):
+            _value_fine, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_fine = None
+        return cls(
+            offer_id=_value_offer_id,
+            offer_address=_value_offer_address,
+            expires_at=_value_expires_at,
+            message=_value_message,
+            gasless_message=_value_gasless_message,
+            rent_budget=_value_rent_budget,
+            execution_allowance=_value_execution_allowance,
+            forward_amount=_value_forward_amount,
+            fine=_value_fine,
+        ), cursor
+
+
 class account:
     SentEmailCode = AccountSentEmailCode
 
@@ -2082,6 +2326,7 @@ class messages:
 
 class payments:
     CheckedGiftCode = PaymentsCheckedGiftCode
+    StarGiftOnchainOfferTx = PaymentsStarGiftOnchainOfferTx
 
 
 class smsjobs:
@@ -2120,6 +2365,8 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     InputPasskeyCredentialPublicKey,
     MessagesTranslatedRichMessage,
     InlineButtonTypeUserProfile,
+    ShareThemeDefault,
+    PaymentsStarGiftOnchainOfferTx,
 )
 CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
 NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
@@ -2151,6 +2398,8 @@ __all__ = (
     "InputPasskeyCredentialPublicKey",
     "MessagesTranslatedRichMessage",
     "InlineButtonTypeUserProfile",
+    "ShareThemeDefault",
+    "PaymentsStarGiftOnchainOfferTx",
     "account",
     "messages",
     "payments",

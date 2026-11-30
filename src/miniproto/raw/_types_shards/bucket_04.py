@@ -364,6 +364,145 @@ class AuthSentCodeSuccess(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessagesDialogsSlice(TLConstructor):
+    count: int
+    topics: tuple[Any, ...] | None = None
+    dialogs: tuple[Any, ...]
+    messages: tuple[Any, ...]
+    chats: tuple[Any, ...]
+    users: tuple[Any, ...]
+    CONSTRUCTOR_ID: ClassVar[int] = 0xD1747044
+    QUALNAME: ClassVar[str] = "messages.dialogsSlice"
+    RESULT_TYPE: ClassVar[str] = "messages.Dialogs"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="count",
+            python_name="count",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="topics",
+            python_name="topics",
+            type="Vector<ForumTopic>",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="ForumTopic",
+        ),
+        TLField(
+            name="dialogs",
+            python_name="dialogs",
+            type="Vector<Dialog>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="Dialog",
+        ),
+        TLField(
+            name="messages",
+            python_name="messages",
+            type="Vector<Message>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="Message",
+        ),
+        TLField(
+            name="chats",
+            python_name="chats",
+            type="Vector<Chat>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="Chat",
+        ),
+        TLField(
+            name="users",
+            python_name="users",
+            type="Vector<User>",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=True,
+            vector_item_type="User",
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.topics is not None:
+            flags |= 1
+        output.extend(encode_int(flags))
+        output.extend(encode_int(self.count))
+        if self.topics is not None:
+            output.extend(encode_vector(self.topics, "ForumTopic"))
+        output.extend(encode_vector(self.dialogs, "Dialog"))
+        output.extend(encode_vector(self.messages, "Message"))
+        output.extend(encode_vector(self.chats, "Chat"))
+        output.extend(encode_vector(self.users, "User"))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_count, cursor = decode_int(raw_data, cursor)
+        if bool(flags & 1):
+            _value_topics, cursor = decode_vector(raw_data, cursor, "ForumTopic")
+        else:
+            _value_topics = None
+        _value_dialogs, cursor = decode_vector(raw_data, cursor, "Dialog")
+        _value_messages, cursor = decode_vector(raw_data, cursor, "Message")
+        _value_chats, cursor = decode_vector(raw_data, cursor, "Chat")
+        _value_users, cursor = decode_vector(raw_data, cursor, "User")
+        return cls(
+            count=_value_count,
+            topics=_value_topics,
+            dialogs=_value_dialogs,
+            messages=_value_messages,
+            chats=_value_chats,
+            users=_value_users,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MessagesChatsSlice(TLConstructor):
     count: int
     chats: tuple[Any, ...]
@@ -982,70 +1121,6 @@ class TextMention(TLConstructor):
                 raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
         _value_text, cursor = decode_value("RichText", raw_data, cursor)
         return cls(text=_value_text), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class PageBlockBlockquoteBlocks(TLConstructor):
-    blocks: tuple[Any, ...]
-    caption: Any
-    CONSTRUCTOR_ID: ClassVar[int] = 0x0E6E47C4
-    QUALNAME: ClassVar[str] = "pageBlockBlockquoteBlocks"
-    RESULT_TYPE: ClassVar[str] = "PageBlock"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="blocks",
-            python_name="blocks",
-            type="Vector<PageBlock>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="PageBlock",
-        ),
-        TLField(
-            name="caption",
-            python_name="caption",
-            type="RichText",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_vector(self.blocks, "PageBlock"))
-        output.extend(encode_value("RichText", self.caption))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_blocks, cursor = decode_vector(raw_data, cursor, "PageBlock")
-        _value_caption, cursor = decode_value("RichText", raw_data, cursor)
-        return cls(blocks=_value_blocks, caption=_value_caption), cursor
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -2107,6 +2182,7 @@ class contacts:
 
 class messages:
     ChatsSlice = MessagesChatsSlice
+    DialogsSlice = MessagesDialogsSlice
 
 
 class upload:
@@ -2119,6 +2195,7 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     MessageEmpty,
     MessageActionHistoryClear,
     AuthSentCodeSuccess,
+    MessagesDialogsSlice,
     MessagesChatsSlice,
     UpdateStarGiftCraftFail,
     UploadFileCdnRedirect,
@@ -2128,7 +2205,6 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     TextUnderline,
     TextSubscript,
     TextMention,
-    PageBlockBlockquoteBlocks,
     DataJSON,
     Invoice,
     InputDialogPeerCommunity,
@@ -2150,6 +2226,7 @@ __all__ = (
     "MessageEmpty",
     "MessageActionHistoryClear",
     "AuthSentCodeSuccess",
+    "MessagesDialogsSlice",
     "MessagesChatsSlice",
     "UpdateStarGiftCraftFail",
     "UploadFileCdnRedirect",
@@ -2159,7 +2236,6 @@ __all__ = (
     "TextUnderline",
     "TextSubscript",
     "TextMention",
-    "PageBlockBlockquoteBlocks",
     "DataJSON",
     "Invoice",
     "InputDialogPeerCommunity",

@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: SearchResultsPosition"
-description: "Layer 230 result-family index for 1 canonical constructors returning SearchResultsPosition from tdlib."
+description: "Layer 234 result-family index for 1 canonical constructors returning SearchResultsPosition from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `SearchResultsPosition`
+## Layer 234 result family `SearchResultsPosition`
 
 Selected canonical constructors in this family: 1.
 

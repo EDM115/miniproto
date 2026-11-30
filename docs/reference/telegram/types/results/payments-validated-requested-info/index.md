@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: payments.ValidatedRequestedInfo"
-description: "Layer 230 result-family index for 1 canonical constructors returning payments.ValidatedRequestedInfo from tdlib."
+description: "Layer 234 result-family index for 1 canonical constructors returning payments.ValidatedRequestedInfo from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `payments.ValidatedRequestedInfo`
+## Layer 234 result family `payments.ValidatedRequestedInfo`
 
 Selected canonical constructors in this family: 1.
 

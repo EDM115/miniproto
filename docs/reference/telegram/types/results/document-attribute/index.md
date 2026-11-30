@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: DocumentAttribute"
-description: "Layer 230 result-family index for 8 canonical constructors returning DocumentAttribute from tdlib."
+description: "Layer 234 result-family index for 8 canonical constructors returning DocumentAttribute from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "results"
 schema_source: "tdlib"
 ---
 
-## Layer 230 result family `DocumentAttribute`
+## Layer 234 result family `DocumentAttribute`
 
 Selected canonical constructors in this family: 8.
 

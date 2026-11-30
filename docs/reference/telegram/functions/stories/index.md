@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: stories"
-description: "Layer 230 index of 33 canonical Telegram functions in the stories namespace from tdlib."
+description: "Layer 234 index of 33 canonical Telegram functions in the stories namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,7 +12,7 @@ namespace: "stories"
 schema_source: "tdlib"
 ---
 
-## Layer 230 stories functions
+## Layer 234 stories functions
 
 Selected canonical functions in this namespace: 33.
 

@@ -224,6 +224,293 @@ class MessageActionChangeCommunity(TLConstructor):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MessageActionStarGiftOnchainOffer(TLConstructor):
+    accepted: bool = False
+    declined: bool = False
+    cancelled: bool = False
+    expired: bool = False
+    settled: bool = False
+    buyer: bool = False
+    cancelling: bool = False
+    offer_id: int
+    gift: Any
+    amount: int
+    fee_bps: int
+    expires_at: int
+    offer_address: str
+    buyer_refund: int | None = None
+    fine: int | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0x444A6568
+    QUALNAME: ClassVar[str] = "messageActionStarGiftOnchainOffer"
+    RESULT_TYPE: ClassVar[str] = "MessageAction"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="accepted",
+            python_name="accepted",
+            type="true",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="declined",
+            python_name="declined",
+            type="true",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="cancelled",
+            python_name="cancelled",
+            type="true",
+            flag="flags",
+            flag_index=2,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="expired",
+            python_name="expired",
+            type="true",
+            flag="flags",
+            flag_index=3,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="settled",
+            python_name="settled",
+            type="true",
+            flag="flags",
+            flag_index=6,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="buyer",
+            python_name="buyer",
+            type="true",
+            flag="flags",
+            flag_index=7,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="cancelling",
+            python_name="cancelling",
+            type="true",
+            flag="flags",
+            flag_index=8,
+            is_optional=True,
+            is_true_flag=True,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="offer_id",
+            python_name="offer_id",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="gift",
+            python_name="gift",
+            type="StarGift",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="amount",
+            python_name="amount",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="fee_bps",
+            python_name="fee_bps",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="expires_at",
+            python_name="expires_at",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="offer_address",
+            python_name="offer_address",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="buyer_refund",
+            python_name="buyer_refund",
+            type="long",
+            flag="flags",
+            flag_index=4,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="fine",
+            python_name="fine",
+            type="long",
+            flag="flags",
+            flag_index=5,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.accepted:
+            flags |= 1
+        if self.declined:
+            flags |= 2
+        if self.cancelled:
+            flags |= 4
+        if self.expired:
+            flags |= 8
+        if self.settled:
+            flags |= 64
+        if self.buyer:
+            flags |= 128
+        if self.cancelling:
+            flags |= 256
+        if self.buyer_refund is not None:
+            flags |= 16
+        if self.fine is not None:
+            flags |= 32
+        output.extend(encode_int(flags))
+        output.extend(encode_long(self.offer_id))
+        output.extend(encode_value("StarGift", self.gift))
+        output.extend(encode_long(self.amount))
+        output.extend(encode_int(self.fee_bps))
+        output.extend(encode_int(self.expires_at))
+        output.extend(encode_string(self.offer_address))
+        if self.buyer_refund is not None:
+            output.extend(encode_long(self.buyer_refund))
+        if self.fine is not None:
+            output.extend(encode_long(self.fine))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_accepted = bool(flags & 1)
+        _value_declined = bool(flags & 2)
+        _value_cancelled = bool(flags & 4)
+        _value_expired = bool(flags & 8)
+        _value_settled = bool(flags & 64)
+        _value_buyer = bool(flags & 128)
+        _value_cancelling = bool(flags & 256)
+        _value_offer_id, cursor = decode_long(raw_data, cursor)
+        _value_gift, cursor = decode_value("StarGift", raw_data, cursor)
+        _value_amount, cursor = decode_long(raw_data, cursor)
+        _value_fee_bps, cursor = decode_int(raw_data, cursor)
+        _value_expires_at, cursor = decode_int(raw_data, cursor)
+        _value_offer_address, cursor = decode_string(raw_data, cursor)
+        if bool(flags & 16):
+            _value_buyer_refund, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_buyer_refund = None
+        if bool(flags & 32):
+            _value_fine, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_fine = None
+        return cls(
+            accepted=_value_accepted,
+            declined=_value_declined,
+            cancelled=_value_cancelled,
+            expired=_value_expired,
+            settled=_value_settled,
+            buyer=_value_buyer,
+            cancelling=_value_cancelling,
+            offer_id=_value_offer_id,
+            gift=_value_gift,
+            amount=_value_amount,
+            fee_bps=_value_fee_bps,
+            expires_at=_value_expires_at,
+            offer_address=_value_offer_address,
+            buyer_refund=_value_buyer_refund,
+            fine=_value_fine,
+        ), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class InputMessagesFilterPhoneCalls(TLConstructor):
     missed: bool = False
     CONSTRUCTOR_ID: ClassVar[int] = 0x80C99768
@@ -278,6 +565,211 @@ class InputMessagesFilterPhoneCalls(TLConstructor):
         flags, cursor = decode_int(raw_data, cursor)
         _value_missed = bool(flags & 1)
         return cls(missed=_value_missed), cursor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UpdateBotWidgetQuery(TLConstructor):
+    query_id: int
+    query_type: Any
+    user_id: int
+    peer: Any
+    msg_id: int
+    chat_instance: int
+    chat_type: str
+    data: bytes
+    widget_id: int | None = None
+    wallet_card: Any | None = None
+    CONSTRUCTOR_ID: ClassVar[int] = 0xB373FE68
+    QUALNAME: ClassVar[str] = "updateBotWidgetQuery"
+    RESULT_TYPE: ClassVar[str] = "Update"
+    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
+        TLField(
+            name="query_id",
+            python_name="query_id",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="query_type",
+            python_name="query_type",
+            type="WidgetQueryType",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="user_id",
+            python_name="user_id",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="peer",
+            python_name="peer",
+            type="Peer",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="msg_id",
+            python_name="msg_id",
+            type="int",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="chat_instance",
+            python_name="chat_instance",
+            type="long",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="chat_type",
+            python_name="chat_type",
+            type="string",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="data",
+            python_name="data",
+            type="bytes",
+            flag=None,
+            flag_index=None,
+            is_optional=False,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="widget_id",
+            python_name="widget_id",
+            type="long",
+            flag="flags",
+            flag_index=0,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+        TLField(
+            name="wallet_card",
+            python_name="wallet_card",
+            type="wallet.Card",
+            flag="flags",
+            flag_index=1,
+            is_optional=True,
+            is_true_flag=False,
+            is_vector=False,
+            vector_item_type=None,
+        ),
+    )
+    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
+        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
+    )
+
+    def serialize(self) -> bytes:
+        return self._serialize(boxed=True)
+
+    def _serialize(self, *, boxed: bool = True) -> bytes:
+        output = bytearray()
+        if boxed:
+            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
+        flags = 0
+        if self.widget_id is not None:
+            flags |= 1
+        if self.wallet_card is not None:
+            flags |= 2
+        output.extend(encode_int(flags))
+        output.extend(encode_long(self.query_id))
+        output.extend(encode_value("WidgetQueryType", self.query_type))
+        output.extend(encode_long(self.user_id))
+        output.extend(encode_value("Peer", self.peer))
+        output.extend(encode_int(self.msg_id))
+        output.extend(encode_long(self.chat_instance))
+        output.extend(encode_string(self.chat_type))
+        output.extend(encode_bytes(self.data))
+        if self.widget_id is not None:
+            output.extend(encode_long(self.widget_id))
+        if self.wallet_card is not None:
+            output.extend(encode_value("wallet.Card", self.wallet_card))
+        return bytes(output)
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+    @classmethod
+    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+        raw_data = data
+        cursor = offset
+        if boxed:
+            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+            if constructor_id != cls.CONSTRUCTOR_ID:
+                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
+        flags = 0
+        flags, cursor = decode_int(raw_data, cursor)
+        _value_query_id, cursor = decode_long(raw_data, cursor)
+        _value_query_type, cursor = decode_value("WidgetQueryType", raw_data, cursor)
+        _value_user_id, cursor = decode_long(raw_data, cursor)
+        _value_peer, cursor = decode_value("Peer", raw_data, cursor)
+        _value_msg_id, cursor = decode_int(raw_data, cursor)
+        _value_chat_instance, cursor = decode_long(raw_data, cursor)
+        _value_chat_type, cursor = decode_string(raw_data, cursor)
+        _value_data, cursor = decode_bytes(raw_data, cursor)
+        if bool(flags & 1):
+            _value_widget_id, cursor = decode_long(raw_data, cursor)
+        else:
+            _value_widget_id = None
+        if bool(flags & 2):
+            _value_wallet_card, cursor = decode_value("wallet.Card", raw_data, cursor)
+        else:
+            _value_wallet_card = None
+        return cls(
+            query_id=_value_query_id,
+            query_type=_value_query_type,
+            user_id=_value_user_id,
+            peer=_value_peer,
+            msg_id=_value_msg_id,
+            chat_instance=_value_chat_instance,
+            chat_type=_value_chat_type,
+            data=_value_data,
+            widget_id=_value_widget_id,
+            wallet_card=_value_wallet_card,
+        ), cursor
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1858,7 +2350,9 @@ ALL_TYPES: tuple[type[TLConstructor], ...] = (
     InputSecureFileLocation,
     MessageActionChatEditPhoto,
     MessageActionChangeCommunity,
+    MessageActionStarGiftOnchainOffer,
     InputMessagesFilterPhoneCalls,
+    UpdateBotWidgetQuery,
     PhotosPhoto,
     InputPrivacyKeyVoiceMessages,
     DocumentAttributeFilename,
@@ -1891,7 +2385,9 @@ __all__ = (
     "InputSecureFileLocation",
     "MessageActionChatEditPhoto",
     "MessageActionChangeCommunity",
+    "MessageActionStarGiftOnchainOffer",
     "InputMessagesFilterPhoneCalls",
+    "UpdateBotWidgetQuery",
     "PhotosPhoto",
     "InputPrivacyKeyVoiceMessages",
     "DocumentAttributeFilename",

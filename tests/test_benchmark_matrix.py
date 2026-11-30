@@ -5,6 +5,7 @@ from pathlib import Path
 
 from tools.bench.benchmark_matrix import MatrixCell, aggregate_run, build_matrix, prepare_run_directory, run_matrix
 from tools.bench.reporting import BENCHMARK_SCHEMA
+from tools.ci_summary import live_media_summary
 
 
 def test_full_matrix_covers_requested_dimensions_and_three_repeats() -> None:
@@ -93,10 +94,11 @@ def test_matrix_resume_skips_completed_cells_and_preserves_failed_cells(tmp_path
         )
         return 0
 
-    prepare_run_directory(tmp_path, mode="smoke", resume=False)
-    first = run_matrix(cells, tmp_path, execute=execute, resume=False)
-    first_aggregate = json.loads((tmp_path / "aggregate.json").read_text(encoding="utf-8"))
-    second = run_matrix(cells, tmp_path, execute=execute, resume=True)
+    output = tmp_path / "matrix"
+    prepare_run_directory(output, mode="smoke", resume=False)
+    first = run_matrix(cells, output, execute=execute, resume=False)
+    first_aggregate = json.loads((output / "aggregate.json").read_text(encoding="utf-8"))
+    second = run_matrix(cells, output, execute=execute, resume=True)
 
     assert calls == [cells[0].id, cells[1].id, cells[1].id]
     assert first["completed"] == [cells[0].id]
@@ -105,8 +107,11 @@ def test_matrix_resume_skips_completed_cells_and_preserves_failed_cells(tmp_path
     assert [row["id"] for row in first_aggregate["cells"]] == [cells[0].id]
     assert second["completed"] == [cells[0].id]
     assert second["failed"] == [{"cell": cells[1].id, "exit_code": 7}]
-    assert (tmp_path / "raw" / f"{cells[0].id}.json").exists()
-    assert (tmp_path / "logs" / f"{cells[1].id}.log").exists()
+    assert (output / "raw" / f"{cells[0].id}.json").exists()
+    assert (output / "logs" / f"{cells[1].id}.log").exists()
+    summary = live_media_summary(tmp_path, label="linux", outcome="failure")
+    assert "1 completed" in summary and "1 failed" in summary
+    assert "42.000" in summary
 
 
 def test_aggregate_run_is_deterministic_and_writes_markdown_table(tmp_path: Path) -> None:

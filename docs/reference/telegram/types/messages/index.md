@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: messages"
-description: "Layer 230 index of 96 canonical Telegram types in the messages namespace from tdlib."
+description: "Layer 234 index of 99 canonical Telegram types in the messages namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "messages"
 schema_source: "tdlib"
 ---
 
-## Layer 230 messages types
+## Layer 234 messages types
 
-Selected canonical types in this namespace: 96.
+Selected canonical types in this namespace: 99.
 
 ## Declarations
 
@@ -32,6 +32,7 @@ Selected canonical types in this namespace: 96.
 - [`messages.botCallbackAnswer`](/reference/telegram/types/messages/bot-callback-answer/): `messages.BotCallbackAnswer`
 - [`messages.botPreparedInlineMessage`](/reference/telegram/types/messages/bot-prepared-inline-message/): `messages.BotPreparedInlineMessage`
 - [`messages.botResults`](/reference/telegram/types/messages/bot-results/): `messages.BotResults`
+- [`messages.botWidgetQueryAnswer`](/reference/telegram/types/messages/bot-widget-query-answer/): `messages.BotWidgetQueryAnswer`
 - [`messages.channelMessages`](/reference/telegram/types/messages/channel-messages/): `messages.Messages`
 - [`messages.chatAdminsWithInvites`](/reference/telegram/types/messages/chat-admins-with-invites/): `messages.ChatAdminsWithInvites`
 - [`messages.chatFull`](/reference/telegram/types/messages/chat-full/): `messages.ChatFull`
@@ -114,3 +115,5 @@ Selected canonical types in this namespace: 96.
 - [`messages.votesList`](/reference/telegram/types/messages/votes-list/): `messages.VotesList`
 - [`messages.webPage`](/reference/telegram/types/messages/web-page/): `messages.WebPage`
 - [`messages.webPagePreview`](/reference/telegram/types/messages/web-page-preview/): `messages.WebPagePreview`
+- [`messages.widgetPublicData`](/reference/telegram/types/messages/widget-public-data/): `messages.WidgetPublicData`
+- [`messages.widgetPublicDataNotModified`](/reference/telegram/types/messages/widget-public-data-not-modified/): `messages.WidgetPublicData`

@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: bots"
-description: "Layer 230 index of 40 canonical Telegram functions in the bots namespace from tdlib."
+description: "Layer 234 index of 41 canonical Telegram functions in the bots namespace from tdlib."
 generated: true
 editUrl: false
 language: "telegram"
@@ -12,9 +12,9 @@ namespace: "bots"
 schema_source: "tdlib"
 ---
 
-## Layer 230 bots functions
+## Layer 234 bots functions
 
-Selected canonical functions in this namespace: 40.
+Selected canonical functions in this namespace: 41.
 
 ## Declarations
 
@@ -52,6 +52,7 @@ Selected canonical functions in this namespace: 40.
 - [`bots.setBotGroupDefaultAdminRights`](/reference/telegram/functions/bots/set-bot-group-default-admin-rights/): `Bool`
 - [`bots.setBotInfo`](/reference/telegram/functions/bots/set-bot-info/): `Bool`
 - [`bots.setBotMenuButton`](/reference/telegram/functions/bots/set-bot-menu-button/): `Bool`
+- [`bots.setBotSettings`](/reference/telegram/functions/bots/set-bot-settings/): `User`
 - [`bots.setCustomVerification`](/reference/telegram/functions/bots/set-custom-verification/): `Bool`
 - [`bots.setJoinChatResults`](/reference/telegram/functions/bots/set-join-chat-results/): `Bool`
 - [`bots.toggleUserEmojiStatusPermission`](/reference/telegram/functions/bots/toggle-user-emoji-status-permission/): `Bool`
