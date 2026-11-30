@@ -5,6 +5,8 @@ slug: /start/installation/
 generated: false
 ---
 
+Miniproto 0.1.1 supports standard CPython 3.13, 3.14 and 3.15, plus free-threaded CPython 3.14t and 3.15t.
+
 Install miniproto from PyPI in an application project with uv:
 
 ```zsh

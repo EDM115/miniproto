@@ -34,7 +34,7 @@ const resolvedActions = actions.map((action) => ({
   isHomepage || isNotFound ? (
     <section class="mp-hero" aria-labelledby="mp-hero-title">
       <div class="mp-hero-copy">
-        <p class="mp-release-status"><span aria-hidden="true" />{isNotFound ? 'Route unavailable' : '0.1.0 Alpha'}</p>
+        <p class="mp-release-status"><span aria-hidden="true" />{isNotFound ? 'Route unavailable' : '0.1.x Alpha'}</p>
         <h1 id="mp-hero-title" data-page-title set:html={title} />
         {tagline && <p class="mp-hero-tagline" set:html={tagline} />}
         <div class="mp-hero-actions">
@@ -42,7 +42,7 @@ const resolvedActions = actions.map((action) => ({
             <a class:list={['mp-hero-action', variant]} href={link}>{text}</a>
           ))}
         </div>
-        {!isNotFound && <p class="mp-hero-compatibility">Python 3.13–3.14 · CPython 3.14t · Linux, macOS, Windows · x86-64 and ARM64</p>}
+        {!isNotFound && <p class="mp-hero-compatibility">CPython 3.13–3.15 · Free-threaded 3.14t and 3.15t · Linux, macOS, Windows · x86-64 and ARM64</p>}
       </div>
       <div class="mp-hero-stage">
         {!isNotFound && <div class="mp-flow-label mp-flow-python">Python API</div>}
