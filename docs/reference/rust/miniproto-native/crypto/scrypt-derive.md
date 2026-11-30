@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::crypto::scrypt_derive"
 source_path: "rust/miniproto/src/crypto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L443"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L445"
 aliases: ["miniproto._native.scrypt_derive"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L443)
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L445)
 - Python exposure: `miniproto._native.scrypt_derive` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -34,15 +34,13 @@ fn scrypt_derive(py: _, password: _, salt: _, n: u32, r: u32, p: u32, length: us
 - `p`: scrypt parallelization cost parameter.
 - `length`: Requested derived-key length in the inclusive range 1..=1024.
 
-## cargo-docs-md rendering
-
 ### `scrypt_derive`
 
 ```rust
-fn scrypt_derive(py: Python<'_>, password: Vec<u8>, salt: Vec<u8>, n: u32, r: u32, p: u32, length: usize) -> PyResult<Vec<u8>>
+fn scrypt_derive(py: Python<'_>, password: std::borrow::Cow<'_, [u8]>, salt: std::borrow::Cow<'_, [u8]>, n: u32, r: u32, p: u32, length: usize) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:443-460`*
+*Defined in `rust/miniproto/src/crypto.rs:445-462`*
 
 Derives Python `scrypt_derive` bytes from password, salt and scrypt cost parameters.
 
@@ -50,7 +48,7 @@ Derives Python `scrypt_derive` bytes from password, salt and scrypt cost paramet
 return `ValueError`. Estimated memory is capped at 256 MiB and aggregate work at 1 GiB. The
 GIL is released when the `128 * n * r * p` work estimate exceeds 4 KiB.
 
-# Arguments
+#### Arguments
 
 - `py`: The acquired GIL token used to detach only sufficiently large scrypt work.
 - `password`: Password bytes accepted by scrypt.

@@ -3,36 +3,28 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from struct import pack
 from typing import Any, ClassVar, Self, cast
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
 )
-from miniproto.tl.fast import decode_fast, encode_fast, materialize_empty_object
+from miniproto.tl.fast import decode_fast, encode_fast
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -78,8 +70,7 @@ class InputSecureFileLocation(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         return bytes(output)
 
     @classmethod
@@ -443,9 +434,7 @@ class MessageActionStarGiftOnchainOffer(TLConstructor):
         output.extend(encode_int(flags))
         output.extend(encode_long(self.offer_id))
         output.extend(encode_value("StarGift", self.gift))
-        output.extend(encode_long(self.amount))
-        output.extend(encode_int(self.fee_bps))
-        output.extend(encode_int(self.expires_at))
+        output.extend(pack("<qii", self.amount, self.fee_bps, self.expires_at))
         output.extend(encode_string(self.offer_address))
         if self.buyer_refund is not None:
             output.extend(encode_long(self.buyer_refund))
@@ -715,8 +704,7 @@ class UpdateBotWidgetQuery(TLConstructor):
         output.extend(encode_value("WidgetQueryType", self.query_type))
         output.extend(encode_long(self.user_id))
         output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_long(self.chat_instance))
+        output.extend(pack("<iq", self.msg_id, self.chat_instance))
         output.extend(encode_string(self.chat_type))
         output.extend(encode_bytes(self.data))
         if self.widget_id is not None:
@@ -962,8 +950,7 @@ class InputChannel(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.channel_id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.channel_id, self.access_hash))
         return bytes(output)
 
     @classmethod
@@ -1555,12 +1542,17 @@ class AutoDownloadSettings(TLConstructor):
         if self.stories_preload:
             flags |= 16
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.photo_size_max))
-        output.extend(encode_long(self.video_size_max))
-        output.extend(encode_long(self.file_size_max))
-        output.extend(encode_int(self.video_upload_maxbitrate))
-        output.extend(encode_int(self.small_queue_active_operations_max))
-        output.extend(encode_int(self.large_queue_active_operations_max))
+        output.extend(
+            pack(
+                "<iqqiii",
+                self.photo_size_max,
+                self.video_size_max,
+                self.file_size_max,
+                self.video_upload_maxbitrate,
+                self.small_queue_active_operations_max,
+                self.large_queue_active_operations_max,
+            )
+        )
         return bytes(output)
 
     @classmethod
@@ -2156,8 +2148,7 @@ class StarGiftAuctionRound(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.num))
-        output.extend(encode_int(self.duration))
+        output.extend(pack("<ii", self.num, self.duration))
         return bytes(output)
 
     @classmethod

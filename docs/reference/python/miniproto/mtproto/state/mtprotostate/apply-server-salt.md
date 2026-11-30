@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.apply_server_salt"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L346"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L372"
 aliases: ["miniproto.mtproto.MTProtoState.apply_server_salt"]
 module: "miniproto.mtproto.state"
 ---
@@ -22,4 +22,4 @@ Replace the current server salt after masking it to 64 bits.
 
 **Parameters:**
 
-- **server_salt** (<code>[int](#int)</code>) – New server-supplied salt.
+- **server_salt** (<code>int</code>) – New server-supplied salt.

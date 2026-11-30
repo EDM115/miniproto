@@ -1,6 +1,6 @@
 ---
 title: "invokeWithoutUpdates"
-description: "No description provided by the pinned schema."
+description: "Telegram function invokeWithoutUpdates returning X."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "invokeWithoutUpdates"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xbf9459b7"
 ---
-
-# `invokeWithoutUpdates`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,7 +28,7 @@ invokeWithoutUpdates#bf9459b7 query:!X = X;
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| query | !X | — | — | No description provided by the pinned schema. |
+| query | !X | — | — |  |
 
 ## Python binding
 
@@ -40,15 +37,6 @@ from miniproto.raw.functions import InvokeWithoutUpdates
 ```
 
 Public access: `miniproto.raw.functions.InvokeWithoutUpdates`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import InvokeWithoutUpdates
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = InvokeWithoutUpdates
-```
 
 ## Result family
 
@@ -72,14 +60,4 @@ No RPC errors are mapped to this method by the pinned error database.
 
 [`initConnection`](/reference/telegram/functions/base/init-connection/), [`invokeAfterMsg`](/reference/telegram/functions/base/invoke-after-msg/), [`invokeAfterMsgs`](/reference/telegram/functions/base/invoke-after-msgs/), [`invokeWithApnsSecret`](/reference/telegram/functions/base/invoke-with-apns-secret/), [`invokeWithBusinessConnection`](/reference/telegram/functions/base/invoke-with-business-connection/), [`invokeWithGooglePlayIntegrity`](/reference/telegram/functions/base/invoke-with-google-play-integrity/), [`invokeWithLayer`](/reference/telegram/functions/base/invoke-with-layer/), [`invokeWithMessagesRange`](/reference/telegram/functions/base/invoke-with-messages-range/), [`invokeWithReCaptcha`](/reference/telegram/functions/base/invoke-with-re-captcha/), [`invokeWithTakeout`](/reference/telegram/functions/base/invoke-with-takeout/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

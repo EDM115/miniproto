@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: smsjobs"
-description: "Layer 234 index of 7 canonical Telegram functions in the smsjobs namespace from tdlib."
+description: "Telegram functions in the smsjobs namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.functions.smsjobs"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "smsjobs"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 smsjobs functions
-
-Selected canonical functions in this namespace: 7.
 
 ## Declarations
 

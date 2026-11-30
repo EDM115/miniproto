@@ -1,6 +1,6 @@
 ---
 title: "pollAnswer"
-description: "No description provided by the pinned schema."
+description: "Telegram type pollAnswer returning PollAnswer."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "pollAnswer"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x4b7d786a"
 ---
-
-# `pollAnswer`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,12 +28,12 @@ pollAnswer#4b7d786a flags:# text:TextWithEntities option:bytes media:flags.0?Mes
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| text | TextWithEntities | — | — | No description provided by the pinned schema. |
-| option | bytes | — | — | No description provided by the pinned schema. |
-| media | flags.0?MessageMedia | flags.0 | — | No description provided by the pinned schema. |
-| added_by | flags.1?Peer | flags.1 | — | No description provided by the pinned schema. |
-| date | flags.1?int | flags.1 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| text | TextWithEntities | — | — |  |
+| option | bytes | — | — |  |
+| media | flags.0?MessageMedia | flags.0 | — |  |
+| added_by | flags.1?Peer | flags.1 | — |  |
+| date | flags.1?int | flags.1 | — |  |
 
 ## Flags
 
@@ -54,15 +51,6 @@ from miniproto.raw.types import PollAnswer
 
 Public access: `miniproto.raw.types.PollAnswer`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import PollAnswer
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = PollAnswer
-```
-
 ## Result family
 
 [`PollAnswer`](/reference/telegram/types/results/poll-answer/)
@@ -73,14 +61,4 @@ constructor_type = PollAnswer
 - Related constructors: [`inputPollAnswer`](/reference/telegram/types/base/input-poll-answer/)
 - Accepted by: [`messages.addPollAnswer`](/reference/telegram/functions/messages/add-poll-answer/), [`messageActionPollAppendAnswer`](/reference/telegram/types/base/message-action-poll-append-answer/), [`messageActionPollDeleteAnswer`](/reference/telegram/types/base/message-action-poll-delete-answer/), [`poll`](/reference/telegram/types/base/poll/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

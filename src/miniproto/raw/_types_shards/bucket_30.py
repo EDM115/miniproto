@@ -3,31 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_double as decode_double
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
-    decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
-    encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -204,9 +197,7 @@ class ChatParticipant(TLConstructor):
         if self.rank is not None:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_long(self.inviter_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qqi", self.user_id, self.inviter_id, self.date))
         if self.rank is not None:
             output.extend(encode_string(self.rank))
         return bytes(output)
@@ -1390,35 +1381,44 @@ class Config(TLConstructor):
         if self.autologin_token is not None:
             flags |= 65536
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.expires))
+        output.extend(pack("<ii", self.date, self.expires))
         output.extend(encode_bool(self.test_mode))
         output.extend(encode_int(self.this_dc))
         output.extend(encode_vector(self.dc_options, "DcOption"))
         output.extend(encode_string(self.dc_txt_domain_name))
-        output.extend(encode_int(self.chat_size_max))
-        output.extend(encode_int(self.megagroup_size_max))
-        output.extend(encode_int(self.forwarded_count_max))
-        output.extend(encode_int(self.online_update_period_ms))
-        output.extend(encode_int(self.offline_blur_timeout_ms))
-        output.extend(encode_int(self.offline_idle_timeout_ms))
-        output.extend(encode_int(self.online_cloud_timeout_ms))
-        output.extend(encode_int(self.notify_cloud_delay_ms))
-        output.extend(encode_int(self.notify_default_delay_ms))
-        output.extend(encode_int(self.push_chat_period_ms))
-        output.extend(encode_int(self.push_chat_limit))
-        output.extend(encode_int(self.edit_time_limit))
-        output.extend(encode_int(self.revoke_time_limit))
-        output.extend(encode_int(self.revoke_pm_time_limit))
-        output.extend(encode_int(self.rating_e_decay))
-        output.extend(encode_int(self.stickers_recent_limit))
-        output.extend(encode_int(self.channels_read_media_period))
+        output.extend(
+            pack(
+                "<iiiiiiiiiiiiiiiii",
+                self.chat_size_max,
+                self.megagroup_size_max,
+                self.forwarded_count_max,
+                self.online_update_period_ms,
+                self.offline_blur_timeout_ms,
+                self.offline_idle_timeout_ms,
+                self.online_cloud_timeout_ms,
+                self.notify_cloud_delay_ms,
+                self.notify_default_delay_ms,
+                self.push_chat_period_ms,
+                self.push_chat_limit,
+                self.edit_time_limit,
+                self.revoke_time_limit,
+                self.revoke_pm_time_limit,
+                self.rating_e_decay,
+                self.stickers_recent_limit,
+                self.channels_read_media_period,
+            )
+        )
         if self.tmp_sessions is not None:
             output.extend(encode_int(self.tmp_sessions))
-        output.extend(encode_int(self.call_receive_timeout_ms))
-        output.extend(encode_int(self.call_ring_timeout_ms))
-        output.extend(encode_int(self.call_connect_timeout_ms))
-        output.extend(encode_int(self.call_packet_timeout_ms))
+        output.extend(
+            pack(
+                "<iiii",
+                self.call_receive_timeout_ms,
+                self.call_ring_timeout_ms,
+                self.call_connect_timeout_ms,
+                self.call_packet_timeout_ms,
+            )
+        )
         output.extend(encode_string(self.me_url_prefix))
         if self.autoupdate_url_prefix is not None:
             output.extend(encode_string(self.autoupdate_url_prefix))
@@ -1430,9 +1430,7 @@ class Config(TLConstructor):
             output.extend(encode_string(self.img_search_username))
         if self.static_maps_provider is not None:
             output.extend(encode_string(self.static_maps_provider))
-        output.extend(encode_int(self.caption_length_max))
-        output.extend(encode_int(self.message_length_max))
-        output.extend(encode_int(self.webfile_dc_id))
+        output.extend(pack("<iii", self.caption_length_max, self.message_length_max, self.webfile_dc_id))
         if self.suggested_lang_code is not None:
             output.extend(encode_string(self.suggested_lang_code))
         if self.lang_pack_version is not None:
@@ -1902,8 +1900,7 @@ class StatsAbsValueAndPrev(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_double(self.current))
-        output.extend(encode_double(self.previous))
+        output.extend(pack("<dd", self.current, self.previous))
         return bytes(output)
 
     @classmethod

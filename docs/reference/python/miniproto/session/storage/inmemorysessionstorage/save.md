@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.storage.InMemorySessionStorage.save"
 source_path: "src/miniproto/session/storage.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L151"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L166"
 aliases: ["miniproto.InMemorySessionStorage.save","miniproto.session.InMemorySessionStorage.save"]
 module: "miniproto.session.storage"
 ---
@@ -22,4 +22,4 @@ Atomically replace state and advance only changed domain revisions.
 
 **Parameters:**
 
-- **data** (<code>[SessionPayload](#miniproto.session.storage.SessionPayload)</code>) – Session mapping or typed record to deep-copy and persist.
+- **data** (<code>SessionPayload</code>) – Session mapping or typed record to deep-copy and persist.

@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::tl::tl_encode_int_vector"
 source_path: "rust/miniproto/src/tl.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L692"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L727"
 aliases: ["miniproto._native.tl_encode_int_vector"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L692)
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L727)
 - Python exposure: `miniproto._native.tl_encode_int_vector` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -29,21 +29,19 @@ fn tl_encode_int_vector(py: _, values: _) -> _
 - `py`: The acquired GIL token used to detach large vector encoding.
 - `values`: Signed 32-bit values to serialize.
 
-## cargo-docs-md rendering
-
 ### `tl_encode_int_vector`
 
 ```rust
 fn tl_encode_int_vector(py: Python<'_>, values: Vec<i32>) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:692-695`*
+*Defined in `rust/miniproto/src/tl.rs:727-730`*
 
 Encodes Python `tl_encode_int_vector(values)` as a generic TL vector of 32-bit integers.
 
 Large vector encoding releases the GIL; invalid size or allocation raises a Python exception.
 
-# Arguments
+#### Arguments
 
 - `py`: The acquired GIL token used to detach large vector encoding.
 - `values`: Signed 32-bit values to serialize.

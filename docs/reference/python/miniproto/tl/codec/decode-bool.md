@@ -18,17 +18,17 @@ module: "miniproto.tl.codec"
 decode_bool(data: bytes | memoryview, offset: int = 0) -> tuple[bool, int]
 ```
 
-Decode a TL ``Bool`` constructor.
+Decode a TL `Bool` constructor.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [memoryview](#memoryview)</code>) – TL wire bytes.
-- **offset** (<code>[int](#int)</code>) – Starting byte offset, defaulting to ``0``.
+- **data** (<code>bytes | memoryview</code>) – TL wire bytes.
+- **offset** (<code>int</code>) – Starting byte offset, defaulting to `0`.
 
 **Returns:**
 
-- <code>[tuple](#tuple)[[bool](#bool), [int](#int)]</code> – Boolean value and first unread offset.
+- <code>tuple[bool, int]</code> – Boolean value and first unread offset.
 
 **Raises:**
 
-- <code>[TLCodecError](#miniproto.tl.codec.TLCodecError)</code> – If the constructor is not a TL boolean.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the constructor is not a TL boolean.

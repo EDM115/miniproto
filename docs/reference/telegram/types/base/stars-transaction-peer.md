@@ -1,6 +1,6 @@
 ---
 title: "starsTransactionPeer"
-description: "No description provided by the pinned schema."
+description: "Telegram type starsTransactionPeer returning StarsTransactionPeer."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "starsTransactionPeer"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xd80da15d"
 ---
-
-# `starsTransactionPeer`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,7 +28,7 @@ starsTransactionPeer#d80da15d peer:Peer = StarsTransactionPeer;
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| peer | Peer | — | — | No description provided by the pinned schema. |
+| peer | Peer | — | — |  |
 
 ## Python binding
 
@@ -40,15 +37,6 @@ from miniproto.raw.types import StarsTransactionPeer
 ```
 
 Public access: `miniproto.raw.types.StarsTransactionPeer`.
-
-## Class reference
-
-```python
-from miniproto.raw.types import StarsTransactionPeer
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = StarsTransactionPeer
-```
 
 ## Result family
 
@@ -60,14 +48,4 @@ constructor_type = StarsTransactionPeer
 - Related constructors: [`starsTransactionPeerAPI`](/reference/telegram/types/base/stars-transaction-peer-api/), [`starsTransactionPeerAds`](/reference/telegram/types/base/stars-transaction-peer-ads/), [`starsTransactionPeerAppStore`](/reference/telegram/types/base/stars-transaction-peer-app-store/), [`starsTransactionPeerFragment`](/reference/telegram/types/base/stars-transaction-peer-fragment/), [`starsTransactionPeerPlayMarket`](/reference/telegram/types/base/stars-transaction-peer-play-market/), [`starsTransactionPeerPremiumBot`](/reference/telegram/types/base/stars-transaction-peer-premium-bot/), [`starsTransactionPeerUnsupported`](/reference/telegram/types/base/stars-transaction-peer-unsupported/)
 - Accepted by: [`starsTransaction`](/reference/telegram/types/base/stars-transaction/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

@@ -27,5 +27,5 @@ fragments and every complete frame is drained before another read is needed.
 - [`TransportFrameCodec`](./transportframecodec/) — Incrementally encode and decode one MTProto TCP framing mode.
 - [`PythonFrameCodec`](./pythonframecodec/) — Pure-Python incremental encoder/decoder for Telegram TCP transports.
 - [`NativeFrameCodec`](./nativeframecodec/) — Typed adapter around the bundled Rust frame pump.
-- [`native_transport_available`](./native-transport-available/) — Return whether the imported native module exposes ``TransportCodec``.
+- [`native_transport_available`](./native-transport-available/) — Return whether the imported native module exposes `TransportCodec`.
 - [`create_frame_codec`](./create-frame-codec/) — Select the native TCP framing codec when available, otherwise the Python codec.

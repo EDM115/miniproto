@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from email.message import Message
 
 _DISTRIBUTION_NAME = "miniproto"
 _EXPECTED_ABIS = {("cp313", "cp313"), ("cp314", "cp314"), ("cp314", "cp314t"), ("cp315", "cp315"), ("cp315", "cp315t")}
@@ -27,7 +28,10 @@ _EXPECTED_WHEEL_COUNT = len(_EXPECTED_ABIS) * _EXPECTED_PLATFORMS_PER_ABI
 _SIDECAR_NAMES = {"release-manifest.json", "SHA256SUMS"}
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _SOURCE_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
-_VERSION_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)+(?:[A-Za-z0-9.!+_-]*)$")
+_VERSION_COMPONENT = r"(?:0|[1-9][0-9]*)"
+_VERSION_RE = re.compile(
+    rf"(?P<base>{_VERSION_COMPONENT}(?:\.{_VERSION_COMPONENT}){{2}})(?:-(?P<label>alpha|beta|rc)\.(?P<number>{_VERSION_COMPONENT}))?"
+)
 _TITLE_MARKUP_RE = re.compile(
     r"(?P<ticks>`+)(?P<code>.*?)(?P=ticks)"
     r"|!?\[(?P<label>[^\]]*)\]\([^)]*\)"
@@ -113,21 +117,25 @@ def _normalize_distribution_name(value: str) -> str:
     return re.sub(r"[-_.]+", "-", value).lower()
 
 
-def _validate_version(value: str) -> str:
-    """Validate a release version before using it in filenames or tags.
+def python_release_version(version: str) -> str:
+    """Return the PyPI version for the corresponding Cargo version and Git tag.
 
     Args:
-        value: Exact version supplied by the workflow or caller.
+        version: An X.Y.Z version, optionally followed by -alpha.N, -beta.N or -rc.N.
 
     Returns:
-        The validated version unchanged.
+        The matching PEP 440 version used by Python archives and the registry.
 
     Raises:
-        ReleaseArtifactError: The version is empty or contains unsafe syntax.
+        ReleaseArtifactError: The requested version cannot identify both distributions.
     """
-    if not _VERSION_RE.fullmatch(value):
-        raise ReleaseArtifactError(f"invalid release version: {value!r}")
-    return value
+    match = _VERSION_RE.fullmatch(version)
+    if match is None:
+        raise ReleaseArtifactError(f"invalid release version: {version!r}")
+    label = match["label"]
+    if label is None:
+        return version
+    return match["base"] + {"alpha": "a", "beta": "b", "rc": "rc"}[label] + match["number"]
 
 
 def _validate_source_sha(value: str) -> str:
@@ -184,6 +192,33 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def published_runtime_dependencies(message: Message, source: str) -> list[str]:
+    """Check which dependencies a Python distribution exposes to its users.
+
+    Args:
+        message: Parsed wheel METADATA or source distribution PKG-INFO.
+        source: Archive member to identify in a validation error.
+
+    Returns:
+        Sorted distribution names from the published runtime requirements.
+
+    Raises:
+        ReleaseArtifactError: Metadata declares extras or differs from the supported runtime dependency set.
+    """
+    if message.get_all("Provides-Extra"):
+        raise ReleaseArtifactError(f"{source} release metadata must not publish extras")
+    names = set()
+    for requirement in message.get_all("Requires-Dist", []):
+        package, _, marker = str(requirement).partition(";")
+        match = re.match(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", package.strip())
+        if match is None or re.search(r"\bextra\b", marker, flags=re.IGNORECASE):
+            raise ReleaseArtifactError(f"{source} release metadata has an unexpected requirement: {requirement}")
+        names.add(_normalize_distribution_name(match.group()))
+    if names != {"cryptography", "uvloop", "winloop"}:
+        raise ReleaseArtifactError(f"{source} release metadata has unexpected runtime dependencies: {sorted(names)}")
+    return sorted(names)
+
+
 def _metadata_identity(payload: bytes, source: str) -> tuple[str, str]:
     """Read a Python package name and version from core metadata.
 
@@ -202,6 +237,7 @@ def _metadata_identity(payload: bytes, source: str) -> tuple[str, str]:
     version = message.get("Version")
     if not name or not version:
         raise ReleaseArtifactError(f"missing Name or Version metadata in {source}")
+    published_runtime_dependencies(message, source)
     return _normalize_distribution_name(name), version
 
 
@@ -382,7 +418,8 @@ def _collect_artifacts(artifacts_dir: Path, version: str) -> list[dict[str, obje
             f"expected {_EXPECTED_WHEEL_COUNT} wheels, one Python sdist and one Cargo package; found {len(wheels)}, {len(sdists)}, {len(crates)}"
         )
 
-    wheel_tags = [_validate_wheel(path, version) for path in wheels]
+    python_version = python_release_version(version)
+    wheel_tags = [_validate_wheel(path, python_version) for path in wheels]
     abi_counts = Counter((python_tag, abi_tag) for python_tag, abi_tag, _platform_tag in wheel_tags)
     if set(abi_counts) != _EXPECTED_ABIS or set(abi_counts.values()) != {_EXPECTED_PLATFORMS_PER_ABI}:
         raise ReleaseArtifactError(f"unexpected wheel ABI coverage: {dict(sorted(abi_counts.items()))}")
@@ -396,7 +433,7 @@ def _collect_artifacts(artifacts_dir: Path, version: str) -> list[dict[str, obje
     ):
         raise ReleaseArtifactError(f"wheel platform coverage differs between ABIs: {platform_sets}")
 
-    _validate_sdist(sdists[0], version)
+    _validate_sdist(sdists[0], python_version)
     _validate_crate(crates[0], version)
     records: list[dict[str, object]] = []
     for path in paths:
@@ -438,7 +475,6 @@ def build_release_manifest(
     Raises:
         ReleaseArtifactError: Provenance fields or any distribution fail validation.
     """
-    version = _validate_version(version)
     source_sha = _validate_source_sha(source_sha)
     if run_id <= 0 or run_attempt <= 0:
         raise ReleaseArtifactError("run ID and run attempt must be positive")
@@ -558,7 +594,6 @@ def verify_release_manifest(
     Raises:
         ReleaseArtifactError: Context, counts, filenames, metadata, checksums or artifact bytes differ.
     """
-    expected_version = _validate_version(expected_version)
     expected_source_sha = _validate_source_sha(expected_source_sha)
     manifest = _load_manifest(manifest_path)
     expected_context: dict[str, object] = {
@@ -602,7 +637,7 @@ def _parser() -> argparse.ArgumentParser:
         Configured parser with `manifest`, `verify` and `notes` subcommands.
     """
     parser = argparse.ArgumentParser(
-        prog="miniproto-release-artifacts",
+        prog="poe release-artifacts",
         description="Prepare changelog notes or create and verify checksums and provenance for a miniproto release candidate.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -674,7 +709,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 source_ref=args.source_ref,
                 event=args.event,
             )
-            print(f"Validated {_EXPECTED_WHEEL_COUNT} wheels, one Python sdist and one Cargo package for miniproto {args.version}.")
+            print(
+                f"Validated {_EXPECTED_WHEEL_COUNT} wheels, one Python sdist and one Cargo package for miniproto {args.version}."
+            )
             print(f"Wrote {manifest_path} and {checksums_path}.")
             return 0
         manifest = verify_release_manifest(

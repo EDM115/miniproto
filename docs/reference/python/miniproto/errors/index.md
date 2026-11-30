@@ -40,9 +40,11 @@ Public exceptions with diagnostic redaction and Telegram RPC error classificatio
 - [`AuthKeyNotFound`](./authkeynotfound/) — Authentication key is invalid, unregistered or no longer available.
 - [`AuthKeyRegenerationRequired`](./authkeyregenerationrequired/) — Authentication key is duplicated or unsynchronized and must be replaced.
 - [`InvalidDatacenter`](./invaliddatacenter/) — The requested datacenter is unavailable or Telegram rejects it.
-- [`DatacenterMigration`](./datacentermigration/) — Telegram directs the request to ``dc_id`` for a named migration kind.
+- [`DatacenterMigration`](./datacentermigration/) — Telegram directs the request to `dc_id` for a named migration kind.
 - [`TransportFlood`](./transportflood/) — Raised for transport-level 429 responses, not ordinary RPC flood waits.
 - [`PendingRpcLimitExceeded`](./pendingrpclimitexceeded/) — Raised when a sender has too many in-flight RPCs and cannot accept more.
 - [`SessionStorageError`](./sessionstorageerror/) — Raised when session persistence cannot safely continue.
 - [`SessionEnvelopeError`](./sessionenvelopeerror/) — Raised when an encrypted session envelope fails validation or authentication.
-- [`classify_rpc_error`](./classify-rpc-error/) — Return the most specific public error matching a raw Telegram RPC error.
+- [`classify_rpc_error`](./classify-rpc-error/) — Return the specific Telegram error while retaining its wire code, request and context.
+- [`FloodPremiumWait`](./floodpremiumwait/) — Telegram limits media transfer speed for a non-Premium account.
+- [`PhoneCodeInvalid`](./phonecodeinvalid/) — Telegram rejected the supplied phone verification code.

@@ -48,15 +48,19 @@ def test_file_id_round_trips_photo_media() -> None:
         has_stickers=False,
         id=101,
         access_hash=201,
-        file_reference=b"photo-ref",
+        file_reference=b"",
         date=1_700_000_000,
-        sizes=(types.PhotoSize(type="x", w=1280, h=720, size=4567),),
+        sizes=(
+            types.PhotoSize(type="m", w=100, h=100, size=333),
+            types.PhotoSizeProgressive(type="x", w=1280, h=720, sizes=(400, 4567)),
+        ),
         video_sizes=(),
         dc_id=2,
     )
     file_id = encode_file_id(photo)
     decoded = decode_file_id(file_id)
     assert decoded.kind == "photo"
+    assert decoded.file_reference == b""
     assert decoded.thumb_size == "x"
     assert decoded.size == 4567
     media = media_from_file_id(file_id)
@@ -78,4 +82,13 @@ def test_file_id_rejects_out_of_range_integer_fields() -> None:
     encoded = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
 
     with pytest.raises(ValueError, match="id"):
+        decode_file_id(f"mpf1_{encoded}")
+
+
+@pytest.mark.parametrize("key", ["id", "ah", "dc", "s"])
+@pytest.mark.parametrize("value", [True, False])
+def test_file_id_requires_integer_fields(key: str, value: bool) -> None:
+    payload = {"k": "d", "id": 1, "ah": 2, "fr": "", key: value}
+    encoded = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
+    with pytest.raises(ValueError, match=key):
         decode_file_id(f"mpf1_{encoded}")

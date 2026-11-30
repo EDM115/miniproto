@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::tl::tl_decode_int128"
 source_path: "rust/miniproto/src/tl.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L580"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L610"
 aliases: ["miniproto._native.tl_decode_int128"]
 python_visible: true
 ---
@@ -15,13 +15,13 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L580)
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L610)
 - Python exposure: `miniproto._native.tl_decode_int128` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
 
 ```rust
-fn tl_decode_int128(py: _, data: &[u8], offset: usize) -> _
+fn tl_decode_int128(py: _, data: &[u8], offset: i128) -> _
 ```
 
 ## Arguments
@@ -30,21 +30,19 @@ fn tl_decode_int128(py: _, data: &[u8], offset: usize) -> _
 - `data`: TL bytes containing a 16-byte integer field.
 - `offset`: Byte offset at which the fixed-width field starts.
 
-## cargo-docs-md rendering
-
 ### `tl_decode_int128`
 
 ```rust
-fn tl_decode_int128(py: Python<'_>, data: &[u8], offset: usize) -> PyResult<(Py<PyAny>, usize)>
+fn tl_decode_int128(py: Python<'_>, data: &[u8], offset: i128) -> PyResult<(Py<PyAny>, usize)>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:580-583`*
+*Defined in `rust/miniproto/src/tl.rs:610-614`*
 
 Decodes Python `tl_decode_int128(data, offset)` to a Python integer and next offset.
 
 Returns `ValueError` for truncated input and holds the GIL to construct the Python integer.
 
-# Arguments
+#### Arguments
 
 - `py`: The acquired GIL token used to construct the Python integer.
 - `data`: TL bytes containing a 16-byte integer field.

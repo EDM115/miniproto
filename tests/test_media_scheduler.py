@@ -589,3 +589,30 @@ def test_cdn_hash_and_reupload_requests_keep_origin_route_with_same_dc_budget() 
         assert client._media_schedulers.scheduler_count == 0
 
     asyncio.run(scenario())
+
+
+def test_overlapping_read_ahead_leaves_operation_capacity_for_foreground(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scenario() -> None:
+        client = make_client(budget=3 * UNIT, large_limit=2)
+        started = asyncio.Queue()
+        release = asyncio.Event()
+
+        async def invoke(request: object, **_kwargs: object) -> object:
+            started.put_nowait(request)
+            await release.wait()
+            return True
+
+        monkeypatch.setattr(client, "invoke", invoke)
+        ctx = client_module._MediaInvokeContext(client, 0, kind="download", dc_id=2)
+        async with ctx:
+            requests = [asyncio.create_task(ctx(i, _media_priority="background")) for i in (1, 2)]
+            try:
+                assert {await asyncio.wait_for(started.get(), 2), await asyncio.wait_for(started.get(), 2)} == {1, 2}
+                requests.append(asyncio.create_task(ctx(3)))
+                assert await asyncio.wait_for(started.get(), 2) == 3
+            finally:
+                release.set()
+                await asyncio.gather(*requests)
+        assert client._media_schedulers.scheduler_count == 0
+
+    asyncio.run(scenario())

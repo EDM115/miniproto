@@ -19,9 +19,9 @@ merge_peer_entry(current: PeerCacheEntry, incoming: PeerCacheEntry) -> PeerCache
 
 Apply incoming peer metadata while preserving a missing access hash.
 
-A full entry marked ``_miniproto_complete`` replaces raw metadata and may clear username or phone values. Partial entries retain existing values where incoming aliases are empty, including their original alias observation times. An internal full-observation revision advances on full merges and survives partial merges, preserving knowledge of absent aliases.
+A full entry marked `_miniproto_complete` replaces raw metadata and may clear username or phone values. Partial entries retain existing values where incoming aliases are empty, including their original alias observation times. An internal full-observation revision advances on full merges and survives partial merges, preserving knowledge of absent aliases.
 
 **Parameters:**
 
-- **current** (<code>[PeerCacheEntry](#miniproto.session.models.PeerCacheEntry)</code>) – Existing canonical peer cache entry.
-- **incoming** (<code>[PeerCacheEntry](#miniproto.session.models.PeerCacheEntry)</code>) – New entry whose completeness marker determines whether missing aliases clear existing values.
+- **current** (<code>[PeerCacheEntry](/reference/python/miniproto/session/models/peercacheentry/)</code>) – Existing canonical peer cache entry.
+- **incoming** (<code>[PeerCacheEntry](/reference/python/miniproto/session/models/peercacheentry/)</code>) – New entry whose completeness marker determines whether missing aliases clear existing values.

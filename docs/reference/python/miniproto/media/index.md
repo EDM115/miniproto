@@ -18,7 +18,7 @@ Public download, upload, CDN decryption and range-cache APIs.
 ## Public objects
 
 - [`CdnError`](./cdn/cdnerror/) — Base exception for unsupported CDN responses and integrity failures.
-- [`CdnIntegrityError`](./cdn/cdnintegrityerror/) — Raised when a CDN range lacks valid ``FileHash`` coverage or verification fails.
+- [`CdnIntegrityError`](./cdn/cdnintegrityerror/) — Raised when a CDN range lacks valid `FileHash` coverage or verification fails.
 - [`CdnRedirect`](./cdn/cdnredirect/) — Metadata supplied by Telegram when it redirects a file to its CDN.
 - [`decrypt_cdn_chunk`](./cdn/decrypt-cdn-chunk/) — Decrypt a CDN ciphertext range with the counter aligned to its file offset.
 - [`DEFAULT_DOWNLOAD_CONCURRENCY`](./download/default-download-concurrency/) — Public attribute `miniproto.media.download.DEFAULT_DOWNLOAD_CONCURRENCY`.

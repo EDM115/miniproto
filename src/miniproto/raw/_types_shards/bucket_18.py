@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -140,9 +132,7 @@ class ChatParticipantAdmin(TLConstructor):
         if self.rank is not None:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_long(self.inviter_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qqi", self.user_id, self.inviter_id, self.date))
         if self.rank is not None:
             output.extend(encode_string(self.rank))
         return bytes(output)
@@ -476,8 +466,7 @@ class UpdateDeleteChannelMessages(TLConstructor):
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_long(self.channel_id))
         output.extend(encode_vector(self.messages, "int"))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<ii", self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -600,8 +589,7 @@ class UpdateInlineBotCallbackQuery(TLConstructor):
         if self.game_short_name is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.query_id))
-        output.extend(encode_long(self.user_id))
+        output.extend(pack("<qq", self.query_id, self.user_id))
         output.extend(encode_value("InputBotInlineMessageID", self.msg_id))
         output.extend(encode_long(self.chat_instance))
         if self.data is not None:
@@ -1530,13 +1518,11 @@ class WebAuthorization(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.hash))
-        output.extend(encode_long(self.bot_id))
+        output.extend(pack("<qq", self.hash, self.bot_id))
         output.extend(encode_string(self.domain))
         output.extend(encode_string(self.browser))
         output.extend(encode_string(self.platform))
-        output.extend(encode_int(self.date_created))
-        output.extend(encode_int(self.date_active))
+        output.extend(pack("<ii", self.date_created, self.date_active))
         output.extend(encode_string(self.ip))
         output.extend(encode_string(self.region))
         return bytes(output)
@@ -2310,8 +2296,7 @@ class StarGiftUnique(TLConstructor):
             output.extend(encode_long(self.offer_min_amount))
         if self.fee_bps is not None:
             output.extend(encode_int(self.fee_bps))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.gift_id))
+        output.extend(pack("<qq", self.id, self.gift_id))
         output.extend(encode_string(self.title))
         output.extend(encode_string(self.slug))
         output.extend(encode_int(self.num))
@@ -2322,8 +2307,7 @@ class StarGiftUnique(TLConstructor):
         if self.owner_address is not None:
             output.extend(encode_string(self.owner_address))
         output.extend(encode_vector(self.attributes, "StarGiftAttribute"))
-        output.extend(encode_int(self.availability_issued))
-        output.extend(encode_int(self.availability_total))
+        output.extend(pack("<ii", self.availability_issued, self.availability_total))
         if self.gift_address is not None:
             output.extend(encode_string(self.gift_address))
         if self.resell_amount is not None:
@@ -2701,10 +2685,7 @@ class ShareThemeBackdropOption(TLConstructor):
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_int(self.backdrop_id))
         output.extend(encode_string(self.name))
-        output.extend(encode_int(self.center_color))
-        output.extend(encode_int(self.edge_color))
-        output.extend(encode_int(self.pattern_color))
-        output.extend(encode_int(self.text_color))
+        output.extend(pack("<iiii", self.center_color, self.edge_color, self.pattern_color, self.text_color))
         return bytes(output)
 
     @classmethod

@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.storage.SessionStorage.save"
 source_path: "src/miniproto/session/storage.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L69"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L82"
 aliases: ["miniproto.SessionStorage.save","miniproto.session.SessionStorage.save"]
 module: "miniproto.session.storage"
 ---
@@ -18,8 +18,8 @@ module: "miniproto.session.storage"
 save(data: SessionPayload) -> None
 ```
 
-Replace stored state using a detached copy of ``data``.
+Replace stored state using a detached copy of `data`.
 
 **Parameters:**
 
-- **data** (<code>[SessionPayload](#miniproto.session.storage.SessionPayload)</code>) – Session mapping or typed record to persist.
+- **data** (<code>SessionPayload</code>) – Session mapping or typed record to persist.

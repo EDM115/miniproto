@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -354,9 +346,7 @@ class UpdateChannelMessageForwards(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.channel_id))
-        output.extend(encode_int(self.id))
-        output.extend(encode_int(self.forwards))
+        output.extend(pack("<qii", self.channel_id, self.id, self.forwards))
         return bytes(output)
 
     @classmethod
@@ -563,8 +553,7 @@ class MessageEntityBankCard(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -753,8 +742,7 @@ class BotInlineMessageWidget(TLConstructor):
         if self.entities is not None:
             flags |= 16
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.width))
-        output.extend(encode_int(self.height))
+        output.extend(pack("<ii", self.width, self.height))
         output.extend(encode_bytes(self.payload))
         if self.public_data is not None:
             output.extend(encode_string(self.public_data))
@@ -1140,9 +1128,7 @@ class GroupCallDiscarded(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
-        output.extend(encode_int(self.duration))
+        output.extend(pack("<qqi", self.id, self.access_hash, self.duration))
         return bytes(output)
 
     @classmethod

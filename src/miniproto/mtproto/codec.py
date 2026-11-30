@@ -35,6 +35,12 @@ _PONG_ID = 0x347773C5
 _BAD_MSG_NOTIFICATION_ID = 0xA7EFF811
 _BAD_SERVER_SALT_ID = 0xEDAB447B
 _NEW_SESSION_CREATED_ID = 0x9EC20908
+_MSG_DETAILED_INFO_ID = 0x276D3EC6
+_MSG_NEW_DETAILED_INFO_ID = 0x809DB6DF
+_MSGS_ALL_INFO_ID = 0x8CC0D131
+_FUTURE_SALTS_ID = 0xAE500895
+_DESTROY_SESSION_OK_ID = 0xE22045FC
+_DESTROY_SESSION_NONE_ID = 0x62D350C9
 _RPC_RESULT_ID = 0xF35C6D01
 _RPC_ERROR_ID = 0x2144CA19
 _FAST_SERVICE_IDS = frozenset(
@@ -301,6 +307,79 @@ class NewSessionCreated:
 
 
 @dataclass(frozen=True, slots=True)
+class MsgDetailedInfo:
+    """A server answer the client may need to request again.
+
+    Args:
+        answer_msg_id: Server message identifier for the missing answer.
+        byte_count: Serialized answer size in bytes.
+        status: Status flags supplied by the server.
+        msg_id: Original client request identifier when the answer belongs to a request.
+    """
+
+    answer_msg_id: int
+    byte_count: int
+    status: int
+    msg_id: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MsgsAllInfo:
+    """Unsolicited status bytes for previously sent messages.
+
+    Args:
+        msg_ids: Message identifiers in peer-reported order.
+        info: One receipt status byte for each message.
+    """
+
+    msg_ids: tuple[int, ...]
+    info: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class FutureSalt:
+    """A server salt valid during a specific time interval.
+
+    Args:
+        valid_since: First Unix timestamp at which this salt is valid.
+        valid_until: End of the validity interval in Unix seconds.
+        salt: 64-bit server salt.
+    """
+
+    valid_since: int
+    valid_until: int
+    salt: int
+
+
+@dataclass(frozen=True, slots=True)
+class FutureSalts:
+    """Server reply to get_future_salts, correlated by the request message ID.
+
+    Args:
+        req_msg_id: Client message identifier of the original request.
+        now: Server Unix timestamp.
+        salts: Salts and their validity intervals.
+    """
+
+    req_msg_id: int
+    now: int
+    salts: tuple[FutureSalt, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class DestroySessionResult:
+    """Server reply identifying the session whose deletion was requested.
+
+    Args:
+        session_id: Identifier of the target session.
+        destroyed: Whether the server removed the session.
+    """
+
+    session_id: int
+    destroyed: bool
+
+
+@dataclass(frozen=True, slots=True)
 class RpcErrorBody:
     """Decoded MTProto ``rpc_error`` result body.
 
@@ -465,6 +544,33 @@ def encode_message_body(body: ByteBuffer | object) -> bytes:
             return encode_fast(_MSGS_STATE_INFO_ID, (req_msg_id, info)) or encode_constructor_id(
                 _MSGS_STATE_INFO_ID
             ) + _pack_i64(req_msg_id) + encode_bytes(info)
+        case MsgDetailedInfo(answer_msg_id=answer, byte_count=size, status=status, msg_id=request):
+            prefix = (
+                encode_constructor_id(_MSG_NEW_DETAILED_INFO_ID)
+                if request is None
+                else encode_constructor_id(_MSG_DETAILED_INFO_ID) + _pack_i64(request)
+            )
+            return prefix + _pack_i64(answer) + encode_int(size) + encode_int(status)
+        case MsgsAllInfo(msg_ids=ids, info=info):
+            if len(info) != len(ids):
+                raise ValueError("msgs_all_info requires one status byte per message ID")
+            return encode_constructor_id(_MSGS_ALL_INFO_ID) + encode_vector(ids, "long") + encode_bytes(info)
+        case FutureSalts(req_msg_id=request, now=now, salts=salts):
+            if len(salts) > 64:
+                raise ValueError("future_salts exceeds the protocol maximum of 64 salts")
+            return (
+                encode_constructor_id(_FUTURE_SALTS_ID)
+                + _pack_i64(request)
+                + encode_int(now)
+                + encode_int(len(salts))
+                + b"".join(
+                    encode_int(salt.valid_since) + encode_int(salt.valid_until) + _pack_u64(salt.salt) for salt in salts
+                )
+            )
+        case DestroySessionResult(session_id=session, destroyed=destroyed):
+            return encode_constructor_id(_DESTROY_SESSION_OK_ID if destroyed else _DESTROY_SESSION_NONE_ID) + _pack_u64(
+                session
+            )
         case MsgResendReq(msg_ids=msg_ids):
             return encode_fast(_MSG_RESEND_REQ_ID, (msg_ids,)) or encode_constructor_id(
                 _MSG_RESEND_REQ_ID
@@ -562,6 +668,41 @@ def decode_message_body(data: ByteBuffer) -> ByteBuffer | object:
         info, offset = decode_bytes(data, offset + 8)
         _require_consumed(data, offset)
         return MsgsStateInfo(req_msg_id=req_msg_id, info=bytes(info))
+    if constructor_id in (_MSG_DETAILED_INFO_ID, _MSG_NEW_DETAILED_INFO_ID):
+        request = None
+        if constructor_id == _MSG_DETAILED_INFO_ID:
+            request = _unpack_i64(data, offset)
+            offset += 8
+        answer = _unpack_i64(data, offset)
+        size, offset = decode_int(data, offset + 8)
+        status, offset = decode_int(data, offset)
+        _require_consumed(data, offset)
+        return MsgDetailedInfo(answer, size, status, request)
+    if constructor_id == _MSGS_ALL_INFO_ID:
+        ids, offset = _decode_long_vector(data, offset)
+        info, offset = decode_bytes(data, offset)
+        _require_consumed(data, offset)
+        if len(ids) != len(info):
+            raise ValueError("msgs_all_info requires one status byte per message ID")
+        return MsgsAllInfo(ids, bytes(info))
+    if constructor_id == _FUTURE_SALTS_ID:
+        request = _unpack_i64(data, offset)
+        now, offset = decode_int(data, offset + 8)
+        count, offset = decode_int(data, offset)
+        if not 0 <= count <= 64:
+            raise ValueError("invalid future_salts count")
+        salts = []
+        for _ in range(count):
+            since, offset = decode_int(data, offset)
+            until, offset = decode_int(data, offset)
+            salts.append(FutureSalt(since, until, _unpack_u64(data, offset)))
+            offset += 8
+        _require_consumed(data, offset)
+        return FutureSalts(request, now, tuple(salts))
+    if constructor_id in (_DESTROY_SESSION_OK_ID, _DESTROY_SESSION_NONE_ID):
+        session = _unpack_u64(data, offset)
+        _require_consumed(data, offset + 8)
+        return DestroySessionResult(session, constructor_id == _DESTROY_SESSION_OK_ID)
     if constructor_id == _MSG_RESEND_REQ_ID:
         msg_ids, offset = _decode_long_vector(data, offset)
         _require_consumed(data, offset)
@@ -798,11 +939,16 @@ __all__ = [
     "BadMsgNotification",
     "BadServerSalt",
     "DecodedEncryptedMessage",
+    "DestroySessionResult",
+    "FutureSalt",
+    "FutureSalts",
     "GzipPacked",
     "MessageContainer",
     "MessageContainerItem",
+    "MsgDetailedInfo",
     "MsgResendReq",
     "MsgsAck",
+    "MsgsAllInfo",
     "MsgsStateInfo",
     "MsgsStateReq",
     "NewSessionCreated",

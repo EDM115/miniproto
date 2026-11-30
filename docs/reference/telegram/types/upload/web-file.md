@@ -1,6 +1,6 @@
 ---
 title: "upload.webFile"
-description: "No description provided by the pinned schema."
+description: "Telegram type upload.webFile returning upload.WebFile."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "upload.webFile"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "upload"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x21e753bc"
 ---
-
-# `upload.webFile`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,11 +28,11 @@ upload.webFile#21e753bc size:int mime_type:string file_type:storage.FileType mti
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| size | int | — | — | No description provided by the pinned schema. |
-| mime_type | string | — | — | No description provided by the pinned schema. |
-| file_type | storage.FileType | — | — | No description provided by the pinned schema. |
-| mtime | int | — | — | No description provided by the pinned schema. |
-| bytes | bytes | — | — | No description provided by the pinned schema. |
+| size | int | — | — |  |
+| mime_type | string | — | — |  |
+| file_type | storage.FileType | — | — |  |
+| mtime | int | — | — |  |
+| bytes | bytes | — | — |  |
 
 ## Python binding
 
@@ -44,15 +41,6 @@ from miniproto.raw.types import UploadWebFile
 ```
 
 Public access: `miniproto.raw.types.UploadWebFile`.
-
-## Class reference
-
-```python
-from miniproto.raw.types import UploadWebFile
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = UploadWebFile
-```
 
 ## Result family
 
@@ -63,14 +51,4 @@ constructor_type = UploadWebFile
 - Result family: [`upload.WebFile`](/reference/telegram/types/results/upload-web-file/)
 - Returned by: [`upload.getWebFile`](/reference/telegram/functions/upload/get-web-file/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

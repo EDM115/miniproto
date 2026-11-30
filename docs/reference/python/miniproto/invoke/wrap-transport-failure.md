@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.wrap_transport_failure"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L620"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L675"
 module: "miniproto.invoke"
 ---
 
@@ -24,6 +24,6 @@ policy can distinguish a lost client lifecycle from an individual request delay.
 
 **Parameters:**
 
-- **exc** (<code>[BaseException](#BaseException)</code>) – Transport-layer exception raised while processing the request.
-- **raw_request** (<code>[object](#object)</code>) – Original raw request retained on the resulting RPC error.
-- **connected** (<code>[bool](#bool)</code>) – Whether the sender was connected when the failure was classified.
+- **exc** (<code>BaseException</code>) – Transport-layer exception raised while processing the request.
+- **raw_request** (<code>object</code>) – Original raw request retained on the resulting RPC error.
+- **connected** (<code>bool</code>) – Whether the sender was connected when the failure was classified.

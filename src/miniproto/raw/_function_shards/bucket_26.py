@@ -3,36 +3,30 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from struct import pack
 from typing import Any, ClassVar, Self, cast
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLField, TLFlagGroup, TLRequest
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
 )
-from miniproto.tl.fast import decode_fast, encode_fast, materialize_empty_object
+from miniproto.tl.fast import decode_fast, encode_fast
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -720,14 +714,19 @@ class MessagesSearch(TLRequest):
         if self.top_msg_id is not None:
             output.extend(encode_int(self.top_msg_id))
         output.extend(encode_value("MessagesFilter", self.filter))
-        output.extend(encode_int(self.min_date))
-        output.extend(encode_int(self.max_date))
-        output.extend(encode_int(self.offset_id))
-        output.extend(encode_int(self.add_offset))
-        output.extend(encode_int(self.limit))
-        output.extend(encode_int(self.max_id))
-        output.extend(encode_int(self.min_id))
-        output.extend(encode_long(self.hash))
+        output.extend(
+            pack(
+                "<iiiiiiiq",
+                self.min_date,
+                self.max_date,
+                self.offset_id,
+                self.add_offset,
+                self.limit,
+                self.max_id,
+                self.min_id,
+                self.hash,
+            )
+        )
         return bytes(output)
 
     @classmethod
@@ -993,8 +992,7 @@ class MessagesGetTopReactions(TLRequest):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.limit))
-        output.extend(encode_long(self.hash))
+        output.extend(pack("<iq", self.limit, self.hash))
         return bytes(output)
 
     @classmethod
@@ -1146,10 +1144,7 @@ class MessagesGetForumTopics(TLRequest):
             output.extend(encode_long(self.icon_emoji_id))
         if self.closed is not None:
             output.extend(encode_bool(self.closed))
-        output.extend(encode_int(self.offset_date))
-        output.extend(encode_int(self.offset_id))
-        output.extend(encode_int(self.offset_topic))
-        output.extend(encode_int(self.limit))
+        output.extend(pack("<iiii", self.offset_date, self.offset_id, self.offset_topic, self.limit))
         return bytes(output)
 
     @classmethod
@@ -1318,8 +1313,7 @@ class UploadGetCdnFile(TLRequest):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_bytes(self.file_token))
-        output.extend(encode_long(self.offset))
-        output.extend(encode_int(self.limit))
+        output.extend(pack("<qi", self.offset, self.limit))
         return bytes(output)
 
     @classmethod

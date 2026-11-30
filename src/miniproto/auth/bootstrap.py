@@ -112,7 +112,7 @@ async def ensure_auth_key(config: ClientConfig, storage: SessionStorage) -> None
     record = load_session_record(await storage.load(), config.dc_id)
     dc_options = record.dc_options or default_dc_options(test_mode=config.test_mode)
     dc_id = record.dc_id or config.dc_id
-    if record.auth_key is not None:
+    if record.auth_key is not None and record.auth_key.dc_id == dc_id:
         if record.dc_options:
             return
 
@@ -149,6 +149,10 @@ async def ensure_auth_key(config: ClientConfig, storage: SessionStorage) -> None
             payload: Latest stored session mapping supplied by ``storage.mutate``.
         """
         current = load_session_record(payload, config.dc_id)
+        if (current.dc_id or config.dc_id) != dc_id:
+            raise ValueError("active datacenter changed during auth key exchange")
+        if current.auth_key is not None and current.auth_key.dc_id == result.dc_id:
+            return current
         metadata = dict(current.metadata)
         metadata["server_salt"] = result.server_salt
         metadata["time_offset"] = result.time_offset

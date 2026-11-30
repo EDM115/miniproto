@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.scheduler.MediaTransfer.acquire"
 source_path: "src/miniproto/media/scheduler.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L605"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L609"
 module: "miniproto.media.scheduler"
 ---
 
@@ -21,10 +21,10 @@ Acquire a charged byte reservation, optionally overriding request priority.
 
 **Parameters:**
 
-- **requested_bytes** (<code>[int](#int)</code>) – Positive payload size charged in 64 KiB units.
-- **priority** (<code>[MediaPriority](#miniproto.media.scheduler.MediaPriority) | None</code>) – Per-request foreground/background override, if needed.
+- **requested_bytes** (<code>int</code>) – Positive payload size charged in 64 KiB units.
+- **priority** (<code>[MediaPriority](/reference/python/miniproto/media/scheduler/mediapriority/) | None</code>) – Per-request foreground/background override, if needed.
 
 **Raises:**
 
-- <code>[RuntimeError](#RuntimeError)</code> – If this transfer has been closed.
-- <code>[ValueError](#ValueError)</code> – If ``requested_bytes`` is non-positive or its rounded charge exceeds the scheduler's byte limit.
+- <code>RuntimeError</code> – If this transfer has been closed.
+- <code>ValueError</code> – If `requested_bytes` is non-positive or its rounded charge exceeds the scheduler's byte limit.

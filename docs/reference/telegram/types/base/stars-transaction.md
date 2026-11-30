@@ -1,6 +1,6 @@
 ---
 title: "starsTransaction"
-description: "No description provided by the pinned schema."
+description: "Telegram type starsTransaction returning StarsTransaction."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "starsTransaction"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x13659eb0"
 ---
-
-# `starsTransaction`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,44 +28,44 @@ starsTransaction#13659eb0 flags:# refund:flags.3?true pending:flags.4?true faile
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| refund | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| pending | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| failed | flags.6?true | flags.6 | — | No description provided by the pinned schema. |
-| gift | flags.10?true | flags.10 | — | No description provided by the pinned schema. |
-| reaction | flags.11?true | flags.11 | — | No description provided by the pinned schema. |
-| stargift_upgrade | flags.18?true | flags.18 | — | No description provided by the pinned schema. |
-| business_transfer | flags.21?true | flags.21 | — | No description provided by the pinned schema. |
-| stargift_resale | flags.22?true | flags.22 | — | No description provided by the pinned schema. |
-| posts_search | flags.24?true | flags.24 | — | No description provided by the pinned schema. |
-| stargift_prepaid_upgrade | flags.25?true | flags.25 | — | No description provided by the pinned schema. |
-| stargift_drop_original_details | flags.26?true | flags.26 | — | No description provided by the pinned schema. |
-| phonegroup_message | flags.27?true | flags.27 | — | No description provided by the pinned schema. |
-| stargift_auction_bid | flags.28?true | flags.28 | — | No description provided by the pinned schema. |
-| offer | flags.29?true | flags.29 | — | No description provided by the pinned schema. |
-| id | string | — | — | No description provided by the pinned schema. |
-| amount | StarsAmount | — | — | No description provided by the pinned schema. |
-| date | int | — | — | No description provided by the pinned schema. |
-| peer | StarsTransactionPeer | — | — | No description provided by the pinned schema. |
-| title | flags.0?string | flags.0 | — | No description provided by the pinned schema. |
-| description | flags.1?string | flags.1 | — | No description provided by the pinned schema. |
-| photo | flags.2?WebDocument | flags.2 | — | No description provided by the pinned schema. |
-| transaction_date | flags.5?int | flags.5 | — | No description provided by the pinned schema. |
-| transaction_url | flags.5?string | flags.5 | — | No description provided by the pinned schema. |
-| bot_payload | flags.7?bytes | flags.7 | — | No description provided by the pinned schema. |
-| msg_id | flags.8?int | flags.8 | — | No description provided by the pinned schema. |
-| extended_media | flags.9?Vector<MessageMedia> | flags.9 | — | No description provided by the pinned schema. |
-| subscription_period | flags.12?int | flags.12 | — | No description provided by the pinned schema. |
-| giveaway_post_id | flags.13?int | flags.13 | — | No description provided by the pinned schema. |
-| stargift | flags.14?StarGift | flags.14 | — | No description provided by the pinned schema. |
-| floodskip_number | flags.15?int | flags.15 | — | No description provided by the pinned schema. |
-| starref_commission_permille | flags.16?int | flags.16 | — | No description provided by the pinned schema. |
-| starref_peer | flags.17?Peer | flags.17 | — | No description provided by the pinned schema. |
-| starref_amount | flags.17?StarsAmount | flags.17 | — | No description provided by the pinned schema. |
-| paid_messages | flags.19?int | flags.19 | — | No description provided by the pinned schema. |
-| premium_gift_months | flags.20?int | flags.20 | — | No description provided by the pinned schema. |
-| ads_proceeds_from_date | flags.23?int | flags.23 | — | No description provided by the pinned schema. |
-| ads_proceeds_to_date | flags.23?int | flags.23 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| refund | flags.3?true | flags.3 | — |  |
+| pending | flags.4?true | flags.4 | — |  |
+| failed | flags.6?true | flags.6 | — |  |
+| gift | flags.10?true | flags.10 | — |  |
+| reaction | flags.11?true | flags.11 | — |  |
+| stargift_upgrade | flags.18?true | flags.18 | — |  |
+| business_transfer | flags.21?true | flags.21 | — |  |
+| stargift_resale | flags.22?true | flags.22 | — |  |
+| posts_search | flags.24?true | flags.24 | — |  |
+| stargift_prepaid_upgrade | flags.25?true | flags.25 | — |  |
+| stargift_drop_original_details | flags.26?true | flags.26 | — |  |
+| phonegroup_message | flags.27?true | flags.27 | — |  |
+| stargift_auction_bid | flags.28?true | flags.28 | — |  |
+| offer | flags.29?true | flags.29 | — |  |
+| id | string | — | — |  |
+| amount | StarsAmount | — | — |  |
+| date | int | — | — |  |
+| peer | StarsTransactionPeer | — | — |  |
+| title | flags.0?string | flags.0 | — |  |
+| description | flags.1?string | flags.1 | — |  |
+| photo | flags.2?WebDocument | flags.2 | — |  |
+| transaction_date | flags.5?int | flags.5 | — |  |
+| transaction_url | flags.5?string | flags.5 | — |  |
+| bot_payload | flags.7?bytes | flags.7 | — |  |
+| msg_id | flags.8?int | flags.8 | — |  |
+| extended_media | flags.9?Vector<MessageMedia> | flags.9 | — |  |
+| subscription_period | flags.12?int | flags.12 | — |  |
+| giveaway_post_id | flags.13?int | flags.13 | — |  |
+| stargift | flags.14?StarGift | flags.14 | — |  |
+| floodskip_number | flags.15?int | flags.15 | — |  |
+| starref_commission_permille | flags.16?int | flags.16 | — |  |
+| starref_peer | flags.17?Peer | flags.17 | — |  |
+| starref_amount | flags.17?StarsAmount | flags.17 | — |  |
+| paid_messages | flags.19?int | flags.19 | — |  |
+| premium_gift_months | flags.20?int | flags.20 | — |  |
+| ads_proceeds_from_date | flags.23?int | flags.23 | — |  |
+| ads_proceeds_to_date | flags.23?int | flags.23 | — |  |
 
 ## Flags
 
@@ -116,15 +113,6 @@ from miniproto.raw.types import StarsTransaction
 
 Public access: `miniproto.raw.types.StarsTransaction`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import StarsTransaction
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = StarsTransaction
-```
-
 ## Result family
 
 [`StarsTransaction`](/reference/telegram/types/results/stars-transaction/)
@@ -134,14 +122,4 @@ constructor_type = StarsTransaction
 - Result family: [`StarsTransaction`](/reference/telegram/types/results/stars-transaction/)
 - Accepted by: [`payments.starsStatus`](/reference/telegram/types/payments/stars-status/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

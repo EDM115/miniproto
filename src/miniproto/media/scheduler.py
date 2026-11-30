@@ -34,7 +34,7 @@ class MediaSchedulerSnapshot:
         active_transfers: Transfers with at least one live permit.
         queued_transfers: Transfers with at least one queued acquire.
         grants: Total permits granted by this scheduler since creation.
-        grants_by_transfer: Mutable copy of total grants keyed by transfer identifier, independent of scheduler state.
+        grants_by_transfer: Grant counts for currently registered or draining transfers, keyed by transfer identifier.
     """
 
     max_bytes: int
@@ -417,14 +417,14 @@ class _MediaScheduler:
                 state = self._states[index]
                 if not state.pending or state.pending[0].priority != priority or state.closing:
                     continue
-                saw_candidate = True
-                state.deficit_bytes += MEDIA_SCHEDULER_UNIT
                 waiter = state.pending[0]
-                if waiter.charged_bytes > state.deficit_bytes:
-                    continue
                 if self._active_bytes + waiter.charged_bytes > self.max_bytes:
                     continue
                 if state.active_permits == 0 and not self._has_transfer_slot(state.size_class):
+                    continue
+                saw_candidate = True
+                state.deficit_bytes += MEDIA_SCHEDULER_UNIT
+                if waiter.charged_bytes > state.deficit_bytes:
                     continue
                 state.pending.popleft()
                 state.deficit_bytes -= waiter.charged_bytes
@@ -530,6 +530,10 @@ class _MediaScheduler:
         except ValueError:
             return
         self._states.pop(index)
+        self._grants_by_transfer.pop(state.transfer_id, None)
+        if self._last_granted_state is state:
+            self._last_granted_state = None
+            self._cursor = index
         if self._states:
             self._cursor %= len(self._states)
         else:

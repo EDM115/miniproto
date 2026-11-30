@@ -25,6 +25,6 @@ Bind a newly granted charge to its scheduler and transfer state.
 
 **Parameters:**
 
-- **scheduler** (<code>[_MediaScheduler](#miniproto.media.scheduler._MediaScheduler)</code>) – Private owner that accounts for release capacity.
-- **state** (<code>[_TransferState](#miniproto.media.scheduler._TransferState)</code>) – Registered transfer state whose live-permit count is updated.
-- **charged_bytes** (<code>[int](#int)</code>) – Already rounded reservation size in bytes.
+- **scheduler** (<code>_MediaScheduler</code>) – Private owner that accounts for release capacity.
+- **state** (<code>_TransferState</code>) – Registered transfer state whose live-permit count is updated.
+- **charged_bytes** (<code>int</code>) – Already rounded reservation size in bytes.

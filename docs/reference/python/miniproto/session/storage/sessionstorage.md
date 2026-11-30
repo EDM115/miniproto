@@ -7,13 +7,13 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.session.storage.SessionStorage"
 source_path: "src/miniproto/session/storage.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L61"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L74"
 aliases: ["miniproto.SessionStorage","miniproto.session.SessionStorage"]
 module: "miniproto.session.storage"
 ---
 
 ## `miniproto.session.storage.SessionStorage`
 
-Bases: <code>[Protocol](#typing.Protocol)</code>
+Bases: <code>Protocol</code>
 
 Async session persistence contract with atomic synchronous transforms.

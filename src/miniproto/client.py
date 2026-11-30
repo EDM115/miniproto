@@ -6,11 +6,14 @@ import asyncio
 import inspect
 import logging
 import mimetypes
+import os
+import random
 import tempfile
 import time
 from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable, Mapping
 from contextlib import suppress
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any, Literal, TypeVar, cast, overload
 
@@ -24,9 +27,10 @@ from miniproto.auth.dc import select_dc_option
 from miniproto.auth.key_exchange import AuthKeyExchange
 from miniproto.auth.service import AuthService
 from miniproto.config import ClientConfig
-from miniproto.connection.sender import QuickAckReceipt
+from miniproto.connection.sender import MTProtoSender, QuickAckReceipt
 from miniproto.connection.transport import ConnectionEndpoint, TransportError
 from miniproto.errors import (
+    AmbiguousRpcResult,
     AuthKeyNotFound,
     AuthKeyRegenerationRequired,
     DatacenterMigration,
@@ -34,7 +38,7 @@ from miniproto.errors import (
     InvalidDatacenter,
     ProtocolValidationError,
     RpcError,
-    SessionStorageError,
+    TransportFlood,
     Unauthorized,
     classify_rpc_error,
 )
@@ -44,6 +48,8 @@ from miniproto.invoke import (
     QuickAckRawSender,
     RawSender,
     SenderFactory,
+    _sender_fatal_pending,
+    _sender_is_usable,
     build_sender_from_session,
     clear_invalid_auth_key,
     decode_rpc_response,
@@ -72,13 +78,19 @@ from miniproto.media import (
 )
 from miniproto.media import download_media as download_media_file
 from miniproto.media import iter_download_media as iter_download_media_file
+from miniproto.media._io import run_io
 from miniproto.media.download import _download_location_identity
-from miniproto.media.multi_session import assemble_download_parts, download_session_count, plan_download_ranges
+from miniproto.media.lanes import _media_request_weight, _MediaInvokeContext, _MediaSenderPool
+from miniproto.media.multi_session import (
+    download_session_count,
+    finish_staged_download,
+    open_staged_range,
+    plan_download_ranges,
+    prepare_staging_directory,
+)
 from miniproto.media.scheduler import (
     DEFAULT_DOWNLOAD_LARGE_LIMIT,
     DEFAULT_DOWNLOAD_SMALL_LIMIT,
-    MEDIA_SCHEDULER_UNIT,
-    MediaPriority,
     MediaSchedulerRegistry,
     MediaTransfer,
 )
@@ -96,17 +108,12 @@ from miniproto.mtproto.codec import (
     GzipPacked,
     decode_message_body,
 )
-from miniproto.observability import emit_event, get_logger, record_metric
+from miniproto.observability import emit_event, get_logger, get_metrics_sink, record_metric
 from miniproto.peers import PeerCache, input_channel_from_peer, input_peer_from_peer
 from miniproto.raw import functions, types
+from miniproto.session.cache import _CachedSessionStorage, _complete_storage_operation
 from miniproto.session.models import AuthKey, SessionRecord
-from miniproto.session.storage import (
-    EncryptedSQLiteSessionStorage,
-    SessionPayload,
-    SessionStorage,
-    deserialize_session_data,
-    serialize_session_data,
-)
+from miniproto.session.storage import EncryptedSQLiteSessionStorage, SessionPayload, SessionStorage
 from miniproto.session.strings import SessionString, SessionStringFormat
 from miniproto.session.strings import export_session_string as export_loaded_session_string
 from miniproto.session.strings import import_session_string as parse_session_string
@@ -117,120 +124,6 @@ from miniproto.updates.manager import UpdateHandler, UpdateManager
 UpdateT = TypeVar("UpdateT", bound=Update)
 _LOGGER = get_logger("client")
 _SALT_PERSIST_DELAY = 1.0
-_SESSION_CACHE_EMPTY = object()
-
-
-class _CachedSessionStorage:
-    """Cancellation-safe, in-process cache around a session storage backend.
-
-    Args:
-        storage: Underlying session backend whose payloads and revision counters are cached.
-    """
-
-    def __init__(self, storage: SessionStorage) -> None:
-        """Wrap ``storage`` and seed revision metadata from it.
-
-        Args:
-            storage: Open backend to serialize, cache and close on this wrapper's behalf.
-        """
-        self._storage = storage
-        self._cached: Mapping[str, Any] | object | None = _SESSION_CACHE_EMPTY
-        self._lock = asyncio.Lock()
-        self._closed = False
-        self._revisions = dict(storage.domain_revisions())
-
-    async def load(self) -> Mapping[str, Any] | None:
-        """Load and return an isolated cached session payload."""
-        async with self._lock:
-            self._ensure_open()
-            if self._cached is _SESSION_CACHE_EMPTY:
-                await _complete_storage_operation(self._storage.load(), lambda loaded: self._reconcile(loaded))
-            return _copy_session_payload(self._cached)
-
-    async def save(self, data: SessionPayload) -> None:
-        """Persist ``data`` and reconcile the cache only after completion.
-
-        Args:
-            data: Session payload to commit through the underlying backend.
-        """
-        async with self._lock:
-            self._ensure_open()
-            await _complete_storage_operation(self._storage.save(data), lambda _result: self._reconcile(data))
-
-    async def mutate(
-        self, transform: Callable[[Mapping[str, Any] | None], SessionPayload | None]
-    ) -> Mapping[str, Any] | None:
-        """Apply ``transform`` atomically and return an isolated committed payload.
-
-        Args:
-            transform: Callback receiving current payload or ``None`` and returning the replacement payload or ``None``.
-        """
-        async with self._lock:
-            self._ensure_open()
-            committed = await _complete_storage_operation(self._storage.mutate(transform), self._reconcile)
-            return _copy_session_payload(committed)
-
-    def domain_revisions(self) -> Mapping[str, int]:
-        """Return a copy of the most recently reconciled storage revisions."""
-        return dict(self._revisions)
-
-    async def clear(self) -> None:
-        """Clear the backend and reset this cache."""
-        async with self._lock:
-            self._ensure_open()
-            await _complete_storage_operation(self._storage.clear(), lambda _result: self._reconcile(None))
-
-    async def close(self) -> None:
-        """Close the backend once; subsequent storage operations fail."""
-        async with self._lock:
-            if self._closed:
-                return
-            await _complete_storage_operation(self._storage.close(), lambda _result: setattr(self, "_closed", True))
-
-    def _reconcile(self, data: SessionPayload | None) -> None:
-        """Replace cached data and revision metadata after a completed backend operation.
-
-        Args:
-            data: Newly loaded, saved, mutated or cleared backend payload.
-        """
-        self._cached = _copy_session_payload(data)
-        self._revisions = dict(self._storage.domain_revisions())
-
-    def _ensure_open(self) -> None:
-        """Raise when a caller attempts work after storage closure."""
-        if self._closed:
-            raise SessionStorageError("session storage is closed")
-
-
-async def _complete_storage_operation[StorageResultT](
-    operation: Awaitable[StorageResultT], reconcile: Callable[[StorageResultT], None]
-) -> StorageResultT:
-    """Finish an operation despite cancellation, reconcile it, then re-raise cancellation.
-
-    Args:
-        operation: Awaitable storage action that must reach a terminal result before cache reconciliation.
-        reconcile: Callback receiving the successful operation result before deferred cancellation is re-raised.
-    """
-    pending = asyncio.ensure_future(operation)
-    cancellation: asyncio.CancelledError | None = None
-    while not pending.done():
-        try:
-            await asyncio.shield(pending)
-        except asyncio.CancelledError as exc:
-            if cancellation is None:
-                cancellation = exc
-        except BaseException:
-            break
-    try:
-        result = pending.result()
-    except BaseException:
-        if cancellation is not None:
-            raise cancellation from None
-        raise
-    reconcile(result)
-    if cancellation is not None:
-        raise cancellation
-    return result
 
 
 async def _complete_migration_cleanup(operation: Awaitable[None], *, primary_error: BaseException | None) -> None:
@@ -245,12 +138,10 @@ async def _complete_migration_cleanup(operation: Awaitable[None], *, primary_err
     cancellation: asyncio.CancelledError | None = None
     while not cleanup.done():
         try:
-            await asyncio.shield(cleanup)
+            await asyncio.wait((cleanup,))
         except asyncio.CancelledError as exc:
             if cancellation is None:
                 cancellation = exc
-        except BaseException:
-            break
     try:
         cleanup.result()
     except BaseException as exc:
@@ -259,17 +150,6 @@ async def _complete_migration_cleanup(operation: Awaitable[None], *, primary_err
             raise
     if primary_error is None and cancellation is not None:
         raise cancellation
-
-
-def _copy_session_payload(data: SessionPayload | object | None) -> Mapping[str, Any] | None:
-    """Deep-copy a serialized session payload while converting cache sentinels to ``None``.
-
-    Args:
-        data: Payload, cache-empty sentinel or absent value to isolate from caller mutation.
-    """
-    if data is None or data is _SESSION_CACHE_EMPTY:
-        return None
-    return deserialize_session_data(serialize_session_data(cast(SessionPayload, data)))
 
 
 async def _cleanup_auxiliary_download_client(auxiliary: Client, *, auxiliary_index: int) -> None:
@@ -283,12 +163,10 @@ async def _cleanup_auxiliary_download_client(auxiliary: Client, *, auxiliary_ind
     cancellation: asyncio.CancelledError | None = None
     while not cleanup.done():
         try:
-            await asyncio.shield(cleanup)
+            await asyncio.wait((cleanup,))
         except asyncio.CancelledError as exc:
             if cancellation is None:
                 cancellation = exc
-        except BaseException:
-            break
     try:
         cleanup.result()
     except BaseException as exc:
@@ -335,6 +213,7 @@ class Client:
         self._connected = False
         self._session_generation = 0
         self._connect_lock = asyncio.Lock()
+        self._migration_lock = asyncio.Lock()
         self._peer_cache = PeerCache(config, self._storage, self.invoke)
         self._update_manager = UpdateManager(config, self._storage, self.invoke)
         self._sender: RawSender | None = None
@@ -414,9 +293,15 @@ class Client:
         if payload is None:
             raise ValueError("cannot export an empty session")
         record = load_session_record(payload, self.config.dc_id)
-        return export_loaded_session_string(
-            record, format=format, passphrase=passphrase, api_id=self.config.api_id, test_mode=self.config.test_mode
+        export = partial(
+            export_loaded_session_string,
+            record,
+            format=format,
+            passphrase=passphrase,
+            api_id=self.config.api_id,
+            test_mode=self.config.test_mode,
         )
+        return export() if passphrase is None else await asyncio.to_thread(export)
 
     async def import_session_string(
         self,
@@ -450,7 +335,8 @@ class Client:
 
         if self.is_connected:
             raise ConnectionError("session import requires a disconnected client")
-        record = parse_session_string(value, format=format, passphrase=passphrase)
+        parse = partial(parse_session_string, value, format=format, passphrase=passphrase)
+        record = parse() if passphrase is None else await asyncio.to_thread(parse)
         if not allow_mismatch:
             _validate_imported_session_config(record, self.config)
 
@@ -511,18 +397,20 @@ class Client:
     async def connect(self) -> None:
         """Mark the client connected and start update handling when enabled.
 
-        Repeated calls retain the running update manager. The method serializes with ``disconnect`` and rolls back local connection state if startup fails. Network senders remain lazy unless an imported session requires update-state bootstrap.
+        Repeated calls retain the running update manager. The method serializes with ``disconnect`` and rolls back local connection state if startup fails. Signed-in sessions bootstrap a missing cursor or fetch updates received offline.
 
         Raises:
             Exception: Propagates storage, sender or update-manager startup failures.
         """
         started = time.perf_counter()
         async with self._connect_lock:
+            already_connected = self._connected
             self._connected = True
             try:
                 if self._updates_enabled:
                     await self._update_manager.start()
-                    await self._bootstrap_imported_update_state()
+                    if not already_connected:
+                        await self._bootstrap_imported_update_state()
             except BaseException:
                 self._connected = False
                 if self._updates_enabled:
@@ -595,10 +483,15 @@ class Client:
         _emit_client_event("client.disconnect", started, outcome="success")
 
     async def _bootstrap_imported_update_state(self) -> None:
-        """Synchronize update state once after importing a session marked for bootstrap."""
+        """Initialize imported sessions or resume the common update stream for a signed-in account."""
         payload = await self._storage.load()
         record = load_session_record(payload, self.config.dc_id)
         if record.metadata.get("update_state_bootstrap_required") is not True:
+            if record.auth_key is not None:
+                if record.update_state.pts:
+                    self._update_manager._request_difference()
+                elif record.user is not None:
+                    await self._update_manager.sync_state()
             return
         await self._update_manager.sync_state()
 
@@ -801,7 +694,9 @@ class Client:
                 quick_ack_callback=quick_ack_callback,
             )
             await self._peer_cache.remember_raw_entities(result)
-            message = message_from_send_result(result, peer=resolved_peer, text=parsed.text, entities=request_entities)
+            message = message_from_send_result(
+                result, peer=resolved_peer, text=parsed.text, entities=request_entities, random_id=request.random_id
+            )
         except BaseException as exc:
             _emit_client_event(
                 "client.send_message",
@@ -961,7 +856,11 @@ class Client:
             )
             await self._peer_cache.remember_raw_entities(result)
             message = message_from_update_result(
-                result, fallback_peer=resolved_peer, fallback_text=parsed.text, entities=request_entities
+                result,
+                fallback_peer=resolved_peer,
+                fallback_text=parsed.text,
+                entities=request_entities,
+                message_id=request.id,
             )
         except BaseException as exc:
             _emit_client_event(
@@ -1113,7 +1012,9 @@ class Client:
                 quick_ack_callback=file_options["quick_ack_callback"],
             )
             await self._peer_cache.remember_raw_entities(result)
-            message = message_from_send_result(result, peer=resolved_peer, text=parsed.text, entities=request_entities)
+            message = message_from_send_result(
+                result, peer=resolved_peer, text=parsed.text, entities=request_entities, random_id=request.random_id
+            )
         except BaseException as exc:
             _emit_client_event(
                 "client.send_file",
@@ -1302,7 +1203,7 @@ class Client:
             session_count: Preferred number of sessions before availability-based fallback.
 
         Lifecycle:
-            Failed or cancelled transfers stop forwarding new progress callbacks, then cancel and join their workers before removing temporary parts and disconnecting auxiliary clients. An assembly already running in a thread is joined before cleanup and may finish writing the destination despite cancellation. The first failure or cancellation is preserved, and individual auxiliary disconnect failures are logged.
+            Workers write disjoint ranges to one staging file. Failed or cancelled transfers join their workers before removing it and disconnecting auxiliary clients. Final delivery already running in a thread is joined before cleanup and may finish despite cancellation.
         """
         async with self._multi_session_download_lock:
             original_location = download_location_from_media(media)
@@ -1348,15 +1249,18 @@ class Client:
             failure: BaseException | None = None
             completed: MediaDownloadResult | None = None
             try:
-                temporary = tempfile.TemporaryDirectory(prefix="miniproto-download-")
-                part_paths = tuple(Path(temporary.name) / f"worker-{item.index}.part" for item in ranges)
+                parent = Path(destination).parent if isinstance(destination, str | os.PathLike) else None
+                temporary = await run_io(
+                    prepare_staging_directory, parent, on_cancel=lambda directory: directory.cleanup()
+                )
+                stage = Path(temporary.name) / "download.part"
 
                 async def download_worker(worker_client: Client, worker_index: int) -> MediaDownloadResult:
-                    """Download one assigned range to its temporary part file.
+                    """Download one assigned range through its own staging file handle.
 
                     Args:
                         worker_client: Primary or auxiliary client assigned to this range.
-                        worker_index: Index selecting the range and temporary part path.
+                        worker_index: Index selecting the assigned range.
                     """
                     item = ranges[worker_index]
                     worker_options = dict(options)
@@ -1376,7 +1280,13 @@ class Client:
                         range_cache=False,
                         read_ahead_bytes=0,
                     )
-                    return await worker_client._download_media_single(media, part_paths[worker_index], worker_options)
+                    with await run_io(
+                        open_staged_range, stage, item.offset, on_cancel=lambda handle: handle.close()
+                    ) as output:
+                        result = await worker_client._download_media_single(media, output, worker_options)
+                        if output.tell() != item.offset + item.limit:
+                            raise MediaDownloadError(f"multi-session worker {item.index} wrote an incomplete range")
+                        return result
 
                 for index, worker_client in enumerate(clients):
                     workers.append(asyncio.create_task(download_worker(worker_client, index)))
@@ -1391,7 +1301,7 @@ class Client:
                         raise RuntimeError(
                             f"multi-session worker {item.index} size mismatch: expected {item.limit}, got {result.bytes_downloaded}"
                         )
-                assembly = asyncio.create_task(asyncio.to_thread(assemble_download_parts, part_paths, destination, expected_size=total_size))  # fmt: skip
+                assembly = asyncio.create_task(asyncio.to_thread(finish_staged_download, stage, destination, expected_size=total_size))  # fmt: skip
                 await asyncio.wait((assembly,))
                 resolved_destination, data = assembly.result()
                 completed = MediaDownloadResult(
@@ -1419,7 +1329,7 @@ class Client:
                     await asyncio.gather(assembly, return_exceptions=True)
                 try:
                     if temporary is not None:
-                        temporary.cleanup()
+                        await asyncio.to_thread(temporary.cleanup)
                 except BaseException as exc:
                     if failure is None:
                         failure = exc
@@ -1673,11 +1583,13 @@ class Client:
             miniproto.errors.RequestTimeout: If a connected sender's request times out and eligible retries are exhausted.
             miniproto.errors.ClientDisconnected: If a transport failure leaves the client or sender disconnected after retries.
             miniproto.errors.AmbiguousRpcResult: If a transport failure leaves a non-replayable request's execution uncertain.
+            miniproto.errors.PendingRpcLimitExceeded: Immediately when this sender already has ``max_pending_rpcs`` requests in flight.
+            DatacenterMigration: For a raw file request that requires another DC. The high-level media API follows these redirects.
 
         Lifecycle:
-            Lazy sender construction is serialized. Datacenter migration can update the main session and retry even when ``retry=False``. Dedicated media lanes route file migrations without changing the main session. RPC-result decompression uses ``config.transport.max_payload_size`` as its output bound.
+            Phone, network and user migrations can update the main session and retry even when ``retry=False``. Statistics requests follow a server redirect once on a separate authorized connection. Dedicated media lanes route file migrations. RPC-result decompression uses ``config.transport.max_payload_size`` as its output bound.
         """
-        return await self._invoke_via_sender(
+        result = await self._invoke_via_sender(
             raw_request,
             ensure_sender=self._ensure_sender,
             drop_sender=self._drop_sender,
@@ -1687,6 +1599,9 @@ class Client:
             quick_ack=quick_ack,
             quick_ack_callback=quick_ack_callback,
         )
+        if self._updates_enabled:
+            await self._update_manager._feed_rpc_result(raw_request, result)
+        return result
 
     async def _invoke_via_sender(
         self,
@@ -1784,13 +1699,7 @@ class Client:
                 raise cached_flood_wait
             sender = await ensure_sender()
             sender_auth = _sender_auth_identity(sender)
-            needs_init = sender_needs_init(sender)
-            wrapped_request = wrap_raw_request(
-                raw_request,
-                self.config,
-                needs_init=needs_init,
-                without_updates=(without_updates or not self._updates_enabled) and needs_init,
-            )
+            wrapped_request = self._prepare_sender_request(sender, raw_request, without_updates=without_updates)
             try:
                 permit = await media_transfer.acquire(_media_request_weight(raw_request)) if media_transfer is not None else None  # fmt: skip
                 try:
@@ -1807,7 +1716,8 @@ class Client:
                         raw_result = await sender.request(
                             wrapped_request, content_related=True, retry_safe=retryable, request_timeout=timeout
                         )
-                    mark_sender_initialized(sender)
+                    if not isinstance(sender, MTProtoSender):
+                        mark_sender_initialized(sender)
                     result = decode_rpc_response(raw_result, raw_request, max_output_size=self.config.transport.max_payload_size)  # fmt: skip
                 finally:
                     if permit is not None:
@@ -1821,6 +1731,19 @@ class Client:
                     started, outcome="cancelled", request=request_name, attempts=attempts + 1, retryable=retryable
                 )
                 raise
+            except TransportFlood as exc:
+                await drop_sender(sender)
+                if not retryable:
+                    raise AmbiguousRpcResult(request=raw_request) from exc
+                if not threshold or attempts >= self.config.max_request_retries:
+                    raise
+                backoff = min(2 ** min(attempts, 8), max(1.0, self.config.transport.reconnect_backoff_max))
+                delay = random.uniform(backoff / 2, backoff)  # noqa: S311 - reconnect jitter carries no secrets
+                if delay > threshold:
+                    raise
+                attempts += 1
+                await asyncio.sleep(delay)
+                continue
             except FloodWait as exc:
                 self._method_flood_wait_cache.remember(raw_request, exc)
                 should_sleep = (
@@ -1860,7 +1783,26 @@ class Client:
                 )
                 raise
             except DatacenterMigration as exc:
-                if not migrate_session:
+                if (
+                    migrate_session
+                    and exc.kind == "STATS"
+                    and request_name.startswith("stats.")
+                    and exc.dc_id != await self._current_dc_id()
+                ):
+                    pool = await self._get_media_pool(kind="stats", lane_count=1, dc_id=exc.dc_id)
+                    return await pool.invoke(
+                        raw_request,
+                        request_timeout=timeout,
+                        flood_sleep_threshold=threshold,
+                        retry=retry,
+                        quick_ack=quick_ack,
+                        quick_ack_callback=deliver_quick_ack if quick_ack_callback is not None else None,
+                    )
+                if (
+                    not migrate_session
+                    or exc.kind not in {"USER", "PHONE", "NETWORK"}
+                    or request_name == "auth.exportAuthorization"
+                ):
                     # Media-lane requests never migrate the main session; the
                     # caller re-resolves its pool to the indicated DC instead
                     # (FILE_MIGRATE_X handling lives in _MediaInvokeContext).
@@ -1873,9 +1815,11 @@ class Client:
                         error_type=type(exc).__name__,
                     )
                     raise
-                await self._migrate_main_session(sender, exc)
-                await drop_sender(sender)
                 if self.is_connected and migration_attempts < max(1, self.config.max_request_retries):
+                    async with self._migration_lock:
+                        if sender is self._sender:
+                            await self._migrate_main_session(sender, exc)
+                            await drop_sender(sender)
                     migration_attempts += 1
                     attempts += 1
                     continue
@@ -2004,7 +1948,7 @@ class Client:
     ) -> UpdateHandler[UpdateT] | Callable[[UpdateHandler[UpdateT]], UpdateHandler[UpdateT]]:
         """Register an update handler directly or return a decorator for that handler type.
 
-        Handlers match with ``isinstance`` and run sequentially. Callback-only delivery retains no iterator copies. With an active iterator, public-queue admission precedes handlers and ``drop_newest`` overflow skips their delivery. A background handler failure stops processing and propagates through ``wait_for_updates``, subsequent raw intake and disconnect.
+        Handlers match with ``isinstance`` and run sequentially. Callback-only delivery retains no iterator copies. With an active iterator, public-queue admission precedes handlers and ``drop_newest`` overflow skips their delivery. Background handler failures are logged. With explicit ``"raise"`` policy they stop processing and propagate through ``wait_for_updates``, subsequent raw intake and disconnect.
 
         Args:
             update_type: Normalized update subclass accepted by the handler.
@@ -2134,7 +2078,7 @@ class Client:
         started = time.perf_counter()
         before = load_session_record(await self._storage.load(), self.config.dc_id)
         exported = await AuthService(self.config, self._storage, self.invoke).handle_dc_migration(error)
-        target_key, target_salt = await self._ensure_media_dc_auth(error.dc_id)
+        target_key, target_salt = await self._ensure_media_dc_auth(error.dc_id, allow_media_only=False)
         target_sender = await build_sender_from_session(
             self.config,
             self._storage,
@@ -2221,6 +2165,8 @@ class Client:
         recv_message = getattr(sender, "recv_message", None)
         if not callable(recv_message):
             return
+        if isinstance(sender, MTProtoSender):
+            sender.on_new_session = self._update_manager._request_difference
         self._dispatch_sender = sender
         self._receive_dispatch_task = asyncio.create_task(self._receive_dispatch_loop(sender))
 
@@ -2261,11 +2207,16 @@ class Client:
                 raw_update = _decode_pushed_payload(message.body, max_output_size=self.config.transport.max_payload_size)  # fmt: skip
             except (TLCodecError, ValueError) as exc:
                 record_metric("client.update_decode_errors", 1, attributes={"error_type": type(exc).__name__})
+                self._update_manager._request_difference()
                 continue
             if raw_update is None:
                 continue
             record_metric("client.raw_updates_dispatched", 1)
-            await self._update_manager.feed_raw_update(raw_update)
+            try:
+                await self._update_manager.feed_raw_update(raw_update)
+            except asyncio.QueueFull:
+                record_metric("client.receive_dispatch_errors", 1, attributes={"error_type": "QueueFull"})
+                self._update_manager._request_difference()
 
     def _on_salt_change(self, server_salt: int, *, session_generation: int | None = None) -> None:
         """Record a changed main-session salt and schedule debounced persistence.
@@ -2285,8 +2236,9 @@ class Client:
         """Persist a changed server salt after the debounce interval, recording failures."""
         # Debounced so a burst of salt changes mid-transfer does not fsync per change.
         try:
-            await asyncio.sleep(_SALT_PERSIST_DELAY)
-            await self._persist_server_salt()
+            while self._salt_dirty:
+                await asyncio.sleep(_SALT_PERSIST_DELAY)
+                await self._persist_server_salt()
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -2307,7 +2259,6 @@ class Client:
         salt = self._latest_server_salt
         if salt is None or not self._salt_dirty:
             return
-        self._salt_dirty = False
 
         def persist(payload: Mapping[str, Any] | None) -> SessionPayload:
             """Replace session metadata with the latest persisted server salt.
@@ -2321,13 +2272,15 @@ class Client:
             return replace(record, metadata=metadata)
 
         await self._storage.mutate(persist)
+        if self._latest_server_salt == salt:
+            self._salt_dirty = False
         record_metric("client.server_salt_persisted", 1)
 
     async def _get_media_pool(self, *, kind: str, lane_count: int, dc_id: int | None = None) -> _MediaSenderPool:
         """Return the grow-only sender pool for a transfer direction and datacenter.
 
         Args:
-            kind: Transfer direction key, currently ``"download"`` or ``"upload"``.
+            kind: Connection pool for downloads, uploads or redirected statistics requests.
             lane_count: Minimum number of lanes the grow-only pool must provide.
             dc_id: Explicit media datacenter or ``None`` to use the session's current datacenter.
         """
@@ -2346,7 +2299,7 @@ class Client:
                 )
                 return pool
             record = load_session_record(await self._storage.load(), self.config.dc_id)
-            select_dc_option(record.dc_options, target_dc, allow_media_only=True)
+            select_dc_option(record.dc_options, target_dc, allow_media_only=kind != "stats")
             pool = _MediaSenderPool(self, lane_count, kind=kind, dc_id=target_dc)
             self._media_pools[key] = pool
             return pool
@@ -2492,21 +2445,24 @@ class Client:
             )
         return await self._build_foreign_media_sender(dc_id, session_generation=session_generation)
 
-    async def _build_foreign_media_sender(self, dc_id: int, *, session_generation: int | None = None) -> RawSender:
-        """Build a foreign-DC media sender with its own auth key and imported authorization.
+    async def _build_foreign_media_sender(
+        self, dc_id: int, *, session_generation: int | None = None, allow_media_only: bool = True
+    ) -> RawSender:
+        """Build a foreign-DC sender with its own auth key and imported authorization.
 
         Store foreign-DC auth material alongside the main session without replacing its active DC or key.
 
         Args:
             dc_id: Foreign media datacenter requiring its own key and imported authorization.
             session_generation: Account generation captured before resolving the media DC
+            allow_media_only: Whether the sender may connect to an endpoint reserved for files.
         """
         auth_key_override: bytes | None = None
         server_salt: int | None = None
         if session_generation is None:
             session_generation = self._session_generation
         if self._sender_factory is None:
-            auth_key_override, server_salt = await self._ensure_media_dc_auth(dc_id)
+            auth_key_override, server_salt = await self._ensure_media_dc_auth(dc_id, allow_media_only=allow_media_only)
         sender = await build_sender_from_session(
             self.config,
             self._storage,
@@ -2516,22 +2472,23 @@ class Client:
             on_salt_change=lambda salt: self._on_media_dc_salt(dc_id, salt, session_generation=session_generation),
             dc_id_override=dc_id,
             auth_key_override=auth_key_override,
-            allow_media_only=True,
+            allow_media_only=allow_media_only,
         )
         try:
             await self._import_media_authorization(sender, dc_id)
-        except BaseException:
-            await sender.disconnect()
+        except BaseException as exc:
+            await _complete_migration_cleanup(sender.disconnect(), primary_error=exc)
             raise
         return sender
 
-    async def _ensure_media_dc_auth(self, dc_id: int) -> tuple[bytes, int]:
+    async def _ensure_media_dc_auth(self, dc_id: int, *, allow_media_only: bool = True) -> tuple[bytes, int]:
         """Return persisted or newly exchanged auth material for a foreign media datacenter.
 
         Persist the key and salt in the selected storage backend's per-DC metadata. Media lanes reuse them without replacing the active key. Main-session migration may activate them separately.
 
         Args:
             dc_id: Foreign media datacenter whose auth key and salt are loaded or exchanged.
+            allow_media_only: Whether a new key exchange may use a file-only endpoint.
         """
         cached = self._dc_auth_cache.get(dc_id)
         if cached is not None:
@@ -2548,7 +2505,7 @@ class Client:
                 return stored
             if not record.dc_options:
                 raise InvalidDatacenter(f"no DC options stored for dc_id={dc_id}")
-            option = select_dc_option(record.dc_options, dc_id, allow_media_only=True)
+            option = select_dc_option(record.dc_options, dc_id, allow_media_only=allow_media_only)
             started = time.perf_counter()
             transport = UnencryptedAuthKeyTransport(ConnectionEndpoint(option.ip_address, option.port), self.config)
             try:
@@ -2604,14 +2561,32 @@ class Client:
         """
         started = time.perf_counter()
         request = functions.AuthImportAuthorization(id=exported.id, bytes=exported.bytes)
-        wrapped = wrap_raw_request(request, self.config, needs_init=sender_needs_init(sender), without_updates=True)
+        wrapped = self._prepare_sender_request(sender, request, without_updates=True)
         raw_result = await sender.request(
             wrapped, content_related=True, retry_safe=False, request_timeout=self.config.request_timeout
         )
-        mark_sender_initialized(sender)
+        if not isinstance(sender, MTProtoSender):
+            mark_sender_initialized(sender)
         decode_rpc_response(raw_result, request, max_output_size=self.config.transport.max_payload_size)
         record_metric("client.media_auth_imports", 1, attributes={"target_dc_id": dc_id})
         _emit_client_event("client.media_auth_import", started, outcome="success", target_dc_id=dc_id)
+
+    def _prepare_sender_request(self, sender: RawSender, request: object, *, without_updates: bool) -> object:
+        """Prepare initialization for custom senders or install the per-connection initializer on managed senders.
+
+        Args:
+            sender: Sender that will transmit the request.
+            request: Raw Telegram method or invocation envelope.
+            without_updates: Whether this connection should suppress update delivery.
+        """
+        suppress_updates = without_updates or not self._updates_enabled
+        if isinstance(sender, MTProtoSender):
+            if sender.prepare_request is None:
+                sender.prepare_request = partial(wrap_raw_request, config=self.config, without_updates=suppress_updates)
+            return request
+        return wrap_raw_request(
+            request, self.config, needs_init=sender_needs_init(sender), without_updates=suppress_updates
+        )
 
     def _on_media_dc_salt(self, dc_id: int, server_salt: int, *, session_generation: int | None = None) -> None:
         """Update the in-memory salt for an already cached foreign media key.
@@ -2626,520 +2601,6 @@ class Client:
         cached = self._dc_auth_cache.get(dc_id)
         if cached is not None:
             self._dc_auth_cache[dc_id] = (cached[0], server_salt)
-
-
-class _MediaInvokeContext:
-    """Async callable that routes media RPCs through a scheduled per-DC lane pool.
-
-    Args:
-        client: Owning high-level client that provides sender pools and scheduler registry.
-        lane_count: Number of media sender lanes to prewarm; zero routes requests through the main sender.
-        kind: Transfer direction registered with the scheduler.
-        dc_id: Optional fixed media datacenter; omitted values resolve from current session state.
-        total_size: Optional total transfer bytes supplied to scheduler accounting.
-        priority: Default foreground or background scheduler priority.
-        defer_transfer: Whether opening the context should postpone transfer registration until requested.
-    """
-
-    def __init__(
-        self,
-        client: Client,
-        lane_count: int,
-        *,
-        kind: Literal["download", "upload"],
-        dc_id: int | None = None,
-        total_size: int | None = None,
-        priority: MediaPriority = "foreground",
-        defer_transfer: bool = False,
-    ) -> None:
-        """Bind a client, transfer direction, lane count, optional target DC and scheduler policy.
-
-        Args:
-            client: Owning client used for sender pools, current DC lookup and scheduling.
-            lane_count: Requested number of media lanes, with zero disabling pool use.
-            kind: Download or upload transfer direction.
-            dc_id: Optional media datacenter override.
-            total_size: Optional byte total for the persistent scheduler transfer.
-            priority: Default scheduler priority for non-overridden requests.
-            defer_transfer: Whether to wait for ``register_transfer`` rather than registering on entry.
-        """
-        self._client = client
-        self._lane_count = lane_count
-        self._kind = kind
-        self._dc_id = dc_id
-        self._total_size = total_size
-        self._priority = priority
-        self._defer_transfer = defer_transfer
-        self._pool: _MediaSenderPool | None = None
-        self._transfer: MediaTransfer | None = None
-        self._cdn_transfers: dict[int, MediaTransfer] = {}
-        self._target_dc: int | None = None
-        self._closed = False
-
-    async def __aenter__(self) -> _MediaInvokeContext:
-        """Resolve and prewarm lanes, then register a transfer unless registration is deferred."""
-        if not self._client.is_connected:
-            raise ConnectionError("client must be connected before starting media requests")
-        self._target_dc = self._dc_id if self._dc_id is not None else await self._client._current_dc_id()
-        if self._lane_count > 0:
-            self._pool = await self._client._get_media_pool(
-                kind=self._kind, lane_count=self._lane_count, dc_id=self._target_dc
-            )
-            await self._pool.prewarm()
-        if not self._defer_transfer:
-            await self.register_transfer(self._total_size)
-        return self
-
-    async def __aexit__(
-        self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: object | None
-    ) -> None:
-        """Close the owned scheduler transfers when leaving the async context.
-
-        Args:
-            exc_type: Exception class that left the context, if any.
-            exc: Exception instance that left the context, if any.
-            tb: Context-manager traceback object, if any.
-        """
-        del exc_type, exc, tb
-        self._closed = True
-        transfer = self._transfer
-        self._transfer = None
-        if transfer is not None:
-            await transfer.close()
-        cdn_transfers = tuple(self._cdn_transfers.values())
-        self._cdn_transfers.clear()
-        for cdn_transfer in cdn_transfers:
-            await cdn_transfer.close()
-
-    async def register_transfer(
-        self, total_size: int | None, *, priority: MediaPriority | None = None
-    ) -> MediaTransfer:
-        """Return the context transfer, opening it lazily with the selected priority.
-
-        Raises:
-            RuntimeError: If the context has already exited.
-
-        Args:
-            total_size: Optional byte total recorded for a newly opened scheduler transfer.
-            priority: Optional per-transfer priority overriding the context default.
-        """
-        if self._closed:
-            raise RuntimeError("media invoke context is closed")
-        if self._transfer is not None:
-            return self._transfer
-        target_dc = self._target_dc
-        if target_dc is None:
-            target_dc = self._dc_id if self._dc_id is not None else await self._client._current_dc_id()
-            self._target_dc = target_dc
-        self._transfer = self._client._media_schedulers.open_transfer(
-            dc_id=target_dc,
-            direction=self._kind,
-            total_size=total_size,
-            priority=self._priority if priority is None else priority,
-        )
-        return self._transfer
-
-    async def __call__(self, raw_request: object, **kwargs: Any) -> object:
-        """Schedule, dispatch and release one media RPC, rerouting FILE migrations to another DC.
-
-        Background requests receive temporary transfers so they do not consume the foreground transfer's budget.
-
-        Args:
-            raw_request: Generated media TL request whose payload or limit determines scheduler weight.
-            **kwargs: Invocation options forwarded to the main client or selected media lane; ``_media_priority`` is consumed locally.
-
-        Raises:
-            ValueError: If ``_media_priority`` is not ``"foreground"`` or ``"background"``.
-        """
-        request_priority = cast(MediaPriority, kwargs.pop("_media_priority", self._priority))
-        if request_priority not in {"foreground", "background"}:
-            raise ValueError("_media_priority must be foreground or background")
-        temporary_transfer = request_priority == "background"
-        transfer = (
-            self._client._media_schedulers.open_transfer(
-                dc_id=self._target_dc or await self._client._current_dc_id(),
-                direction=self._kind,
-                total_size=None,
-                priority="background",
-            )
-            if temporary_transfer
-            else self._transfer or await self.register_transfer(self._total_size)
-        )
-        try:
-            while True:
-                permit = await transfer.acquire(_media_request_weight(raw_request))
-                migration: DatacenterMigration | None = None
-                try:
-                    pool = self._pool
-                    if pool is None:
-                        return await self._client.invoke(raw_request, **kwargs)
-                    return await pool.invoke(raw_request, **kwargs)
-                except DatacenterMigration as exc:
-                    if exc.kind != "FILE":
-                        raise
-                    migration = exc
-                finally:
-                    permit.release()
-                assert migration is not None
-                record_metric(
-                    "client.media_file_migrations", 1, attributes={"kind": self._kind, "target_dc_id": migration.dc_id}
-                )
-                self._target_dc = migration.dc_id
-                self._pool = await self._client._get_media_pool(
-                    kind=self._kind, lane_count=max(1, self._lane_count), dc_id=migration.dc_id
-                )
-                await self._pool.prewarm()
-                await transfer.rebind(migration.dc_id)
-        finally:
-            if temporary_transfer:
-                await transfer.close()
-
-    async def invoke_cdn(self, raw_request: object, *, dc_id: int, **kwargs: Any) -> object:
-        """Invoke a CDN retrieval RPC through an independently authenticated CDN sender.
-
-        Args:
-            raw_request: CDN-only request, normally ``upload.getCdnFile``.
-            dc_id: CDN datacenter carried by the file redirect.
-            **kwargs: Request timeout, flood-wait and retry options forwarded to the sender lifecycle.
-        """
-        if self._closed:
-            raise RuntimeError("media invoke context is closed")
-        transfer = self._cdn_transfers.get(dc_id)
-        if transfer is None:
-            origin_transfer = self._transfer or await self.register_transfer(self._total_size)
-            transfer = self._client._media_schedulers.open_transfer(
-                dc_id=dc_id,
-                direction="download",
-                total_size=origin_transfer.total_size,
-                priority=origin_transfer.priority,
-            )
-            self._cdn_transfers[dc_id] = transfer
-
-        async def ensure_sender() -> RawSender:
-            """Return the current cached sender for the redirected CDN datacenter."""
-            return await self._client._get_cdn_sender(dc_id)
-
-        async def drop_sender(expected: RawSender) -> None:
-            """Drop only the failed CDN sender instance.
-
-            Args:
-                expected: Failed CDN sender that must not evict a newer replacement.
-            """
-            await self._client._drop_cdn_sender(dc_id, expected)
-
-        return await self._client._invoke_via_sender(
-            raw_request,
-            ensure_sender=ensure_sender,
-            drop_sender=drop_sender,
-            request_timeout=kwargs.pop("request_timeout", None),
-            flood_sleep_threshold=kwargs.pop("flood_sleep_threshold", None),
-            retry=kwargs.pop("retry", None),
-            without_updates=True,
-            migrate_session=False,
-            cdn_auth=True,
-            media_transfer=transfer,
-            **kwargs,
-        )
-
-
-def _media_request_weight(raw_request: object) -> int:
-    """Estimate scheduler byte weight from request payload, limit or the default unit.
-
-    Args:
-        raw_request: Raw request inspected for a nonempty ``bytes`` payload or positive ``limit`` field.
-    """
-    payload = getattr(raw_request, "bytes", None)
-    if isinstance(payload, bytes | bytearray | memoryview) and payload:
-        return len(payload)
-    limit = getattr(raw_request, "limit", None)
-    if isinstance(limit, int) and limit > 0:
-        return limit
-    return MEDIA_SCHEDULER_UNIT
-
-
-class _MediaSenderPool:
-    """Grow-only, least-loaded pool of independent media sender lanes for one DC and direction.
-
-    Args:
-        client: Client that creates and invokes per-lane senders.
-        lane_count: Initial requested lane count; at least one lane is created.
-        kind: Transfer direction shared by every lane.
-        dc_id: Datacenter shared by every lane in this pool.
-    """
-
-    def __init__(self, client: Client, lane_count: int, *, kind: str, dc_id: int) -> None:
-        """Create at least one lane and optionally start its idle reaper.
-
-        Args:
-            client: Client used to construct every lane sender.
-            lane_count: Initial requested number of lanes, clamped to one minimum.
-            kind: Transfer direction attached to pool telemetry and scheduling.
-            dc_id: Datacenter ID attached to all created lanes.
-        """
-        self._client = client
-        self._kind = kind
-        self._dc_id = dc_id
-        self._lanes: list[_MediaSenderLane] = [
-            _MediaSenderLane(client, index, kind=kind, dc_id=dc_id) for index in range(max(1, lane_count))
-        ]
-        self._lock = asyncio.Lock()
-        self._next_lane_index = 0
-        self._idle_reaper: asyncio.Task[None] | None = None
-        self._closing = False
-        idle_close = client.config.media_idle_close
-        if idle_close is not None:
-            self._idle_reaper = asyncio.create_task(self._reap_idle_lanes(idle_close))
-        record_metric(
-            "client.media_lane_pool_created",
-            1,
-            attributes={"kind": self._kind, "dc_id": self._dc_id, "lanes": len(self._lanes)},
-        )
-
-    def ensure_lanes(self, lane_count: int) -> None:
-        """Grow the lane set to ``lane_count`` without orphaning in-flight requests.
-
-        Args:
-            lane_count: Requested minimum lane count; smaller values leave the grow-only pool unchanged.
-        """
-        # Grow-only: shrinking would orphan in-flight requests; idle lanes are
-        # closed by the reaper instead.
-        while len(self._lanes) < lane_count:
-            self._lanes.append(_MediaSenderLane(self._client, len(self._lanes), kind=self._kind, dc_id=self._dc_id))
-            record_metric(
-                "client.media_lane_pool_resized",
-                1,
-                attributes={"kind": self._kind, "dc_id": self._dc_id, "lanes": len(self._lanes)},
-            )
-
-    async def prewarm(self) -> None:
-        """Open lane senders in parallel, deferring any remaining initialization to their first RPC."""
-        results = await asyncio.gather(*(lane.ensure_sender() for lane in tuple(self._lanes)), return_exceptions=True)
-        for result in results:
-            if isinstance(result, BaseException):
-                # Lazily rebuilt on first use; prewarm is best-effort.
-                record_metric(
-                    "client.media_lane_prewarm_errors",
-                    1,
-                    attributes={"kind": self._kind, "dc_id": self._dc_id, "error_type": type(result).__name__},
-                )
-
-    async def invoke(
-        self,
-        raw_request: object,
-        *,
-        request_timeout: float | None = None,
-        flood_sleep_threshold: int | None = None,
-        retry: bool | None = None,
-    ) -> object:
-        """Acquire the least-loaded lane, invoke one request and release it afterward.
-
-        Args:
-            raw_request: Generated media request sent through the selected lane.
-            request_timeout: Optional request timeout forwarded to shared invocation logic.
-            flood_sleep_threshold: Optional flood-wait ceiling forwarded to shared invocation logic.
-            retry: Optional retry eligibility override forwarded to shared invocation logic.
-        """
-        lane = await self._acquire_lane()
-        try:
-            record_metric(
-                "client.media_lane_requests",
-                1,
-                attributes={"kind": self._kind, "dc_id": self._dc_id, "lane": lane.index},
-            )
-            return await self._client._invoke_via_sender(
-                raw_request,
-                ensure_sender=lane.ensure_sender,
-                drop_sender=lane.drop_sender,
-                request_timeout=request_timeout,
-                flood_sleep_threshold=flood_sleep_threshold,
-                retry=retry,
-                without_updates=True,
-                migrate_session=False,
-            )
-        finally:
-            await self._release_lane(lane)
-
-    async def close(self) -> None:
-        """Stop idle reaping and close every lane sender."""
-        self._closing = True
-        reaper = self._idle_reaper
-        self._idle_reaper = None
-        reaper_error: BaseException | None = None
-        if reaper is not None:
-            if not reaper.done():
-                reaper.cancel()
-            try:
-                await reaper
-            except asyncio.CancelledError:
-                pass
-            except BaseException as exc:
-                reaper_error = exc
-        results = await asyncio.gather(*(lane.close() for lane in tuple(self._lanes)), return_exceptions=True)
-        if reaper_error is not None:
-            raise reaper_error
-        for result in results:
-            if isinstance(result, BaseException):
-                raise result
-
-    async def _reap_idle_lanes(self, idle_close: float) -> None:
-        """Periodically close inactive lane senders after ``idle_close`` seconds.
-
-        Args:
-            idle_close: Seconds of zero active requests before a connected lane sender is dropped.
-        """
-        tick = max(0.05, min(idle_close / 4, 30.0))
-        while not self._closing:
-            await asyncio.sleep(tick)
-            now = time.monotonic()
-            for lane in tuple(self._lanes):
-                if lane.active_requests == 0 and lane.has_sender and now - lane.last_used >= idle_close:
-                    await lane.drop_sender(reason="idle")
-
-    async def _acquire_lane(self) -> _MediaSenderLane:
-        """Select a least-loaded lane in rotating order and increment its active count."""
-        async with self._lock:
-            min_active = min(lane.active_requests for lane in self._lanes)
-            self._next_lane_index %= len(self._lanes)
-            lane = self._lanes[self._next_lane_index]
-            for offset in range(len(self._lanes)):
-                candidate = self._lanes[(self._next_lane_index + offset) % len(self._lanes)]
-                if candidate.active_requests == min_active:
-                    lane = candidate
-                    break
-            self._next_lane_index = (lane.index + 1) % len(self._lanes)
-            lane.active_requests += 1
-            lane.touch()
-            return lane
-
-    async def _release_lane(self, lane: _MediaSenderLane) -> None:
-        """Decrement a lane's active count and refresh its last-use timestamp.
-
-        Args:
-            lane: Previously acquired pool lane whose request has completed.
-        """
-        async with self._lock:
-            lane.active_requests = max(0, lane.active_requests - 1)
-            lane.touch()
-
-
-class _MediaSenderLane:
-    """One lazily connected media sender with serialized replacement and activity tracking.
-
-    Args:
-        client: Client used to construct this lane's sender.
-        index: Stable zero-based lane index within its pool.
-        kind: Transfer direction for metrics and sender construction.
-        dc_id: Datacenter hosting this lane's sender.
-    """
-
-    def __init__(self, client: Client, index: int, *, kind: str, dc_id: int) -> None:
-        """Create an unconnected lane identified within its pool.
-
-        Args:
-            client: Client used to build a sender lazily.
-            index: Stable lane index used for selection and telemetry.
-            kind: Transfer direction shared with the pool.
-            dc_id: Datacenter assigned to this lane.
-        """
-        self._client = client
-        self._index = index
-        self._kind = kind
-        self._dc_id = dc_id
-        self._sender: RawSender | None = None
-        self._lock = asyncio.Lock()
-        self.active_requests = 0
-        self.last_used = time.monotonic()
-
-    @property
-    def index(self) -> int:
-        """Zero-based immutable lane index within its pool."""
-        return self._index
-
-    @property
-    def has_sender(self) -> bool:
-        """Whether a sender object is currently attached to this lane."""
-        return self._sender is not None
-
-    def touch(self) -> None:
-        """Refresh the monotonic timestamp used by the pool's idle reaper."""
-        self.last_used = time.monotonic()
-
-    async def ensure_sender(self) -> RawSender:
-        """Return a usable lane sender, replacing a fatal or disconnected one."""
-        sender = self._sender
-        if sender is not None and _sender_is_usable(sender) and not _sender_fatal_pending(sender):
-            return sender
-        async with self._lock:
-            sender = self._sender
-            if sender is not None:
-                take_fatal = getattr(sender, "take_fatal_error", None)
-                fatal = take_fatal() if callable(take_fatal) else None
-                if fatal is None and _sender_is_usable(sender):
-                    # Mid-reconnect senders self-heal on the next request; rebuilding
-                    # the lane would churn sessions on every server-side close.
-                    return sender
-                if fatal is not None:
-                    record_metric(
-                        "client.media_lane_fatal_errors",
-                        1,
-                        attributes={
-                            "kind": self._kind,
-                            "dc_id": self._dc_id,
-                            "lane": self._index,
-                            "error_type": type(fatal).__name__,
-                        },
-                    )
-                self._sender = None
-                await sender.disconnect()
-                record_metric(
-                    "client.media_lane_drops",
-                    1,
-                    attributes={
-                        "kind": self._kind,
-                        "dc_id": self._dc_id,
-                        "lane": self._index,
-                        "reason": "fatal" if fatal is not None else "disconnected",
-                    },
-                )
-            self._sender = await self._client._build_media_sender(self._dc_id)
-            self.touch()
-            record_metric(
-                "client.media_lane_builds",
-                1,
-                attributes={"kind": self._kind, "dc_id": self._dc_id, "lane": self._index},
-            )
-            return self._sender
-
-    async def drop_sender(self, expected: RawSender | None = None, *, reason: str = "drop") -> None:
-        """Detach and disconnect this lane's sender unless ``expected`` is stale.
-
-        Args:
-            expected: Optional sender that must still be current before it is dropped.
-            reason: Telemetry reason for the drop, defaulting to ``"drop"``.
-        """
-        async with self._lock:
-            sender = self._sender
-            if expected is not None and sender is not expected:
-                # The lane was already rebuilt for other requests; disconnecting the
-                # stale caller's sender here would kill the replacement's traffic.
-                record_metric(
-                    "client.media_lane_drop_skipped",
-                    1,
-                    attributes={"kind": self._kind, "dc_id": self._dc_id, "lane": self._index, "reason": reason},
-                )
-                return
-            self._sender = None
-        if sender is not None:
-            await sender.disconnect()
-            record_metric(
-                "client.media_lane_drops",
-                1,
-                attributes={"kind": self._kind, "dc_id": self._dc_id, "lane": self._index, "reason": reason},
-            )
-
-    async def close(self) -> None:
-        """Close this lane by dropping its current sender."""
-        await self.drop_sender(reason="close")
 
 
 _SEND_MESSAGE_OPTION_DEFAULTS: dict[str, object] = {
@@ -3214,27 +2675,6 @@ def _sender_auth_identity(sender: RawSender) -> tuple[int, bytes] | None:
     if type(dc_id) is not int or dc_id <= 0 or not isinstance(key, bytes | bytearray | memoryview) or len(key) != 256:
         return None
     return dc_id, bytes(key)
-
-
-def _sender_is_usable(sender: RawSender) -> bool:
-    """Return sender usability, supporting older senders without ``is_usable``.
-
-    Args:
-        sender: Sender exposing either an ``is_usable`` indicator or an ``is_connected`` fallback.
-    """
-    usable = getattr(sender, "is_usable", None)
-    if usable is None:
-        return sender.is_connected
-    return bool(usable)
-
-
-def _sender_fatal_pending(sender: RawSender) -> bool:
-    """Return whether a sender has a deferred fatal receive-loop error.
-
-    Args:
-        sender: Sender inspected for its optional fatal-error indicator.
-    """
-    return bool(getattr(sender, "has_fatal_error", False))
 
 
 def _decode_pushed_payload(data: bytes, *, max_output_size: int = DEFAULT_GZIP_MAX_OUTPUT_SIZE) -> object | None:
@@ -3420,7 +2860,7 @@ def _raw_message_from_media(media: object) -> types.Message | None:
     """
     if isinstance(media, types.Message):
         return media
-    if isinstance(media, Media):
+    if isinstance(media, Media | Message):
         return _raw_message_from_media(media.raw)
     return None
 
@@ -3646,6 +3086,8 @@ def _record_flood_wait_metric(
         attempt: One-based invocation attempt count.
         slept_so_far: Cumulative automatic sleep seconds before this decision.
     """
+    if get_metrics_sink() is None:
+        return
     record_metric(
         "rpc.flood_wait_seconds",
         error.seconds,
@@ -3672,16 +3114,14 @@ def _emit_client_event(event: str, started: float, *, outcome: str, **fields: ob
         outcome: Structured result label controlling log severity.
         **fields: Additional structured event attributes.
     """
+    level = logging.ERROR if outcome == "error" else logging.INFO
+    metrics_enabled = get_metrics_sink() is not None
+    if not metrics_enabled and not _LOGGER.isEnabledFor(level):
+        return
     duration_ms = (time.perf_counter() - started) * 1000
-    record_metric(f"{event}.duration", duration_ms, unit="ms", attributes={"outcome": outcome})
-    emit_event(
-        _LOGGER,
-        logging.ERROR if outcome == "error" else logging.INFO,
-        event,
-        outcome=outcome,
-        duration_ms=duration_ms,
-        **fields,
-    )
+    if metrics_enabled:
+        record_metric(f"{event}.duration", duration_ms, unit="ms", attributes={"outcome": outcome})
+    emit_event(_LOGGER, level, event, outcome=outcome, duration_ms=duration_ms, **fields)
 
 
 def _emit_rpc_event(
@@ -3705,17 +3145,21 @@ def _emit_rpc_event(
         error_type: Optional exception classification for an error event.
         level: Optional explicit log level; omitted values are derived from ``outcome``.
     """
-    duration_ms = (time.perf_counter() - started) * 1000
-    record_metric(
-        "rpc.duration",
-        duration_ms,
-        unit="ms",
-        attributes={"outcome": outcome, "request": request, "retryable": retryable},
-    )
-    if outcome == "error":
-        record_metric("rpc.errors", 1, attributes={"request": request, "error_type": error_type or "unknown"})
     if level is None:
         level = logging.ERROR if outcome == "error" else logging.DEBUG
+    metrics_enabled = get_metrics_sink() is not None
+    if not metrics_enabled and not _LOGGER.isEnabledFor(level):
+        return
+    duration_ms = (time.perf_counter() - started) * 1000
+    if metrics_enabled:
+        record_metric(
+            "rpc.duration",
+            duration_ms,
+            unit="ms",
+            attributes={"outcome": outcome, "request": request, "retryable": retryable},
+        )
+        if outcome == "error":
+            record_metric("rpc.errors", 1, attributes={"request": request, "error_type": error_type or "unknown"})
     emit_event(
         _LOGGER,
         level,

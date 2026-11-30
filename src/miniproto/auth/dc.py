@@ -57,7 +57,7 @@ def dc_options_from_env(environ: Mapping[str, str] | None = None) -> tuple[DCOpt
         if not value:
             continue
         host, port = _parse_endpoint(value, field=f"MINIPROTO_TEST_DC{dc_id}")
-        options.append(DCOption(id=dc_id, ip_address=host, port=port, static=True))
+        options.append(DCOption(id=dc_id, ip_address=host, port=port, ipv6=":" in host, static=True))
     return tuple(options)
 
 
@@ -117,7 +117,7 @@ def select_dc_option(
         options: Candidate connection options.
         dc_id: Required Telegram data-center identifier.
         prefer_ipv6: Prefer an IPv6 candidate when one is available.
-        allow_media_only: Include media-only endpoints without preferring non-media candidates. When false, media-only endpoints remain a fallback if no non-media candidate exists.
+        allow_media_only: Allow connections to endpoints reserved for media.
         require_cdn: Restrict candidates to endpoints explicitly marked as CDN servers.
 
     Returns:
@@ -126,23 +126,23 @@ def select_dc_option(
     Raises:
         ValueError: If no endpoint matches ``dc_id`` and the optional CDN requirement.
     """
-    candidates = [option for option in options if option.id == dc_id]
-    if require_cdn:
-        candidates = [option for option in candidates if option.cdn]
-    if not candidates:
-        kind = "CDN DC option" if require_cdn else "DC option"
-        raise ValueError(f"no {kind} for dc_id={dc_id}")
-    filtered = [option for option in candidates if allow_media_only or not option.media_only]
-    if not filtered:
-        filtered = candidates
-    if prefer_ipv6:
-        for option in filtered:
-            if option.ipv6:
-                return option
-    for option in filtered:
-        if not option.ipv6:
+    fallback = None
+    for option in options:
+        if (
+            option.id != dc_id
+            or option.tcpo_only
+            or option.cdn != require_cdn
+            or (option.media_only and not allow_media_only)
+        ):
+            continue
+        if option.ipv6 == prefer_ipv6:
             return option
-    return filtered[0]
+        if fallback is None:
+            fallback = option
+    if fallback is not None:
+        return fallback
+    kind = "CDN DC option" if require_cdn else "DC option"
+    raise ValueError(f"no {kind} for dc_id={dc_id}")
 
 
 def _parse_endpoint(value: str, *, field: str) -> tuple[str, int]:

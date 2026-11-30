@@ -1,6 +1,6 @@
 ---
 title: "contacts.updateContactNote"
-description: "No description provided by the pinned schema."
+description: "Telegram function contacts.updateContactNote returning Bool."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "contacts.updateContactNote"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x139f63fb"
 ---
-
-# `contacts.updateContactNote`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,8 +28,8 @@ contacts.updateContactNote#139f63fb id:InputUser note:TextWithEntities = Bool;
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| id | InputUser | — | — | No description provided by the pinned schema. |
-| note | TextWithEntities | — | — | No description provided by the pinned schema. |
+| id | InputUser | — | — |  |
+| note | TextWithEntities | — | — |  |
 
 ## Python binding
 
@@ -41,15 +38,6 @@ from miniproto.raw.functions import ContactsUpdateContactNote
 ```
 
 Public access: `miniproto.raw.functions.ContactsUpdateContactNote`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import ContactsUpdateContactNote
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = ContactsUpdateContactNote
-```
 
 ## Result family
 
@@ -82,14 +70,4 @@ Known selected constructors: [`boolFalse`](/reference/telegram/types/base/bool-f
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

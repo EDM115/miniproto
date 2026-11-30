@@ -3,36 +3,31 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from struct import pack
 from typing import Any, ClassVar, Self, cast
 
+from miniproto.crypto.native import tl_decode_double as decode_double
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
 )
-from miniproto.tl.fast import decode_fast, encode_fast, materialize_empty_object
+from miniproto.tl.fast import decode_fast, encode_fast
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -88,8 +83,7 @@ class InputPeerUserFromMessage(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("InputPeer", self.peer))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_long(self.user_id))
+        output.extend(pack("<iq", self.msg_id, self.user_id))
         return bytes(output)
 
     @classmethod
@@ -549,8 +543,7 @@ class UpdateBotInlineQuery(TLConstructor):
         if self.peer_type is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.query_id))
-        output.extend(encode_long(self.user_id))
+        output.extend(pack("<qq", self.query_id, self.user_id))
         output.extend(encode_string(self.query))
         if self.geo is not None:
             output.extend(encode_value("GeoPoint", self.geo))
@@ -964,8 +957,7 @@ class DocumentAttributeImageSize(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.w))
-        output.extend(encode_int(self.h))
+        output.extend(pack("<ii", self.w, self.h))
         return bytes(output)
 
     @classmethod
@@ -1250,8 +1242,7 @@ class StickerSet(TLConstructor):
         output.extend(encode_int(flags))
         if self.installed_date is not None:
             output.extend(encode_int(self.installed_date))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         output.extend(encode_string(self.title))
         output.extend(encode_string(self.short_name))
         if self.thumbs is not None:
@@ -1262,8 +1253,7 @@ class StickerSet(TLConstructor):
             output.extend(encode_int(self.thumb_version))
         if self.thumb_document_id is not None:
             output.extend(encode_long(self.thumb_document_id))
-        output.extend(encode_int(self.count))
-        output.extend(encode_int(self.hash))
+        output.extend(pack("<ii", self.count, self.hash))
         return bytes(output)
 
     @classmethod
@@ -1698,8 +1688,7 @@ class PaymentsPaymentFormStars(TLConstructor):
         if self.photo is not None:
             flags |= 32
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.form_id))
-        output.extend(encode_long(self.bot_id))
+        output.extend(pack("<qq", self.form_id, self.bot_id))
         output.extend(encode_string(self.title))
         output.extend(encode_string(self.description))
         if self.photo is not None:
@@ -1977,8 +1966,7 @@ class FileHash(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.offset))
-        output.extend(encode_int(self.limit))
+        output.extend(pack("<qi", self.offset, self.limit))
         output.extend(encode_bytes(self.hash))
         return bytes(output)
 
@@ -2587,8 +2575,7 @@ class MediaAreaWeather(TLConstructor):
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("MediaAreaCoordinates", self.coordinates))
         output.extend(encode_string(self.emoji))
-        output.extend(encode_double(self.temperature_c))
-        output.extend(encode_int(self.color))
+        output.extend(pack("<di", self.temperature_c, self.color))
         return bytes(output)
 
     @classmethod
@@ -2702,8 +2689,7 @@ class MyBoost(TLConstructor):
         output.extend(encode_int(self.slot))
         if self.peer is not None:
             output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.expires))
+        output.extend(pack("<ii", self.date, self.expires))
         if self.cooldown_until_date is not None:
             output.extend(encode_int(self.cooldown_until_date))
         return bytes(output)

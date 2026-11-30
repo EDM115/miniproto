@@ -147,8 +147,8 @@ def assemble_download_parts(
                     written += len(chunk)
         if written != expected_size:
             raise RuntimeError(f"assembled download size mismatch: expected {expected_size}, wrote {written}")
+        output.flush()
         if should_close:
-            output.flush()
             os.fsync(output.fileno())
             output.close()
         if final_path is not None and temporary_path is not None:
@@ -161,3 +161,60 @@ def assemble_download_parts(
             temporary_path.unlink(missing_ok=True)
         raise
     return resolved_destination, data_buffer.getvalue() if data_buffer is not None else None
+
+
+def prepare_staging_directory(parent: Path | None) -> tempfile.TemporaryDirectory[str]:
+    """Create a private staging file on the target filesystem.
+
+    Args:
+        parent: Parent of a path destination, or ``None`` for the system temporary directory.
+    """
+    if parent is not None:
+        parent.mkdir(parents=True, exist_ok=True)
+    directory = tempfile.TemporaryDirectory(prefix="miniproto-download-", dir=parent)
+    try:
+        (Path(directory.name) / "download.part").touch(mode=0o600, exist_ok=False)
+    except BaseException:
+        directory.cleanup()
+        raise
+    return directory
+
+
+def open_staged_range(stage: Path, offset: int) -> BinaryIO:
+    """Open an independent write cursor on the shared staging file.
+
+    Args:
+        stage: Existing file owned by the transfer.
+        offset: Start position of this worker's range.
+    """
+    output = stage.open("r+b")
+    try:
+        output.seek(offset)
+    except BaseException:
+        output.close()
+        raise
+    return output
+
+
+def finish_staged_download(
+    stage: Path, destination: str | os.PathLike[str] | BinaryIO | None, *, expected_size: int
+) -> tuple[Path | BinaryIO | None, bytes | None]:
+    """Deliver a verified staging file, replacing path destinations on the same filesystem.
+
+    Args:
+        stage: File written by the completed workers, on the target filesystem for a path destination.
+        destination: Final path or caller-owned stream, or ``None`` to return the bytes.
+        expected_size: Complete media size in bytes.
+    """
+    actual_size = stage.stat().st_size
+    if actual_size != expected_size:
+        raise RuntimeError(f"staged download size mismatch: expected {expected_size}, found {actual_size}")
+    if destination is None:
+        return None, stage.read_bytes()
+    if isinstance(destination, str | os.PathLike):
+        target = Path(destination)
+        with stage.open("r+b") as handle:
+            os.fsync(handle.fileno())
+        os.replace(stage, target)
+        return target, None
+    return assemble_download_parts((stage,), destination, expected_size=expected_size)

@@ -18,11 +18,11 @@ module: "miniproto.auth.key_exchange"
 ClientDHInnerData(nonce: int, server_nonce: int, retry_id: int, g_b: bytes) -> None
 ```
 
-Client DH public value encrypted into ``set_client_DH_params``.
+Client DH public value encrypted into `set_client_DH_params`.
 
 **Parameters:**
 
-- **nonce** (<code>[int](#int)</code>) – Client nonce for the active exchange.
-- **server_nonce** (<code>[int](#int)</code>) – Server nonce for the active exchange.
-- **retry_id** (<code>[int](#int)</code>) – Zero on the first attempt, then the previous attempt's ``auth_key_aux_hash``.
-- **g_b** (<code>[bytes](#bytes)</code>) – Fixed-width big-endian client DH public value.
+- **nonce** (<code>int</code>) – Client nonce for the active exchange.
+- **server_nonce** (<code>int</code>) – Server nonce for the active exchange.
+- **retry_id** (<code>int</code>) – Zero on the first attempt, then the previous attempt's `auth_key_aux_hash`.
+- **g_b** (<code>bytes</code>) – Fixed-width big-endian client DH public value.

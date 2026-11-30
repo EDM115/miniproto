@@ -7,8 +7,7 @@ import time
 from collections import OrderedDict
 from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass, field
-from heapq import nsmallest
-from itertools import chain
+from heapq import heapify, heappop, heappush
 
 from miniproto.crypto.mtproto import auth_key_id
 from miniproto.errors import ProtocolValidationError
@@ -23,14 +22,15 @@ class _IncomingReplayWindow(Collection[int]):
 
     __slots__ = ("_minimum", "_retained_count", "_staged")
 
-    def __init__(self, retained: Collection[int]) -> None:
+    def __init__(self, retained_count: int, minimum: int | None) -> None:
         """Snapshot retained replay bounds before staging new IDs.
 
         Args:
-            retained: Accepted IDs whose count and numeric minimum seed this transaction.
+            retained_count: Number of retained message IDs.
+            minimum: Smallest retained message ID.
         """
-        self._retained_count = len(retained)
-        self._minimum = min(retained, default=None)
+        self._retained_count = retained_count
+        self._minimum = minimum
         self._staged: set[int] = set()
 
     def __contains__(self, msg_id: object) -> bool:
@@ -85,8 +85,10 @@ class MTProtoState:
     _last_msg_id: int = 0
     _content_related_count: int = 0
     _seen_msg_ids: OrderedDict[int, int] = field(default_factory=OrderedDict)
+    _seen_heap: list[int] = field(default_factory=list, init=False, repr=False)
     _pending_acks: OrderedDict[int, float] = field(default_factory=OrderedDict)
     _time_trusted: bool = False
+    _wall_clock_origin: float = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         """Normalize fixed-width fields and validate construction invariants.
@@ -94,6 +96,9 @@ class MTProtoState:
         Raises:
             ValueError: If the authorization key is not 256 bytes or the duplicate window is nonpositive.
         """
+        self._wall_clock_origin = time.time() - time.monotonic()
+        self._seen_heap = list(self._seen_msg_ids)
+        heapify(self._seen_heap)
         self.auth_key = bytes(self.auth_key)
         if len(self.auth_key) != 256:
             raise ValueError("MTProto auth_key must be 256 bytes")
@@ -107,13 +112,26 @@ class MTProtoState:
         """Return the MTProto auth-key fingerprint derived from the session key."""
         return auth_key_id(self.auth_key)
 
+    def reset_session(self) -> None:
+        """Start a fresh MTProto session while preserving the authorization key, clock and salt."""
+        self.session_id = secrets.randbits(64)
+        self._last_msg_id = 0
+        self._content_related_count = 0
+        self._seen_msg_ids.clear()
+        self._seen_heap.clear()
+        self._pending_acks.clear()
+
+    def _wall_time(self) -> float:
+        """Advance the initial wall-clock reading using elapsed monotonic time."""
+        return self._wall_clock_origin + time.monotonic()
+
     def next_msg_id(self) -> int:
         """Allocate a strictly increasing client MTProto message ID.
 
         Returns:
             Timestamp-derived message ID divisible by four, at least four greater than the previous ID.
         """
-        candidate = int((time.time() + self.time_offset) * 2**32) & ~3
+        candidate = int((self._wall_time() + self.time_offset) * 2**32) & ~3
         if candidate <= self._last_msg_id:
             candidate = self._last_msg_id + 4
         self._last_msg_id = candidate
@@ -141,7 +159,7 @@ class MTProtoState:
         """
         server_time = msg_id >> 32
         if server_time > 0:
-            self.time_offset = server_time - time.time()
+            self.time_offset = server_time - self._wall_time()
 
     @property
     def time_trusted(self) -> bool:
@@ -150,7 +168,7 @@ class MTProtoState:
 
     def _incoming_replay_window(self) -> _IncomingReplayWindow:
         """Snapshot replay bounds after collection, before validation runs without yielding."""
-        return _IncomingReplayWindow(self._seen_msg_ids)
+        return _IncomingReplayWindow(len(self._seen_heap), self._seen_heap[0] if self._seen_heap else None)
 
     def validate_incoming(
         self,
@@ -161,6 +179,7 @@ class MTProtoState:
         provisional_time_offset: float | None = None,
         provisional_seen_msg_ids: Collection[int] = (),
         allow_duplicate: bool = False,
+        check_time: bool = True,
     ) -> bool:
         """Validate an incoming envelope before permanently recording it.
 
@@ -170,6 +189,7 @@ class MTProtoState:
             now: Optional wall-clock time for deterministic validation.
             provisional_time_offset: Optional transactional offset to use for time-window checks.
             provisional_seen_msg_ids: Additional IDs already staged in the current transaction.
+            check_time: Enforce the timestamp window for ordinary messages.
             allow_duplicate: Return ``False`` for a retained ID after validating its other envelope fields.
 
         Returns:
@@ -192,15 +212,15 @@ class MTProtoState:
             else:
                 replay_count = len(self._seen_msg_ids) + len(provisional_seen_msg_ids)
                 replay_floor = (
-                    min(chain(self._seen_msg_ids, provisional_seen_msg_ids))
+                    min((*self._seen_heap[:1], *provisional_seen_msg_ids), default=None)
                     if replay_count >= self.duplicate_window
                     else None
                 )
             if replay_count >= self.duplicate_window and replay_floor is not None and msg_id <= replay_floor:
                 raise ProtocolValidationError("replay_floor", context={"msg_id": msg_id})
-        if self._time_trusted or provisional_time_offset is not None:
+        if check_time and (self._time_trusted or provisional_time_offset is not None):
             offset = self.time_offset if provisional_time_offset is None else provisional_time_offset
-            current_time = (time.time() if now is None else now) + offset
+            current_time = (self._wall_time() if now is None else now) + offset
             server_time = msg_id >> 32
             if server_time > current_time + MAX_SERVER_MSG_ID_FUTURE_SKEW:
                 raise ProtocolValidationError("msg_id_future", context={"msg_id": msg_id})
@@ -226,18 +246,18 @@ class MTProtoState:
             now: Optional wall-clock time used when initially trusting the server clock.
         """
         for msg_id, content_related in messages:
+            if msg_id not in self._seen_msg_ids:
+                heappush(self._seen_heap, msg_id)
             self._seen_msg_ids[msg_id] = 4 if content_related else 20
             if content_related:
                 self._pending_acks[msg_id] = time.monotonic()
             if not self._time_trusted:
                 server_time = msg_id >> 32
                 if server_time > 0:
-                    self.time_offset = server_time - (time.time() if now is None else now)
+                    self.time_offset = server_time - (self._wall_time() if now is None else now)
                 self._time_trusted = True
-        excess = len(self._seen_msg_ids) - self.duplicate_window
-        if excess > 0:
-            for msg_id in nsmallest(excess, self._seen_msg_ids):
-                del self._seen_msg_ids[msg_id]
+        while len(self._seen_heap) > self.duplicate_window:
+            del self._seen_msg_ids[heappop(self._seen_heap)]
 
     def record_incoming(self, msg_id: int, *, content_related: bool = True) -> bool:
         """Record a server message unless it is already known, without envelope validation.
@@ -249,15 +269,11 @@ class MTProtoState:
         Returns:
             ``True`` for a newly recorded ID, otherwise ``False``.
         """
-        if msg_id in self._seen_msg_ids:
+        if msg_id in self._seen_msg_ids or (
+            len(self._seen_heap) >= self.duplicate_window and msg_id <= self._seen_heap[0]
+        ):
             return False
-        self._seen_msg_ids[msg_id] = 4 if content_related else 20
-        self._seen_msg_ids.move_to_end(msg_id)
-        while len(self._seen_msg_ids) > self.duplicate_window:
-            self._seen_msg_ids.popitem(last=False)
-        if content_related:
-            self._pending_acks[msg_id] = time.monotonic()
-        self.observe_server_msg_id(msg_id)
+        self.commit_incoming(msg_id, content_related=content_related)
         return True
 
     def queue_ack(self, msg_id: int) -> None:
@@ -267,6 +283,14 @@ class MTProtoState:
             msg_id: Server message ID to acknowledge.
         """
         self._pending_acks[msg_id] = time.monotonic()
+
+    def has_received(self, msg_id: int) -> bool:
+        """Return whether this session still has a receipt for the given server message.
+
+        Args:
+            msg_id: Server-generated message identifier.
+        """
+        return msg_id in self._seen_msg_ids
 
     def message_statuses(self, msg_ids: tuple[int, ...]) -> bytes:
         """Describe received IDs and unknown IDs relative to the bounded receive window.
@@ -279,7 +303,7 @@ class MTProtoState:
         """
         if not self._seen_msg_ids:
             return b"\x01" * len(msg_ids)
-        oldest = min(self._seen_msg_ids)
+        oldest = self._seen_heap[0]
         newest = max(self._seen_msg_ids)
         return bytes(
             self._seen_msg_ids.get(msg_id, 1 if msg_id < oldest else 3 if msg_id > newest else 2) for msg_id in msg_ids
@@ -342,6 +366,8 @@ class MTProtoState:
         for msg_id in msg_ids:
             if msg_id not in self._pending_acks:
                 self._pending_acks[msg_id] = now
+            if msg_id in self._seen_msg_ids:
+                self._seen_msg_ids[msg_id] &= ~8
 
     def apply_server_salt(self, server_salt: int) -> None:
         """Replace the current server salt after masking it to 64 bits.

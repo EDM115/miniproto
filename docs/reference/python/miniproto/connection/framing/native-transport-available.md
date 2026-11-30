@@ -17,7 +17,7 @@ module: "miniproto.connection.framing"
 native_transport_available() -> bool
 ```
 
-Return whether the imported native module exposes ``TransportCodec``.
+Return whether the imported native module exposes `TransportCodec`.
 
-Merely importing ``miniproto._native`` is insufficient: this is true only
+Merely importing `miniproto._native` is insufficient: this is true only
 when that import succeeds and provides the codec capability required here.

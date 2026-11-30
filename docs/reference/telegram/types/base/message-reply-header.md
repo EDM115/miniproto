@@ -1,6 +1,6 @@
 ---
 title: "messageReplyHeader"
-description: "No description provided by the pinned schema."
+description: "Telegram type messageReplyHeader returning MessageReplyHeader."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "messageReplyHeader"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xddb5ab75"
 ---
-
-# `messageReplyHeader`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,22 +28,22 @@ messageReplyHeader#ddb5ab75 flags:# reply_to_scheduled:flags.2?true forum_topic:
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| reply_to_scheduled | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| forum_topic | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| quote | flags.9?true | flags.9 | — | No description provided by the pinned schema. |
-| reply_to_ephemeral | flags.13?true | flags.13 | — | No description provided by the pinned schema. |
-| reply_to_msg_id | flags.4?int | flags.4 | — | No description provided by the pinned schema. |
-| reply_to_peer_id | flags.0?Peer | flags.0 | — | No description provided by the pinned schema. |
-| reply_from | flags.5?MessageFwdHeader | flags.5 | — | No description provided by the pinned schema. |
-| reply_media | flags.8?MessageMedia | flags.8 | — | No description provided by the pinned schema. |
-| reply_to_top_id | flags.1?int | flags.1 | — | No description provided by the pinned schema. |
-| quote_text | flags.6?string | flags.6 | — | No description provided by the pinned schema. |
-| quote_entities | flags.7?Vector<MessageEntity> | flags.7 | — | No description provided by the pinned schema. |
-| quote_offset | flags.10?int | flags.10 | — | No description provided by the pinned schema. |
-| todo_item_id | flags.11?int | flags.11 | — | No description provided by the pinned schema. |
-| poll_option | flags.12?bytes | flags.12 | — | No description provided by the pinned schema. |
-| quote_rich | flags.14?Vector<RichText> | flags.14 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| reply_to_scheduled | flags.2?true | flags.2 | — |  |
+| forum_topic | flags.3?true | flags.3 | — |  |
+| quote | flags.9?true | flags.9 | — |  |
+| reply_to_ephemeral | flags.13?true | flags.13 | — |  |
+| reply_to_msg_id | flags.4?int | flags.4 | — |  |
+| reply_to_peer_id | flags.0?Peer | flags.0 | — |  |
+| reply_from | flags.5?MessageFwdHeader | flags.5 | — |  |
+| reply_media | flags.8?MessageMedia | flags.8 | — |  |
+| reply_to_top_id | flags.1?int | flags.1 | — |  |
+| quote_text | flags.6?string | flags.6 | — |  |
+| quote_entities | flags.7?Vector<MessageEntity> | flags.7 | — |  |
+| quote_offset | flags.10?int | flags.10 | — |  |
+| todo_item_id | flags.11?int | flags.11 | — |  |
+| poll_option | flags.12?bytes | flags.12 | — |  |
+| quote_rich | flags.14?Vector<RichText> | flags.14 | — |  |
 
 ## Flags
 
@@ -76,15 +73,6 @@ from miniproto.raw.types import MessageReplyHeader
 
 Public access: `miniproto.raw.types.MessageReplyHeader`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import MessageReplyHeader
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = MessageReplyHeader
-```
-
 ## Result family
 
 [`MessageReplyHeader`](/reference/telegram/types/results/message-reply-header/)
@@ -95,14 +83,4 @@ constructor_type = MessageReplyHeader
 - Related constructors: [`messageReplyStoryHeader`](/reference/telegram/types/base/message-reply-story-header/)
 - Accepted by: [`ephemeralMessage`](/reference/telegram/types/base/ephemeral-message/), [`message`](/reference/telegram/types/base/message/), [`messageService`](/reference/telegram/types/base/message-service/), [`updateShortChatMessage`](/reference/telegram/types/base/update-short-chat-message/), [`updateShortMessage`](/reference/telegram/types/base/update-short-message/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.observability.get_logger"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L245"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L247"
 aliases: ["miniproto.get_logger"]
 module: "miniproto.observability"
 ---
@@ -22,8 +22,8 @@ Return the root miniproto logger or a named child logger.
 
 **Parameters:**
 
-- **name** (<code>[str](#str) | None</code>) – Optional child-name suffix.
+- **name** (<code>str | None</code>) – Optional child-name suffix.
 
 **Returns:**
 
-- <code>[Logger](#logging.Logger)</code> – The requested standard-library logger.
+- <code>Logger</code> – The requested standard-library logger.

@@ -1,6 +1,6 @@
 ---
 title: "upload.getFile"
-description: "No description provided by the pinned schema."
+description: "Telegram function upload.getFile returning upload.File."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "upload.getFile"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "upload"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xbe5335be"
 ---
-
-# `upload.getFile`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,12 +28,12 @@ upload.getFile#be5335be flags:# precise:flags.0?true cdn_supported:flags.1?true 
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| precise | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| cdn_supported | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| location | InputFileLocation | — | — | No description provided by the pinned schema. |
-| offset | long | — | — | No description provided by the pinned schema. |
-| limit | int | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| precise | flags.0?true | flags.0 | — |  |
+| cdn_supported | flags.1?true | flags.1 | — |  |
+| location | InputFileLocation | — | — |  |
+| offset | long | — | — |  |
+| limit | int | — | — |  |
 
 ## Flags
 
@@ -52,15 +49,6 @@ from miniproto.raw.functions import UploadGetFile
 ```
 
 Public access: `miniproto.raw.functions.UploadGetFile`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import UploadGetFile
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = UploadGetFile
-```
 
 ## Result family
 
@@ -101,14 +89,4 @@ Known selected constructors: [`upload.file`](/reference/telegram/types/upload/fi
 
 [`upload.getFileHashes`](/reference/telegram/functions/upload/get-file-hashes/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

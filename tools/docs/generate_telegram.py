@@ -18,8 +18,6 @@ from typing import Any
 
 from tools.docs.model import ReferencePage
 
-_MISSING_SCHEMA_DESCRIPTION = "No description provided by the pinned schema."
-_MISSING_ERROR_DESCRIPTION = "No description provided by the pinned RPC error database."
 _FLAG_TYPE = re.compile(r"^(?P<word>[A-Za-z_][A-Za-z0-9_]*)\.(?P<bit>\d+)\?(?P<value>.+)$")
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*")
 _CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
@@ -277,9 +275,8 @@ def generate_telegram_reference_surface(
                 error_paths=error_paths,
                 result_family_paths=result_family_paths,
                 canonical_source=canonical_source,
-                structural_url=structural_url,
                 repository_base=repository_base,
-                metadata=metadata,
+                layer=layer,
             )
         )
     for error in errors:
@@ -292,9 +289,7 @@ def generate_telegram_reference_surface(
                 function_paths=function_paths,
                 layer=layer,
                 canonical_source=canonical_source,
-                error_url=error_url,
                 repository_base=repository_base,
-                metadata=metadata,
             )
         )
     pages.extend(
@@ -306,6 +301,7 @@ def generate_telegram_reference_surface(
             function_paths=function_paths,
             result_family_paths=result_family_paths,
             relationship_index=relationship_index,
+            metadata=metadata,
             layer=layer,
             canonical_source=canonical_source,
             structural_url=structural_url,
@@ -1262,9 +1258,8 @@ def _declaration_page(
     error_paths: Mapping[TelegramRPCError, str],
     result_family_paths: Mapping[str, str],
     canonical_source: str,
-    structural_url: str,
     repository_base: str,
-    metadata: Mapping[str, Any],
+    layer: int,
 ) -> ReferencePage:
     """Render one function or constructor page from canonical static data.
 
@@ -1277,9 +1272,8 @@ def _declaration_page(
         error_paths: All generated error paths keyed by pinned error identity.
         result_family_paths: Generated result-family index paths keyed by raw family name.
         canonical_source: Canonical structural source identifier, normally TDLib.
-        structural_url: Canonical external schema source URL for provenance text.
+        layer: Selected Telegram API layer.
         repository_base: Repository browser URL for pinned local JSON source links.
-        metadata: Full metadata object providing merge precedence, notes and diffs.
 
     Returns:
         A frontmatter-ready Telegram reference page.
@@ -1291,14 +1285,12 @@ def _declaration_page(
         declaration_paths=declaration_paths,
         error_paths=error_paths,
         result_family_paths=result_family_paths,
-        canonical_source=canonical_source,
-        structural_url=structural_url,
-        metadata=metadata,
     )
     return ReferencePage(
         path=path,
         title=declaration.name,
-        description=_schema_description(declaration.description),
+        description=declaration.description
+        or f"Telegram {declaration.kind} {declaration.name} returning {declaration.result_type}.",
         language="telegram",
         kind=declaration.kind,
         qualified_name=declaration.name,
@@ -1307,6 +1299,7 @@ def _declaration_page(
         body=body,
         namespace=_namespace(declaration.name),
         schema_source=canonical_source,
+        layer=layer,
         constructor_id=declaration.constructor_id,
     )
 
@@ -1319,9 +1312,6 @@ def _declaration_body(
     declaration_paths: Mapping[TelegramDeclaration, str],
     error_paths: Mapping[TelegramRPCError, str],
     result_family_paths: Mapping[str, str],
-    canonical_source: str,
-    structural_url: str,
-    metadata: Mapping[str, Any],
 ) -> str:
     """Render detailed Markdown sections for one canonical declaration.
 
@@ -1332,18 +1322,12 @@ def _declaration_body(
         declaration_paths: All generated detail paths keyed by declaration.
         error_paths: All generated RPC error paths keyed by error identity.
         result_family_paths: All generated result-family index paths keyed by family.
-        canonical_source: Identifier for the structure-authoritative source.
-        structural_url: External canonical schema URL for provenance.
-        metadata: Source metadata supplying prose precedence, notes and diffs.
 
     Returns:
         Deterministic Markdown body without frontmatter.
     """
     lines = [
-        f"# `{declaration.name}`",
-        "",
-        _schema_description(declaration.description),
-        "",
+        *([declaration.description, ""] if declaration.description else []),
         "## Signature",
         "",
         "```tl",
@@ -1368,7 +1352,6 @@ def _declaration_body(
         lines.extend(["", "## Flags", "", "| Parameter | Bit | Meaning |", "| --- | ---: | --- |"])
         lines.extend(flag_rows)
     lines.extend(_python_binding_sections(declaration, binding=binding))
-    lines.extend(_safe_usage_sections(declaration, binding=binding))
     family = _result_family(declaration.result_type)
     lines.extend(["", "## Result family", "", _family_link(family, result_family_paths=result_family_paths)])
     if declaration.kind == "function":
@@ -1390,9 +1373,7 @@ def _declaration_body(
                 result_family_paths=result_family_paths,
             )
         )
-    lines.extend(
-        _provenance_sections(metadata, canonical_source=canonical_source, structural_url=structural_url, error_url=None)
-    )
+    lines.extend(("", "[Schema sources](/reference/telegram/#provenance)"))
     return "\n".join(lines)
 
 
@@ -1415,31 +1396,6 @@ def _python_binding_sections(declaration: TelegramDeclaration, *, binding: Teleg
         "```",
         "",
         f"Public access: `{binding.public_access}`.",
-    )
-
-
-def _safe_usage_sections(declaration: TelegramDeclaration, *, binding: TelegramPythonBinding) -> tuple[str, ...]:
-    """Render a class-reference example that sends no request.
-
-    Args:
-        declaration: Canonical function or type declaration being documented.
-        binding: Exact public Python binding for the declaration.
-
-    Returns:
-        Markdown lines that name the binding without constructing, sending or authenticating.
-    """
-    variable = "request_type" if declaration.kind == "function" else "constructor_type"
-    noun = "request" if declaration.kind == "function" else "constructor"
-    return (
-        "",
-        "## Class reference",
-        "",
-        "```python",
-        binding.python_import,
-        "",
-        f"# Refer to the raw {noun} class without constructing it or calling Telegram",
-        f"{variable} = {binding.python_name}",
-        "```",
     )
 
 
@@ -1468,7 +1424,7 @@ def _parameter_row(parameter: TelegramParameter) -> str:
     """
     flag = _flag_label(parameter.type_name)
     default = parameter.default if parameter.default is not None else "—"
-    return f"| {_markdown_cell(parameter.name)} | {_markdown_cell(parameter.type_name)} | {_markdown_cell(flag)} | {_markdown_cell(default)} | {_markdown_cell(_schema_description(parameter.description))} |"
+    return f"| {_markdown_cell(parameter.name)} | {_markdown_cell(parameter.type_name)} | {_markdown_cell(flag)} | {_markdown_cell(default)} | {_markdown_cell(parameter.description or '')} |"
 
 
 def _flag_label(type_name: str) -> str:
@@ -1533,7 +1489,7 @@ def _function_sections(
     if errors:
         lines.extend(["| Code | Error | Description |", "| ---: | --- | --- |"])
         lines.extend(
-            f"| {error.code} | {_page_link(error.name, error_paths[error])} | {_markdown_cell(_error_description(error.description))} |"
+            f"| {error.code} | {_page_link(error.name, error_paths[error])} | {_markdown_cell(error.description or '')} |"
             for error in errors
         )
     else:
@@ -1748,9 +1704,7 @@ def _error_page(
     function_paths: Mapping[TelegramDeclaration, str],
     layer: int,
     canonical_source: str,
-    error_url: str,
     repository_base: str,
-    metadata: Mapping[str, Any],
 ) -> ReferencePage:
     """Render one independently pinned RPC error reference page.
 
@@ -1762,22 +1716,15 @@ def _error_page(
         function_paths: Generated canonical function paths keyed by declaration.
         layer: Validated selected Telegram schema layer for common frontmatter.
         canonical_source: Canonical structural source identifier for common provenance.
-        error_url: Pinned upstream RPC-error URL or checked-in repository fallback.
         repository_base: Repository browser base for local error JSON source links.
-        metadata: Full schema metadata supplying source note and diff context.
 
     Returns:
         A Telegram reference page containing code, parameterization, methods, and
         independent error provenance.
     """
-    methods = _error_method_links(
-        error.methods, relationship_index=relationship_index, function_paths=function_paths, layer=layer
-    )
+    methods = _error_method_links(error.methods, relationship_index=relationship_index, function_paths=function_paths)
     body_lines = [
-        f"# `{error.name}`",
-        "",
-        _error_description(error.description),
-        "",
+        *([error.description, ""] if error.description else []),
         "## Error details",
         "",
         f"- code: {error.code}",
@@ -1792,13 +1739,11 @@ def _error_page(
         "",
         f"Public access: `{binding.public_access}`.",
     ]
-    body_lines.extend(
-        _provenance_sections(metadata, canonical_source=canonical_source, structural_url=None, error_url=error_url)
-    )
+    body_lines.extend(("", "[Schema sources](/reference/telegram/#provenance)"))
     return ReferencePage(
         path=path,
         title=error.name,
-        description=_error_description(error.description),
+        description=error.description or f"Telegram RPC error {error.name} (status {error.code}).",
         language="telegram",
         kind="error",
         qualified_name=f"{error.code}:{error.name}",
@@ -1807,6 +1752,7 @@ def _error_page(
         body="\n".join(body_lines),
         namespace="errors",
         schema_source=canonical_source,
+        layer=layer,
     )
 
 
@@ -1815,7 +1761,6 @@ def _error_method_links(
     *,
     relationship_index: _TelegramRelationshipIndex,
     function_paths: Mapping[TelegramDeclaration, str],
-    layer: int,
 ) -> str:
     """Render pinned error methods as links or explicit external-to-layer mappings.
 
@@ -1823,7 +1768,6 @@ def _error_method_links(
         methods: Exact method names recorded by the pinned RPC-error database.
         relationship_index: Precomputed selected-layer function declarations by name.
         function_paths: Generated function paths keyed by canonical declaration.
-        layer: Selected canonical Telegram layer used to qualify unmatched mappings.
 
     Returns:
         Linked methods or a non-deceptive label for mappings absent from the selected layer.
@@ -1834,7 +1778,7 @@ def _error_method_links(
     for method in methods:
         declaration = relationship_index.functions_by_name.get(method)
         if declaration is None:
-            rendered.append(f"`{method}` (not in selected Layer {layer} schema)")
+            rendered.append(f"`{method}` (unavailable in this API snapshot)")
         else:
             rendered.append(_declaration_link(declaration, declaration_paths=function_paths))
     return ", ".join(rendered)
@@ -2015,30 +1959,6 @@ def _relationship_sort_key(relationship: Mapping[str, object]) -> tuple[str, str
     )
 
 
-def _schema_description(description: str | None) -> str:
-    """Return available normalized schema prose or the required honest missing label.
-
-    Args:
-        description: Merged declaration or parameter prose from normalized schema JSON.
-
-    Returns:
-        Available prose, otherwise a stable non-fabricated missing-description label.
-    """
-    return description if description is not None else _MISSING_SCHEMA_DESCRIPTION
-
-
-def _error_description(description: str | None) -> str:
-    """Return available pinned error prose or the required honest missing label.
-
-    Args:
-        description: Pinned RPC error prose from the error database.
-
-    Returns:
-        Available prose, otherwise a stable non-fabricated missing-description label.
-    """
-    return description if description is not None else _MISSING_ERROR_DESCRIPTION
-
-
 def _markdown_cell(value: str) -> str:
     """Escape text for one deterministic single-line Markdown table cell.
 
@@ -2166,6 +2086,7 @@ def _index_pages(
     layer: int,
     canonical_source: str,
     structural_url: str,
+    metadata: Mapping[str, Any],
     error_url: str,
     repository_base: str,
 ) -> tuple[ReferencePage, ...]:
@@ -2189,6 +2110,7 @@ def _index_pages(
         layer: Validated selected Telegram schema layer rendered in each index.
         canonical_source: Metadata source identifier for selected-layer
             canonical structure.
+        metadata: Source comparison and provenance metadata shared by the reference.
         structural_url: Pinned canonical schema URL rendered by function/type
             category indexes.
         error_url: Pinned upstream RPC-error URL or checked-in repository fallback
@@ -2206,16 +2128,17 @@ def _index_pages(
             path="telegram/index.md",
             title="Telegram raw API",
             qualified_name="telegram",
-            description=(
-                f"Layer {layer} Telegram raw API: {len(functions)} functions and {len(types)} type constructors from {canonical_source}, "
-                f"with {len(errors)} separately pinned RPC errors."
-            ),
+            description=("Telegram functions, type constructors and RPC errors with their Python bindings."),
             body=(
-                f"## Layer {layer} selected surface\n\n"
+                f"## Telegram API layer {layer}\n\n"
                 f"- [Functions](/reference/telegram/functions/): {len(functions)} canonical methods\n"
                 f"- [Types](/reference/telegram/types/): {len(types)} canonical constructors\n"
-                f"- [RPC errors](/reference/telegram/errors/): {len(errors)} pinned error records\n\n"
-                f"Canonical structure source: `{canonical_source}`."
+                f"- [RPC errors](/reference/telegram/errors/): {len(errors)} pinned error records\n"
+                + "\n".join(
+                    _provenance_sections(
+                        metadata, canonical_source=canonical_source, structural_url=structural_url, error_url=error_url
+                    )
+                )
             ),
             namespace="telegram",
             layer=layer,
@@ -2347,6 +2270,7 @@ def _index_page(
         body=body,
         namespace=namespace,
         schema_source=canonical_source,
+        layer=layer,
     )
 
 
@@ -2377,16 +2301,12 @@ def _category_index_page(
         One global category index page.
     """
     links = _declaration_links(declarations, paths=paths)
-    body = (
-        f"## Layer {layer} {category}\n\n"
-        f"Selected canonical {category}: {len(declarations)}.\n\n"
-        f"## Canonical source\n\n{source_url}\n\n## Declarations\n\n" + "\n".join(links)
-    )
+    body = f"## Canonical source\n\n{source_url}\n\n## Declarations\n\n" + "\n".join(links)
     return _index_page(
         path=f"telegram/{category}/index.md",
         title=title,
         qualified_name=f"telegram.{category}",
-        description=f"Layer {layer} index of {len(declarations)} canonical Telegram {category} from {canonical_source}.",
+        description=f"Browse Telegram {category} by declaration name.",
         body=body,
         namespace=category,
         layer=layer,
@@ -2426,15 +2346,8 @@ def _namespace_index_pages(
             path=f"telegram/{category}/{namespace}/index.md",
             title=f"Telegram {category}: {namespace}",
             qualified_name=f"telegram.{category}.{namespace}",
-            description=(
-                f"Layer {layer} index of {len(items)} canonical Telegram {category} in the {namespace} namespace "
-                f"from {canonical_source}."
-            ),
-            body=(
-                f"## Layer {layer} {namespace} {category}\n\n"
-                f"Selected canonical {category} in this namespace: {len(items)}.\n\n## Declarations\n\n"
-                + "\n".join(_declaration_links(items, paths=paths))
-            ),
+            description=f"Telegram {category} in the {namespace} namespace.",
+            body="## Declarations\n\n" + "\n".join(_declaration_links(items, paths=paths)),
             namespace=namespace,
             layer=layer,
             canonical_source=canonical_source,
@@ -2476,15 +2389,8 @@ def _result_family_index_pages(
             path=result_family_paths[family],
             title=f"Telegram result family: {family}",
             qualified_name=f"telegram.types.result.{family}",
-            description=(
-                f"Layer {layer} result-family index for {len(items)} canonical constructors returning {family} "
-                f"from {canonical_source}."
-            ),
-            body=(
-                f"## Layer {layer} result family `{family}`\n\n"
-                f"Selected canonical constructors in this family: {len(items)}.\n\n## Constructors\n\n"
-                + "\n".join(_declaration_links(items, paths=paths))
-            ),
+            description=f"Telegram constructors returning {family}.",
+            body="## Constructors\n\n" + "\n".join(_declaration_links(items, paths=paths)),
             namespace="results",
             layer=layer,
             canonical_source=canonical_source,
@@ -2542,16 +2448,14 @@ def _error_index_page(
     for error in sorted(errors, key=lambda item: (item.code, item.name)):
         link = _page_link(error.name, paths[error])
         methods = _error_method_links(
-            error.methods, relationship_index=relationship_index, function_paths=function_paths, layer=layer
+            error.methods, relationship_index=relationship_index, function_paths=function_paths
         )
         lines.append(f"| {error.code} | {link} | {methods} |")
     return _index_page(
         path="telegram/errors/index.md",
         title="Telegram RPC errors",
         qualified_name="telegram.errors",
-        description=(
-            f"Layer {layer} index of {len(errors)} pinned Telegram RPC errors and their recorded method mappings."
-        ),
+        description=("Telegram RPC errors and the methods that can return them."),
         body="\n".join(lines),
         namespace="errors",
         layer=layer,
@@ -2597,7 +2501,7 @@ def _error_sort_index_pages(
         path="telegram/errors/by-code/index.md",
         title="Telegram RPC errors by code",
         qualified_name="telegram.errors.by_code",
-        description=f"Layer {layer} index of {len(errors)} pinned Telegram RPC errors sorted by numeric code.",
+        description="Telegram RPC errors sorted by numeric code.",
         heading="Errors by code",
         errors=tuple(sorted(errors, key=lambda item: (item.code, item.name))),
         paths=paths,
@@ -2607,7 +2511,7 @@ def _error_sort_index_pages(
         path="telegram/errors/by-name/index.md",
         title="Telegram RPC errors by name",
         qualified_name="telegram.errors.by_name",
-        description=f"Layer {layer} index of {len(errors)} pinned Telegram RPC errors sorted by symbolic name.",
+        description="Telegram RPC errors sorted by name.",
         heading="Errors by name",
         errors=tuple(sorted(errors, key=lambda item: (item.name, item.code))),
         paths=paths,
@@ -2709,7 +2613,7 @@ def _error_method_index_page(
         rendered_method = (
             _declaration_link(declaration, declaration_paths=function_paths)
             if declaration is not None
-            else f"`{method}` (not in selected Layer {layer} schema)"
+            else f"`{method}` (unavailable in this API snapshot)"
         )
         lines.append(f"| {rendered_method} | {error.code} | {_page_link(error.name, paths[error])} |")
     if not rows:
@@ -2718,7 +2622,7 @@ def _error_method_index_page(
         path="telegram/errors/by-method/index.md",
         title="Telegram RPC errors by method",
         qualified_name="telegram.errors.by_method",
-        description=f"Layer {layer} index of {len(errors)} pinned Telegram RPC errors grouped by recorded method names.",
+        description="Telegram RPC errors grouped by method.",
         body="\n".join(lines),
         namespace="errors",
         layer=layer,

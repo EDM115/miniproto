@@ -1,6 +1,6 @@
 ---
 title: "payments.paymentForm"
-description: "No description provided by the pinned schema."
+description: "Telegram type payments.paymentForm returning payments.PaymentForm."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "payments.paymentForm"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xa0058751"
 ---
-
-# `payments.paymentForm`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,23 +28,23 @@ payments.paymentForm#a0058751 flags:# can_save_credentials:flags.2?true password
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| can_save_credentials | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| password_missing | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| form_id | long | — | — | No description provided by the pinned schema. |
-| bot_id | long | — | — | No description provided by the pinned schema. |
-| title | string | — | — | No description provided by the pinned schema. |
-| description | string | — | — | No description provided by the pinned schema. |
-| photo | flags.5?WebDocument | flags.5 | — | No description provided by the pinned schema. |
-| invoice | Invoice | — | — | No description provided by the pinned schema. |
-| provider_id | long | — | — | No description provided by the pinned schema. |
-| url | string | — | — | No description provided by the pinned schema. |
-| native_provider | flags.4?string | flags.4 | — | No description provided by the pinned schema. |
-| native_params | flags.4?DataJSON | flags.4 | — | No description provided by the pinned schema. |
-| additional_methods | flags.6?Vector<PaymentFormMethod> | flags.6 | — | No description provided by the pinned schema. |
-| saved_info | flags.0?PaymentRequestedInfo | flags.0 | — | No description provided by the pinned schema. |
-| saved_credentials | flags.1?Vector<PaymentSavedCredentials> | flags.1 | — | No description provided by the pinned schema. |
-| users | Vector<User> | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| can_save_credentials | flags.2?true | flags.2 | — |  |
+| password_missing | flags.3?true | flags.3 | — |  |
+| form_id | long | — | — |  |
+| bot_id | long | — | — |  |
+| title | string | — | — |  |
+| description | string | — | — |  |
+| photo | flags.5?WebDocument | flags.5 | — |  |
+| invoice | Invoice | — | — |  |
+| provider_id | long | — | — |  |
+| url | string | — | — |  |
+| native_provider | flags.4?string | flags.4 | — |  |
+| native_params | flags.4?DataJSON | flags.4 | — |  |
+| additional_methods | flags.6?Vector<PaymentFormMethod> | flags.6 | — |  |
+| saved_info | flags.0?PaymentRequestedInfo | flags.0 | — |  |
+| saved_credentials | flags.1?Vector<PaymentSavedCredentials> | flags.1 | — |  |
+| users | Vector<User> | — | — |  |
 
 ## Flags
 
@@ -70,15 +67,6 @@ from miniproto.raw.types import PaymentsPaymentForm
 
 Public access: `miniproto.raw.types.PaymentsPaymentForm`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import PaymentsPaymentForm
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = PaymentsPaymentForm
-```
-
 ## Result family
 
 [`payments.PaymentForm`](/reference/telegram/types/results/payments-payment-form/)
@@ -89,14 +77,4 @@ constructor_type = PaymentsPaymentForm
 - Related constructors: [`payments.paymentFormStarGift`](/reference/telegram/types/payments/payment-form-star-gift/), [`payments.paymentFormStars`](/reference/telegram/types/payments/payment-form-stars/)
 - Returned by: [`payments.getPaymentForm`](/reference/telegram/functions/payments/get-payment-form/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

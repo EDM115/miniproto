@@ -364,7 +364,7 @@ async def run_acceptance_benchmark(profile: BenchmarkProfile, *, probe_loop_lag:
             {
                 "name": "scheduler_fairness",
                 "duration_ms": scheduler["aggregate"]["duration_seconds"] * 1000,
-                "throughput_bytes_per_second": scheduler["aggregate"]["throughput_bytes_per_second"],
+                "permits_per_second": scheduler["aggregate"]["permits_per_second"],
                 "max_competing_grant_imbalance": scheduler["fairness"]["max_competing_grant_imbalance"],
                 "allowed_competing_grant_imbalance": scheduler["fairness"]["allowed_competing_grant_imbalance"],
                 "completed_grant_ratio": scheduler["accounting"]["grant_ratio"],
@@ -410,17 +410,17 @@ async def run_acceptance_benchmark(profile: BenchmarkProfile, *, probe_loop_lag:
 
 
 async def _generic_tl_roundtrip(count: int) -> int:
-    """Serialize once and repeatedly decode one generic TL request into a checksum.
+    """Encode and decode a multi-field generic TL request on each iteration.
 
     Args:
-        count: Number of decode iterations in the deterministic sample.
+        count: Number of round trips in the deterministic sample.
     """
-    request = functions.HelpGetNearestDc()
-    encoded = request.serialize()
+    request = functions.ContactsResolveUsername(username="miniproto", referer="benchmark")
     checksum = 0
     for _ in range(count):
+        encoded = request.serialize()
         decoded, offset = decode_object(encoded)
-        if offset != len(encoded) or not isinstance(decoded, functions.HelpGetNearestDc):
+        if offset != len(encoded) or decoded != request:
             raise AssertionError("generic TL benchmark produced an unexpected object")
         checksum ^= type(decoded).CONSTRUCTOR_ID
     return checksum

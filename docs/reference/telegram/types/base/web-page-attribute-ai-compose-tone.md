@@ -1,6 +1,6 @@
 ---
 title: "webPageAttributeAiComposeTone"
-description: "No description provided by the pinned schema."
+description: "Telegram type webPageAttributeAiComposeTone returning WebPageAttribute."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "webPageAttributeAiComposeTone"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x7781fe18"
 ---
-
-# `webPageAttributeAiComposeTone`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,7 +28,7 @@ webPageAttributeAiComposeTone#7781fe18 emoji_id:long = WebPageAttribute;
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| emoji_id | long | — | — | No description provided by the pinned schema. |
+| emoji_id | long | — | — |  |
 
 ## Python binding
 
@@ -40,15 +37,6 @@ from miniproto.raw.types import WebPageAttributeAiComposeTone
 ```
 
 Public access: `miniproto.raw.types.WebPageAttributeAiComposeTone`.
-
-## Class reference
-
-```python
-from miniproto.raw.types import WebPageAttributeAiComposeTone
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = WebPageAttributeAiComposeTone
-```
 
 ## Result family
 
@@ -60,14 +48,4 @@ constructor_type = WebPageAttributeAiComposeTone
 - Related constructors: [`webPageAttributeStarGiftAuction`](/reference/telegram/types/base/web-page-attribute-star-gift-auction/), [`webPageAttributeStarGiftCollection`](/reference/telegram/types/base/web-page-attribute-star-gift-collection/), [`webPageAttributeStickerSet`](/reference/telegram/types/base/web-page-attribute-sticker-set/), [`webPageAttributeStory`](/reference/telegram/types/base/web-page-attribute-story/), [`webPageAttributeTheme`](/reference/telegram/types/base/web-page-attribute-theme/), [`webPageAttributeUniqueStarGift`](/reference/telegram/types/base/web-page-attribute-unique-star-gift/)
 - Accepted by: [`webPage`](/reference/telegram/types/base/web-page/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

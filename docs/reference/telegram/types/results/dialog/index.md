@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: Dialog"
-description: "Layer 234 result-family index for 3 canonical constructors returning Dialog from tdlib."
+description: "Telegram constructors returning Dialog."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.Dialog"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `Dialog`
-
-Selected canonical constructors in this family: 3.
 
 ## Constructors
 

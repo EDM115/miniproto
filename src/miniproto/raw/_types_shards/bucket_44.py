@@ -3,31 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -86,9 +80,8 @@ class HelpConfigSimple(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.expires))
-        output.extend(encode_vector(self.rules, "AccessPointRule"))
+        output.extend(pack("<ii", self.date, self.expires))
+        output.extend(encode_vector(self.rules, "AccessPointRule", boxed=False))
         return bytes(output)
 
     @classmethod
@@ -108,7 +101,7 @@ class HelpConfigSimple(TLConstructor):
                 raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
         _value_date, cursor = decode_int(raw_data, cursor)
         _value_expires, cursor = decode_int(raw_data, cursor)
-        _value_rules, cursor = decode_vector(raw_data, cursor, "AccessPointRule")
+        _value_rules, cursor = decode_vector(raw_data, cursor, "AccessPointRule", boxed=False)
         return cls(date=_value_date, expires=_value_expires, rules=_value_rules), cursor
 
 
@@ -430,9 +423,7 @@ class UpdateWalletGaslessInfo(TLConstructor):
         if self.available:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.left))
-        output.extend(encode_int(self.reset_at))
-        output.extend(encode_long(self.min_amount))
+        output.extend(pack("<iiq", self.left, self.reset_at, self.min_amount))
         output.extend(encode_string(self.relayer_address))
         return bytes(output)
 
@@ -611,8 +602,7 @@ class MessageEntityBlockquote(TLConstructor):
         if self.collapsed:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -1503,9 +1493,7 @@ class MessagesAffectedFoundMessages(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
-        output.extend(encode_int(self.offset))
+        output.extend(pack("<iii", self.pts, self.pts_count, self.offset))
         output.extend(encode_vector(self.messages, "int"))
         return bytes(output)
 

@@ -46,34 +46,40 @@ def test_client_config_validates_api_id() -> None:
         ClientConfig(api_id=0, api_hash="hash")
 
 
+@pytest.mark.parametrize(
+    "name,value",
+    [
+        ("api_id", True),
+        ("max_request_retries", float("nan")),
+        ("media_concurrency", 2.5),
+        ("media_idle_close", float("inf")),
+        ("request_timeout", False),
+    ],
+)
+def test_client_resource_settings_reject_nonfinite_and_wrong_numeric_types(name: str, value: object) -> None:
+    kwargs: dict[str, Any] = {"api_id": 1, "api_hash": "hash", name: value}
+    with pytest.raises(ValueError, match=name):
+        ClientConfig(**kwargs)
+
+
+@pytest.mark.parametrize(
+    "name,value",
+    [
+        ("mode", "unknown"),
+        ("max_payload_size", True),
+        ("read_timeout", float("nan")),
+        ("reconnect_backoff_initial", float("inf")),
+    ],
+)
+def test_transport_rejects_unsupported_modes_and_invalid_resource_settings(name: str, value: Any) -> None:
+    with pytest.raises(ValueError, match=name):
+        TransportConfig(**{name: value})
+
+
 def test_public_api_imports() -> None:
     config = ClientConfig(api_id=1, api_hash="hash", session_storage=InMemorySessionStorage())
     client = Client(config)
     assert not client.is_connected
-
-
-def test_client_invoke_forwards_quick_ack_options(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def run() -> None:
-        client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=InMemorySessionStorage()))
-        captured: dict[str, object] = {}
-
-        async def invoke_via_sender(raw_request: object, **kwargs: object) -> object:
-            captured["raw_request"] = raw_request
-            captured.update(kwargs)
-            return b"result"
-
-        monkeypatch.setattr(client, "_invoke_via_sender", invoke_via_sender)
-
-        def callback(receipt: object) -> None:
-            del receipt
-
-        request = object()
-        assert await client.invoke(request, quick_ack=True, quick_ack_callback=callback) == b"result"
-        assert captured["raw_request"] is request
-        assert captured["quick_ack"] is True
-        assert captured["quick_ack_callback"] is callback
-
-    event_loop.run(run())
 
 
 def test_default_session_storage_requires_key_before_creating_file(

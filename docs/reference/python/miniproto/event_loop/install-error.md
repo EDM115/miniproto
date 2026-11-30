@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.event_loop.install_error"
 source_path: "src/miniproto/event_loop.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/event_loop.py#L90"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/event_loop.py#L92"
 module: "miniproto.event_loop"
 ---
 
@@ -21,5 +21,5 @@ Return the most recent explicit-install or backend-load error, if any.
 
 **Returns:**
 
-- <code>[Exception](#Exception) | None</code> – The stored exception from :func:`install` or backend import, otherwise
-- <code>[Exception](#Exception) | None</code> – ``None``. Reading this value never retries installation.
+- <code>Exception | None</code> – The stored exception from :func:`install` or backend import, otherwise
+- <code>Exception | None</code> – `None`. Reading this value never retries installation.

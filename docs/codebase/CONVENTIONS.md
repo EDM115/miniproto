@@ -5,8 +5,6 @@ slug: /project/codebase/conventions/
 generated: false
 ---
 
-# Coding conventions
-
 ## Naming rules
 
 | Item                          | Rule                                                                                                         | Example                                                               | Evidence                                               |
@@ -76,4 +74,4 @@ pnpm --dir docs-site check
 - `src/miniproto/security/redaction.py`
 - `tools/docs/audit.py`
 - `tests/support/`
-- `docs/development.md`
+- `docs/project/development.md`

@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: InputInvoice"
-description: "Layer 234 result-family index for 15 canonical constructors returning InputInvoice from tdlib."
+description: "Telegram constructors returning InputInvoice."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.InputInvoice"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `InputInvoice`
-
-Selected canonical constructors in this family: 15.
 
 ## Constructors
 

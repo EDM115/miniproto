@@ -1,6 +1,6 @@
 ---
 title: "messages.getSponsoredMessages"
-description: "No description provided by the pinned schema."
+description: "Telegram function messages.getSponsoredMessages returning messages.SponsoredMessages."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "messages.getSponsoredMessages"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x3d6ce850"
 ---
-
-# `messages.getSponsoredMessages`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,9 +28,9 @@ messages.getSponsoredMessages#3d6ce850 flags:# peer:InputPeer msg_id:flags.0?int
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| peer | InputPeer | — | — | No description provided by the pinned schema. |
-| msg_id | flags.0?int | flags.0 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| peer | InputPeer | — | — |  |
+| msg_id | flags.0?int | flags.0 | — |  |
 
 ## Flags
 
@@ -48,15 +45,6 @@ from miniproto.raw.functions import MessagesGetSponsoredMessages
 ```
 
 Public access: `miniproto.raw.functions.MessagesGetSponsoredMessages`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import MessagesGetSponsoredMessages
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = MessagesGetSponsoredMessages
-```
 
 ## Result family
 
@@ -91,14 +79,4 @@ Known selected constructors: [`messages.sponsoredMessages`](/reference/telegram/
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

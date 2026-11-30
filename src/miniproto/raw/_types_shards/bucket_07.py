@@ -3,31 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -1086,11 +1080,7 @@ class EncryptedChat(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.id))
-        output.extend(encode_long(self.access_hash))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.admin_id))
-        output.extend(encode_long(self.participant_id))
+        output.extend(pack("<iqiqq", self.id, self.access_hash, self.date, self.admin_id, self.participant_id))
         output.extend(encode_bytes(self.g_a_or_b))
         output.extend(encode_long(self.key_fingerprint))
         return bytes(output)
@@ -1294,8 +1284,7 @@ class MessageEntityBotCommand(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -1458,9 +1447,7 @@ class MessageEntityFormattedDate(TLConstructor):
         if self.day_of_week:
             flags |= 32
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<iii", self.offset, self.length, self.date))
         return bytes(output)
 
     @classmethod
@@ -2005,10 +1992,7 @@ class StatsGroupTopAdmin(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_int(self.deleted))
-        output.extend(encode_int(self.kicked))
-        output.extend(encode_int(self.banned))
+        output.extend(pack("<qiii", self.user_id, self.deleted, self.kicked, self.banned))
         return bytes(output)
 
     @classmethod
@@ -3117,9 +3101,7 @@ class StarsRating(TLConstructor):
         if self.next_level_stars is not None:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.level))
-        output.extend(encode_long(self.current_level_stars))
-        output.extend(encode_long(self.stars))
+        output.extend(pack("<iqq", self.level, self.current_level_stars, self.stars))
         if self.next_level_stars is not None:
             output.extend(encode_long(self.next_level_stars))
         return bytes(output)
@@ -3209,8 +3191,7 @@ class MessagesEmojiGameOutcome(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_bytes(self.seed))
-        output.extend(encode_long(self.stake_ton_amount))
-        output.extend(encode_long(self.ton_amount))
+        output.extend(pack("<qq", self.stake_ton_amount, self.ton_amount))
         return bytes(output)
 
     @classmethod

@@ -1,6 +1,6 @@
 ---
 title: "botCommandScopePeerAdmins"
-description: "No description provided by the pinned schema."
+description: "Telegram type botCommandScopePeerAdmins returning BotCommandScope."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "botCommandScopePeerAdmins"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x3fd863d1"
 ---
-
-# `botCommandScopePeerAdmins`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,7 +28,7 @@ botCommandScopePeerAdmins#3fd863d1 peer:InputPeer = BotCommandScope;
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| peer | InputPeer | — | — | No description provided by the pinned schema. |
+| peer | InputPeer | — | — |  |
 
 ## Python binding
 
@@ -40,15 +37,6 @@ from miniproto.raw.types import BotCommandScopePeerAdmins
 ```
 
 Public access: `miniproto.raw.types.BotCommandScopePeerAdmins`.
-
-## Class reference
-
-```python
-from miniproto.raw.types import BotCommandScopePeerAdmins
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = BotCommandScopePeerAdmins
-```
 
 ## Result family
 
@@ -60,14 +48,4 @@ constructor_type = BotCommandScopePeerAdmins
 - Related constructors: [`botCommandScopeChatAdmins`](/reference/telegram/types/base/bot-command-scope-chat-admins/), [`botCommandScopeChats`](/reference/telegram/types/base/bot-command-scope-chats/), [`botCommandScopeDefault`](/reference/telegram/types/base/bot-command-scope-default/), [`botCommandScopePeer`](/reference/telegram/types/base/bot-command-scope-peer/), [`botCommandScopePeerUser`](/reference/telegram/types/base/bot-command-scope-peer-user/), [`botCommandScopeUsers`](/reference/telegram/types/base/bot-command-scope-users/)
 - Accepted by: [`bots.getBotCommands`](/reference/telegram/functions/bots/get-bot-commands/), [`bots.resetBotCommands`](/reference/telegram/functions/bots/reset-bot-commands/), [`bots.setBotCommands`](/reference/telegram/functions/bots/set-bot-commands/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

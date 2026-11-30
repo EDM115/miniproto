@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.transport.Transport.recv"
 source_path: "src/miniproto/connection/transport.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L87"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L89"
 aliases: ["miniproto.connection.Transport.recv"]
 module: "miniproto.connection.transport"
 ---
@@ -20,6 +20,6 @@ recv() -> bytes | QuickAckFrame
 
 Return the next payload or quick acknowledgement in wire order.
 
-One task must own receiving: ``asyncio.StreamReader`` rejects concurrent
+One task must own receiving: `asyncio.StreamReader` rejects concurrent
 reads on the same stream, so implementations cannot safely multiplex
-simultaneous ``recv`` calls.
+simultaneous `recv` calls.

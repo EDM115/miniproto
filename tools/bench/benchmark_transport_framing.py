@@ -25,7 +25,12 @@ from pathlib import Path
 from typing import Protocol
 
 from miniproto import event_loop
-from miniproto.connection.framing import NativeFrameCodec, PayloadFrame, native_transport_available
+from miniproto.connection.framing import (
+    NativeFrameCodec,
+    PayloadFrame,
+    _strip_padded_intermediate_padding,
+    native_transport_available,
+)
 
 if __package__:
     from tools.bench.reporting import (
@@ -306,6 +311,8 @@ async def _decode_legacy(mode: str, reader: asyncio.StreamReader, frames: int, p
             if length < 0:
                 raise AssertionError("legacy benchmark unexpectedly decoded a transport error")
             decoded = await reader.readexactly(length)
+            if mode == "tcp_padded_intermediate":
+                decoded = _strip_padded_intermediate_padding(decoded, len(payload))
         if decoded != payload:
             raise AssertionError("legacy transport benchmark decoded different output")
     if await reader.read(1):
@@ -335,6 +342,11 @@ def _legacy_encoded_stream(mode: str, payload: bytes, frames: int) -> bytes:
         payload: Bytes placed in every frame.
         frames: Number of repeated header-and-payload frames to produce.
     """
+    if mode == "tcp_padded_intermediate":
+        padding = bytes(range(15))
+        variants = [(len(payload) + size).to_bytes(4, "little") + payload + padding[:size] for size in range(16)]
+        cycles, tail = divmod(frames, len(variants))
+        return b"".join(variants) * cycles + b"".join(variants[:tail])
     if mode == "tcp_abridged":
         words = len(payload) // 4
         if len(payload) % 4:

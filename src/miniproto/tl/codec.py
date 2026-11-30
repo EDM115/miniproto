@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from functools import cache
+from functools import cache, lru_cache
 from typing import Any, cast
 
 from miniproto.crypto import native as _native
@@ -198,7 +198,7 @@ def decode_double(data: bytes | memoryview, offset: int = 0) -> tuple[float, int
     return _native.tl_decode_double(data, offset)
 
 
-def encode_bytes(value: bytes) -> bytes:
+def encode_bytes(value: bytes | bytearray | memoryview) -> bytes:
     """Encode TL's length-prefixed, padded byte-string value.
 
     Args:
@@ -281,12 +281,13 @@ def decode_bool(data: bytes | memoryview, offset: int = 0) -> tuple[bool, int]:
     raise TLCodecError(f"expected Bool constructor, got 0x{constructor_id:08x}")
 
 
-def encode_vector(values: Iterable[Any], item_type: str) -> bytes:
-    """Encode a boxed TL vector whose elements consume wire bytes.
+def encode_vector(values: Iterable[Any], item_type: str, *, boxed: bool = True) -> bytes:
+    """Encode a TL vector whose elements consume wire bytes.
 
     Args:
         values: Items to serialize.
         item_type: Schema type of each item.
+        boxed: Whether the vector includes its constructor ID.
 
     Returns:
         Vector constructor, item count and encoded items.
@@ -298,24 +299,27 @@ def encode_vector(values: Iterable[Any], item_type: str) -> bytes:
     if clean_item_type == "true":
         raise TLCodecError("zero-width true elements are not supported in TL vectors")
     items = tuple(values)
-    if clean_item_type in {"int", "#"}:
+    if boxed and clean_item_type in {"int", "#"}:
         return _native.tl_encode_int_vector(int(item) for item in items)
-    if clean_item_type == "long":
+    if boxed and clean_item_type == "long":
         return _native.tl_encode_long_vector(int(item) for item in items)
-    output = bytearray(encode_constructor_id(VECTOR_CONSTRUCTOR_ID))
+    output = bytearray(encode_constructor_id(VECTOR_CONSTRUCTOR_ID)) if boxed else bytearray()
     output.extend(encode_int(len(items)))
     for item in items:
         output.extend(encode_value(item_type, item))
     return bytes(output)
 
 
-def decode_vector(data: bytes | memoryview, offset: int, item_type: str) -> tuple[tuple[Any, ...], int]:
-    """Decode a boxed TL vector whose elements consume wire bytes.
+def decode_vector(
+    data: bytes | memoryview, offset: int, item_type: str, *, boxed: bool = True
+) -> tuple[tuple[Any, ...], int]:
+    """Decode a TL vector whose elements consume wire bytes.
 
     Args:
         data: TL wire bytes.
         offset: Offset at the vector constructor.
         item_type: Schema type of each item.
+        boxed: Whether the vector includes its constructor ID.
 
     Returns:
         Decoded immutable item tuple and first unread offset.
@@ -327,13 +331,14 @@ def decode_vector(data: bytes | memoryview, offset: int, item_type: str) -> tupl
     clean_item_type = _clean_type(item_type)
     if clean_item_type == "true":
         raise TLCodecError("zero-width true elements are not supported in TL vectors")
-    if clean_item_type in {"int", "#"}:
+    if boxed and clean_item_type in {"int", "#"}:
         return _native.tl_decode_int_vector(data, offset)
-    if clean_item_type == "long":
+    if boxed and clean_item_type == "long":
         return _native.tl_decode_long_vector(data, offset)
-    constructor_id, offset = decode_constructor_id(data, offset)
-    if constructor_id != VECTOR_CONSTRUCTOR_ID:
-        raise TLCodecError(f"expected Vector constructor, got 0x{constructor_id:08x}")
+    if boxed:
+        constructor_id, offset = decode_constructor_id(data, offset)
+        if constructor_id != VECTOR_CONSTRUCTOR_ID:
+            raise TLCodecError(f"expected Vector constructor, got 0x{constructor_id:08x}")
     count, offset = decode_int(data, offset)
     if count < 0:
         raise TLCodecError("TL vector count cannot be negative")
@@ -416,13 +421,15 @@ def decode_object(data: bytes | memoryview, offset: int = 0, expected_type: str 
     Raises:
         TLCodecError: If the constructor is unknown.
     """
-    if expected_type is not None and _clean_type(expected_type) in _PRIMITIVES:
-        return decode_value(expected_type, data, offset)
+    if expected_type is not None:
+        expected_type = _clean_type(expected_type)
+        if expected_type in _PRIMITIVES or _vector_item_type(expected_type) is not None:
+            return decode_value(expected_type, data, offset)
     constructor_id, value_offset = decode_constructor_id(data, offset)
-    if constructor_id == BOOL_TRUE_ID:
-        return True, value_offset
-    if constructor_id == BOOL_FALSE_ID:
-        return False, value_offset
+    if constructor_id in (BOOL_TRUE_ID, BOOL_FALSE_ID):
+        if expected_type not in (None, "Object", "X", "Type"):
+            raise TLCodecError(f"expected {expected_type}, got Bool")
+        return constructor_id == BOOL_TRUE_ID, value_offset
     cls = _constructor_class_cache.get(constructor_id)
     if cls is None:
         cls = _constructor_maps().get(constructor_id)
@@ -430,6 +437,8 @@ def decode_object(data: bytes | memoryview, offset: int = 0, expected_type: str 
             _constructor_class_cache[constructor_id] = cls
     if cls is None:
         raise TLCodecError(f"unknown TL constructor 0x{constructor_id:08x}")
+    if expected_type not in (None, "Object", "X", "Type", cls.RESULT_TYPE):
+        raise TLCodecError(f"expected {expected_type}, got {cls.RESULT_TYPE}")
     generated_deserialize = getattr(cls, "_deserialize", None)
     if callable(generated_deserialize):
         return generated_deserialize(data, value_offset, boxed=False)
@@ -453,7 +462,7 @@ def encode_value(type_name: str, value: Any) -> bytes:
     clean = _clean_type(type_name)
     vector_item_type = _vector_item_type(clean)
     if vector_item_type is not None:
-        return encode_vector(cast(Iterable[Any], value), vector_item_type)
+        return encode_vector(cast(Iterable[Any], value), vector_item_type, boxed=clean.startswith("V"))
     match clean:
         case "int" | "#":
             return encode_int(cast(int, value))
@@ -496,7 +505,7 @@ def decode_value(type_name: str, data: bytes | memoryview, offset: int) -> tuple
     clean = _clean_type(type_name)
     vector_item_type = _vector_item_type(clean)
     if vector_item_type is not None:
-        return decode_vector(data, offset, vector_item_type)
+        return decode_vector(data, offset, vector_item_type, boxed=clean.startswith("V"))
     match clean:
         case "int" | "#":
             return decode_int(data, offset)
@@ -536,7 +545,7 @@ def _serialize_fields(obj: Any, cls: type[Any]) -> bytes:
     groups_by_index = _flag_groups_by_index(flag_groups)
     for index, field in enumerate(fields):
         for group in groups_by_index.get(index, ()):
-            output.extend(encode_int(flag_values.get(group.name, 0)))
+            output.extend(encode_uint(flag_values.get(group.name, 0)))
         if field.is_optional:
             value = getattr(obj, field.python_name)
             if field.is_true_flag or value is None:
@@ -545,7 +554,7 @@ def _serialize_fields(obj: Any, cls: type[Any]) -> bytes:
             value = getattr(obj, field.python_name)
         output.extend(encode_value(field.type, value))
     for group in groups_by_index.get(len(fields), ()):
-        output.extend(encode_int(flag_values.get(group.name, 0)))
+        output.extend(encode_uint(flag_values.get(group.name, 0)))
     return bytes(output)
 
 
@@ -635,6 +644,7 @@ def _looks_like_tl_class(cls: type[Any]) -> bool:
     return all(hasattr(cls, name) for name in ("CONSTRUCTOR_ID", "TL_FIELDS", "QUALNAME"))
 
 
+@lru_cache(maxsize=512)
 def _clean_type(type_name: str) -> str:
     """Normalize schema type syntax for primitive and vector dispatch.
 
@@ -647,6 +657,7 @@ def _clean_type(type_name: str) -> str:
     return clean
 
 
+@lru_cache(maxsize=512)
 def _is_bare_type(type_name: str) -> bool:
     """Return whether a schema type denotes a bare generated object.
 
@@ -660,6 +671,7 @@ def _is_bare_type(type_name: str) -> bool:
     return name[:1].islower() and clean not in _PRIMITIVES and _vector_item_type(clean) is None
 
 
+@lru_cache(maxsize=512)
 def _vector_item_type(type_name: str) -> str | None:
     """Return the item type from supported vector syntax, if present.
 

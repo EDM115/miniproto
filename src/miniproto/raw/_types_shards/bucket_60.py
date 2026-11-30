@@ -3,31 +3,27 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_double as decode_double
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_double as encode_double
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -74,8 +70,7 @@ class InputPeerChannel(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.channel_id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.channel_id, self.access_hash))
         return bytes(output)
 
     @classmethod
@@ -236,9 +231,7 @@ class UpdateReadChannelDiscussionOutbox(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.channel_id))
-        output.extend(encode_int(self.top_msg_id))
-        output.extend(encode_int(self.read_max_id))
+        output.extend(pack("<qii", self.channel_id, self.top_msg_id, self.read_max_id))
         return bytes(output)
 
     @classmethod
@@ -1582,9 +1575,7 @@ class MessagesSearchResultsCalendar(TLConstructor):
         if self.offset_id_offset is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.count))
-        output.extend(encode_int(self.min_date))
-        output.extend(encode_int(self.min_msg_id))
+        output.extend(pack("<iii", self.count, self.min_date, self.min_msg_id))
         if self.offset_id_offset is not None:
             output.extend(encode_int(self.offset_id_offset))
         output.extend(encode_vector(self.periods, "SearchResultsCalendarPeriod"))
@@ -2177,8 +2168,7 @@ class StoryItem(TLConstructor):
         if self.music is not None:
             flags |= 1048576
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<ii", self.id, self.date))
         if self.from_id is not None:
             output.extend(encode_value("Peer", self.from_id))
         if self.fwd_from is not None:

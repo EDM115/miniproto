@@ -36,4 +36,4 @@ async def download_pair(client: Client, first: object, second: object) -> None:
         tasks.create_task(client.download_media(second, Path("second.bin"), concurrency=2))
 ```
 
-`download_media()` can write to memory, a path or a caller-owned destination. Set `multi_session=True` to enable multiple sessions for complete, known-size bot downloads with sibling storage. Unsupported cases fall back to one session. See [Media Primitives](../media.md) for range alignment, integrity checks, CDN redirects, destinations, progress callbacks, file IDs and cancellation behavior.
+`download_media()` can write to memory, a path or a caller-owned destination. Set `multi_session=True` to enable multiple sessions for complete, known-size bot downloads with sibling storage. Unsupported cases fall back to one session. See [Media Primitives](../guides/media.md) for range alignment, integrity checks, CDN redirects, destinations, progress callbacks, file IDs and cancellation behavior.

@@ -14,7 +14,10 @@ def normalize_username(value: str) -> str | None:
     rendered = value.strip()
     for prefix in ("https://t.me/", "http://t.me/", "t.me/"):
         if rendered.casefold().startswith(prefix):
-            rendered = rendered[len(prefix) :]
+            rendered = rendered[len(prefix) :].partition("?")[0].partition("#")[0]
+            if rendered.startswith(("joinchat/", "+", "c/")):
+                return None
+            rendered = rendered.removeprefix("s/")
             break
     rendered = rendered.removeprefix("@").split("/", 1)[0].strip().casefold()
     return rendered or None

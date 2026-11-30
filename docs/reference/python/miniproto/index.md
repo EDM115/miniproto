@@ -33,7 +33,7 @@ Public API for miniproto.
 - [`AuthKeyRegenerationRequired`](./errors/authkeyregenerationrequired/) — Authentication key is duplicated or unsynchronized and must be replaced.
 - [`BadRequest`](./errors/badrequest/) — Classified client-side Telegram RPC error, normally status code 400.
 - [`ClientDisconnected`](./errors/clientdisconnected/) — Raised when invocation cannot continue because the client disconnected.
-- [`DatacenterMigration`](./errors/datacentermigration/) — Telegram directs the request to ``dc_id`` for a named migration kind.
+- [`DatacenterMigration`](./errors/datacentermigration/) — Telegram directs the request to `dc_id` for a named migration kind.
 - [`FloodWait`](./errors/floodwait/) — Telegram pacing failure that exposes the required wait duration in seconds.
 - [`Forbidden`](./errors/forbidden/) — Classified Telegram permission failure with status code 403.
 - [`InternalServerError`](./errors/internalservererror/) — Classified server failure eligible for retry-safe request retries, normally a 5xx RPC code.
@@ -55,18 +55,18 @@ Public API for miniproto.
 - [`Unauthorized`](./errors/unauthorized/) — Classified Telegram authorization failure with status code 401.
 - [`DecodedFileId`](./file_id/decodedfileid/) — Decoded local file-id fields used to recreate a media location or input media.
 - [`FILE_ID_PREFIX`](./file_id/file-id-prefix/) — Public attribute `miniproto.file_id.FILE_ID_PREFIX`.
-- [`decode_file_id`](./file_id/decode-file-id/) — Decode an ``mpf1_`` file ID without contacting Telegram.
+- [`decode_file_id`](./file_id/decode-file-id/) — Decode an `mpf1_` file ID without contacting Telegram.
 - [`encode_file_id`](./file_id/encode-file-id/) — Encode supported Telegram media or input locations into a local file ID.
 - [`input_media_from_file_id`](./file_id/input-media-from-file-id/) — Decode a file ID into Telegram input media.
 - [`is_file_id`](./file_id/is-file-id/) — Return whether a value has the miniproto file-id prefix.
-- [`media_from_file_id`](./file_id/media-from-file-id/) — Decode a local file ID into a reusable ``Media`` value.
+- [`media_from_file_id`](./file_id/media-from-file-id/) — Decode a local file ID into a reusable `Media` value.
 - [`try_encode_file_id`](./file_id/try-encode-file-id/) — Best-effort variant of :func:`encode_file_id`.
-- [`CdnIntegrityError`](./media/cdn/cdnintegrityerror/) — Raised when a CDN range lacks valid ``FileHash`` coverage or verification fails.
+- [`CdnIntegrityError`](./media/cdn/cdnintegrityerror/) — Raised when a CDN range lacks valid `FileHash` coverage or verification fails.
 - [`MediaDownloadResult`](./media/download/mediadownloadresult/) — Completed materialized-download metadata and optional in-memory payload.
 - [`MediaIntegrityError`](./media/download/mediaintegrityerror/) — Raised when declared file hashes or download-range invariants are violated.
 - [`MediaUploadResult`](./media/upload/mediauploadresult/) — Upload metadata and the MTProto input-file reference to reuse.
 - [`iter_download`](./media/download/iter-download/) — Stream a media range in order through a bounded window of part requests.
-- [`InMemoryMetrics`](./observability/inmemorymetrics/) — Simple in-memory ``MetricsSink`` useful for tests and local diagnostics.
+- [`InMemoryMetrics`](./observability/inmemorymetrics/) — Simple in-memory `MetricsSink` useful for tests and local diagnostics.
 - [`LogFormat`](./observability/logformat/) — Public attribute `miniproto.observability.LogFormat`.
 - [`MemoryDelta`](./observability/memorydelta/) — Start, end and peak resource snapshots for one monitored interval.
 - [`MemoryMonitor`](./observability/memorymonitor/) — Collect resource snapshots and optionally manage a temporary tracemalloc session.
@@ -93,7 +93,7 @@ Public API for miniproto.
 - [`EncryptedSQLiteSessionStorage`](./session/storage/encryptedsqlitesessionstorage/) — Thread-safe SQLite persistence with per-domain authenticated encryption.
 - [`InMemorySessionStorage`](./session/storage/inmemorysessionstorage/) — Thread-safe in-process storage that snapshots all values by serialization.
 - [`SessionStorage`](./session/storage/sessionstorage/) — Async session persistence contract with atomic synchronous transforms.
-- [`SessionString`](./session/strings/sessionstring/) — Session contents with a redacted ``repr``.
+- [`SessionString`](./session/strings/sessionstring/) — Session contents with a redacted `repr`.
 - [`SessionStringFormat`](./session/strings/sessionstringformat/) — Public attribute `miniproto.session.strings.SessionStringFormat`.
 - [`export_session_string`](./session/strings/export-session-string/) — Export a typed or decoded session record in a portable bearer format.
 - [`import_session_string`](./session/strings/import-session-string/) — Import a native, Telethon v1 or Pyrogram string into a validated record.

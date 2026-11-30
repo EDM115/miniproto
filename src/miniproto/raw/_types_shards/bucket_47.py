@@ -3,31 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_double as decode_double
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -92,8 +85,7 @@ class InputGeoPoint(TLConstructor):
         if self.accuracy_radius is not None:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_double(self.lat))
-        output.extend(encode_double(self.long))
+        output.extend(pack("<dd", self.lat, self.long))
         if self.accuracy_radius is not None:
             output.extend(encode_int(self.accuracy_radius))
         return bytes(output)
@@ -967,8 +959,7 @@ class StatsDateRangeDays(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.min_date))
-        output.extend(encode_int(self.max_date))
+        output.extend(pack("<ii", self.min_date, self.max_date))
         return bytes(output)
 
     @classmethod
@@ -1281,9 +1272,7 @@ class GroupCallStreamChannel(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.channel))
-        output.extend(encode_int(self.scale))
-        output.extend(encode_long(self.last_timestamp_ms))
+        output.extend(pack("<iiq", self.channel, self.scale, self.last_timestamp_ms))
         return bytes(output)
 
     @classmethod
@@ -1640,8 +1629,7 @@ class MediaAreaChannelPost(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("MediaAreaCoordinates", self.coordinates))
-        output.extend(encode_long(self.channel_id))
-        output.extend(encode_int(self.msg_id))
+        output.extend(pack("<qi", self.channel_id, self.msg_id))
         return bytes(output)
 
     @classmethod
@@ -1796,8 +1784,7 @@ class PaymentsGiveawayInfoResults(TLConstructor):
             output.extend(encode_string(self.gift_code_slug))
         if self.stars_prize is not None:
             output.extend(encode_long(self.stars_prize))
-        output.extend(encode_int(self.finish_date))
-        output.extend(encode_int(self.winners_count))
+        output.extend(pack("<ii", self.finish_date, self.winners_count))
         if self.activated_count is not None:
             output.extend(encode_int(self.activated_count))
         return bytes(output)

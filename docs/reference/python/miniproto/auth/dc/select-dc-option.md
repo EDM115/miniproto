@@ -22,16 +22,16 @@ Choose the best endpoint for a data center.
 
 **Parameters:**
 
-- **options** (<code>[Iterable](#collections.abc.Iterable)[[DCOption](#miniproto.session.models.DCOption)]</code>) – Candidate connection options.
-- **dc_id** (<code>[int](#int)</code>) – Required Telegram data-center identifier.
-- **prefer_ipv6** (<code>[bool](#bool)</code>) – Prefer an IPv6 candidate when one is available.
-- **allow_media_only** (<code>[bool](#bool)</code>) – Include media-only endpoints without preferring non-media candidates. When false, media-only endpoints remain a fallback if no non-media candidate exists.
-- **require_cdn** (<code>[bool](#bool)</code>) – Restrict candidates to endpoints explicitly marked as CDN servers.
+- **options** (<code>Iterable[[DCOption](/reference/python/miniproto/session/models/dcoption/)]</code>) – Candidate connection options.
+- **dc_id** (<code>int</code>) – Required Telegram data-center identifier.
+- **prefer_ipv6** (<code>bool</code>) – Prefer an IPv6 candidate when one is available.
+- **allow_media_only** (<code>bool</code>) – Allow connections to endpoints reserved for media.
+- **require_cdn** (<code>bool</code>) – Restrict candidates to endpoints explicitly marked as CDN servers.
 
 **Returns:**
 
-- <code>[DCOption](#miniproto.session.models.DCOption)</code> – The first candidate matching the IPv4/IPv6 preference after CDN and media filtering.
+- <code>[DCOption](/reference/python/miniproto/session/models/dcoption/)</code> – The first candidate matching the IPv4/IPv6 preference after CDN and media filtering.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If no endpoint matches ``dc_id`` and the optional CDN requirement.
+- <code>ValueError</code> – If no endpoint matches `dc_id` and the optional CDN requirement.

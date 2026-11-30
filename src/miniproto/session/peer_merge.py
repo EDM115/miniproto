@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from miniproto.session.models import PeerCacheEntry
 from miniproto.types import PeerKind
@@ -49,6 +49,8 @@ def merge_peer_entry(current: PeerCacheEntry, incoming: PeerCacheEntry) -> PeerC
         current: Existing canonical peer cache entry.
         incoming: New entry whose completeness marker determines whether missing aliases clear existing values.
     """
+    if incoming.updated_at < current.updated_at:
+        return current if current.kind == incoming.kind else replace(current, kind=incoming.kind)
     incoming_raw = dict(incoming.raw or {})
     complete = incoming_raw.get("_miniproto_complete") is True
     raw = {} if complete else dict(current.raw or {})
@@ -58,14 +60,15 @@ def merge_peer_entry(current: PeerCacheEntry, incoming: PeerCacheEntry) -> PeerC
     if revision:
         raw[_FULL_OBSERVATION_REVISION_KEY] = revision
     observed = {} if complete else dict(current.username_observed_at or {})
-    observed.update(incoming.username_observed_at or {})
+    for alias, timestamp in (incoming.username_observed_at or {}).items():
+        observed[alias] = max(timestamp, (current.username_observed_at or {}).get(alias, timestamp))
     return PeerCacheEntry(
         id=incoming.id,
         kind=incoming.kind,
         access_hash=incoming.access_hash if incoming.access_hash is not None else current.access_hash,
         username=incoming.username if complete else incoming.username or current.username,
         phone=incoming.phone if complete else incoming.phone or current.phone,
-        updated_at=incoming.updated_at,
+        updated_at=max(current.updated_at, incoming.updated_at),
         raw=raw or None,
         username_observed_at=observed,
     )
@@ -119,6 +122,16 @@ def merge_peer_entry_map_with_metadata(
     merged: dict[PeerKey, PeerCacheEntry] = {}
     canonical_affected: dict[PeerKey, None] = {}
     for entry in existing:
+        if entry.kind in {"user", "self"}:
+            other: PeerKey = ("user" if entry.kind == "self" else "self", entry.id)
+            if other in merged:
+                # Older sessions could persist both aliases for the account
+                previous = merged.pop(other)
+                entry = merge_peer_entry(previous, replace(entry, kind="self"))
+                affected_by_event.setdefault(("user", entry.id), None)
+                affected_by_event.setdefault(("self", entry.id), None)
+                canonical_affected.pop(("user", entry.id), None)
+                canonical_affected.setdefault(("self", entry.id), None)
         key = (entry.kind, entry.id)
         merged[key] = entry
         if key in affected_set:
@@ -126,14 +139,20 @@ def merge_peer_entry_map_with_metadata(
 
     appended: dict[PeerKey, None] = {}
     for entry in incoming_entries:
+        if entry.kind == "user" and ("self", entry.id) in merged:
+            entry = replace(entry, kind="self")
+            affected_by_event.setdefault(("self", entry.id), None)
+            canonical_affected.setdefault(("self", entry.id), None)
+        promoted = None
         if entry.kind == "self":
             removed_key: PeerKey = ("user", entry.id)
-            merged.pop(removed_key, None)
+            promoted = merged.pop(removed_key, None)
             canonical_affected.pop(removed_key, None)
             appended.pop(removed_key, None)
         key = (entry.kind, entry.id)
         current = merged.get(key)
-        merged[key] = entry if current is None else merge_peer_entry(current, entry)
+        baseline = current or promoted
+        merged[key] = entry if baseline is None else merge_peer_entry(baseline, entry)
         if current is None:
             canonical_affected.pop(key, None)
             canonical_affected[key] = None

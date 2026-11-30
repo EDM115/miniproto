@@ -22,4 +22,4 @@ Return a cursor with the supplied persisted duplicate-key sequence.
 
 **Parameters:**
 
-- **duplicate_keys** (<code>[Iterable](#collections.abc.Iterable)[[str](#str)]</code>) – Recent update identity keys to persist in order.
+- **duplicate_keys** (<code>Iterable[str]</code>) – Recent update identity keys to persist in order.

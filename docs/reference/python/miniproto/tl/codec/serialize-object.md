@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.serialize_object"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L347"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L352"
 aliases: ["miniproto.tl.serialize_object"]
 module: "miniproto.tl.codec"
 ---
@@ -22,13 +22,13 @@ Serialize a generated TL object using its generated or generic metadata path.
 
 **Parameters:**
 
-- **obj** (<code>[Any](#typing.Any)</code>) – Generated TL object instance.
-- **boxed** (<code>[bool](#bool)</code>) – Include its constructor ID, defaulting to ``True``.
+- **obj** (<code>Any</code>) – Generated TL object instance.
+- **boxed** (<code>bool</code>) – Include its constructor ID, defaulting to `True`.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – TL wire representation of the object.
+- <code>bytes</code> – TL wire representation of the object.
 
 **Raises:**
 
-- <code>[TLCodecError](#miniproto.tl.codec.TLCodecError)</code> – If ``obj`` does not expose generated TL metadata.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If `obj` does not expose generated TL metadata.

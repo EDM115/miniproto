@@ -1,6 +1,6 @@
 ---
 title: "wallet.replaceWallet"
-description: "No description provided by the pinned schema."
+description: "Telegram function wallet.replaceWallet returning WalletState."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "wallet.replaceWallet"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xd8c72eec"
 ---
-
-# `wallet.replaceWallet`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,9 +28,9 @@ wallet.replaceWallet#d8c72eec flags:# wallet:InputWalletReplacement password:fla
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| wallet | InputWalletReplacement | — | — | No description provided by the pinned schema. |
-| password | flags.0?InputCheckPasswordSRP | flags.0 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| wallet | InputWalletReplacement | — | — |  |
+| password | flags.0?InputCheckPasswordSRP | flags.0 | — |  |
 
 ## Flags
 
@@ -48,15 +45,6 @@ from miniproto.raw.functions import WalletReplaceWallet
 ```
 
 Public access: `miniproto.raw.functions.WalletReplaceWallet`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import WalletReplaceWallet
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = WalletReplaceWallet
-```
 
 ## Result family
 
@@ -80,14 +68,4 @@ Known selected constructors: [`walletState`](/reference/telegram/types/base/wall
 
 [`account.deleteAccount`](/reference/telegram/functions/account/delete-account/), [`account.getPasswordSettings`](/reference/telegram/functions/account/get-password-settings/), [`account.getTmpPassword`](/reference/telegram/functions/account/get-tmp-password/), [`account.updatePasswordSettings`](/reference/telegram/functions/account/update-password-settings/), [`auth.checkPassword`](/reference/telegram/functions/auth/check-password/), [`messages.editChatCreator`](/reference/telegram/functions/messages/edit-chat-creator/), [`messages.getBotCallbackAnswer`](/reference/telegram/functions/messages/get-bot-callback-answer/), [`payments.getStarsRevenueWithdrawalUrl`](/reference/telegram/functions/payments/get-stars-revenue-withdrawal-url/), [`wallet.disableBackup`](/reference/telegram/functions/wallet/disable-backup/), [`wallet.enableBackup`](/reference/telegram/functions/wallet/enable-backup/), [`wallet.exportSecretPhrase`](/reference/telegram/functions/wallet/export-secret-phrase/), [`wallet.getState`](/reference/telegram/functions/wallet/get-state/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

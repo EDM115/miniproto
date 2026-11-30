@@ -23,14 +23,14 @@ Create a typed adapter around the installed native codec.
 
 **Parameters:**
 
-- **mode** (<code>[TransportMode](#miniproto.config.TransportMode) | [str](#str)</code>) – MTProto TCP framing mode passed to the native implementation.
-- **max_payload_size** (<code>[int](#int)</code>) – Maximum decoded MTProto payload size in bytes.
-- **server_side** (<code>[bool](#bool)</code>) – Interpret peer quick-ACK request flags as server-side
+- **mode** (<code>[TransportMode](/reference/python/miniproto/config/transportmode/) | str</code>) – MTProto TCP framing mode passed to the native implementation.
+- **max_payload_size** (<code>int</code>) – Maximum decoded MTProto payload size in bytes.
+- **server_side** (<code>bool</code>) – Interpret peer quick-ACK request flags as server-side
 input.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If ``mode`` or ``max_payload_size`` violates the same
+- <code>ValueError</code> – If `mode` or `max_payload_size` violates the same
 framing contract enforced by the pure-Python codec.
-- <code>[RuntimeError](#RuntimeError)</code> – If the native capability is unavailable or disappears
+- <code>RuntimeError</code> – If the native capability is unavailable or disappears
 between capability detection and codec construction.

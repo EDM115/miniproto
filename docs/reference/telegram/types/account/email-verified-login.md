@@ -1,6 +1,6 @@
 ---
 title: "account.emailVerifiedLogin"
-description: "No description provided by the pinned schema."
+description: "Telegram type account.emailVerifiedLogin returning account.EmailVerified."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "account.emailVerifiedLogin"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xe1bb0d61"
 ---
-
-# `account.emailVerifiedLogin`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,8 +28,8 @@ account.emailVerifiedLogin#e1bb0d61 email:string sent_code:auth.SentCode = accou
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| email | string | — | — | No description provided by the pinned schema. |
-| sent_code | auth.SentCode | — | — | No description provided by the pinned schema. |
+| email | string | — | — |  |
+| sent_code | auth.SentCode | — | — |  |
 
 ## Python binding
 
@@ -41,15 +38,6 @@ from miniproto.raw.types import AccountEmailVerifiedLogin
 ```
 
 Public access: `miniproto.raw.types.AccountEmailVerifiedLogin`.
-
-## Class reference
-
-```python
-from miniproto.raw.types import AccountEmailVerifiedLogin
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = AccountEmailVerifiedLogin
-```
 
 ## Result family
 
@@ -61,14 +49,4 @@ constructor_type = AccountEmailVerifiedLogin
 - Related constructors: [`account.emailVerified`](/reference/telegram/types/account/email-verified/)
 - Returned by: [`account.verifyEmail`](/reference/telegram/functions/account/verify-email/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

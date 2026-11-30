@@ -3,31 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_double as decode_double
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_double as encode_double
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -506,9 +500,7 @@ class UpdateChannelMessageViews(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.channel_id))
-        output.extend(encode_int(self.id))
-        output.extend(encode_int(self.views))
+        output.extend(pack("<qii", self.channel_id, self.id, self.views))
         return bytes(output)
 
     @classmethod
@@ -688,8 +680,7 @@ class UpdatePinnedChannelMessages(TLConstructor):
         output.extend(encode_int(flags))
         output.extend(encode_long(self.channel_id))
         output.extend(encode_vector(self.messages, "int"))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<ii", self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -1050,9 +1041,7 @@ class InputEncryptedFileBigUploaded(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_int(self.parts))
-        output.extend(encode_int(self.key_fingerprint))
+        output.extend(pack("<qii", self.id, self.parts, self.key_fingerprint))
         return bytes(output)
 
     @classmethod
@@ -1388,9 +1377,7 @@ class DocumentAttributeVideo(TLConstructor):
         if self.video_codec is not None:
             flags |= 32
         output.extend(encode_int(flags))
-        output.extend(encode_double(self.duration))
-        output.extend(encode_int(self.w))
-        output.extend(encode_int(self.h))
+        output.extend(pack("<dii", self.duration, self.w, self.h))
         if self.preload_prefix_size is not None:
             output.extend(encode_int(self.preload_prefix_size))
         if self.video_start_ts is not None:
@@ -1917,8 +1904,7 @@ class PhoneCallProtocol(TLConstructor):
         if self.udp_reflector:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.min_layer))
-        output.extend(encode_int(self.max_layer))
+        output.extend(pack("<ii", self.min_layer, self.max_layer))
         output.extend(encode_vector(self.library_versions, "string"))
         return bytes(output)
 
@@ -1993,8 +1979,7 @@ class ChannelAdminLogEventActionChangeLinkedChat(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.prev_value))
-        output.extend(encode_long(self.new_value))
+        output.extend(pack("<qq", self.prev_value, self.new_value))
         return bytes(output)
 
     @classmethod
@@ -2900,10 +2885,7 @@ class StarGiftAuctionAcquiredGift(TLConstructor):
             flags |= 4
         output.extend(encode_int(flags))
         output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.bid_amount))
-        output.extend(encode_int(self.round))
-        output.extend(encode_int(self.pos))
+        output.extend(pack("<iqii", self.date, self.bid_amount, self.round, self.pos))
         if self.message is not None:
             output.extend(encode_value("TextWithEntities", self.message))
         if self.gift_num is not None:
@@ -3227,8 +3209,7 @@ class WalletOnchainGiftActionOfferAccept(TLConstructor):
         output.extend(encode_int(flags))
         output.extend(encode_string(self.offer_address))
         output.extend(encode_string(self.counterparty_address))
-        output.extend(encode_long(self.price))
-        output.extend(encode_long(self.service_fee))
+        output.extend(pack("<qq", self.price, self.service_fee))
         return bytes(output)
 
     @classmethod

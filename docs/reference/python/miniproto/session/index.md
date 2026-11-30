@@ -28,7 +28,7 @@ Public session models, storage backends and portable string codecs.
 - [`EncryptedSQLiteSessionStorage`](./storage/encryptedsqlitesessionstorage/) — Thread-safe SQLite persistence with per-domain authenticated encryption.
 - [`InMemorySessionStorage`](./storage/inmemorysessionstorage/) — Thread-safe in-process storage that snapshots all values by serialization.
 - [`SessionStorage`](./storage/sessionstorage/) — Async session persistence contract with atomic synchronous transforms.
-- [`SessionString`](./strings/sessionstring/) — Session contents with a redacted ``repr``.
+- [`SessionString`](./strings/sessionstring/) — Session contents with a redacted `repr`.
 - [`SessionStringFormat`](./strings/sessionstringformat/) — Public attribute `miniproto.session.strings.SessionStringFormat`.
 - [`export_session_string`](./strings/export-session-string/) — Export a typed or decoded session record in a portable bearer format.
 - [`import_session_string`](./strings/import-session-string/) — Import a native, Telethon v1 or Pyrogram string into a validated record.

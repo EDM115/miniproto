@@ -4,6 +4,7 @@ import gzip
 import struct
 import sys
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from subprocess import run
 from types import ModuleType
 from typing import Any
@@ -16,7 +17,7 @@ from miniproto.crypto import native
 from miniproto.invoke import decode_result_payload
 from miniproto.mtproto.codec import GzipPacked
 from miniproto.raw import functions, types
-from miniproto.raw.base import TLObject
+from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup, TLObject
 from miniproto.tl import TLCodecError, decode_object, decode_vector, deserialize_object, encode_vector, serialize_object
 from miniproto.tl import codec as tl_codec
 from miniproto.tl.codec import decode_value
@@ -602,3 +603,38 @@ def test_generated_photo_keeps_progressive_size_vectors(
     )
 
     assert types.Photo.deserialize(buffer_type(payload)) == expected
+
+
+def test_config_simple_wire_uses_bare_vectors_with_boxed_items() -> None:
+    rule = types.AccessPointRule(phone_prefix_rules="1", dc_id=2, ips=(types.IpPort(ipv4=3, port=443),))
+    config = types.HelpConfigSimple(date=4, expires=5, rules=(rule,))
+    expected = (
+        struct.pack("<IiiiI", 0x5A592A6C, 4, 5, 1, 0x4679B65F)
+        + b"\x011\x00\x00"
+        + struct.pack("<iiIii", 2, 1, 0xD433AD73, 3, 443)
+    )
+    assert config.serialize() == expected
+    assert decode_object(expected, expected_type="help.ConfigSimple") == (config, len(expected))
+
+
+def test_decode_object_consumes_typed_vector_and_rejects_other_result_types() -> None:
+    data = b"abc" + _vector((17, -2)) + b"tail"
+    assert decode_object(data, 3, "Vector<int>") == ((17, -2), len(data) - 4)
+    with pytest.raises(TLCodecError, match="expected Peer"):
+        decode_object(types.InputPeerSelf().serialize(), expected_type="Peer")
+
+
+def test_generic_flag_bit_31_sets_the_unsigned_high_bit() -> None:
+    @dataclass
+    class HighFlag(TLConstructor):
+        value: int | None
+        CONSTRUCTOR_ID = 0x12345678
+        QUALNAME = "highFlag"
+        RESULT_TYPE = "HighFlag"
+        TL_FIELDS = (TLField("value", "value", "int", flag="flags", flag_index=31, is_optional=True),)
+        TL_FLAG_GROUPS = (TLFlagGroup("flags", "flags", 0),)
+
+    expected = bytes.fromhex("78563412 00000080 07000000")
+    assert HighFlag(7).serialize() == expected
+    assert HighFlag.deserialize(expected) == HighFlag(7)
+    assert HighFlag(None).serialize() == bytes.fromhex("78563412 00000000")

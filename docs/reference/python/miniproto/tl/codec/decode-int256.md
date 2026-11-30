@@ -22,9 +22,9 @@ Decode an unsigned 256-bit TL integer.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [memoryview](#memoryview)</code>) – TL wire bytes.
-- **offset** (<code>[int](#int)</code>) – Starting byte offset, defaulting to ``0``.
+- **data** (<code>bytes | memoryview</code>) – TL wire bytes.
+- **offset** (<code>int</code>) – Starting byte offset, defaulting to `0`.
 
 **Returns:**
 
-- <code>[tuple](#tuple)[[int](#int), [int](#int)]</code> – Decoded integer and first unread offset.
+- <code>tuple[int, int]</code> – Decoded integer and first unread offset.

@@ -30,6 +30,7 @@ class TLFlagGroup:
 
 
 class TLObject:
+    __slots__ = ("__weakref__",)
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
@@ -55,11 +56,11 @@ class TLObject:
 
 
 class TLConstructor(TLObject):
-    pass
+    __slots__ = ()
 
 
 class TLRequest(TLObject):
-    pass
+    __slots__ = ()
 
 
 def constructor_id_map(entries: tuple[type[TLObject], ...]) -> Mapping[int, type[TLObject]]:

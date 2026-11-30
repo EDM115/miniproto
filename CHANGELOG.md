@@ -6,11 +6,69 @@
 
 </div>
 
+## `v0.2.0` - Runtime, packaging and documentation
+
+### Breaking changes
+
+💥🧩 schema : Generated raw objects use slots throughout their inheritance hierarchy. Store application-specific attributes separately.  
+💥📨 updates : Full queues now drop the oldest event by default. Select `update_queue_overflow="raise"` for the previous fail-fast behavior or `"wait"` to apply backpressure.  
+💥🗃️ session : SQLite upgrades old encrypted sessions on write. Keep a backup before opening a session that an older client must also read.  
+💥📦️ package : Move the 19 checkout-only commands from wheel console scripts to Poe tasks. After `uv sync --group docs`, replace `uv run miniproto-<task>` with `uv run poe <task>`.  
+💥📦️ package : Move the `dev` and `docs` extras to checkout dependency groups. Use `uv sync --group docs` to install both groups.  
+💥📊 bench : report scheduler permit throughput in permits per second in the v2 benchmark output
+
+### Performance improvements
+
+⚡️ perf : write multi-session download ranges directly into one staging file and atomically replace path destinations after every worker finishes  
+⚡️ perf : load public Python modules and generated RPC exceptions on demand & classify RPC errors without importing the full raw error catalog  
+⚡️ perf : track the smallest retained incoming message ID with a heap, avoiding full replay-history scans on every packet  
+⚡️ perf : move protected session-string key derivation and expensive authentication checks off the event loop  
+⚡️ perf : decode fixed-width TL fields directly from byte buffers, pack adjacent scalar fields together & batch native AES-CTR and CBC decryption blocks  
+⚡️ perf : start downloads immediately, issue a single legal tail request when possible & verify complete file hash intervals from bytes already received  
+⚡️ perf : cache CDN redirects and hash ranges for a transfer, batch verified reads and share one background scheduler registration across overlapping prefetches  
+⚡️ perf : reduce session snapshot conversions and batch queued peer and cursor updates before delivering events
+
+### Security fixes
+
+🔒️ security : pass live benchmark workflow inputs through the environment, validate numeric inputs and scope Telegram credentials to the steps that consume them  
+🔒️ security : encrypt new SQLite session data with per-database key material, validate historical domain data during migration and strengthen the cost of newly protected session strings  
+🔒️ security : exclude financial cancellations, credential issuance and view-counter increments from automatic transport replay  
+🔒️ security : reject mismatched MTProto auth key IDs before decryption and require a 32-byte key and 12-byte nonce for AES-256-GCM on both backends  
+🔒️ security : redact credentials in quoted diagnostics, proxy URLs, session strings and nested containers, including protocol validation error messages
+
+### Bug fixes
+
+🐛 fix : classify numeric RPC errors such as `FILE_REFERENCE_3_EXPIRED` and expose their values, including the account deletion confirmation delay  
+🐛 fix : serialize main-session DC migration, follow statistics redirects on a separately authorized sender & keep file downloads on the target media DC without moving the account  
+🐛 fix : preserve method names and flood-wait keys for RPCs with a text query, initialize each new connection and apply the time offset learned during key exchange  
+🐛 fix : derive transport quick acknowledgements from the MTProto message-key hash and serialize concurrent access to the native framing state  
+🐛 fix : encode bare TL vectors correctly in DC configuration replies, consume typed vector results and reject lengths that cannot be represented by the TL bytes format  
+🐛 fix : catch up authorized sessions on startup, initialize previously unseen channel counters & preserve message entities and media during update delivery  
+🐛 fix : Preserve an existing download destination when a transfer fails, including resumes whose requested limit falls inside its existing tail. Concurrent rollback now cleans up only its own staging file.  
+🐛 fix : distinguish Telegram Passport password errors from login 2FA and preserve typed RPC exceptions across copy and pickle  
+🐛 fix : preserve message IDs and sequence numbers on explicit resends, restore rejected ACK batches & let the read watchdog expire while outgoing pings continue  
+🐛 fix : retain progressive photo sizes and empty file references in file IDs & refresh expired references when downloading normalized message media  
+🐛 fix : join upload reads before closing handles, flush caller-owned multi-session destinations & isolate shared hash and reference lookups from individual waiter cancellation  
+🐛 fix : keep newer peer metadata when stale observations arrive and correlate scheduled sends with Telegram's returned message ID  
+🐛 fix : retain session domains and per-domain revisions when saving a loaded record, handle historical flat auth keys at startup & retry interrupted update recovery while the account is idle
+
+### Documentation
+
+📝 docs : adopt the released connected-grid mark, retire the icon concepts and generate a social card that stays current across schema updates  
+📝 docs : consolidate overlapping guides, repair nested 404 navigation and generated reference links & keep schema compatibility and provenance in their dedicated references
+
+### Tooling & Other changes
+
+📦️ build : use Rust's default unwind behavior so PyO3 can translate a panic at the Python boundary, remove the unused async feature and redundant incremental release setting  
+👷 ci : run one Linux benchmark smoke job on ready PRs, reserve the full matrix for pushes and manual runs & limit documentation deployment to `master`  
+🧪 test : compare crypto backends on identical inputs, time framing with variable padding, exercise populated TL requests and measure replay processing at several window sizes  
+🧪 test : add an opt-in sign-in and identity check for reserved Telegram test accounts
+
 ## `v0.1.1` - Telegram Layer 234 and release tooling
 
 ### Breaking changes
 
-💥🧩 schema : move the raw Telegram API from Layer 230 to Layer 234 and update wire IDs or field layouts for `channel`, `draftMessage`, `inputReplyToMessage`, `channels.toggleForum`, `messages.acceptUrlAuth`, `messages.getForumTopics` and `payments.getStarGiftWithdrawalUrl`. Regenerate any independent TL bindings and review calls that construct these raw objects directly.  
+💥🧩 schema : Move the raw Telegram API from Layer 230 to Layer 234 and update wire IDs or field layouts for `channel`, `draftMessage`, `inputReplyToMessage`, `channels.toggleForum`, `messages.acceptUrlAuth`, `messages.getForumTopics` and `payments.getStarGiftWithdrawalUrl`. Regenerate any independent TL bindings and review calls that construct these raw objects directly.  
 💥📦️ package : require Rust 1.100 or later to build the Rust extension from source
 
 ### Features
@@ -32,10 +90,10 @@
 
 ### Breaking changes
 
-💥🔐 feat/security : durable `Client` sessions use encrypted SQLite by default and require constructor key material or `MINIPROTO_SESSION_KEY`; explicitly choose `InMemorySessionStorage()` for ephemeral state  
+💥🔐 feat/security : durable `Client` sessions use encrypted SQLite by default and require constructor key material or `MINIPROTO_SESSION_KEY`, explicitly choose `InMemorySessionStorage()` for ephemeral state  
 💥♻️ refactor : custom session backends must implement atomic `mutate()` and domain-revision semantics rather than an unlocked `load()`/`save()` read-modify-write cycle  
 💥⚙️ config : `session_storage` takes precedence over `session_path`, pending RPC capacity is a positive bounded client setting and each account or deployment must use its own durable session path  
-💥📦️ package : Python 3.13+ is required; normal CPython 3.13/3.14 and free-threaded 3.14t are supported, while CPython 3.13t and ARMv7 are intentionally outside this line  
+💥📦️ package : Python 3.13+ is required, normal CPython 3.13/3.14 and free-threaded 3.14t are supported, while CPython 3.13t and ARMv7 are intentionally outside this line  
 💥🏗️ architecture : `miniproto` owns the protocol SDK while routers, filters, middleware, plugins, conversations, commands and broad application-framework ergonomics belong to the future `mpgram` package  
 💥🧩 schema : Layer 230 removes `InputPasskeyCredentialFirebasePNV` and changes verification descriptions in `BotVerification`, `BotVerifierSettings` and `BotsSetCustomVerification` from strings to `TextWithEntities`  
 💥🛡️ validation : reject zero-width `Vector<true>` elements, malformed schema names and optional flag indexes outside 0–31, while supporting valid bit-31 flags  
@@ -64,7 +122,7 @@
 ### Performance improvements
 
 ⚡️ perf : bundle Rust/PyO3 acceleration for crypto, MTProto envelopes, transport framing, TL primitives, generated hot constructors, hashing, factorization and protected-session operations  
-⚡️ perf : select native capabilities independently and retain output/validation parity with Python or `cryptography` implementations where their dependencies are available. AES/Scrypt fallback requires `cryptography`, which is excluded from Windows ARM64 base dependencies  
+⚡️ perf : Select native capabilities independently and retain output/validation parity with Python or `cryptography` implementations where their dependencies are available. AES/Scrypt fallback requires `cryptography`, which is excluded from Windows ARM64 base dependencies.  
 ⚡️ perf : use a stateful Rust frame pump for fragmented/coalesced TCP input and generated Rust fast paths for a reviewed Layer 230 constructor set while leaving unsupported shapes on the canonical codec  
 ⚡️ perf : keep peer resolution warm through revision-aware indexes and incremental reconciliation rather than rescanning or copying the canonical peer collection on every lookup  
 ⚡️ perf : provide nine non-live benchmark families covering imports, runtime acceptance, media scheduling, native/fallback crypto, protected sessions, runtime paths, TL fast paths, transport framing and lazy raw-codec behavior  

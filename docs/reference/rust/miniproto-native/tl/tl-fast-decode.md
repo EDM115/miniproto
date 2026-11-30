@@ -21,7 +21,7 @@ python_visible: true
 ## Signature
 
 ```rust
-fn tl_fast_decode(py: _, constructor_id: u32, data: &[u8], offset: usize, boxed: bool) -> _
+fn tl_fast_decode(py: _, constructor_id: u32, data: &[u8], offset: i128, boxed: bool) -> _
 ```
 
 ## Arguments
@@ -32,15 +32,13 @@ fn tl_fast_decode(py: _, constructor_id: u32, data: &[u8], offset: usize, boxed:
 - `offset`: Byte offset at which this constructor begins.
 - `boxed`: Whether `data` starts with and must match the constructor id.
 
-## cargo-docs-md rendering
-
 ### `tl_fast_decode`
 
 ```rust
-fn tl_fast_decode(py: Python<'_>, constructor_id: u32, data: &[u8], offset: usize, boxed: bool) -> PyResult<Option<(Py<pyo3::types::PyTuple>, usize)>>
+fn tl_fast_decode(py: Python<'_>, constructor_id: u32, data: &[u8], offset: i128, boxed: bool) -> PyResult<Option<(Py<pyo3::types::PyTuple>, usize)>>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:204-260`*
+*Defined in `rust/miniproto/src/tl.rs:204-261`*
 
 Attempts Python `tl_fast_decode` for a generated constructor at `offset`.
 
@@ -50,7 +48,7 @@ conversion necessarily holds the GIL to create Python objects. PyO3 conversion e
 propagated unchanged, whereas malformed TL bytes use `ValueError`. Descriptor indices and flag
 bits come from trusted generated metadata and are not revalidated on every hot-path call.
 
-# Arguments
+#### Arguments
 
 - `py`: The acquired GIL token used to construct decoded Python values.
 - `constructor_id`: Generated TL constructor id selecting a trusted fast-path descriptor.

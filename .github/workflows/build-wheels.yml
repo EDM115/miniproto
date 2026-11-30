@@ -14,10 +14,6 @@ jobs:
   linux-wheels:
     name: Wheel Linux ${{ matrix.platform.libc }} ${{ matrix.platform.arch }} ${{ matrix.python.python-version }}
     runs-on: ubuntu-24.04
-    permissions:
-      attestations: write
-      contents: read
-      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -93,13 +89,9 @@ jobs:
           TEST_PLATFORM: ${{ matrix.platform.docker-platform }}
           TEST_INTERPRETER: /opt/python/${{ matrix.python.abi }}/bin/python
           EXPECT_FREE_THREADED: ${{ matrix.python.free-threaded }}
+          EXPECT_CRYPTOGRAPHY: "true"
         run: |
-          docker run --rm --platform "$TEST_PLATFORM" -e EXPECT_FREE_THREADED -v "$GITHUB_WORKSPACE:/io" "$TEST_IMAGE" /bin/bash -euxo pipefail -c 'interpreter="$1"; test_code="$2"; "$interpreter" -m pip install /io/dist/*.whl; "$interpreter" -I -c "$test_code"' bash "$TEST_INTERPRETER" 'import importlib.metadata as metadata; import importlib.util; import os; import shutil; import subprocess; import sys; import sysconfig; from concurrent.futures import ThreadPoolExecutor; import miniproto; from miniproto import _native; expected_free_threaded = os.environ["EXPECT_FREE_THREADED"].lower() == "true"; assert bool(sysconfig.get_config_var("Py_GIL_DISABLED")) == expected_free_threaded; assert not expected_free_threaded or not sys._is_gil_enabled(); assert importlib.util.find_spec("cryptography") is not None; assert importlib.util.find_spec("uvloop") is not None; assert _native.native_available(); record = miniproto.SessionRecord(); protected = miniproto.export_session_string(record, passphrase="wheel acceptance"); assert miniproto.import_session_string(protected, passphrase="wheel acceptance") == record; payload = b"miniproto-wheel-thread-safety" * 256; expected = _native.sha256_digest(payload); executor = ThreadPoolExecutor(max_workers=8); results = tuple(executor.map(_native.sha256_digest, (payload,) * 256)); executor.shutdown(); assert all(result == expected for result in results); entry_points = sorted((entry_point for entry_point in metadata.distribution("miniproto").entry_points if entry_point.group == "console_scripts"), key=lambda entry_point: entry_point.name); assert entry_points; executables = [shutil.which(entry_point.name, path=sysconfig.get_path("scripts")) for entry_point in entry_points]; assert all(executables); [subprocess.check_call([executable, "--help"]) for executable in executables]'
-
-      - name: Attest wheel
-        uses: actions/attest@v4
-        with:
-          subject-path: dist/*.whl
+          docker run --rm --platform "$TEST_PLATFORM" -e EXPECT_FREE_THREADED -e EXPECT_CRYPTOGRAPHY -v "$GITHUB_WORKSPACE:/io:ro" "$TEST_IMAGE" /bin/bash -euxo pipefail -c '"$1" -m pip install /io/dist/*.whl && "$1" -I /io/tools/wheel_smoke.py' bash "$TEST_INTERPRETER"
 
       - name: Upload wheel
         uses: actions/upload-artifact@v7
@@ -112,10 +104,6 @@ jobs:
   native-wheels:
     name: Wheel ${{ matrix.platform.platform }} ${{ matrix.platform.arch }} ${{ matrix.python.python-version }}
     runs-on: ${{ matrix.platform.runner }}
-    permissions:
-      attestations: write
-      contents: read
-      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -185,53 +173,12 @@ jobs:
           EXPECT_CRYPTOGRAPHY: ${{ matrix.platform.expect-cryptography }}
         run: |
           import glob
-          import importlib.metadata as metadata
-          import importlib.util
-          import os
-          import shutil
           import subprocess
           import sys
-          import sysconfig
-          from concurrent.futures import ThreadPoolExecutor
 
-          wheels = glob.glob("dist/*.whl")
-          if len(wheels) != 1:
-              raise SystemExit(f"expected one wheel, found {wheels}")
-          subprocess.check_call(["uv", "pip", "install", "--system", wheels[0]])
-          import miniproto
-          from miniproto import _native
-
-          expected_free_threaded = os.environ["EXPECT_FREE_THREADED"].lower() == "true"
-          expected_cryptography = os.environ["EXPECT_CRYPTOGRAPHY"].lower() == "true"
-          assert bool(sysconfig.get_config_var("Py_GIL_DISABLED")) == expected_free_threaded
-          assert not expected_free_threaded or not sys._is_gil_enabled()
-          assert (importlib.util.find_spec("cryptography") is not None) == expected_cryptography
-          assert importlib.util.find_spec("uvloop" if sys.platform == "darwin" else "winloop") is not None
-          assert _native.native_available()
-          record = miniproto.SessionRecord()
-          protected = miniproto.export_session_string(record, passphrase="wheel acceptance")
-          assert miniproto.import_session_string(protected, passphrase="wheel acceptance") == record
-          payload = b"miniproto-wheel-thread-safety" * 256
-          expected = _native.sha256_digest(payload)
-          with ThreadPoolExecutor(max_workers=8) as executor:
-              results = tuple(executor.map(_native.sha256_digest, (payload,) * 256))
-          assert all(result == expected for result in results)
-          entry_points = sorted(
-              (entry_point for entry_point in metadata.distribution("miniproto").entry_points if entry_point.group == "console_scripts"),
-              key=lambda entry_point: entry_point.name,
-          )
-          if not entry_points:
-              raise SystemExit("wheel installed no miniproto console scripts")
-          for entry_point in entry_points:
-              executable = shutil.which(entry_point.name, path=sysconfig.get_path("scripts"))
-              if executable is None:
-                  raise SystemExit(f"console script is missing from the selected interpreter: {entry_point.name}")
-              subprocess.check_call([executable, "--help"])
-
-      - name: Attest wheel
-        uses: actions/attest@v4
-        with:
-          subject-path: dist/*.whl
+          (wheel,) = glob.glob("dist/*.whl")
+          subprocess.run(["uv", "pip", "install", "--python", sys.executable, wheel], check=True)
+          subprocess.run([sys.executable, "-I", "tools/wheel_smoke.py"], check=True)
 
       - name: Upload wheel
         uses: actions/upload-artifact@v7
@@ -244,10 +191,6 @@ jobs:
   python-sdist:
     name: Python source distribution
     runs-on: ubuntu-24.04
-    permissions:
-      attestations: write
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v7
 
@@ -263,8 +206,8 @@ jobs:
 
       - name: Build Python source distribution
         run: |
-          uv sync --extra dev,docs --frozen
-          uv run maturin sdist --out dist
+          uv sync --frozen
+          uv run --no-sync maturin sdist --out dist
 
       - name: Require exactly one source distribution
         shell: bash
@@ -277,11 +220,6 @@ jobs:
             exit 1
           fi
           printf 'Python source distribution: %s\n' "${distributions[0]}"
-
-      - name: Attest Python source distribution
-        uses: actions/attest@v4
-        with:
-          subject-path: dist/*.tar.gz
 
       - name: Upload Python source distribution
         uses: actions/upload-artifact@v7
@@ -296,10 +234,6 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/.tmp/release-crate-target
-    permissions:
-      attestations: write
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v7
 
@@ -326,11 +260,6 @@ jobs:
             exit 1
           fi
           printf 'Cargo source package: %s\n' "${packages[0]}"
-
-      - name: Attest Cargo source package
-        uses: actions/attest@v4
-        with:
-          subject-path: ${{ env.CARGO_TARGET_DIR }}/package/*.crate
 
       - name: Upload Cargo source package
         uses: actions/upload-artifact@v7
@@ -362,7 +291,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          version="$(python -c 'import tomllib; print(tomllib.load(open("rust/miniproto/Cargo.toml", "rb"))["package"]["version"])')"
           python -m tools.release_artifacts manifest \
             --artifacts-dir release-artifacts \
             --output-dir release-summary \
@@ -378,10 +307,11 @@ jobs:
       - name: Summarize release artifacts
         run: python -m tools.ci_summary release release-summary/release-manifest.json
 
-      - name: Attest release manifest and checksums
+      - name: Attest verified distributions, manifest and checksums
         uses: actions/attest@v4
         with:
           subject-path: |
+            release-artifacts/*
             release-summary/release-manifest.json
             release-summary/SHA256SUMS
 

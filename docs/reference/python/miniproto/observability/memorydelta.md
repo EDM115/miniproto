@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.observability.MemoryDelta"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L105"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L107"
 aliases: ["miniproto.MemoryDelta"]
 module: "miniproto.observability"
 ---
@@ -22,6 +22,6 @@ Start, end and peak resource snapshots for one monitored interval.
 
 **Attributes:**
 
-- [**start**](#miniproto.observability.MemoryDelta.start) (<code>[ResourceSnapshot](#miniproto.observability.ResourceSnapshot)</code>) – First captured resource snapshot.
-- [**end**](#miniproto.observability.MemoryDelta.end) (<code>[ResourceSnapshot](#miniproto.observability.ResourceSnapshot)</code>) – Final captured resource snapshot.
-- [**peak**](#miniproto.observability.MemoryDelta.peak) (<code>[ResourceSnapshot](#miniproto.observability.ResourceSnapshot)</code>) – Snapshot selected by reported RSS or tracemalloc peak bytes.
+- **start** (<code>[ResourceSnapshot](/reference/python/miniproto/observability/resourcesnapshot/)</code>) – First captured resource snapshot.
+- **end** (<code>[ResourceSnapshot](/reference/python/miniproto/observability/resourcesnapshot/)</code>) – Final captured resource snapshot.
+- **peak** (<code>[ResourceSnapshot](/reference/python/miniproto/observability/resourcesnapshot/)</code>) – Snapshot selected by reported RSS or tracemalloc peak bytes.

@@ -22,4 +22,4 @@ Remember a new key, evicting the oldest retained key when the window is full.
 
 **Parameters:**
 
-- **key** (<code>[str](#str)</code>) – Raw update identity key to retain.
+- **key** (<code>str</code>) – Raw update identity key to retain.

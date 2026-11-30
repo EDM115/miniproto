@@ -54,6 +54,11 @@ def parse_message_text(text: str, parse_mode: str | None = None) -> ParsedMessag
             output.append(text[index + 1])
             index += 2
             continue
+        if text.startswith("***", index) and not text.startswith("****", index):
+            # Markdown-lite has no nested bold/italic delimiter
+            output.append("***")
+            index += 3
+            continue
         parsed = _parse_delimited_entity(text, index, output, offset, measured_fragments)
         if parsed is not None:
             next_index, offset, entity = parsed
@@ -62,8 +67,9 @@ def parse_message_text(text: str, parse_mode: str | None = None) -> ParsedMessag
                 entities.append(entity)
             index = next_index
             continue
-        output.append(text[index])
-        index += 1
+        literal = "```" if text.startswith("```", index) else text[index]
+        output.append(literal)
+        index += len(literal)
     return ParsedMessageText(text="".join(output), entities=tuple(entities))
 
 
@@ -72,7 +78,9 @@ def make_random_id() -> int:
     return secrets.randbits(63) or 1
 
 
-def message_from_send_result(result: object, *, peer: Peer, text: str, entities: Iterable[object] = ()) -> Message:
+def message_from_send_result(
+    result: object, *, peer: Peer, text: str, entities: Iterable[object] = (), random_id: int | None = None
+) -> Message:
     """Normalize a send response, retaining supplied values when Telegram omits a message.
 
     Args:
@@ -80,9 +88,10 @@ def message_from_send_result(result: object, *, peer: Peer, text: str, entities:
         peer: Destination peer used as the fallback message peer.
         text: Submitted text used if no raw message is present.
         entities: Submitted entities used if Telegram did not return entities.
+        random_id: Request identifier used to correlate the server-assigned message ID.
 
     Returns:
-        The first concrete message in the response, an ``UpdateShortSentMessage`` converted with submitted text, or an ID-``0`` fallback with current UTC time when neither form is present.
+        The matching concrete message or the submitted text with the ID assigned by Telegram. If the response omits both message and ID, the fallback uses ID ``0`` and the current UTC time.
     """
     parsed_entities = tuple(entities)
     if isinstance(result, types.UpdateShortSentMessage):
@@ -95,10 +104,16 @@ def message_from_send_result(result: object, *, peer: Peer, text: str, entities:
             entities=tuple(result.entities or parsed_entities),
             raw=result,
         )
-    raw_message = _find_message_result(result)
-    if raw_message is not None:
-        return _message_from_raw(raw_message, fallback_peer=peer, fallback_entities=parsed_entities)
-    return Message(id=0, peer=peer, text=text, date=utc_now(), entities=parsed_entities, raw=result)
+    updates = result.updates if isinstance(result, types.Updates | types.UpdatesCombined) else (result,)
+    assigned = {update.random_id: update.id for update in updates if isinstance(update, types.UpdateMessageID)}
+    assigned_id = assigned.get(random_id) if random_id is not None else None
+    if random_id is None and len(assigned) == 1:
+        assigned_id = next(iter(assigned.values()))
+    if not assigned or assigned_id is not None:
+        raw_message = _find_message_result(result, message_id=assigned_id, peer=peer)
+        if raw_message is not None:
+            return _message_from_raw(raw_message, fallback_peer=peer, fallback_entities=parsed_entities)
+    return Message(id=assigned_id or 0, peer=peer, text=text, date=utc_now(), entities=parsed_entities, raw=result)
 
 
 def message_from_raw(raw: types.Message, *, fallback_peer: Peer) -> Message:
@@ -112,11 +127,16 @@ def message_from_raw(raw: types.Message, *, fallback_peer: Peer) -> Message:
 
 
 def message_from_update_result(
-    result: object, *, fallback_peer: Peer, fallback_text: str, entities: Iterable[object] = ()
+    result: object,
+    *,
+    fallback_peer: Peer,
+    fallback_text: str,
+    entities: Iterable[object] = (),
+    message_id: int | None = None,
 ) -> Message:
     """Normalize an update response or create a fallback message when none is present.
 
-    The fallback has ID ``0`` and the current UTC time, preserving submitted text
+    The fallback uses the supplied message ID (or ``0``) and current UTC time, preserving submitted text
     and entities for response forms that do not carry a message object.
 
     Args:
@@ -124,12 +144,18 @@ def message_from_update_result(
         fallback_peer: Peer used when no concrete message is found.
         fallback_text: Submitted text used by the synthetic fallback.
         entities: Submitted entities used when a concrete message omits entities.
+        message_id: Expected ID for an edited message.
     """
     parsed_entities = tuple(entities)
-    raw_message = _find_message_result(result)
+    raw_message = _find_message_result(result, message_id=message_id, peer=fallback_peer)
     if raw_message is None:
         return Message(
-            id=0, peer=fallback_peer, text=fallback_text, date=utc_now(), entities=parsed_entities, raw=result
+            id=message_id or 0,
+            peer=fallback_peer,
+            text=fallback_text,
+            date=utc_now(),
+            entities=parsed_entities,
+            raw=result,
         )
     return _message_from_raw(raw_message, fallback_peer=fallback_peer, fallback_entities=parsed_entities)
 
@@ -208,35 +234,36 @@ def _normalize_parse_mode(parse_mode: str | None) -> str | None:
     raise ValueError(f"unsupported parse mode: {parse_mode}")
 
 
-def _find_message_result(result: object) -> types.Message | None:
+def _find_message_result(result: object, *, message_id: int | None, peer: Peer) -> types.Message | None:
     """Recursively find the first concrete message in supported update containers.
 
     Args:
         result: Raw message or supported update/result container.
+        message_id: Required message ID when supplied.
+        peer: Destination peer used to disambiguate message boxes.
     """
-    if isinstance(result, types.Message):
-        return result
-    if isinstance(result, types.UpdateNewMessage | types.UpdateNewChannelMessage) and isinstance(
-        result.message, types.Message
-    ):
-        return result.message
-    if isinstance(result, types.UpdateEditMessage | types.UpdateEditChannelMessage) and isinstance(
-        result.message, types.Message
-    ):
-        return result.message
-    if isinstance(result, types.UpdateShort) and isinstance(
-        result.update,
+    if isinstance(result, types.UpdateShort):
+        return _find_message_result(result.update, message_id=message_id, peer=peer)
+    if isinstance(result, types.Updates | types.UpdatesCombined):
+        for update in result.updates:
+            found = _find_message_result(update, message_id=message_id, peer=peer)
+            if found is not None:
+                return found
+    if isinstance(
+        result,
         types.UpdateNewMessage
         | types.UpdateNewChannelMessage
+        | types.UpdateNewScheduledMessage
         | types.UpdateEditMessage
         | types.UpdateEditChannelMessage,
     ):
-        return _find_message_result(result.update)
-    if isinstance(result, types.Updates | types.UpdatesCombined):
-        for update in result.updates:
-            found = _find_message_result(update)
-            if found is not None:
-                return found
+        result = result.message
+    if (
+        isinstance(result, types.Message)
+        and (message_id is None or result.id == message_id)
+        and _peer_from_raw(result.peer_id, peer) == peer
+    ):
+        return result
     return None
 
 
@@ -253,7 +280,7 @@ def _message_from_raw(raw: types.Message, *, fallback_peer: Peer, fallback_entit
         peer=_peer_from_raw(raw.peer_id, fallback_peer),
         text=raw.message,
         date=coerce_update_datetime(raw.date),
-        media=media_from_raw(raw.media),
+        media=media_from_raw(raw),
         entities=tuple(raw.entities or fallback_entities),
         raw=raw,
     )

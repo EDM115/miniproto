@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.mtproto.codec.MsgsStateReq"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L110"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L116"
 aliases: ["miniproto.mtproto.MsgsStateReq"]
 module: "miniproto.mtproto.codec"
 ---
@@ -18,8 +18,8 @@ module: "miniproto.mtproto.codec"
 MsgsStateReq(msg_ids: tuple[int, ...]) -> None
 ```
 
-MTProto ``msgs_state_req`` body requesting message states.
+MTProto `msgs_state_req` body requesting message states.
 
 **Attributes:**
 
-- [**msg_ids**](#miniproto.mtproto.codec.MsgsStateReq.msg_ids) (<code>[tuple](#tuple)[[int](#int), ...]</code>) – Message IDs whose states are requested.
+- **msg_ids** (<code>tuple[int, ...]</code>) – Message IDs whose states are requested.

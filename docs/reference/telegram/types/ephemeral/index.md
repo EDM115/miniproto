@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: ephemeral"
-description: "Layer 234 index of 2 canonical Telegram types in the ephemeral namespace from tdlib."
+description: "Telegram types in the ephemeral namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.ephemeral"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "ephemeral"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 ephemeral types
-
-Selected canonical types in this namespace: 2.
 
 ## Declarations
 

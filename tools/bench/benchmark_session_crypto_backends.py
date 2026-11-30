@@ -415,7 +415,7 @@ def _native_capability_available(name: str) -> bool:
     Args:
         name: Native session-crypto attribute name to look up.
     """
-    return session_crypto._native_session_crypto_function(name) is not None
+    return session_crypto._native_session_crypto_function(session_crypto._native_impl, name) is not None
 
 
 def _aes_iterations(size: int, *, mode: str) -> int:

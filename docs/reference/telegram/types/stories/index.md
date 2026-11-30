@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: stories"
-description: "Layer 234 index of 11 canonical Telegram types in the stories namespace from tdlib."
+description: "Telegram types in the stories namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.stories"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stories"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 stories types
-
-Selected canonical types in this namespace: 11.
 
 ## Declarations
 

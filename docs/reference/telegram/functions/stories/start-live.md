@@ -1,6 +1,6 @@
 ---
 title: "stories.startLive"
-description: "No description provided by the pinned schema."
+description: "Telegram function stories.startLive returning Updates."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "stories.startLive"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stories"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xd069ccde"
 ---
-
-# `stories.startLive`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,17 +28,17 @@ stories.startLive#d069ccde flags:# pinned:flags.2?true noforwards:flags.4?true r
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| pinned | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| noforwards | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| rtmp_stream | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| peer | InputPeer | — | — | No description provided by the pinned schema. |
-| caption | flags.0?string | flags.0 | — | No description provided by the pinned schema. |
-| entities | flags.1?Vector<MessageEntity> | flags.1 | — | No description provided by the pinned schema. |
-| privacy_rules | Vector<InputPrivacyRule> | — | — | No description provided by the pinned schema. |
-| random_id | long | — | — | No description provided by the pinned schema. |
-| messages_enabled | flags.6?Bool | flags.6 | — | No description provided by the pinned schema. |
-| send_paid_messages_stars | flags.7?long | flags.7 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| pinned | flags.2?true | flags.2 | — |  |
+| noforwards | flags.4?true | flags.4 | — |  |
+| rtmp_stream | flags.5?true | flags.5 | — |  |
+| peer | InputPeer | — | — |  |
+| caption | flags.0?string | flags.0 | — |  |
+| entities | flags.1?Vector<MessageEntity> | flags.1 | — |  |
+| privacy_rules | Vector<InputPrivacyRule> | — | — |  |
+| random_id | long | — | — |  |
+| messages_enabled | flags.6?Bool | flags.6 | — |  |
+| send_paid_messages_stars | flags.7?long | flags.7 | — |  |
 
 ## Flags
 
@@ -62,15 +59,6 @@ from miniproto.raw.functions import StoriesStartLive
 ```
 
 Public access: `miniproto.raw.functions.StoriesStartLive`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import StoriesStartLive
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = StoriesStartLive
-```
 
 ## Result family
 
@@ -105,14 +93,4 @@ Known selected constructors: [`updateShort`](/reference/telegram/types/base/upda
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

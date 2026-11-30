@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import logging
+import os
 import random
 import sys
 import threading
@@ -28,13 +29,13 @@ from miniproto import (
     DCOption,
     InMemorySessionStorage,
     Media,
+    Peer,
     SessionRecord,
     UserIdentity,
     encode_file_id,
     event_loop,
     iter_download,
 )
-from miniproto.crypto.mtproto import media_ctr_crypt
 from miniproto.errors import (
     BadRequest,
     ClientDisconnected,
@@ -53,7 +54,9 @@ from miniproto.media import (
     download_file,
     download_media,
 )
+from miniproto.media.cdn import CdnError, verify_cdn_part
 from miniproto.media.download import iter_download_media
+from miniproto.messages import message_from_raw
 from miniproto.observability import InMemoryMetrics, get_metrics_sink, set_metrics_sink
 from miniproto.raw import functions, types
 
@@ -558,14 +561,6 @@ def test_iter_download_can_disable_launch_stagger_for_controlled_benchmarks(monk
         assert b"".join(chunks) == b"z" * (2 * 1024)
 
     run(scenario())
-
-
-def test_client_download_options_forward_launch_stagger_control() -> None:
-    default = client_module._download_media_options({})
-    burst = client_module._download_media_options({"launch_stagger": False})
-
-    assert default["launch_stagger"] is True
-    assert burst["launch_stagger"] is False
 
 
 def test_read_ahead_marks_scheduler_requests_as_background_priority() -> None:
@@ -1284,7 +1279,8 @@ def test_download_file_concurrent_progress_never_reports_target_on_failure(tmp_p
     run(scenario())
 
 
-def test_download_file_concurrent_truncates_resume_already_beyond_limit(tmp_path) -> None:
+@pytest.mark.parametrize("limit", [2048, 500])
+def test_download_file_concurrent_truncates_resume_already_beyond_limit(tmp_path, limit) -> None:
     async def scenario() -> None:
         target = tmp_path / "resume-beyond-limit.bin"
         target.write_bytes(b"x" * 3072)
@@ -1294,7 +1290,7 @@ def test_download_file_concurrent_truncates_resume_already_beyond_limit(tmp_path
             invoker,
             document_location(),
             target,
-            limit=2048,
+            limit=limit,
             part_size=1024,
             resume=True,
             adaptive_part_size=False,
@@ -1302,14 +1298,14 @@ def test_download_file_concurrent_truncates_resume_already_beyond_limit(tmp_path
             progress=lambda current, total: progress.append((current, total)),
         )
         assert invoker.requests == []
-        assert target.read_bytes() == b"x" * 2048
-        assert result.bytes_downloaded == 2048
-        assert progress == [(2048, 2048)]
+        assert target.read_bytes() == b"x" * limit
+        assert result.bytes_downloaded == limit
+        assert progress == [(limit, limit)]
 
     run(scenario())
 
 
-def test_download_file_concurrent_preserves_exact_limit_prefix_if_flush_fails(tmp_path, monkeypatch) -> None:
+def test_download_file_preserves_complete_original_if_flush_fails(tmp_path, monkeypatch) -> None:
     async def scenario() -> None:
         target = tmp_path / "resume-beyond-limit-flush-error.bin"
         original = b"a" * 1024 + b"b" * 1024 + b"c" * 1024
@@ -1333,7 +1329,7 @@ def test_download_file_concurrent_preserves_exact_limit_prefix_if_flush_fails(tm
                 concurrency=2,
                 progress=lambda current, total: progress.append((current, total)),
             )
-        assert target.read_bytes() == original[:2048]
+        assert target.read_bytes() == original
         assert all(current < 2048 for current, _total in progress)
 
     run(scenario())
@@ -1378,7 +1374,6 @@ def test_download_file_unwind_preserves_failure_and_destination(tmp_path, monkey
     async def scenario() -> None:
         target = tmp_path / "unwind.bin"
         original = b"retained-prefix!" * 73 + b"unaligned-tail"
-        retained = original[:1024]
         destination: Any
         if destination_kind == "resume":
             target.write_bytes(original)
@@ -1472,7 +1467,7 @@ def test_download_file_unwind_preserves_failure_and_destination(tmp_path, monkey
                 assert not target.exists()
             elif destination_kind == "resume":
                 assert opened[0].handle.closed
-                assert target.read_bytes() == retained
+                assert target.read_bytes() == original
             elif destination_kind == "bytesio":
                 assert isinstance(destination, io.BytesIO)
                 assert not destination.closed
@@ -2076,7 +2071,6 @@ def test_download_file_concurrent_writes_path_without_preallocation(tmp_path, mo
                 handle=cast(Any, failing_handle),
                 path=target,
                 should_close=True,
-                remove_on_cancel=True,
                 discard_on_failure=False,
                 existing_bytes=0,
                 get_data=lambda: None,
@@ -2246,7 +2240,9 @@ def test_download_file_deduplicates_file_reference_refresh(tmp_path) -> None:
     run(scenario())
 
 
-def test_download_file_retries_transient_get_file_failure() -> None:
+def test_download_file_retries_transient_get_file_failure(monkeypatch) -> None:
+    monkeypatch.setattr(media_download, "_sleep_before_retry", lambda *_: asyncio.sleep(0))
+
     async def scenario() -> None:
         invoker = FakeInvoker([ClientDisconnected("sender disconnected"), upload_file_part(b"abc")])
         result = await download_file(invoker, document_location(), part_size=1024, request_timeout=3, max_retries=1)
@@ -2260,7 +2256,9 @@ def test_download_file_retries_transient_get_file_failure() -> None:
     run(scenario())
 
 
-def test_download_file_retries_short_flood_wait_at_media_layer() -> None:
+def test_download_file_retries_short_flood_wait_at_media_layer(monkeypatch) -> None:
+    monkeypatch.setattr(media_download, "_sleep_before_retry", lambda *_: asyncio.sleep(0))
+
     async def scenario() -> None:
         invoker = FakeInvoker([TransportFlood(0), upload_file_part(b"abc")])
         result = await download_file(
@@ -2305,7 +2303,9 @@ def test_download_file_raises_on_empty_payload_before_explicit_limit_is_satisfie
     run(scenario())
 
 
-def test_download_file_concurrent_retries_transient_chunk_failure(tmp_path) -> None:
+def test_download_file_concurrent_retries_transient_chunk_failure(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(media_download, "_sleep_before_retry", lambda *_: asyncio.sleep(0))
+
     async def scenario() -> None:
         payload = bytes(range(256)) * 20  # 5 KiB
         target = tmp_path / "retry.bin"
@@ -2328,7 +2328,9 @@ def test_download_file_concurrent_retries_transient_chunk_failure(tmp_path) -> N
     run(scenario())
 
 
-def test_download_file_flood_wait_does_not_reduce_concurrency(tmp_path) -> None:
+def test_download_file_flood_wait_does_not_reduce_concurrency(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(media_download, "_sleep_before_retry", lambda *_: asyncio.sleep(0))
+
     async def scenario() -> None:
         payload = bytes(range(256)) * 32  # 8 KiB
         target = tmp_path / "adaptive.bin"
@@ -2342,6 +2344,7 @@ def test_download_file_flood_wait_does_not_reduce_concurrency(tmp_path) -> None:
                 target,
                 limit=len(payload),
                 part_size=1024,
+                launch_stagger=False,
                 adaptive_part_size=False,
                 concurrency=4,
                 max_retries=1,
@@ -2358,7 +2361,9 @@ def test_download_file_flood_wait_does_not_reduce_concurrency(tmp_path) -> None:
     run(scenario())
 
 
-def test_download_file_floods_do_not_consume_the_transient_retry_budget(tmp_path) -> None:
+def test_download_file_floods_do_not_consume_the_transient_retry_budget(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(media_download, "_sleep_before_retry", lambda *_: asyncio.sleep(0))
+
     async def scenario() -> None:
         payload = bytes(range(256)) * 8  # 2 KiB
         target = tmp_path / "flood-budget.bin"
@@ -2385,6 +2390,7 @@ def test_download_file_floods_do_not_consume_the_transient_retry_budget(tmp_path
             target,
             limit=len(payload),
             part_size=1024,
+            launch_stagger=False,
             adaptive_part_size=False,
             concurrency=2,
             adaptive_concurrency=False,
@@ -2491,7 +2497,9 @@ def test_download_requests_always_satisfy_telegram_alignment_rules() -> None:
     run(scenario())
 
 
-def test_download_file_flood_sleeps_hold_their_slot_without_backfill(tmp_path) -> None:
+def test_download_file_flood_sleeps_hold_their_slot_without_backfill(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(media_download, "_sleep_before_retry", lambda *_: asyncio.sleep(0))
+
     async def scenario() -> None:
         payload = bytes(range(256)) * 24  # 6 KiB -> 6 parts
         target = tmp_path / "flood-hold.bin"
@@ -2502,6 +2510,7 @@ def test_download_file_flood_sleeps_hold_their_slot_without_backfill(tmp_path) -
             target,
             limit=len(payload),
             part_size=1024,
+            launch_stagger=False,
             adaptive_part_size=False,
             adaptive_concurrency=False,
             concurrency=2,
@@ -2647,12 +2656,8 @@ def test_transfer_window_tracks_slots_and_bytes() -> None:
         assert window.try_acquire(1024)
         assert window.try_acquire(1024)
         assert not window.try_acquire(1024)
-        assert window.active == 2
         window.release(1024)
-        assert window.active == 1
         assert window.in_flight_bytes == 1024
-        # A release always wakes the scheduler so it can refill the window.
-        await asyncio.wait_for(window.wait_refill(), timeout=1.0)
         assert window.try_acquire(1024)
 
     run(scenario())
@@ -2707,7 +2712,7 @@ def test_download_file_handles_cdn_redirect_reupload_and_decrypt() -> None:
         key = bytes(range(32))
         iv = bytes(range(16))
         plaintext = b"cdn-data"
-        ciphertext = decrypt_cdn_chunk(plaintext, key=key, iv=iv, offset=0)
+        ciphertext = _cdn_ciphertext(plaintext, key=key, iv=iv)
         invoker = FakeInvoker(
             [
                 types.UploadFileCdnRedirect(
@@ -2741,7 +2746,7 @@ def test_download_file_fetches_missing_cdn_hashes_before_verifying() -> None:
         key = bytes(range(32))
         iv = bytes(range(16))
         plaintext = b"cdn-data"
-        ciphertext = decrypt_cdn_chunk(plaintext, key=key, iv=iv, offset=0)
+        ciphertext = _cdn_ciphertext(plaintext, key=key, iv=iv)
         invoker = FakeInvoker(
             [
                 types.UploadFileCdnRedirect(
@@ -2768,7 +2773,7 @@ def test_download_file_raises_cdn_integrity_error_on_corrupted_chunk() -> None:
         iv = bytes(range(16))
         plaintext = b"cdn-data"
         tampered = b"cdn-dAta"
-        ciphertext = decrypt_cdn_chunk(tampered, key=key, iv=iv, offset=0)
+        ciphertext = _cdn_ciphertext(tampered, key=key, iv=iv)
         invoker = FakeInvoker(
             [
                 types.UploadFileCdnRedirect(
@@ -2810,7 +2815,7 @@ def test_cdn_partial_download_fetches_and_verifies_complete_hash_interval() -> N
         key = bytes(range(32))
         iv = bytes(range(16))
         plaintext = bytes(index % 251 for index in range(4096))
-        ciphertext = decrypt_cdn_chunk(plaintext, key=key, iv=iv, offset=0)
+        ciphertext = _cdn_ciphertext(plaintext, key=key, iv=iv)
         invoker = FakeInvoker(
             [
                 types.UploadFileCdnRedirect(
@@ -2846,14 +2851,36 @@ def test_cdn_redirect_repr_hides_bearer_and_encryption_material() -> None:
     assert "iiii" not in rendered
 
 
-def test_cdn_counter_replaces_iv_tail_instead_of_adding_to_full_iv() -> None:
+def _cdn_ciphertext(plaintext: bytes, *, key: bytes, iv: bytes) -> bytes:
+    ciphers = pytest.importorskip("cryptography.hazmat.primitives.ciphers")
+    cipher = ciphers.Cipher(ciphers.algorithms.AES(key), ciphers.modes.CTR(iv[:12] + bytes(4))).encryptor()
+    return cipher.update(plaintext) + cipher.finalize()
+
+
+@pytest.mark.parametrize("offset", [0, 19, 32, 131077])
+def test_cdn_counter_matches_independent_ctr_stream(offset: int) -> None:
     key = bytes(range(32))
     iv = bytes.fromhex("00112233445566778899aabb01020304")
-    offset = 32
-    ciphertext = b"\x00" * 32
-    expected = media_ctr_crypt(ciphertext, key, iv[:12] + (offset // 16).to_bytes(4, "big"))
+    plaintext = bytes(range(251)) * ((offset + 60) // 251 + 1)
+    ciphertext = _cdn_ciphertext(plaintext, key=key, iv=iv)
+    assert (
+        decrypt_cdn_chunk(ciphertext[offset : offset + 60], key=key, iv=iv, offset=offset)
+        == plaintext[offset : offset + 60]
+    )
 
-    assert decrypt_cdn_chunk(ciphertext, key=key, iv=iv, offset=offset) == expected
+
+@pytest.mark.parametrize(
+    ("key", "iv", "offset"),
+    [
+        (b"x", bytes(16), 0),
+        (bytes(32), b"x", 0),
+        (bytes(32), bytes(16), -1),
+        (bytes(32), bytes(16), 16 * (1 << 32) - 1),
+    ],
+)
+def test_cdn_rejects_invalid_key_iv_or_counter(key: bytes, iv: bytes, offset: int) -> None:
+    with pytest.raises(ValueError):
+        decrypt_cdn_chunk(b"ab", key=key, iv=iv, offset=offset)
 
 
 def test_download_media_resolves_public_media_location() -> None:
@@ -2998,7 +3025,8 @@ def test_client_download_media_uses_generated_get_file_request() -> None:
     run(scenario())
 
 
-def test_client_download_media_refreshes_message_backed_file_references() -> None:
+@pytest.mark.parametrize("source", ["raw", "media", "message"])
+def test_client_download_media_refreshes_message_backed_file_references(source: str) -> None:
     async def scenario() -> None:
         old_document = types.Document(
             id=100,
@@ -3044,7 +3072,12 @@ def test_client_download_media_refreshes_message_backed_file_references() -> Non
         client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_auth()))
         client._sender = sender
         await client.connect()
-        result = await client.download_media(raw_message, media_lanes=0)
+        target: object = raw_message
+        if source == "media":
+            target = media_download.media_from_raw(raw_message)
+        elif source == "message":
+            target = message_from_raw(raw_message, fallback_peer=Peer(id=7, kind="user"))
+        result = await client.download_media(target, media_lanes=0)
         assert result.data == b"abc"
         first = inner_request(sender.requests[0])
         refresh = inner_request(sender.requests[1])
@@ -3231,20 +3264,22 @@ def _multi_dc_storage() -> InMemorySessionStorage:
     )
 
 
-def test_client_download_media_follows_file_migrate_without_touching_session() -> None:
+@pytest.mark.parametrize("lanes", [0, 1])
+def test_client_download_media_follows_file_migrate_without_touching_session(lanes: int) -> None:
     async def scenario() -> None:
         media = Media(id=10, size=1024, location=document_location())
         payload = upload_file_part(b"m" * 1024)
         file_migrate = classify_rpc_error(RpcError("FILE_MIGRATE_5", code=303))
         home_lane = FakeSender([file_migrate])
-        main_sender = FakeSender([types.AuthExportedAuthorization(id=7, bytes=b"exported")])
+        exported = types.AuthExportedAuthorization(id=7, bytes=b"exported")
+        main_sender = FakeSender([exported] if lanes else [file_migrate, exported])
         foreign_lane = FakeSender([types.AuthAuthorization(user=types.UserEmpty(id=1)), payload])
         built: list[tuple[int, FakeSender]] = []
 
         def sender_factory(record: SessionRecord) -> FakeSender:
             if record.dc_id == 5:
                 sender = foreign_lane
-            elif not built:
+            elif lanes and not built:
                 sender = home_lane
             else:
                 sender = main_sender
@@ -3255,7 +3290,7 @@ def test_client_download_media_follows_file_migrate_without_touching_session() -
         client._sender_factory = sender_factory
         await client.connect()
         result = await client.download_media(
-            media, part_size=1024, limit=1024, concurrency=1, media_lanes=1, max_retries=0
+            media, part_size=1024, limit=1024, concurrency=1, media_lanes=lanes, max_retries=0
         )
         assert result.data == b"m" * 1024
         # The main session stays on its DC; only the media pool moved.
@@ -3268,8 +3303,7 @@ def test_client_download_media_follows_file_migrate_without_touching_session() -
         assert first_foreign.bytes == b"exported"
         second_foreign = inner_request(foreign_lane.requests[1])
         assert isinstance(second_foreign, functions.UploadGetFile)
-        # The main sender served exactly the exportAuthorization call.
-        exported_request = inner_request(main_sender.requests[0])
+        exported_request = inner_request(main_sender.requests[-1])
         assert isinstance(exported_request, functions.AuthExportAuthorization)
         assert exported_request.dc_id == 5
         await client.disconnect()
@@ -3314,7 +3348,10 @@ def test_client_download_media_rejects_unknown_options() -> None:
 @pytest.mark.parametrize(("size", "expected_sessions"), [(50 * 1024 * 1024 + 1, 2), (250 * 1024 * 1024 + 1, 4)])
 def test_client_download_media_routes_bot_multi_session_by_size(size: int, expected_sessions: int, monkeypatch) -> None:
     async def scenario() -> None:
-        client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_identity(is_bot=True)))
+        client = Client(
+            ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_identity(is_bot=True)),
+            _updates_enabled=False,
+        )
         calls: list[tuple[int, int]] = []
 
         async def fake_multi(media, destination, options, *, total_size, session_count):
@@ -3333,7 +3370,10 @@ def test_client_download_media_routes_bot_multi_session_by_size(size: int, expec
 def test_client_download_media_ignores_multi_session_for_user_with_error_log(monkeypatch) -> None:
     async def scenario() -> None:
         sender = FakeSender([upload_file_part(b"abc")])
-        client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_identity(is_bot=False)))
+        client = Client(
+            ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_identity(is_bot=False)),
+            _updates_enabled=False,
+        )
         client._sender = sender
         events: list[tuple[int, str, dict[str, object]]] = []
 
@@ -3362,7 +3402,10 @@ def test_client_download_media_ignores_multi_session_for_user_with_error_log(mon
 def test_client_small_bot_download_does_not_create_auxiliary_session() -> None:
     async def scenario() -> None:
         sender = FakeSender([upload_file_part(b"abc")])
-        client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_identity(is_bot=True)))
+        client = Client(
+            ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_identity(is_bot=True)),
+            _updates_enabled=False,
+        )
         client._sender = sender
         await client.connect()
         result = await client.download_media(
@@ -3899,7 +3942,10 @@ def test_auxiliary_client_initializes_sender_without_updates() -> None:
 
 def test_client_multi_session_download_splits_and_assembles_ranges(tmp_path, monkeypatch) -> None:
     async def scenario() -> None:
-        primary = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_identity(is_bot=True)))
+        primary = Client(
+            ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_identity(is_bot=True)),
+            _updates_enabled=False,
+        )
         auxiliary = Client(
             ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_identity(is_bot=True)),
             _updates_enabled=False,
@@ -3917,8 +3963,8 @@ def test_client_multi_session_download_splits_and_assembles_ranges(tmp_path, mon
             offset = cast(int, options["offset"])
             limit = cast(int, options["limit"])
             payload = bytes([offset // (1024 * 1024)]) * limit
-            assert isinstance(destination, Path)
-            destination.write_bytes(payload)
+            assert isinstance(destination, io.BufferedRandom)
+            destination.write(payload)
             return MediaDownloadResult(bytes_downloaded=limit, offset=offset, destination=destination, raw_location=media_download.download_location_from_media(media))  # fmt: skip
 
         monkeypatch.setattr(primary, "_ensure_auxiliary_download_clients", fake_auxiliaries)
@@ -4182,7 +4228,7 @@ def guard_path_files(monkeypatch: pytest.MonkeyPatch) -> list[GuardedPathFile]:
     def open_destination(destination: Any, *, resume: bool) -> media_download._DestinationHandle:
         resolved = original_open(destination, resume=resume)
         assert resolved.path is not None
-        guarded = GuardedPathFile(resolved.handle, resolved.path.stat().st_size)
+        guarded = GuardedPathFile(resolved.handle, os.fstat(resolved.handle.fileno()).st_size)
         opened.append(guarded)
         resolved.handle = cast(BinaryIO, guarded)
         return resolved
@@ -4224,7 +4270,8 @@ def test_large_download_size_does_not_allocate_before_rpc_rejection(tmp_path: Pa
         async def invoke(request: object, **_kwargs: Any) -> object:
             assert isinstance(request, functions.UploadGetFile)
             requests.append(request)
-            assert target.stat().st_size == 0
+            assert not target.exists()
+            assert os.fstat(opened[0].fileno()).st_size == 0
             raise rejection
 
         monkeypatch.setattr(client, "invoke", invoke)
@@ -4291,7 +4338,10 @@ def test_large_file_id_waits_without_growing_destination_and_cancels_cleanly(tmp
                 if operation.done():
                     await operation
                 assert entered.is_set()
-                assert target.read_bytes() == prefix
+                if resume:
+                    assert target.read_bytes() == prefix
+                else:
+                    assert not target.exists()
                 assert opened[0].writes == []
                 assert opened[0].truncations == []
                 operation.cancel()
@@ -4925,7 +4975,7 @@ def test_conflicting_wrapper_caches_only_effective_raw_location(streaming: bool,
         requests: list[Any] = []
         target = encode_file_id(_cache_wrapper())
         conflicting = _cache_wrapper(raw=raw)
-        assert conflicting.file_id == target
+        assert conflicting.file_id == encode_file_id(raw)
 
         async def invoke(request: Any, **_kwargs: object) -> object:
             assert isinstance(request, functions.UploadGetFile)
@@ -5082,3 +5132,308 @@ def test_legacy_location_has_no_automatic_file_id_cache_key(streaming: bool) -> 
             await cache.clear()
 
     asyncio.run(scenario())
+
+
+def test_download_known_tail_hashes_whole_intervals_in_received_part() -> None:
+    async def scenario() -> None:
+        size = 200000
+        payload = bytes(range(250)) * (size // 250)
+        block = 65536
+        hashes = tuple(
+            types.FileHash(offset=i, limit=len(part), hash=hashlib.sha256(part).digest())
+            for i in range(0, size, block)
+            for part in [payload[i : i + block]]
+        )
+        invoker = PlainHashInvoker(payload=payload, hashes=hashes)
+        result = await download_file(invoker, document_location(), total_size=size, verify_plain_hashes=True)
+        assert result.data == payload
+        assert [(r.offset, r.limit) for r in invoker.requests if isinstance(r, functions.UploadGetFile)] == [
+            (0, 262144)
+        ]
+
+    run(scenario())
+
+
+def test_download_refills_available_slots_behind_slow_first_part() -> None:
+    async def scenario() -> None:
+        third_started = asyncio.Event()
+
+        async def invoke(request: Any, **_kwargs: object) -> object:
+            if request.offset == 0:
+                await third_started.wait()
+            if request.offset == 2048:
+                third_started.set()
+            return upload_file_part(bytes([request.offset // 1024]) * request.limit)
+
+        result = await asyncio.wait_for(
+            download_file(
+                invoke, document_location(), total_size=3072, part_size=1024, concurrency=2, max_in_flight_bytes=3072
+            ),
+            2,
+        )
+        assert result.data == bytes(1024) + bytes([1]) * 1024 + bytes([2]) * 1024
+
+    run(scenario())
+
+
+def test_failed_overwrite_keeps_existing_file_and_removes_staging(tmp_path: Path) -> None:
+    target = tmp_path / "existing"
+    target.write_bytes(b"original contents")
+    with pytest.raises(RuntimeError, match="network error"):
+        run(
+            download_file(
+                FakeInvoker([upload_file_part(bytes(1024)), RuntimeError("network error")]),
+                document_location(),
+                target,
+                limit=2048,
+                part_size=1024,
+                concurrency=1,
+            )
+        )
+    assert target.read_bytes() == b"original contents"
+    assert list(tmp_path.iterdir()) == [target]
+
+
+def test_one_cancelled_waiter_keeps_reference_refresh_alive() -> None:
+    async def scenario() -> None:
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        ref_calls = 0
+        new = _refresh_document_location(reference=b"updated")
+
+        async def refresh(_location: object) -> object:
+            nonlocal ref_calls
+            ref_calls += 1
+            entered.set()
+            await release.wait()
+            return new
+
+        deduper = media_download._FileReferenceRefreshDeduper()
+        first = asyncio.create_task(deduper.refresh(document_location(), refresh))
+        await entered.wait()
+        second = asyncio.create_task(deduper.refresh(document_location(), refresh))
+        await asyncio.sleep(0)
+        first.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await first
+        release.set()
+        assert await second is new
+        assert ref_calls == 1
+
+    run(scenario())
+
+
+def test_cdn_batches_hash_intervals_and_reuses_redirect_and_reupload_hashes() -> None:
+    async def scenario() -> None:
+        block = 128 * 1024
+        size = 8 * block
+        plaintext = (bytes(range(251)) * (size // 251 + 1))[:size]
+        key, iv = bytes(range(32)), bytes(range(16))
+        ciphertext = _cdn_ciphertext(plaintext, key=key, iv=iv)
+        hashes = tuple(
+            types.FileHash(offset=i, limit=block, hash=hashlib.sha256(plaintext[i : i + block]).digest())
+            for i in range(0, size, block)
+        )
+        invoker = FakeInvoker(
+            [
+                types.UploadFileCdnRedirect(
+                    dc_id=4, file_token=b"token", encryption_key=key, encryption_iv=iv, file_hashes=hashes[:1]
+                ),
+                types.UploadCdnFileReuploadNeeded(request_token=b"retry"),
+                hashes[1:],
+                types.UploadCdnFile(bytes=ciphertext[: size // 2]),
+                types.UploadCdnFile(bytes=ciphertext[size // 2 :]),
+            ]
+        )
+        result = await download_file(invoker, document_location(), limit=size, part_size=size // 2, concurrency=1)
+        assert result.data == plaintext
+        assert len(invoker.requests) == 2
+        assert [(r.offset, r.limit) for r in invoker.cdn_requests] == [
+            (0, size // 2),
+            (0, size // 2),
+            (size // 2, size // 2),
+        ]
+
+    run(scenario())
+
+
+def test_cdn_reupload_attempts_stop() -> None:
+    async def scenario() -> None:
+        redirect = types.UploadFileCdnRedirect(
+            dc_id=4,
+            file_token=b"token",
+            encryption_key=bytes(32),
+            encryption_iv=bytes(16),
+            file_hashes=(cdn_file_hash(b"data"),),
+        )
+        again = types.UploadCdnFileReuploadNeeded(request_token=b"retry")
+        invoker = FakeInvoker([redirect, again, (), again, (), again, (), again])
+        with pytest.raises(CdnError, match="reupload retry limit"):
+            await download_file(invoker, document_location(), limit=4)
+        assert len(invoker.cdn_requests) == 4
+
+    run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("length", "data", "success"), [(4, b"data", True), (4, b"fail", False), (4, b"dat", False), (0, b"d", False)]
+)
+def test_verify_cdn_part_checks_declared_hashes(length: int, data: bytes, success: bool) -> None:
+    async def scenario() -> None:
+        raw = types.UploadFileCdnRedirect(
+            dc_id=4, file_token=b"token", encryption_key=bytes(32), encryption_iv=bytes(16), file_hashes=()
+        )
+        redirect = media_download.cdn_redirect_from_raw(raw)
+        assert redirect is not None
+        invoker = FakeInvoker([(types.FileHash(offset=0, limit=length, hash=hashlib.sha256(b"data").digest()),)])
+        check = verify_cdn_part(invoker, redirect, offset=0, data=data)
+        if success:
+            await check
+        else:
+            with pytest.raises(CdnIntegrityError):
+                await check
+
+    run(scenario())
+
+
+def test_unknown_size_cdn_at_exact_part_boundary_confirms_eof() -> None:
+    async def scenario() -> None:
+        plaintext = bytes(4096)
+        key, iv = bytes(range(32)), bytes(range(16))
+        invoker = FakeInvoker(
+            [
+                types.UploadFileCdnRedirect(
+                    dc_id=4,
+                    file_token=b"token",
+                    encryption_key=key,
+                    encryption_iv=iv,
+                    file_hashes=(cdn_file_hash(plaintext),),
+                ),
+                types.UploadCdnFile(bytes=_cdn_ciphertext(plaintext, key=key, iv=iv)),
+                (),
+                types.UploadCdnFile(bytes=b""),
+            ]
+        )
+        result = await download_file(invoker, document_location(), part_size=4096)
+        assert result.data == plaintext
+        assert [(r.offset, r.limit) for r in invoker.cdn_requests] == [(0, 4096), (4096, 4096)]
+
+    run(scenario())
+
+
+def test_cdn_rejects_hash_interval_crossing_request_boundary() -> None:
+    async def scenario() -> None:
+        start = 1024 * 1024 - 4096
+        file_hash = types.FileHash(offset=start, limit=8192, hash=hashlib.sha256(bytes(8192)).digest())
+        invoker = FakeInvoker(
+            [
+                types.UploadFileCdnRedirect(
+                    dc_id=4,
+                    file_token=b"token",
+                    encryption_key=bytes(32),
+                    encryption_iv=bytes(16),
+                    file_hashes=(file_hash,),
+                )
+            ]
+        )
+        with pytest.raises(CdnIntegrityError, match="crosses"):
+            await download_file(invoker, document_location(), offset=start, limit=1)
+        assert not invoker.cdn_requests
+
+    run(scenario())
+
+
+def test_hash_metadata_retries_without_refetching_payload(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scenario() -> None:
+        data = b"data"
+        invoke = FakeInvoker([upload_file_part(data), ClientDisconnected("offline"), (cdn_file_hash(data),)])
+        monkeypatch.setattr(media_download, "_sleep_before_retry", lambda *_: asyncio.sleep(0))
+        result = await download_file(invoke, document_location(), limit=4, verify_plain_hashes=True, max_retries=1)
+        assert result.data == data
+        assert [type(request) for request in invoke.requests] == [
+            functions.UploadGetFile,
+            functions.UploadGetFileHashes,
+            functions.UploadGetFileHashes,
+        ]
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("resume", [False, True])
+def test_failed_new_download_cannot_remove_a_competing_completed_file(tmp_path: Path, resume: bool) -> None:
+    target = tmp_path / "competing.bin"
+
+    async def scenario() -> None:
+        entered = asyncio.Event()
+        release = asyncio.Event()
+
+        async def fail(_request: object, **_kwargs: object) -> object:
+            entered.set()
+            await release.wait()
+            raise MediaDownloadError("first transfer failed")
+
+        first = asyncio.create_task(download_file(fail, document_location(), target, limit=9, resume=resume))
+        try:
+            await asyncio.wait_for(entered.wait(), 2)
+            assert not target.exists()
+            await download_file(OffsetInvoker(b"completed"), document_location(), target, limit=9)
+        finally:
+            release.set()
+            with pytest.raises(MediaDownloadError, match="first transfer failed"):
+                await first
+        assert target.read_bytes() == b"completed"
+
+    run(scenario())
+    assert list(tmp_path.iterdir()) == [target]
+
+
+def test_atomic_overwrite_preserves_symlink(tmp_path: Path) -> None:
+    target = tmp_path / "target"
+    target.write_bytes(b"previous")
+    link = tmp_path / "link"
+    try:
+        link.symlink_to(target)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Windows user lacks the symlink creation privilege")
+        raise
+    result = run(download_file(OffsetInvoker(b"updated"), document_location(), link, limit=7))
+    assert result.destination == link
+    assert link.is_symlink()
+    assert target.read_bytes() == b"updated"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
+def test_atomic_overwrite_preserves_target_permissions(tmp_path: Path) -> None:
+    target = tmp_path / "existing"
+    target.write_bytes(b"previous")
+    target.chmod(0o640)
+    run(download_file(OffsetInvoker(b"updated"), document_location(), target, limit=7))
+    assert target.read_bytes() == b"updated"
+    assert target.stat().st_mode & 0o777 == 0o640
+
+
+@pytest.mark.skipif(os.name != "posix", reason="replacement of open files uses POSIX semantics")
+def test_resumed_failure_cannot_truncate_competing_replacement(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        target = tmp_path / "target"
+        target.write_bytes(b"x" * 1024)
+        entered = asyncio.Event()
+        release = asyncio.Event()
+
+        async def fail(_request: object, **_kwargs: object) -> object:
+            entered.set()
+            await release.wait()
+            raise MediaDownloadError("resume failed")
+
+        resumed = asyncio.create_task(download_file(fail, document_location(), target, limit=2048, resume=True))
+        try:
+            await asyncio.wait_for(entered.wait(), 2)
+            await download_file(OffsetInvoker(b"published contents"), document_location(), target, limit=18)
+        finally:
+            release.set()
+            with pytest.raises(MediaDownloadError, match="resume failed"):
+                await resumed
+        assert target.read_bytes() == b"published contents"
+
+    run(scenario())

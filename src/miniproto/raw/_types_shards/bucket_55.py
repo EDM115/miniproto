@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -329,9 +321,7 @@ class UpdateEncryptedMessagesRead(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.chat_id))
-        output.extend(encode_int(self.max_date))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<iii", self.chat_id, self.max_date, self.date))
         return bytes(output)
 
     @classmethod
@@ -407,9 +397,7 @@ class UpdateChatParticipantDelete(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.chat_id))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_int(self.version))
+        output.extend(pack("<qqi", self.chat_id, self.user_id, self.version))
         return bytes(output)
 
     @classmethod
@@ -486,8 +474,7 @@ class UpdateEditChannelMessage(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("Message", self.message))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<ii", self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -913,8 +900,7 @@ class InputGameID(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         return bytes(output)
 
     @classmethod

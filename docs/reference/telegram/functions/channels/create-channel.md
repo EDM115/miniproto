@@ -1,6 +1,6 @@
 ---
 title: "channels.createChannel"
-description: "No description provided by the pinned schema."
+description: "Telegram function channels.createChannel returning Updates."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "channels.createChannel"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "channels"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x91006707"
 ---
-
-# `channels.createChannel`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,16 +28,16 @@ channels.createChannel#91006707 flags:# broadcast:flags.0?true megagroup:flags.1
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| broadcast | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| megagroup | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| for_import | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| forum | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| title | string | — | — | No description provided by the pinned schema. |
-| about | string | — | — | No description provided by the pinned schema. |
-| geo_point | flags.2?InputGeoPoint | flags.2 | — | No description provided by the pinned schema. |
-| address | flags.2?string | flags.2 | — | No description provided by the pinned schema. |
-| ttl_period | flags.4?int | flags.4 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| broadcast | flags.0?true | flags.0 | — |  |
+| megagroup | flags.1?true | flags.1 | — |  |
+| for_import | flags.3?true | flags.3 | — |  |
+| forum | flags.5?true | flags.5 | — |  |
+| title | string | — | — |  |
+| about | string | — | — |  |
+| geo_point | flags.2?InputGeoPoint | flags.2 | — |  |
+| address | flags.2?string | flags.2 | — |  |
+| ttl_period | flags.4?int | flags.4 | — |  |
 
 ## Flags
 
@@ -61,15 +58,6 @@ from miniproto.raw.functions import ChannelsCreateChannel
 ```
 
 Public access: `miniproto.raw.functions.ChannelsCreateChannel`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import ChannelsCreateChannel
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = ChannelsCreateChannel
-```
 
 ## Result family
 
@@ -110,14 +98,4 @@ Known selected constructors: [`updateShort`](/reference/telegram/types/base/upda
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

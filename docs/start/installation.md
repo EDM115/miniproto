@@ -5,7 +5,7 @@ slug: /start/installation/
 generated: false
 ---
 
-Miniproto 0.1.1 supports standard CPython 3.13, 3.14 and 3.15, plus free-threaded CPython 3.14t and 3.15t.
+miniproto supports standard CPython 3.13, 3.14 and 3.15, plus free-threaded CPython 3.14t and 3.15t.
 
 Install miniproto from PyPI in an application project with uv:
 
@@ -24,11 +24,11 @@ For development, clone the repository and install its toolchain dependencies. Th
 ```pwsh
 git clone https://github.com/EDM115/miniproto.git
 Set-Location miniproto
-uv sync --extra dev,docs
+uv sync --group docs
 uv run python -c "from miniproto import Client, ClientConfig; print('miniproto import OK')"
 ```
 
-`uv sync --extra dev,docs` installs development, test and documentation dependencies. It does not authorize a Telegram account or create a session. The import check confirms that Python can import the local package. It does not validate a native wheel or test against live Telegram.
+This builds the local package and installs the default `dev` group along with `docs`. Include `--group docs` on subsequent syncs to keep the reference generators available.
 
 ## Telegram application credentials
 
@@ -44,7 +44,7 @@ $env:MINIPROTO_BOT_TOKEN = '<bot token when using bot authorization>'
 
 The names above are an application convention for the examples, not configuration keys read automatically by `ClientConfig`. Pass their values explicitly when constructing the configuration.
 
-## Pick session storage deliberately
+## Choose session storage
 
 `Client(ClientConfig(...))` uses encrypted SQLite storage at `miniproto.session.sqlite` unless you supply `session_storage=`. Set a constructor key or `MINIPROTO_SESSION_KEY` before creating a client with the default backend. For a disposable experiment, pass `InMemorySessionStorage()` explicitly. It loses authorization state when the process ends.
 
@@ -56,8 +56,8 @@ client = Client(
 )
 ```
 
-Use a distinct durable session path per account or deployment and read [Session Security](../session-security.md) before exporting, importing or sharing a session string.
+Use a distinct durable session path per account or deployment and read [Session Security](../guides/session-security.md) before exporting, importing or sharing a session string.
 
 ## Next step
 
-Continue with the [five-minute quickstart](./quickstart.md). For contributor commands, native builds, wheel coverage and supported free-threaded verification, use [Development Commands](../development.md).
+Continue with the [five-minute quickstart](./quickstart.md). For contributor commands, native builds, wheel coverage and supported free-threaded verification, use [Development Commands](../project/development.md).

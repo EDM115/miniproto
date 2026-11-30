@@ -48,6 +48,7 @@ const generatedMetadata = z
     source_url: z.url().optional(),
     aliases: z.array(z.string().min(1)).default([]),
     module: z.string().min(1).optional(),
+    layer: z.number().int().positive().optional(),
     namespace: z.string().min(1).optional(),
     schema_source: z.string().min(1).optional(),
     constructor_id: z

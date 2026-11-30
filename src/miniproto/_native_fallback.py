@@ -79,9 +79,12 @@ def quick_ack_token(auth_key: bytes, encrypted_packet: bytes) -> int:
         encrypted_packet: Packet containing a 24-byte header and encrypted body.
     """
     _validate_auth_key(auth_key)
-    if len(encrypted_packet) <= 24:
+    if len(encrypted_packet) < 72:
         raise ValueError("MTProto packet must contain an encrypted portion")
-    digest = sha256_digest(auth_key[88:120] + encrypted_packet[24:])
+    if not compare_digest(encrypted_packet[:8], mtproto_auth_key_id(auth_key)):
+        raise ValueError("encrypted MTProto auth_key_id does not match auth_key")
+    plaintext = mtproto_decrypt_payload(auth_key, encrypted_packet[8:24], encrypted_packet[24:], True)
+    digest = sha256_digest(auth_key[88:120] + plaintext)
     return int.from_bytes(digest[:4], "little") | 0x80000000
 
 
@@ -154,20 +157,50 @@ def mtproto_encode_message(
 
     Args:
         auth_key: Required 256-byte MTProto authorization key.
-        server_salt: Server salt whose low 64 bits are encoded.
-        session_id: Session identifier whose low 64 bits are encoded.
+        server_salt: Unsigned 64-bit server salt.
+        session_id: Unsigned 64-bit session identifier.
         msg_id: Signed 64-bit MTProto message identifier.
         seq_no: Signed 32-bit MTProto sequence number.
         body: Four-byte-aligned TL payload bytes, as required by the decoder.
         client_to_server: Whether to derive for client-to-server traffic.
         padding: Explicit MTProto padding or ``None`` to generate it.
     """
+    return mtproto_encode_message_with_ack(
+        auth_key, server_salt, session_id, msg_id, seq_no, body, client_to_server, padding
+    )[0]
+
+
+def mtproto_encode_message_with_ack(
+    auth_key: bytes,
+    server_salt: int,
+    session_id: int,
+    msg_id: int,
+    seq_no: int,
+    body: bytes,
+    client_to_server: bool = True,
+    padding: bytes | None = None,
+) -> tuple[bytes, int]:
+    """Encrypt the envelope and return its receipt token from the same SHA-256 digest used for its message key.
+
+    Args:
+        auth_key: 256-byte authorization key for the envelope.
+        server_salt: Unsigned 64-bit server salt.
+        session_id: Unsigned 64-bit session identifier.
+        msg_id: Signed MTProto message identifier.
+        seq_no: Message sequence number.
+        body: Four-byte-aligned TL body.
+        client_to_server: Selects the directional MTProto key schedule.
+        padding: Explicit MTProto padding, or None to generate it.
+    """
+    _validate_auth_key(auth_key)
     body = bytes(body)
     if len(body) > 0x7FFFFFFF:
         raise ValueError("MTProto message body is too large")
+    if len(body) % 4:
+        raise ValueError("MTProto message body length must be divisible by 4")
     plaintext = bytearray()
-    plaintext.extend(int(server_salt & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little", signed=False))
-    plaintext.extend(int(session_id & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little", signed=False))
+    plaintext.extend(int(server_salt).to_bytes(8, "little", signed=False))
+    plaintext.extend(int(session_id).to_bytes(8, "little", signed=False))
     plaintext.extend(int(msg_id).to_bytes(8, "little", signed=True))
     plaintext.extend(int(seq_no).to_bytes(4, "little", signed=True))
     plaintext.extend(len(body).to_bytes(4, "little", signed=True))
@@ -176,8 +209,16 @@ def mtproto_encode_message(
         padding = os.urandom(_mtproto_padding_length(len(plaintext)))
     _validate_mtproto_padding(len(plaintext), padding)
     plaintext.extend(padding)
-    auth_key_id, msg_key, ciphertext = mtproto_encrypt_payload(auth_key, bytes(plaintext), client_to_server)
-    return auth_key_id + msg_key + ciphertext
+    x = _direction_offset(client_to_server)
+    digest = hashlib.sha256(auth_key[88 + x : 120 + x])
+    digest.update(plaintext)
+    msg_key_large = digest.digest()
+    msg_key = msg_key_large[8:24]
+    key, iv = mtproto_derive_aes_key_iv(auth_key, msg_key, client_to_server)
+    ciphertext = aes_256_ige_encrypt(bytes(plaintext), key, iv)
+    return mtproto_auth_key_id(auth_key) + msg_key + ciphertext, int.from_bytes(
+        msg_key_large[:4], "little"
+    ) | 0x80000000
 
 
 def mtproto_decode_message(
@@ -191,14 +232,14 @@ def mtproto_decode_message(
         client_to_server: Whether to derive for client-to-server traffic.
     """
     packet = bytes(packet)
-    if len(packet) < 24:
+    if len(packet) < 72:
         raise ValueError("encrypted MTProto packet is too short")
     auth_key_id = packet[:8]
+    if not compare_digest(auth_key_id, mtproto_auth_key_id(auth_key)):
+        raise ValueError("encrypted MTProto auth_key_id does not match auth_key")
     msg_key = packet[8:24]
     ciphertext = packet[24:]
     plaintext = mtproto_decrypt_payload(auth_key, msg_key, ciphertext, client_to_server)
-    if not compare_digest(auth_key_id, mtproto_auth_key_id(auth_key)):
-        raise ValueError("encrypted MTProto auth_key_id does not match auth_key")
     if len(plaintext) < _MT_PROTO_ENVELOPE_HEADER_SIZE:
         raise ValueError("encrypted MTProto plaintext is too short")
     server_salt = int.from_bytes(plaintext[0:8], "little", signed=False)
@@ -347,6 +388,7 @@ def aes_256_gcm_encrypt(plaintext: bytes, key: bytes, nonce: bytes, associated_d
     """
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+    _validate_gcm_parameters(key, nonce)
     return AESGCM(key).encrypt(nonce, plaintext, associated_data)
 
 
@@ -362,6 +404,7 @@ def aes_256_gcm_decrypt(ciphertext_and_tag: bytes, key: bytes, nonce: bytes, ass
     from cryptography.exceptions import InvalidTag
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+    _validate_gcm_parameters(key, nonce)
     try:
         return AESGCM(key).decrypt(nonce, ciphertext_and_tag, associated_data)
     except InvalidTag as exc:
@@ -524,13 +567,17 @@ def tl_decode_double(data: bytes, offset: int) -> tuple[float, int]:
     return struct.unpack_from("<d", data, _checked_offset(data, offset, 8))[0], offset + 8
 
 
-def tl_encode_bytes(value: bytes) -> bytes:
+def tl_encode_bytes(value: bytes | bytearray | memoryview) -> bytes:
     """Encode a TL byte string with a length prefix and zero padding.
 
     Args:
         value: Payload bytes to frame and four-byte align, limited by the caller to ``2**24 - 1`` bytes.
     """
+    if isinstance(value, memoryview):
+        value = value.tobytes()
     length = len(value)
+    if length >= 1 << 24:
+        raise ValueError("TL bytes payload exceeds 24-bit length")
     if length <= 253:
         encoded = bytearray([length])
     else:
@@ -552,16 +599,17 @@ def tl_decode_bytes(data: bytes, offset: int) -> tuple[bytes, int]:
     if offset < 0 or offset >= len(data):
         raise ValueError("TL data ended before bytes length")
     first = data[offset]
+    if first == 255:
+        raise ValueError("invalid TL bytes length prefix")
     if first == 254:
-        length = int.from_bytes(_read(data, offset + 1, 3) + b"\x00", "little")
+        length = int.from_bytes(_read(data, offset + 1, 3), "little")
         payload_offset = offset + 4
     else:
         length = first
         payload_offset = offset + 1
     payload = _read(data, payload_offset, length)
     next_offset = payload_offset + length
-    while next_offset % 4:
-        next_offset += 1
+    next_offset += (offset - next_offset) % 4
     if next_offset > len(data):
         raise ValueError("TL data ended before bytes padding")
     return payload, next_offset
@@ -719,6 +767,18 @@ def _validate_mtproto_padding(plaintext_length: int, padding: bytes) -> None:
         raise ValueError("MTProto padded payload length must be a multiple of 16 bytes")
 
 
+def _validate_gcm_parameters(key: bytes, nonce: bytes) -> None:
+    """Enforce the AES-256-GCM key and nonce sizes shared by both backends.
+
+    Args:
+        key: The required 32-byte encryption key.
+        nonce: The required 12-byte GCM nonce.
+    """
+    _validate_aes_key(key)
+    if len(nonce) != 12:
+        raise ValueError("AES-GCM nonce must be 12 bytes")
+
+
 def _validate_aes_key(key: bytes) -> None:
     """Reject keys that are not AES-256's 32-byte width.
 
@@ -857,7 +917,8 @@ def _checked_offset(data: bytes | bytearray | memoryview, offset: int, length: i
         offset: Requested start position in bytes.
         length: Number of bytes required from ``offset``.
     """
-    _read(data, offset, length)
+    if offset < 0 or offset + length > len(data):
+        raise ValueError("TL data ended before the requested value could be decoded")
     return offset
 
 

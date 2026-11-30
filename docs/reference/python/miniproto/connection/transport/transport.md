@@ -7,14 +7,14 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.connection.transport.Transport"
 source_path: "src/miniproto/connection/transport.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L62"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L64"
 aliases: ["miniproto.connection.Transport"]
 module: "miniproto.connection.transport"
 ---
 
 ## `miniproto.connection.transport.Transport`
 
-Bases: <code>[Protocol](#typing.Protocol)</code>
+Bases: <code>Protocol</code>
 
 Asynchronous MTProto framed-byte transport contract.
 

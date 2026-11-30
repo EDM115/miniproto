@@ -130,7 +130,7 @@ class PeerCache:
     async def resolve_peer(self, peer: Peer | str | int) -> Peer:
         """Resolve a peer object, numeric ID, phone number, self alias or username.
 
-        Numeric IDs use cached peers first, then seed from up to 100 unpinned dialogs. Usernames call Telegram when no fresh entry exists in the 24-hour cache. Phone references beginning with ``+`` use cached data only.
+        Numeric IDs use cached peers first, then seed from up to 100 dialogs including pinned chats. Usernames call Telegram when no fresh usable entry exists in the 24-hour cache. Phone references beginning with ``+`` use cached data only.
 
         Positive IDs shared by several kinds prefer self, user, chat, then channel. Negative chat IDs use ``-id``, channel IDs use ``-(1_000_000_000_000 + id)``.
 
@@ -199,7 +199,14 @@ class PeerCache:
         async with self._index_lock:
             await self._ensure_indexes_locked()
             entry = self._index_bundle.entries_by_key.get((peer.kind, peer.id))
-        if entry is None or entry.access_hash is None:
+            if entry is None and peer.kind == "user":
+                entry = self._index_bundle.entries_by_key.get(("self", peer.id))
+        if entry is not None and entry.kind in {"user", "channel"} and entry.access_hash is None:
+            await self._seed_dialog_peers()
+            async with self._index_lock:
+                await self._ensure_indexes_locked()
+                entry = self._index_bundle.entries_by_key.get((peer.kind, peer.id))
+        if entry is None or (entry.kind != "self" and entry.access_hash is None):
             raise NotFound(f"{peer.kind} access hash is not cached")
         return _peer_from_entry(entry)
 
@@ -213,7 +220,7 @@ class PeerCache:
             value: Telegram numeric ID using signed chat/channel conventions.
         """
         resolved = await self._resolve_numeric_peer_from_index(value)
-        if resolved is not None:
+        if resolved is not None and (resolved.kind in {"self", "chat"} or resolved.access_hash is not None):
             return resolved
         await self._seed_dialog_peers()
         resolved = await self._resolve_numeric_peer_from_index(value)
@@ -248,7 +255,7 @@ class PeerCache:
         async with self._index_lock:
             await self._ensure_indexes_locked()
             cached = self._find_username_entry_locked(username)
-        if cached is not None:
+        if cached is not None and (cached.kind in {"self", "chat"} or cached.access_hash is not None):
             return _peer_from_entry(cached)
         result = await self._invoke_raw(functions.ContactsResolveUsername(username=username))
         if not isinstance(result, types.ContactsResolvedPeer):
@@ -261,14 +268,14 @@ class PeerCache:
         return resolved
 
     async def _seed_dialog_peers(self, *, limit: int = 100) -> None:
-        """Populate cache entries from the first ``limit`` unpinned dialogs.
+        """Populate cache entries from the first ``limit`` dialogs.
 
         Args:
             limit: Maximum dialog entries requested from Telegram.
         """
         result = await self._invoke_raw(
             functions.MessagesGetDialogs(
-                exclude_pinned=True, offset_date=0, offset_id=0, offset_peer=types.InputPeerEmpty(), limit=limit, hash=0
+                offset_date=0, offset_id=0, offset_peer=types.InputPeerEmpty(), limit=limit, hash=0
             )
         )
         entries = tuple(_entries_from_raw(result))
@@ -486,6 +493,11 @@ def _build_index_bundle(record: SessionRecord, visit: Callable[[], None]) -> _Pe
     order_by_key: dict[PeerKey, int] = {}
     for order, entry in enumerate(record.peers):
         visit()
+        if (entry.kind == "user" and ("self", entry.id) in entries_by_key) or (
+            entry.kind == "self" and ("user", entry.id) in entries_by_key
+        ):
+            canonical = merge_peer_entries(record.peers, ())
+            return _build_index_bundle(replace(record, peers=canonical), visit)
         key: PeerKey = (entry.kind, entry.id)
         entries_by_key[key] = entry
         order_by_key[key] = order
@@ -691,8 +703,9 @@ def _entry_from_channel(channel: types.Channel | types.ChannelForbidden) -> Peer
     is_min = bool(getattr(channel, "min", False))
     usernames = _raw_usernames(channel)
     raw = dict(_compact_raw(title=channel.title, usernames=usernames) or {})
-    raw["_miniproto_complete"] = not is_min
-    if not is_min:
+    complete = not is_min and isinstance(channel, types.Channel)
+    raw["_miniproto_complete"] = complete
+    if complete:
         raw["usernames"] = usernames
     return PeerCacheEntry(
         id=channel.id,
@@ -853,7 +866,9 @@ def _peer_from_raw_peer(raw_peer: object, entries: Iterable[PeerCacheEntry]) -> 
     """
     cached = tuple(entries)
     if isinstance(raw_peer, types.PeerUser):
-        entry = _find_entry(cached, kind=None, id=raw_peer.user_id)
+        entry = _find_entry(cached, kind="self", id=raw_peer.user_id) or _find_entry(
+            cached, kind="user", id=raw_peer.user_id
+        )
         return Peer(
             id=raw_peer.user_id,
             kind=entry.kind if entry is not None else "user",

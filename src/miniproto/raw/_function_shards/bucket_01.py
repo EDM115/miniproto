@@ -3,36 +3,30 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from struct import pack
 from typing import Any, ClassVar, Self, cast
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLField, TLFlagGroup, TLRequest
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
 )
-from miniproto.tl.fast import decode_fast, encode_fast, materialize_empty_object
+from miniproto.tl.fast import decode_fast, encode_fast
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -556,9 +550,7 @@ class MessagesGetOldFeaturedStickers(TLRequest):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.limit))
-        output.extend(encode_long(self.hash))
+        output.extend(pack("<iiq", self.offset, self.limit, self.hash))
         return bytes(output)
 
     @classmethod
@@ -1252,8 +1244,7 @@ class MessagesGetWidgetPublicData(TLRequest):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("InputPeer", self.peer))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_long(self.hash))
+        output.extend(pack("<iq", self.msg_id, self.hash))
         return bytes(output)
 
     @classmethod
@@ -1382,8 +1373,7 @@ class UploadSaveFilePart(TLRequest):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.file_id))
-        output.extend(encode_int(self.file_part))
+        output.extend(pack("<qi", self.file_id, self.file_part))
         output.extend(encode_bytes(self.bytes))
         return bytes(output)
 
@@ -2072,8 +2062,7 @@ class PaymentsSendStarGiftOffer(TLRequest):
         output.extend(encode_value("InputPeer", self.peer))
         output.extend(encode_string(self.slug))
         output.extend(encode_value("StarsAmount", self.price))
-        output.extend(encode_int(self.duration))
-        output.extend(encode_long(self.random_id))
+        output.extend(pack("<iq", self.duration, self.random_id))
         if self.allow_paid_stars is not None:
             output.extend(encode_long(self.allow_paid_stars))
         return bytes(output)
@@ -2279,9 +2268,7 @@ class StoriesGetAlbumStories(TLRequest):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("InputPeer", self.peer))
-        output.extend(encode_int(self.album_id))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.limit))
+        output.extend(pack("<iii", self.album_id, self.offset, self.limit))
         return bytes(output)
 
     @classmethod
@@ -2751,8 +2738,7 @@ class WalletTonConnectClaimRequest(TLRequest):
         if self.challenge_answer is not None:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.session_id))
-        output.extend(encode_int(self.msg_id))
+        output.extend(pack("<qi", self.session_id, self.msg_id))
         output.extend(encode_string(self.app_request_id))
         if self.challenge_answer is not None:
             output.extend(encode_bytes(self.challenge_answer))

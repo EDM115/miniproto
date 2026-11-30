@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.validate_result_type"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L265"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L298"
 module: "miniproto.invoke"
 ---
 
@@ -23,10 +23,10 @@ Generic and absent result types deliberately bypass runtime checking.
 
 **Parameters:**
 
-- **result** (<code>[object](#object)</code>) – Decoded RPC result to validate.
-- **expected_type** (<code>[str](#str) | None</code>) – Declared TL result type or ``None`` when unavailable.
-- **raw_request** (<code>[object](#object)</code>) – Original request attached to a mismatch error for diagnostics.
+- **result** (<code>object</code>) – Decoded RPC result to validate.
+- **expected_type** (<code>str | None</code>) – Declared TL result type or `None` when unavailable.
+- **raw_request** (<code>object</code>) – Original request attached to a mismatch error for diagnostics.
 
 **Raises:**
 
-- <code>[ResultTypeMismatch](#miniproto.errors.ResultTypeMismatch)</code> – If the concrete response has an incompatible type.
+- <code>[ResultTypeMismatch](/reference/python/miniproto/errors/resulttypemismatch/)</code> – If the concrete response has an incompatible type.

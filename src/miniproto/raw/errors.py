@@ -13380,23 +13380,20 @@ METHOD_TO_ERROR_NAMES: dict[str, tuple[str, ...]] = {
 }
 
 
+_ERRORS_BY_NAME: dict[str, tuple[RawRPCErrorSpec, ...]] = {}
+for (_name, _code), _spec in RPC_ERROR_MAP.items():
+    _ERRORS_BY_NAME[_name] = (*_ERRORS_BY_NAME.get(_name, ()), _spec)
+
+
 def rpc_error_for_name(name: str, code: int | None = None) -> RawRPCErrorSpec | None:
     if code is not None:
         return RPC_ERROR_MAP.get((name, code))
-    matches = sorted(
-        (error for (error_name, _code), error in RPC_ERROR_MAP.items() if error_name == name),
-        key=lambda error: error.code,
-    )
+    matches = rpc_errors_for_name(name)
     return matches[0] if matches else None
 
 
 def rpc_errors_for_name(name: str) -> tuple[RawRPCErrorSpec, ...]:
-    return tuple(
-        sorted(
-            (error for (error_name, _code), error in RPC_ERROR_MAP.items() if error_name == name),
-            key=lambda error: error.code,
-        )
-    )
+    return _ERRORS_BY_NAME.get(name, ())
 
 
 __all__ = (

@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.sender.MTProtoSender.acked"
 source_path: "src/miniproto/connection/sender.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L577"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L600"
 aliases: ["miniproto.connection.MTProtoSender.acked"]
 module: "miniproto.connection.sender"
 ---
@@ -18,8 +18,8 @@ module: "miniproto.connection.sender"
 acked(msg_id: int) -> bool
 ```
 
-Return whether retained ``msgs_ack`` history contains ``msg_id``.
+Return whether retained `msgs_ack` history contains `msg_id`.
 
 **Parameters:**
 
-- **msg_id** (<code>[int](#int)</code>) – Outgoing MTProto message ID to look up in received ACKs.
+- **msg_id** (<code>int</code>) – Outgoing MTProto message ID to look up in received ACKs.

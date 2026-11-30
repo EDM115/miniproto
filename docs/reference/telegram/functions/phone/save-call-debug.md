@@ -1,6 +1,6 @@
 ---
 title: "phone.saveCallDebug"
-description: "No description provided by the pinned schema."
+description: "Telegram function phone.saveCallDebug returning Bool."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "phone.saveCallDebug"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x277add7e"
 ---
-
-# `phone.saveCallDebug`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,8 +28,8 @@ phone.saveCallDebug#277add7e peer:InputPhoneCall debug:DataJSON = Bool;
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| peer | InputPhoneCall | — | — | No description provided by the pinned schema. |
-| debug | DataJSON | — | — | No description provided by the pinned schema. |
+| peer | InputPhoneCall | — | — |  |
+| debug | DataJSON | — | — |  |
 
 ## Python binding
 
@@ -41,15 +38,6 @@ from miniproto.raw.functions import PhoneSaveCallDebug
 ```
 
 Public access: `miniproto.raw.functions.PhoneSaveCallDebug`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import PhoneSaveCallDebug
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = PhoneSaveCallDebug
-```
 
 ## Result family
 
@@ -82,14 +70,4 @@ Known selected constructors: [`boolFalse`](/reference/telegram/types/base/bool-f
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

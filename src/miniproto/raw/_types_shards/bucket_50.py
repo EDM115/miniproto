@@ -3,31 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_double as decode_double
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
-    decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
-    encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -949,10 +942,7 @@ class MaskCoords(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.n))
-        output.extend(encode_double(self.x))
-        output.extend(encode_double(self.y))
-        output.extend(encode_double(self.zoom))
+        output.extend(pack("<iddd", self.n, self.x, self.y, self.zoom))
         return bytes(output)
 
     @classmethod
@@ -1521,8 +1511,7 @@ class ReadParticipantDate(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qi", self.user_id, self.date))
         return bytes(output)
 
     @classmethod
@@ -1631,8 +1620,7 @@ class StarRefProgram(TLConstructor):
         if self.daily_revenue_per_user is not None:
             flags |= 4
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.bot_id))
-        output.extend(encode_int(self.commission_permille))
+        output.extend(pack("<qi", self.bot_id, self.commission_permille))
         if self.duration_months is not None:
             output.extend(encode_int(self.duration_months))
         if self.end_date is not None:

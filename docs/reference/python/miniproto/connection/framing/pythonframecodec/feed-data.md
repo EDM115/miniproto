@@ -24,13 +24,13 @@ may pass ordinary socket-read fragments without preserving boundaries.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [bytearray](#bytearray) | [memoryview](#memoryview)</code>) – Newly received wire bytes.
+- **data** (<code>bytes | bytearray | memoryview</code>) – Newly received wire bytes.
 
 **Returns:**
 
-- <code>[FrameEvent](#miniproto.connection.framing.FrameEvent)</code> – Every complete payload, quick-ACK or transport-error event decoded
+- <code>[FrameEvent](/reference/python/miniproto/connection/framing/frameevent/)</code> – Every complete payload, quick-ACK or transport-error event decoded
 - <code>...</code> – from the accumulated input, in wire order.
 
 **Raises:**
 
-- <code>[ProtocolValidationError](#miniproto.errors.ProtocolValidationError)</code> – If an inbound header or frame is malformed or exceeds the configured size bound.
+- <code>[ProtocolValidationError](/reference/python/miniproto/errors/protocolvalidationerror/)</code> – If an inbound header or frame is malformed or exceeds the configured size bound.

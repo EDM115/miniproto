@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass, field
 from typing import Literal
@@ -9,8 +10,38 @@ from typing import Literal
 from miniproto.session.storage import SessionStorage
 
 TransportMode = Literal["tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate"]
-UpdateQueueOverflowPolicy = Literal["raise", "drop_oldest", "drop_newest"]
+UpdateQueueOverflowPolicy = Literal["raise", "drop_oldest", "drop_newest", "wait"]
 _MEDIA_SCHEDULER_MIN_BYTES = 64 * 1024
+
+
+def _check_integer(name: str, value: int, minimum: int) -> None:
+    """Validate an integer resource limit.
+
+    Args:
+        name: Configuration field used in validation errors.
+        value: Supplied limit.
+        minimum: Smallest valid value, inclusive.
+    """
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ValueError(f"{name} must be an integer of at least {minimum}")
+
+
+def _check_duration(name: str, value: float, *, allow_zero: bool = False) -> None:
+    """Validate a finite timeout or backoff duration.
+
+    Args:
+        name: Configuration field used in validation errors.
+        value: Supplied duration in seconds.
+        allow_zero: Whether a zero-length duration is valid.
+    """
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or value < 0
+        or (value == 0 and not allow_zero)
+    ):
+        raise ValueError(f"{name} must be a finite {'nonnegative' if allow_zero else 'positive'} duration")
 
 
 @dataclass(slots=True, frozen=True)
@@ -43,18 +74,15 @@ class TransportConfig:
         Raises:
             ValueError: If a timeout or payload limit is non-positive, the initial reconnect delay is negative or the maximum delay is smaller than the initial delay.
         """
-        if self.connect_timeout <= 0:
-            raise ValueError("connect_timeout must be positive")
-        if self.read_timeout <= 0:
-            raise ValueError("read_timeout must be positive")
-        if self.write_timeout <= 0:
-            raise ValueError("write_timeout must be positive")
-        if self.reconnect_backoff_initial < 0:
-            raise ValueError("reconnect_backoff_initial must not be negative")
+        if self.mode not in {"tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate"}:
+            raise ValueError(f"unsupported transport mode {self.mode!r}")
+        for name in ("connect_timeout", "read_timeout", "write_timeout"):
+            _check_duration(name, getattr(self, name))
+        for name in ("reconnect_backoff_initial", "reconnect_backoff_max"):
+            _check_duration(name, getattr(self, name), allow_zero=True)
         if self.reconnect_backoff_max < self.reconnect_backoff_initial:
             raise ValueError("reconnect_backoff_max must be greater than or equal to reconnect_backoff_initial")
-        if self.max_payload_size <= 0:
-            raise ValueError("max_payload_size must be positive")
+        _check_integer("max_payload_size", self.max_payload_size, 1)
 
 
 @dataclass(slots=True, frozen=True)
@@ -66,14 +94,14 @@ class DeviceInfo:
     Attributes:
         device_model: Human-readable device model sent in Telegram initialization, defaulting to ``"miniproto"``.
         system_version: Operating-system version label sent to Telegram, defaulting to ``"unknown"``.
-        app_version: Application version label sent to Telegram, defaulting to ``"0.1.1"``.
+        app_version: Application version label sent to Telegram, defaulting to ``"0.2.0"``.
         lang_code: Preferred interface language code, defaulting to ``"en"``.
         system_lang_code: Device system language code, defaulting to ``"en"``.
     """
 
     device_model: str = "miniproto"
     system_version: str = "unknown"
-    app_version: str = "0.1.1"
+    app_version: str = "0.2.0"
     lang_code: str = "en"
     system_lang_code: str = "en"
 
@@ -90,14 +118,14 @@ class ClientConfig:
         transport: TCP transport configuration.
         device: Telegram-facing device metadata.
         update_queue_size: Capacity of each independent raw and public update queue, defaulting to 1000.
-        update_queue_overflow: Action when either queue fills: ``"raise"``, ``"drop_oldest"`` or ``"drop_newest"``.
+        update_queue_overflow: Action when either queue fills: ``"drop_oldest"`` (default), ``"drop_newest"``, ``"raise"`` or ``"wait"``.
         update_duplicate_window: Number of recent updates retained for duplicate suppression.
         dc_id: Initial Telegram datacenter identifier, defaulting to 2.
         test_mode: Select Telegram's test environment when true.
         request_timeout: Default per-request timeout in seconds.
         max_request_retries: Retry budget shared by transient failures and automatic flood-wait sleeps. Datacenter migration has a separate limit of at least one retry.
         max_reconnect_attempts: Optional cap for transport reconnections.
-        max_pending_rpcs: Maximum concurrently pending RPCs.
+        max_pending_rpcs: Maximum concurrently pending RPCs per sender. An additional request immediately raises PendingRpcLimitExceeded.
         flood_sleep_threshold: Maximum flood-wait duration in seconds to sleep automatically. ``None`` disables sleeping, ``0`` surfaces positive waits without sleeping.
         method_flood_cache_size: Number of method flood-wait entries to remember.
         media_concurrency: Optional default concurrent media requests.
@@ -123,7 +151,7 @@ class ClientConfig:
     transport: TransportConfig = field(default_factory=TransportConfig)
     device: DeviceInfo = field(default_factory=DeviceInfo)
     update_queue_size: int = 1000
-    update_queue_overflow: UpdateQueueOverflowPolicy = "raise"
+    update_queue_overflow: UpdateQueueOverflowPolicy = "drop_oldest"
     update_duplicate_window: int = 2048
     dc_id: int = 2
     test_mode: bool = False
@@ -149,47 +177,36 @@ class ClientConfig:
         Raises:
             ValueError: If an identifier, timeout, queue size, retry count or configured resource bound violates its documented constraint.
         """
-        if self.api_id <= 0:
-            raise ValueError("api_id must be a positive integer")
+        for name in (
+            "api_id",
+            "dc_id",
+            "update_queue_size",
+            "update_duplicate_window",
+            "max_pending_rpcs",
+            "method_flood_cache_size",
+        ):
+            _check_integer(name, getattr(self, name), 1)
+        for name in (
+            "max_reconnect_attempts",
+            "media_concurrency",
+            "media_max_buffer_size",
+            "media_download_small_queue_limit",
+            "media_download_large_queue_limit",
+        ):
+            value = getattr(self, name)
+            if value is not None:
+                _check_integer(name, value, 1)
+        _check_integer("max_request_retries", self.max_request_retries, 0)
+        if self.flood_sleep_threshold is not None:
+            _check_integer("flood_sleep_threshold", self.flood_sleep_threshold, 0)
+        for name in ("media_download_max_in_flight_bytes_per_dc", "media_upload_max_in_flight_bytes_per_dc"):
+            _check_integer(name, getattr(self, name), _MEDIA_SCHEDULER_MIN_BYTES)
+        _check_duration("request_timeout", self.request_timeout)
+        if self.media_idle_close is not None:
+            _check_duration("media_idle_close", self.media_idle_close)
         if not self.api_hash:
             raise ValueError("api_hash must not be empty")
-        if self.update_queue_size <= 0:
-            raise ValueError("update_queue_size must be positive")
-        if self.update_queue_overflow not in {"raise", "drop_oldest", "drop_newest"}:
-            raise ValueError("update_queue_overflow must be raise, drop_oldest or drop_newest")
-        if self.update_duplicate_window <= 0:
-            raise ValueError("update_duplicate_window must be positive")
-        if self.dc_id <= 0:
-            raise ValueError("dc_id must be a positive integer")
-        if self.request_timeout <= 0:
-            raise ValueError("request_timeout must be positive")
-        if self.max_request_retries < 0:
-            raise ValueError("max_request_retries must not be negative")
-        if self.max_reconnect_attempts is not None and self.max_reconnect_attempts <= 0:
-            raise ValueError("max_reconnect_attempts must be positive when set")
-        if self.max_pending_rpcs <= 0:
-            raise ValueError("max_pending_rpcs must be positive")
-        if self.flood_sleep_threshold is not None and self.flood_sleep_threshold < 0:
-            raise ValueError("flood_sleep_threshold must not be negative")
-        if self.method_flood_cache_size <= 0:
-            raise ValueError("method_flood_cache_size must be positive")
-        if self.media_concurrency is not None and self.media_concurrency <= 0:
-            raise ValueError("media_concurrency must be positive when set")
-        if self.media_max_buffer_size is not None and self.media_max_buffer_size <= 0:
-            raise ValueError("media_max_buffer_size must be positive when set")
-        if self.media_download_max_in_flight_bytes_per_dc < _MEDIA_SCHEDULER_MIN_BYTES:
-            raise ValueError(
-                f"media_download_max_in_flight_bytes_per_dc must be at least {_MEDIA_SCHEDULER_MIN_BYTES} bytes"
-            )
-        if self.media_upload_max_in_flight_bytes_per_dc < _MEDIA_SCHEDULER_MIN_BYTES:
-            raise ValueError(
-                f"media_upload_max_in_flight_bytes_per_dc must be at least {_MEDIA_SCHEDULER_MIN_BYTES} bytes"
-            )
-        if self.media_download_small_queue_limit is not None and self.media_download_small_queue_limit <= 0:
-            raise ValueError("media_download_small_queue_limit must be positive when set")
-        if self.media_download_large_queue_limit is not None and self.media_download_large_queue_limit <= 0:
-            raise ValueError("media_download_large_queue_limit must be positive when set")
-        if self.media_idle_close is not None and self.media_idle_close <= 0:
-            raise ValueError("media_idle_close must be positive when set")
+        if self.update_queue_overflow not in {"raise", "drop_oldest", "drop_newest", "wait"}:
+            raise ValueError("update_queue_overflow must be raise, drop_oldest, drop_newest or wait")
         if self.bot_token is not None and not self.bot_token:
             raise ValueError("bot_token must not be empty when set")

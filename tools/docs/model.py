@@ -66,6 +66,7 @@ class ReferencePage:
         body: Generated Markdown body without frontmatter.
         module: Python module provenance when ``language`` is ``python``.
         namespace: Telegram namespace when ``language`` is ``telegram``.
+        layer: Telegram API layer for search filters.
         schema_source: Canonical Telegram structural source identifier.
         constructor_id: Telegram constructor or method identifier when present.
         python_visible: Whether a Rust declaration is exposed through PyO3.
@@ -83,6 +84,7 @@ class ReferencePage:
     body: str
     module: str | None = None
     namespace: str | None = None
+    layer: int | None = None
     schema_source: str | None = None
     constructor_id: str | None = None
     python_visible: bool | None = None
@@ -132,7 +134,7 @@ class ReferencePage:
         ]
         if self.aliases:
             frontmatter.append(("aliases", list(self.aliases)))
-        for name in ("module", "namespace", "schema_source", "constructor_id", "python_visible"):
+        for name in ("module", "namespace", "layer", "schema_source", "constructor_id", "python_visible"):
             value = getattr(self, name)
             if value is not None:
                 frontmatter.append((name, value))

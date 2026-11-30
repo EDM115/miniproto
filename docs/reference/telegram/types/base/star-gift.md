@@ -1,6 +1,6 @@
 ---
 title: "starGift"
-description: "No description provided by the pinned schema."
+description: "Telegram type starGift returning StarGift."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "starGift"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x313a9547"
 ---
-
-# `starGift`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,35 +28,35 @@ starGift#313a9547 flags:# limited:flags.0?true sold_out:flags.1?true birthday:fl
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| limited | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| sold_out | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| birthday | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| require_premium | flags.7?true | flags.7 | — | No description provided by the pinned schema. |
-| limited_per_user | flags.8?true | flags.8 | — | No description provided by the pinned schema. |
-| peer_color_available | flags.10?true | flags.10 | — | No description provided by the pinned schema. |
-| auction | flags.11?true | flags.11 | — | No description provided by the pinned schema. |
-| id | long | — | — | No description provided by the pinned schema. |
-| sticker | Document | — | — | No description provided by the pinned schema. |
-| stars | long | — | — | No description provided by the pinned schema. |
-| availability_remains | flags.0?int | flags.0 | — | No description provided by the pinned schema. |
-| availability_total | flags.0?int | flags.0 | — | No description provided by the pinned schema. |
-| availability_resale | flags.4?long | flags.4 | — | No description provided by the pinned schema. |
-| convert_stars | long | — | — | No description provided by the pinned schema. |
-| first_sale_date | flags.1?int | flags.1 | — | No description provided by the pinned schema. |
-| last_sale_date | flags.1?int | flags.1 | — | No description provided by the pinned schema. |
-| upgrade_stars | flags.3?long | flags.3 | — | No description provided by the pinned schema. |
-| resell_min_stars | flags.4?long | flags.4 | — | No description provided by the pinned schema. |
-| title | flags.5?string | flags.5 | — | No description provided by the pinned schema. |
-| released_by | flags.6?Peer | flags.6 | — | No description provided by the pinned schema. |
-| per_user_total | flags.8?int | flags.8 | — | No description provided by the pinned schema. |
-| per_user_remains | flags.8?int | flags.8 | — | No description provided by the pinned schema. |
-| locked_until_date | flags.9?int | flags.9 | — | No description provided by the pinned schema. |
-| auction_slug | flags.11?string | flags.11 | — | No description provided by the pinned schema. |
-| gifts_per_round | flags.11?int | flags.11 | — | No description provided by the pinned schema. |
-| auction_start_date | flags.11?int | flags.11 | — | No description provided by the pinned schema. |
-| upgrade_variants | flags.12?int | flags.12 | — | No description provided by the pinned schema. |
-| background | flags.13?StarGiftBackground | flags.13 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| limited | flags.0?true | flags.0 | — |  |
+| sold_out | flags.1?true | flags.1 | — |  |
+| birthday | flags.2?true | flags.2 | — |  |
+| require_premium | flags.7?true | flags.7 | — |  |
+| limited_per_user | flags.8?true | flags.8 | — |  |
+| peer_color_available | flags.10?true | flags.10 | — |  |
+| auction | flags.11?true | flags.11 | — |  |
+| id | long | — | — |  |
+| sticker | Document | — | — |  |
+| stars | long | — | — |  |
+| availability_remains | flags.0?int | flags.0 | — |  |
+| availability_total | flags.0?int | flags.0 | — |  |
+| availability_resale | flags.4?long | flags.4 | — |  |
+| convert_stars | long | — | — |  |
+| first_sale_date | flags.1?int | flags.1 | — |  |
+| last_sale_date | flags.1?int | flags.1 | — |  |
+| upgrade_stars | flags.3?long | flags.3 | — |  |
+| resell_min_stars | flags.4?long | flags.4 | — |  |
+| title | flags.5?string | flags.5 | — |  |
+| released_by | flags.6?Peer | flags.6 | — |  |
+| per_user_total | flags.8?int | flags.8 | — |  |
+| per_user_remains | flags.8?int | flags.8 | — |  |
+| locked_until_date | flags.9?int | flags.9 | — |  |
+| auction_slug | flags.11?string | flags.11 | — |  |
+| gifts_per_round | flags.11?int | flags.11 | — |  |
+| auction_start_date | flags.11?int | flags.11 | — |  |
+| upgrade_variants | flags.12?int | flags.12 | — |  |
+| background | flags.13?StarGiftBackground | flags.13 | — |  |
 
 ## Flags
 
@@ -98,15 +95,6 @@ from miniproto.raw.types import StarGift
 
 Public access: `miniproto.raw.types.StarGift`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import StarGift
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = StarGift
-```
-
 ## Result family
 
 [`StarGift`](/reference/telegram/types/results/star-gift/)
@@ -117,14 +105,4 @@ constructor_type = StarGift
 - Related constructors: [`starGiftUnique`](/reference/telegram/types/base/star-gift-unique/)
 - Accepted by: [`chatThemeUniqueGift`](/reference/telegram/types/base/chat-theme-unique-gift/), [`messageActionStarGift`](/reference/telegram/types/base/message-action-star-gift/), [`messageActionStarGiftOnchainOffer`](/reference/telegram/types/base/message-action-star-gift-onchain-offer/), [`messageActionStarGiftPurchaseOffer`](/reference/telegram/types/base/message-action-star-gift-purchase-offer/), [`messageActionStarGiftPurchaseOfferDeclined`](/reference/telegram/types/base/message-action-star-gift-purchase-offer-declined/), [`messageActionStarGiftUnique`](/reference/telegram/types/base/message-action-star-gift-unique/), [`payments.resaleStarGifts`](/reference/telegram/types/payments/resale-star-gifts/), [`payments.starGiftAuctionState`](/reference/telegram/types/payments/star-gift-auction-state/), [`payments.starGifts`](/reference/telegram/types/payments/star-gifts/), [`payments.uniqueStarGift`](/reference/telegram/types/payments/unique-star-gift/), [`savedStarGift`](/reference/telegram/types/base/saved-star-gift/), [`shareThemeGift`](/reference/telegram/types/base/share-theme-gift/), [`starGiftActiveAuctionState`](/reference/telegram/types/base/star-gift-active-auction-state/), [`starsTransaction`](/reference/telegram/types/base/stars-transaction/), [`wallet.nftItem`](/reference/telegram/types/wallet/nft-item/), [`webPageAttributeStarGiftAuction`](/reference/telegram/types/base/web-page-attribute-star-gift-auction/), [`webPageAttributeUniqueStarGift`](/reference/telegram/types/base/web-page-attribute-unique-star-gift/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

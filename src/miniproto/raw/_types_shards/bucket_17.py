@@ -3,31 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -465,9 +459,7 @@ class MessagesAffectedHistory(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
-        output.extend(encode_int(self.offset))
+        output.extend(pack("<iii", self.pts, self.pts_count, self.offset))
         return bytes(output)
 
     @classmethod
@@ -603,11 +595,7 @@ class UpdateChatParticipantAdd(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.chat_id))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_long(self.inviter_id))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.version))
+        output.extend(pack("<qqqii", self.chat_id, self.user_id, self.inviter_id, self.date, self.version))
         return bytes(output)
 
     @classmethod
@@ -1086,8 +1074,7 @@ class ChannelParticipantBanned(TLConstructor):
             flags |= 4
         output.extend(encode_int(flags))
         output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_long(self.kicked_by))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qi", self.kicked_by, self.date))
         output.extend(encode_value("ChatBannedRights", self.banned_rights))
         if self.rank is not None:
             output.extend(encode_string(self.rank))
@@ -1488,8 +1475,7 @@ class WebDocument(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_string(self.url))
-        output.extend(encode_long(self.access_hash))
-        output.extend(encode_int(self.size))
+        output.extend(pack("<qi", self.access_hash, self.size))
         output.extend(encode_string(self.mime_type))
         output.extend(encode_vector(self.attributes, "DocumentAttribute"))
         return bytes(output)
@@ -1751,8 +1737,7 @@ class PaymentsPaymentForm(TLConstructor):
         if self.saved_credentials is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.form_id))
-        output.extend(encode_long(self.bot_id))
+        output.extend(pack("<qq", self.form_id, self.bot_id))
         output.extend(encode_string(self.title))
         output.extend(encode_string(self.description))
         if self.photo is not None:
@@ -1962,11 +1947,7 @@ class PhoneCallAccepted(TLConstructor):
         if self.video:
             flags |= 64
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.admin_id))
-        output.extend(encode_long(self.participant_id))
+        output.extend(pack("<qqiqq", self.id, self.access_hash, self.date, self.admin_id, self.participant_id))
         output.extend(encode_bytes(self.g_b))
         output.extend(encode_value("PhoneCallProtocol", self.protocol))
         return bytes(output)
@@ -2660,11 +2641,9 @@ class SmsjobsStatus(TLConstructor):
         if self.last_gift_slug is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.recent_sent))
-        output.extend(encode_int(self.recent_since))
-        output.extend(encode_int(self.recent_remains))
-        output.extend(encode_int(self.total_sent))
-        output.extend(encode_int(self.total_since))
+        output.extend(
+            pack("<iiiii", self.recent_sent, self.recent_since, self.recent_remains, self.total_sent, self.total_since)
+        )
         if self.last_gift_slug is not None:
             output.extend(encode_string(self.last_gift_slug))
         output.extend(encode_string(self.terms_url))

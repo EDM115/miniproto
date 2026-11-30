@@ -1,6 +1,6 @@
 ---
 title: "stickers.replaceSticker"
-description: "No description provided by the pinned schema."
+description: "Telegram function stickers.replaceSticker returning messages.StickerSet."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "stickers.replaceSticker"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stickers"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x4696459a"
 ---
-
-# `stickers.replaceSticker`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,8 +28,8 @@ stickers.replaceSticker#4696459a sticker:InputDocument new_sticker:InputStickerS
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| sticker | InputDocument | — | — | No description provided by the pinned schema. |
-| new_sticker | InputStickerSetItem | — | — | No description provided by the pinned schema. |
+| sticker | InputDocument | — | — |  |
+| new_sticker | InputStickerSetItem | — | — |  |
 
 ## Python binding
 
@@ -41,15 +38,6 @@ from miniproto.raw.functions import StickersReplaceSticker
 ```
 
 Public access: `miniproto.raw.functions.StickersReplaceSticker`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import StickersReplaceSticker
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = StickersReplaceSticker
-```
 
 ## Result family
 
@@ -77,14 +65,4 @@ Known selected constructors: [`messages.stickerSet`](/reference/telegram/types/m
 
 [`account.createTheme`](/reference/telegram/functions/account/create-theme/), [`account.saveMusic`](/reference/telegram/functions/account/save-music/), [`account.saveRingtone`](/reference/telegram/functions/account/save-ringtone/), [`account.updateTheme`](/reference/telegram/functions/account/update-theme/), [`messages.faveSticker`](/reference/telegram/functions/messages/fave-sticker/), [`messages.getStickerSet`](/reference/telegram/functions/messages/get-sticker-set/), [`messages.reportMusicListen`](/reference/telegram/functions/messages/report-music-listen/), [`messages.saveGif`](/reference/telegram/functions/messages/save-gif/), [`messages.saveRecentSticker`](/reference/telegram/functions/messages/save-recent-sticker/), [`stickers.addStickerToSet`](/reference/telegram/functions/stickers/add-sticker-to-set/), [`stickers.changeSticker`](/reference/telegram/functions/stickers/change-sticker/), [`stickers.changeStickerPosition`](/reference/telegram/functions/stickers/change-sticker-position/), [`stickers.createStickerSet`](/reference/telegram/functions/stickers/create-sticker-set/), [`stickers.removeStickerFromSet`](/reference/telegram/functions/stickers/remove-sticker-from-set/), [`stickers.renameStickerSet`](/reference/telegram/functions/stickers/rename-sticker-set/), [`stickers.setStickerSetThumb`](/reference/telegram/functions/stickers/set-sticker-set-thumb/), [`stories.editStory`](/reference/telegram/functions/stories/edit-story/), [`stories.sendStory`](/reference/telegram/functions/stories/send-story/), [`users.getSavedMusicByID`](/reference/telegram/functions/users/get-saved-music-by-id/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

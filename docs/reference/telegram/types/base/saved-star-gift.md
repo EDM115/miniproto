@@ -1,6 +1,6 @@
 ---
 title: "savedStarGift"
-description: "No description provided by the pinned schema."
+description: "Telegram type savedStarGift returning SavedStarGift."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "savedStarGift"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x41df43fc"
 ---
-
-# `savedStarGift`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,30 +28,30 @@ savedStarGift#41df43fc flags:# name_hidden:flags.0?true unsaved:flags.5?true ref
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| name_hidden | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| unsaved | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| refunded | flags.9?true | flags.9 | — | No description provided by the pinned schema. |
-| can_upgrade | flags.10?true | flags.10 | — | No description provided by the pinned schema. |
-| pinned_to_top | flags.12?true | flags.12 | — | No description provided by the pinned schema. |
-| upgrade_separate | flags.17?true | flags.17 | — | No description provided by the pinned schema. |
-| from_id | flags.1?Peer | flags.1 | — | No description provided by the pinned schema. |
-| date | int | — | — | No description provided by the pinned schema. |
-| gift | StarGift | — | — | No description provided by the pinned schema. |
-| message | flags.2?TextWithEntities | flags.2 | — | No description provided by the pinned schema. |
-| msg_id | flags.3?int | flags.3 | — | No description provided by the pinned schema. |
-| saved_id | flags.11?long | flags.11 | — | No description provided by the pinned schema. |
-| convert_stars | flags.4?long | flags.4 | — | No description provided by the pinned schema. |
-| upgrade_stars | flags.6?long | flags.6 | — | No description provided by the pinned schema. |
-| can_export_at | flags.7?int | flags.7 | — | No description provided by the pinned schema. |
-| transfer_stars | flags.8?long | flags.8 | — | No description provided by the pinned schema. |
-| can_transfer_at | flags.13?int | flags.13 | — | No description provided by the pinned schema. |
-| can_resell_at | flags.14?int | flags.14 | — | No description provided by the pinned schema. |
-| collection_id | flags.15?Vector<int> | flags.15 | — | No description provided by the pinned schema. |
-| prepaid_upgrade_hash | flags.16?string | flags.16 | — | No description provided by the pinned schema. |
-| drop_original_details_stars | flags.18?long | flags.18 | — | No description provided by the pinned schema. |
-| gift_num | flags.19?int | flags.19 | — | No description provided by the pinned schema. |
-| can_craft_at | flags.20?int | flags.20 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| name_hidden | flags.0?true | flags.0 | — |  |
+| unsaved | flags.5?true | flags.5 | — |  |
+| refunded | flags.9?true | flags.9 | — |  |
+| can_upgrade | flags.10?true | flags.10 | — |  |
+| pinned_to_top | flags.12?true | flags.12 | — |  |
+| upgrade_separate | flags.17?true | flags.17 | — |  |
+| from_id | flags.1?Peer | flags.1 | — |  |
+| date | int | — | — |  |
+| gift | StarGift | — | — |  |
+| message | flags.2?TextWithEntities | flags.2 | — |  |
+| msg_id | flags.3?int | flags.3 | — |  |
+| saved_id | flags.11?long | flags.11 | — |  |
+| convert_stars | flags.4?long | flags.4 | — |  |
+| upgrade_stars | flags.6?long | flags.6 | — |  |
+| can_export_at | flags.7?int | flags.7 | — |  |
+| transfer_stars | flags.8?long | flags.8 | — |  |
+| can_transfer_at | flags.13?int | flags.13 | — |  |
+| can_resell_at | flags.14?int | flags.14 | — |  |
+| collection_id | flags.15?Vector<int> | flags.15 | — |  |
+| prepaid_upgrade_hash | flags.16?string | flags.16 | — |  |
+| drop_original_details_stars | flags.18?long | flags.18 | — |  |
+| gift_num | flags.19?int | flags.19 | — |  |
+| can_craft_at | flags.20?int | flags.20 | — |  |
 
 ## Flags
 
@@ -90,15 +87,6 @@ from miniproto.raw.types import SavedStarGift
 
 Public access: `miniproto.raw.types.SavedStarGift`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import SavedStarGift
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = SavedStarGift
-```
-
 ## Result family
 
 [`SavedStarGift`](/reference/telegram/types/results/saved-star-gift/)
@@ -108,14 +96,4 @@ constructor_type = SavedStarGift
 - Result family: [`SavedStarGift`](/reference/telegram/types/results/saved-star-gift/)
 - Accepted by: [`payments.savedStarGifts`](/reference/telegram/types/payments/saved-star-gifts/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

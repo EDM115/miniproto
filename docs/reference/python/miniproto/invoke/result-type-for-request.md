@@ -1,13 +1,13 @@
 ---
 title: "miniproto.invoke.result_type_for_request"
-description: "Return a raw request class's declared TL ``RESULT_TYPE``, when available."
+description: "Return the innermost request's declared TL ``RESULT_TYPE``, when available."
 generated: true
 editUrl: false
 language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.result_type_for_request"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L284"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L317"
 module: "miniproto.invoke"
 ---
 
@@ -17,8 +17,8 @@ module: "miniproto.invoke"
 result_type_for_request(raw_request: object) -> str | None
 ```
 
-Return a raw request class's declared TL ``RESULT_TYPE``, when available.
+Return the innermost request's declared TL `RESULT_TYPE`, when available.
 
 **Parameters:**
 
-- **raw_request** (<code>[object](#object)</code>) – Constructor-backed Telegram request whose class may declare a result type.
+- **raw_request** (<code>object</code>) – Constructor-backed Telegram request whose class may declare a result type.

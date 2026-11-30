@@ -104,6 +104,41 @@ def test_redact_text_fails_closed_for_unterminated_quoted_secret() -> None:
     assert "alpha beta" not in rendered
 
 
+def test_quoted_secret_keys_and_nested_values_keep_json_diagnostics_readable() -> None:
+    details = {"passphrase": "synthetic secret", "new_nonce": {"parts": ["secret", "also-secret"]}, "ok": 42}
+    masked = redact_text(json.dumps(details))
+    assert json.loads(masked) == {"passphrase": REDACTED, "new_nonce": REDACTED, "ok": 42}
+    assert redact_text(masked) == masked
+    assert redact_text("{'private_key': b'private bytes', 'ok': 42}") == "{'private_key': '[redacted]', 'ok': 42}"
+
+
+def test_bearer_session_and_uri_credentials_are_hidden_in_free_text_and_exception_args() -> None:
+    reason = "failed socks5://proxyuser:synthetic-password@proxy.invalid:8080 session mp1:AAAA_-123"
+    rendered = "failed socks5://[redacted]@proxy.invalid:8080 session [redacted]"
+    error = ProtocolValidationError(reason)
+    assert redact_text(reason) == rendered
+    assert str(error) == f"inbound MTProto validation failed: {rendered}"
+    assert error.args == (str(error),)
+    assert "proxyuser" not in repr(error)
+    assert "AAAA" not in repr(error)
+
+
+def test_redaction_walks_sets_and_cycles_without_losing_shared_diagnostics() -> None:
+    shared = {"api_key": "synthetic-key", "session_string": "synthetic-session", "safe": 1}
+    cyclic: dict[str, object] = {
+        "left": shared,
+        "right": shared,
+        "data": {b"secret"},
+        "frozen": frozenset({"new_nonce=abc"}),
+    }
+    cyclic["again"] = [cyclic]
+    masked = redact_mapping(cyclic)
+    assert masked["again"] == ["<recursive>"]
+    assert masked["left"] == masked["right"] == {"api_key": REDACTED, "session_string": REDACTED, "safe": 1}
+    assert masked["data"] == ["<bytes len=6>"]
+    assert masked["frozen"] == ["new_nonce=[redacted]"]
+
+
 def test_safe_repr_redacts_dataclass_secret_fields() -> None:
     record = SessionRecord(
         auth_key=AuthKey(dc_id=1, key=b"auth-secret"),

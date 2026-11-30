@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
 
-const REQUIRED_FILTERS = ["kind", "language", "module", "namespace", "python_visible"];
+const REQUIRED_FILTERS = ["kind", "language", "layer", "module", "namespace", "python_visible"];
 const REQUESTED_BASE = process.env.MINIPROTO_DOCS_BASE ?? "/";
 const PUBLIC_BASE = REQUESTED_BASE === "/" ? "/" : `/${REQUESTED_BASE.replace(/^\/+|\/+$/g, "")}/`;
 const PUBLIC_SITE = process.env.MINIPROTO_DOCS_SITE ?? "https://miniproto.edm115.dev";
@@ -152,6 +152,29 @@ test("nested documentation links and the handwritten sidebar remain complete wit
   );
 });
 
+test("a nested missing page can return to the docs and stays out of search", async ({ page }) => {
+  const response = await page.goto(sitePath("missing/nested/page/"));
+  expect(response?.status()).toBe(404);
+  await expect(page.locator("[data-pagefind-body]")).toHaveCount(0);
+  await page.getByRole("link", { name: "Return to the documentation" }).click();
+  await expect(page).toHaveURL(new RegExp(`${escapeRegex(sitePath(""))}$`, "u"));
+});
+
+test("reference pages have one title and link to documented annotation types", async ({ page }) => {
+  await page.goto(sitePath("reference/python/miniproto/client/client/send-message/"));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.locator("[data-pagefind-body]")).toHaveCount(1);
+  await expect(
+    page.locator("main").getByRole("link", { name: "Peer", exact: true }).first(),
+  ).toHaveAttribute("href", sitePath("reference/python/miniproto/types/peer/"));
+  await expect(page.locator("main").getByText("**kwargs", { exact: true })).toBeVisible();
+});
+
+test("consolidated guides preserve published routes", async ({ page }) => {
+  await page.goto(sitePath("concepts/session-update-state/"));
+  await expect(page).toHaveURL(new RegExp(`${escapeRegex(sitePath("guides/updates/"))}$`, "u"));
+});
+
 test("Pagefind indexes every reference language, parameter terms, prose and filters", async ({
   page,
 }) => {
@@ -169,7 +192,7 @@ test("Pagefind indexes every reference language, parameter terms, prose and filt
       "TransportCodec",
       "InputPeer",
       "miniproto._native.TransportCodec",
-      "replaying",
+      "reconnect",
     ];
     const results: Record<
       string,
@@ -242,10 +265,8 @@ test("Pagefind indexes every reference language, parameter terms, prose and filt
     ),
   ).toBeTruthy();
   expect(
-    search.results.replaying.some((result) =>
-      /transport-reliability|project\/development/.test(result.url),
-    ),
-    JSON.stringify(search.results.replaying),
+    search.results.reconnect.some((result) => /transport|sender|client|reconnect/.test(result.url)),
+    JSON.stringify(search.results.reconnect),
   ).toBeTruthy();
   expect(search.telegramResults.length).toBeGreaterThan(0);
   expect(search.telegramResults.every((values) => values.includes("telegram"))).toBeTruthy();
@@ -326,17 +347,7 @@ function escapeRegex(value: string): string {
 
 function authoredSidebarRoutes(): string[] {
   const sections = ["start", "guides", "concepts", "recipes", "faq", "project", "codebase"];
-  const rootPages = [
-    "media.md",
-    "session-security.md",
-    "raw-api.md",
-    "development.md",
-    "faked-methods.md",
-  ];
-  const sources = [
-    ...sections.flatMap((section) => markdownSources(join(DOCS_ROOT, section))),
-    ...rootPages.map((page) => join(DOCS_ROOT, page)),
-  ];
+  const sources = sections.flatMap((section) => markdownSources(join(DOCS_ROOT, section)));
   return sources.map((source) => {
     const header = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(
       readFileSync(source, "utf8"),

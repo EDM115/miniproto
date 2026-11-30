@@ -1,6 +1,6 @@
 ---
 title: "groupCall"
-description: "No description provided by the pinned schema."
+description: "Telegram type groupCall returning GroupCall."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "groupCall"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xefb2b617"
 ---
-
-# `groupCall`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,33 +28,33 @@ groupCall#efb2b617 flags:# join_muted:flags.1?true can_change_join_muted:flags.2
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| join_muted | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| can_change_join_muted | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| join_date_asc | flags.6?true | flags.6 | — | No description provided by the pinned schema. |
-| schedule_start_subscribed | flags.8?true | flags.8 | — | No description provided by the pinned schema. |
-| can_start_video | flags.9?true | flags.9 | — | No description provided by the pinned schema. |
-| record_video_active | flags.11?true | flags.11 | — | No description provided by the pinned schema. |
-| rtmp_stream | flags.12?true | flags.12 | — | No description provided by the pinned schema. |
-| listeners_hidden | flags.13?true | flags.13 | — | No description provided by the pinned schema. |
-| conference | flags.14?true | flags.14 | — | No description provided by the pinned schema. |
-| creator | flags.15?true | flags.15 | — | No description provided by the pinned schema. |
-| messages_enabled | flags.17?true | flags.17 | — | No description provided by the pinned schema. |
-| can_change_messages_enabled | flags.18?true | flags.18 | — | No description provided by the pinned schema. |
-| min | flags.19?true | flags.19 | — | No description provided by the pinned schema. |
-| id | long | — | — | No description provided by the pinned schema. |
-| access_hash | long | — | — | No description provided by the pinned schema. |
-| participants_count | int | — | — | No description provided by the pinned schema. |
-| title | flags.3?string | flags.3 | — | No description provided by the pinned schema. |
-| stream_dc_id | flags.4?int | flags.4 | — | No description provided by the pinned schema. |
-| record_start_date | flags.5?int | flags.5 | — | No description provided by the pinned schema. |
-| schedule_date | flags.7?int | flags.7 | — | No description provided by the pinned schema. |
-| unmuted_video_count | flags.10?int | flags.10 | — | No description provided by the pinned schema. |
-| unmuted_video_limit | int | — | — | No description provided by the pinned schema. |
-| version | int | — | — | No description provided by the pinned schema. |
-| invite_link | flags.16?string | flags.16 | — | No description provided by the pinned schema. |
-| send_paid_messages_stars | flags.20?long | flags.20 | — | No description provided by the pinned schema. |
-| default_send_as | flags.21?Peer | flags.21 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| join_muted | flags.1?true | flags.1 | — |  |
+| can_change_join_muted | flags.2?true | flags.2 | — |  |
+| join_date_asc | flags.6?true | flags.6 | — |  |
+| schedule_start_subscribed | flags.8?true | flags.8 | — |  |
+| can_start_video | flags.9?true | flags.9 | — |  |
+| record_video_active | flags.11?true | flags.11 | — |  |
+| rtmp_stream | flags.12?true | flags.12 | — |  |
+| listeners_hidden | flags.13?true | flags.13 | — |  |
+| conference | flags.14?true | flags.14 | — |  |
+| creator | flags.15?true | flags.15 | — |  |
+| messages_enabled | flags.17?true | flags.17 | — |  |
+| can_change_messages_enabled | flags.18?true | flags.18 | — |  |
+| min | flags.19?true | flags.19 | — |  |
+| id | long | — | — |  |
+| access_hash | long | — | — |  |
+| participants_count | int | — | — |  |
+| title | flags.3?string | flags.3 | — |  |
+| stream_dc_id | flags.4?int | flags.4 | — |  |
+| record_start_date | flags.5?int | flags.5 | — |  |
+| schedule_date | flags.7?int | flags.7 | — |  |
+| unmuted_video_count | flags.10?int | flags.10 | — |  |
+| unmuted_video_limit | int | — | — |  |
+| version | int | — | — |  |
+| invite_link | flags.16?string | flags.16 | — |  |
+| send_paid_messages_stars | flags.20?long | flags.20 | — |  |
+| default_send_as | flags.21?Peer | flags.21 | — |  |
 
 ## Flags
 
@@ -93,15 +90,6 @@ from miniproto.raw.types import GroupCall
 
 Public access: `miniproto.raw.types.GroupCall`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import GroupCall
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = GroupCall
-```
-
 ## Result family
 
 [`GroupCall`](/reference/telegram/types/results/group-call/)
@@ -112,14 +100,4 @@ constructor_type = GroupCall
 - Related constructors: [`groupCallDiscarded`](/reference/telegram/types/base/group-call-discarded/)
 - Accepted by: [`phone.groupCall`](/reference/telegram/types/phone/group-call/), [`updateGroupCall`](/reference/telegram/types/base/update-group-call/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

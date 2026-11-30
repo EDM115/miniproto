@@ -5,8 +5,6 @@ slug: /project/codebase/structure/
 generated: false
 ---
 
-# Codebase structure
-
 ## Top-level map
 
 | Path                 | Purpose                                                                                                 | Evidence                                                         |
@@ -15,7 +13,7 @@ generated: false
 | `rust/miniproto/`    | Rust/PyO3 native extension crate                                                                        | `Cargo.toml`, `rust/miniproto/Cargo.toml`                        |
 | `tools/schema/`      | Pinned Telegram inputs, updater, parser, generator, binding manifest and generated-fast-path selection | `tools/schema/README.md`                                         |
 | `tools/docs/`        | Static Python/Telegram/Rust reference extraction, audits, manifest handling and site orchestration     | `tools/docs/__main__.py`                                         |
-| `tools/bench/`       | Offline, live, matrix, compatibility and reporting benchmarks                                          | `src/miniproto/_cli.py`, `docs/development.md`                   |
+| `tools/bench/`       | Offline, live, matrix, compatibility and reporting benchmarks                                          | `pyproject.toml`, `docs/project/development.md`                   |
 | `tests/`             | Offline unit/fake-server/workflow/docs tests plus gated `integration/` and `stress/` suites             | `pyproject.toml`, `tests/integration/README.md`                  |
 | `docs/`              | Canonical authored Markdown, internal `THOUGHTS.md` and committed generated reference pages            | `docs/reference-surface.toml`, `docs-site/src/content.config.ts` |
 | `docs-site/`         | Astro/Starlight presentation, Pagefind, assets, browser acceptance and ignored static output           | `docs-site/package.json`, `docs-site/astro.config.ts`            |
@@ -29,7 +27,7 @@ The root `README.md`, `CHANGELOG.md`, `SECURITY.md` and `CONTRIBUTING.md` descri
 - The import surface is `src/miniproto/__init__.py`, which re-exports the reviewed client, config, storage, session, media, type, error, file-ID, event-loop and observability APIs.
 - Application code constructs `Client(ClientConfig(...))`; there is no always-running package process or web-server main. Lifecycle starts through `connect()`, `async with Client(...)` or caller-owned `event_loop.run()`.
 - Generated raw imports enter through `miniproto.raw.functions`, `miniproto.raw.types` and their namespace facades. Implementation shards under `src/miniproto/raw/_function_shards/` and `_types_shards/` are generator-owned.
-- Operational tools enter through `[project.scripts]` in `pyproject.toml`; `src/miniproto/_cli.py` bridges installed launchers to `tools.schema`, `tools.docs`, `tools.bench`, `tools.release_check` and `tools.release_artifacts` modules.
+- Contributor commands are Poe tasks in `pyproject.toml`. They invoke the corresponding modules in `tools/` from a source checkout.
 - The native module is built from `rust/miniproto/src/lib.rs` and imported privately as `miniproto._native`; Python wrappers own capability selection and fallbacks.
 
 ## Python module boundaries
@@ -41,15 +39,15 @@ The root `README.md`, `CHANGELOG.md`, `SECURITY.md` and `CONTRIBUTING.md` descri
 | `mtproto/` and `tl/`               | MTProto envelopes/state/service constructors and generic/generated TL codecs                   | Socket ownership or high-level client workflows             | `src/miniproto/mtproto/`, `src/miniproto/tl/`                           |
 | `session/`                         | Typed session state, atomic storage, peer merging, portable strings                            | Telegram network calls                                      | `src/miniproto/session/`                                                |
 | `updates/`                         | Cursor/deduplication state, gap recovery, public queues, handlers                              | Application exactly-once semantics                          | `src/miniproto/updates/`                                                |
-| `media/`                           | Upload/download/CDN/integrity/scheduling primitives                                            | Broad media ergonomics reserved for `mpgram`                | `src/miniproto/media/`, `docs/media.md`                                 |
-| `raw/`                             | Generated Layer 234 Python bindings, registries, facades and shards                           | Handwritten business logic                                  | `tools/schema/generate.py`, `src/miniproto/raw/`                        |
+| `media/`                           | Upload/download/CDN/integrity/scheduling primitives                                            | Broad media ergonomics reserved for `mpgram`                | `src/miniproto/media/`, `docs/guides/media.md`                                 |
+| `raw/`                             | Generated Python bindings, registries, facades and shards                           | Handwritten business logic                                  | `tools/schema/generate.py`, `src/miniproto/raw/`                        |
 | `client.py`                        | Public orchestration across auth, senders, peers, updates, messages, sessions and media pools | Schema definition or low-level cryptographic implementation | `src/miniproto/client.py`                                               |
 | `observability.py` and `security/` | Local logging/metrics/resource snapshots and redaction                                         | External telemetry transport or secret storage              | `src/miniproto/observability.py`, `src/miniproto/security/redaction.py` |
 
 ## Generated and authored ownership
 
-- Never hand-edit raw binding shards, `src/miniproto/raw/functions.py`, `src/miniproto/raw/types.py`, their stubs/registry, `rust/miniproto/src/generated_tl.rs` or `src/miniproto/tl/fast_metadata.py`; change pinned inputs/generators and run `miniproto-schema-generate`.
-- Never hand-edit `docs/reference/**`; change source docstrings, schema metadata, Rust docs or docs generators and run `miniproto-docs`.
+- Never hand-edit raw binding shards, `src/miniproto/raw/functions.py`, `src/miniproto/raw/types.py`, their stubs/registry, `rust/miniproto/src/generated_tl.rs` or `src/miniproto/tl/fast_metadata.py`; change pinned inputs/generators and run `uv run poe schema-generate`.
+- Never hand-edit `docs/reference/**`; change source docstrings, schema metadata, Rust docs or docs generators and run `uv run poe docs`.
 - Handwritten pages outside `docs/reference/` remain canonical authored sources. `docs/THOUGHTS.md` is internal and deliberately excluded from the site.
 - `docs-site/dist/`, `.astro/`, Pagefind output, rustdoc JSON, caches, wheels and local native build products are derived artifacts and are not source conventions.
 
@@ -64,7 +62,7 @@ The root `README.md`, `CHANGELOG.md`, `SECURITY.md` and `CONTRIBUTING.md` descri
 ## Evidence
 
 - `src/miniproto/__init__.py`
-- `src/miniproto/_cli.py`
+- `pyproject.toml`
 - `src/miniproto/client.py`
 - `tools/schema/README.md`
 - `tools/docs/__main__.py`

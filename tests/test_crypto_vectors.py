@@ -222,7 +222,7 @@ def test_telegram_dh_caches_group_checks_but_rechecks_public_values() -> None:
         validate_dh_parameters(_TELEGRAM_DH_PRIME, 3, _DH_PUBLIC_VALUE_BOUNDARY - 1, "g_a")
 
 
-def test_telegram_dh_caches_failed_group_checks(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_telegram_dh_only_caches_validated_groups(monkeypatch: pytest.MonkeyPatch) -> None:
     from miniproto.auth import dh_validation
 
     candidate = (1 << 2047) + 123
@@ -237,7 +237,8 @@ def test_telegram_dh_caches_failed_group_checks(monkeypatch: pytest.MonkeyPatch)
     for _ in range(2):
         with pytest.raises(ValueError, match="not prime"):
             dh_validation.validate_safe_prime_and_generator(candidate, 4)
-    assert checked == [candidate]
+    assert checked == [candidate, candidate]
+    assert dh_validation._validate_safe_prime_and_generator_cached.cache_info().currsize == 0
 
 
 def test_telegram_dh_miller_rabin_rejects_composite_after_small_prime_prefilter() -> None:
@@ -248,7 +249,7 @@ def test_telegram_dh_miller_rabin_rejects_composite_after_small_prime_prefilter(
     assert not _is_probable_prime(composite, witnesses=(2,))
 
 
-def test_telegram_dh_fallback_uses_15_miller_rabin_rounds_for_p_and_q(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_telegram_dh_fallback_checks_both_p_and_q_with_fresh_witnesses(monkeypatch: pytest.MonkeyPatch) -> None:
     from miniproto.auth import dh_validation
 
     assert (
@@ -264,7 +265,8 @@ def test_telegram_dh_fallback_uses_15_miller_rabin_rounds_for_p_and_q(monkeypatc
     monkeypatch.setattr(dh_validation.secrets, "randbelow", witness)
     dh_validation._validate_safe_prime_and_generator_cached.cache_clear()
     dh_validation.validate_safe_prime_and_generator(_RFC3526_GROUP14_PRIME, 2)
-    assert len(witnesses) == 30
+    assert witnesses.count(_RFC3526_GROUP14_PRIME - 3) >= 40
+    assert witnesses.count((_RFC3526_GROUP14_PRIME - 1) // 2 - 3) >= 40
 
 
 @pytest.mark.parametrize(

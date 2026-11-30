@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.derive_tmp_aes_key_iv"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L780"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L783"
 aliases: ["miniproto.auth.derive_tmp_aes_key_iv"]
 module: "miniproto.auth.key_exchange"
 ---
@@ -22,5 +22,5 @@ Derive the temporary AES-256-IGE key and IV defined by MTProto key exchange.
 
 **Parameters:**
 
-- **new_nonce** (<code>[int](#int)</code>) – Fresh 256-bit client nonce for the active exchange.
-- **server_nonce** (<code>[int](#int)</code>) – 128-bit server nonce from ``resPQ``.
+- **new_nonce** (<code>int</code>) – Fresh 256-bit client nonce for the active exchange.
+- **server_nonce** (<code>int</code>) – 128-bit server nonce from `resPQ`.

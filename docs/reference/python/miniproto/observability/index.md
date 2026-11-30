@@ -20,7 +20,7 @@ Structured logging, lightweight metrics and process-memory observation helpers.
 - [`LogFormat`](./logformat/) — Public attribute `miniproto.observability.LogFormat`.
 - [`MetricsSink`](./metricssink/) — Protocol implemented by destinations that accept metric events.
 - [`MetricEvent`](./metricevent/) — Immutable metric event recorded with a unit, attributes and wall-clock timestamp.
-- [`InMemoryMetrics`](./inmemorymetrics/) — Simple in-memory ``MetricsSink`` useful for tests and local diagnostics.
+- [`InMemoryMetrics`](./inmemorymetrics/) — Simple in-memory `MetricsSink` useful for tests and local diagnostics.
 - [`ResourceSnapshot`](./resourcesnapshot/) — Point-in-time process and tracemalloc memory counters.
 - [`MemoryDelta`](./memorydelta/) — Start, end and peak resource snapshots for one monitored interval.
 - [`MemoryMonitor`](./memorymonitor/) — Collect resource snapshots and optionally manage a temporary tracemalloc session.

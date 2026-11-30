@@ -18,4 +18,4 @@ module: "miniproto.updates.state"
 to_update_state() -> UpdateState
 ```
 
-Convert the global cursor fields to the session model's ``UpdateState``.
+Convert the global cursor fields to the session model's `UpdateState`.

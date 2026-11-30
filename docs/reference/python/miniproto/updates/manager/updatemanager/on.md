@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.manager.UpdateManager.on"
 source_path: "src/miniproto/updates/manager.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L270"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L413"
 aliases: ["miniproto.updates.UpdateManager.on"]
 module: "miniproto.updates.manager"
 ---
@@ -22,9 +22,9 @@ Register a handler directly or return a decorator for one update subtype.
 
 **Parameters:**
 
-- **update_type** (<code>[type](#type)[[UpdateT](#miniproto.updates.manager.UpdateT)]</code>) – Normalized update subclass to match with ``isinstance``.
-- **handler** (<code>[UpdateHandler](#miniproto.updates.manager.UpdateHandler)[[UpdateT](#miniproto.updates.manager.UpdateT)] | None</code>) – Optional synchronous or asynchronous callback.
+- **update_type** (<code>type[UpdateT]</code>) – Normalized update subclass to match with `isinstance`.
+- **handler** (<code>[UpdateHandler](/reference/python/miniproto/updates/manager/updatehandler/)[UpdateT] | None</code>) – Optional synchronous or asynchronous callback.
 
 **Returns:**
 
-- <code>[UpdateHandler](#miniproto.updates.manager.UpdateHandler)[[UpdateT](#miniproto.updates.manager.UpdateT)] | [Callable](#collections.abc.Callable)[[[UpdateHandler](#miniproto.updates.manager.UpdateHandler)[[UpdateT](#miniproto.updates.manager.UpdateT)]], [UpdateHandler](#miniproto.updates.manager.UpdateHandler)[[UpdateT](#miniproto.updates.manager.UpdateT)]]</code> – The registered handler or a decorator that registers a supplied handler.
+- <code>[UpdateHandler](/reference/python/miniproto/updates/manager/updatehandler/)[UpdateT] | Callable[[[UpdateHandler](/reference/python/miniproto/updates/manager/updatehandler/)[UpdateT]], [UpdateHandler](/reference/python/miniproto/updates/manager/updatehandler/)[UpdateT]]</code> – The registered handler or a decorator that registers a supplied handler.

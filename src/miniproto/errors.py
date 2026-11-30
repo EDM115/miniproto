@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
-from typing import Any, cast
+from functools import cache
+from typing import TYPE_CHECKING, Any
 
+from miniproto.raw._error_index import ERROR_CLASSES
 from miniproto.security.redaction import redact_text, safe_repr
 
 
@@ -24,9 +25,9 @@ class ProtocolValidationError(MiniprotoError, ValueError):
             reason: Protocol rule that the inbound authenticated message violated.
             context: Optional diagnostic fields rendered through secret-safe formatting.
         """
-        self.reason = reason
+        self.reason = redact_text(reason)
         self.context = dict(context or {})
-        Exception.__init__(self, f"inbound MTProto validation failed: {reason}")
+        Exception.__init__(self, f"inbound MTProto validation failed: {self.reason}")
 
     def __str__(self) -> str:
         """Render the reason and safely represented context."""
@@ -37,7 +38,7 @@ class ProtocolValidationError(MiniprotoError, ValueError):
 
     def __repr__(self) -> str:
         """Return a redacted diagnostic representation."""
-        return f"{type(self).__name__}(reason={redact_text(self.reason)!r}, context={safe_repr(self.context)})"
+        return f"{type(self).__name__}(reason={self.reason!r}, context={safe_repr(self.context)})"
 
 
 class AmbiguousRpcResult(MiniprotoError):
@@ -76,7 +77,6 @@ class AmbiguousRpcResult(MiniprotoError):
         return f"{type(self).__name__}(message={redact_text(self.message)!r}, request={safe_repr(self.request)}, context={safe_repr(self.context)})"
 
 
-@dataclass(slots=True, repr=False)
 class RpcError(MiniprotoError):
     """Raw or classified Telegram RPC failure with redacted supported diagnostic fields.
 
@@ -87,16 +87,35 @@ class RpcError(MiniprotoError):
         code: Optional numeric RPC status code.
         request: Optional request object associated with the failure.
         context: Optional diagnostic metadata rendered with secret redaction.
+        value: Integer supplied by a Telegram error whose name contains a numeric placeholder.
     """
 
-    message: str
-    code: int | None = None
-    request: object | None = None
-    context: Mapping[str, Any] | None = None
+    value: int | None = None
 
-    def __post_init__(self) -> None:
-        """Initialize the exception base with a redacted message."""
-        Exception.__init__(self, redact_text(self.message))
+    def __init__(
+        self,
+        message: str,
+        code: int | None = None,
+        request: object | None = None,
+        context: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Retain the RPC fields and give exception consumers a redacted message.
+
+        Args:
+            message: Symbolic error name or descriptive failure.
+            code: Numeric RPC status from Telegram, when available.
+            request: Original request associated with the failure.
+            context: Additional diagnostics to include when rendering the error.
+        """
+        self.message = message
+        self.code = code
+        self.request = request
+        self.context = context
+        super().__init__(redact_text(message))
+
+    def __reduce__(self) -> tuple[Any, tuple[Any, ...], dict[str, Any]]:
+        """Restore subclass fields without invoking constructors with different signatures."""
+        return BaseException.__new__, (type(self), *self.args), self.__dict__
 
     @property
     def rpc_error_name(self) -> str:
@@ -509,13 +528,10 @@ class SessionEnvelopeError(SessionStorageError):
     """Raised when an encrypted session envelope fails validation or authentication."""
 
 
-_MIGRATION_RE = re.compile(r"^(?P<kind>NETWORK|PHONE|STATS|USER|FILE)_MIGRATE_(?P<dc_id>\d+)$", re.IGNORECASE)
-_FLOOD_RE = re.compile(r"^(?P<kind>[A-Z0-9_]*WAIT)_(?P<seconds>\d+)$", re.IGNORECASE)
 _PACING_WAIT_TEMPLATES = frozenset(
     {"FLOOD_WAIT_%d", "FLOOD_PREMIUM_WAIT_%d", "SLOWMODE_WAIT_%d", "TAKEOUT_INIT_DELAY_%d"}
 )
-_TRAILING_INT_RE = re.compile(r"^(?P<prefix>.+)_(?P<value>\d+)$")
-_TEMPLATE_INT_RE = re.compile(r"%d", re.IGNORECASE)
+_INTEGER = re.compile(r"[0-9]+")
 _AUTH_KEY_NOT_FOUND = {"AUTH_KEY_INVALID", "AUTH_KEY_PERM_EMPTY", "AUTH_KEY_UNREGISTERED"}
 _AUTH_KEY_REGENERATE = {"AUTH_KEY_DUPLICATED", "AUTH_KEY_UNSYNCHRONIZED"}
 _INVALID_CODE = {"PHONE_CODE_EMPTY", "PHONE_CODE_EXPIRED", "PHONE_CODE_HASH_EMPTY", "PHONE_CODE_INVALID"}
@@ -526,231 +542,159 @@ _COMMON_EXACT_BASES: dict[str, type[RpcError]] = {
     **dict.fromkeys(_AUTH_KEY_NOT_FOUND, AuthKeyNotFound),
     **dict.fromkeys(_AUTH_KEY_REGENERATE, AuthKeyRegenerationRequired),
 }
-_ERROR_CLASS_BY_TEMPLATE: dict[str, type[RpcError]] = {}
-_GENERATED_ERROR_CLASS_NAMES: set[str] = set()
+_STATUS_BASES: dict[int, type[RpcError]] = {
+    400: BadRequest,
+    401: Unauthorized,
+    403: Forbidden,
+    404: NotFound,
+    -503: RpcTimeout,
+}
+
+
+@cache
+def _error_index() -> dict[str, dict[int, str]]:
+    """Index public classes by Telegram name and status on first classification."""
+    by_template: dict[str, dict[int, str]] = {}
+    for class_name, (name, code) in ERROR_CLASSES.items():
+        by_template.setdefault(name.upper().replace("%D", "%d"), {})[code] = class_name
+    return by_template
+
+
+def _match_error(name: str) -> tuple[dict[int, str], int | None]:
+    """Find an exact name or substitute one integral template parameter.
+
+    Args:
+        name: Uppercase error message received from Telegram.
+    """
+    index = _error_index()
+    if name in index:
+        return index[name], None
+    for match in _INTEGER.finditer(name):
+        template = f"{name[: match.start()]}%d{name[match.end() :]}"
+        if template in index:
+            try:
+                return index[template], int(match[0])
+            except ValueError:
+                break
+    return {}, None
 
 
 def classify_rpc_error(error: RpcError) -> RpcError:
-    """Return the most specific public error matching a raw Telegram RPC error.
-
-    Migration and supported pacing suffixes supply the target DC or wait duration. Generated schema classes take precedence over known exact errors and numeric status classes. Unknown errors retain their original instance.
+    """Return the specific Telegram error while retaining its wire code, request and context.
 
     Args:
-        error: Raw or already classified RPC error to inspect.
-
-    Returns:
-        The same instance when no classification applies, otherwise a specific error retaining message, request and context. The selected error class may replace the numeric code with its standard code.
+        error: Raw or already classified RPC failure.
     """
-    raw_message = str(error.message).strip()
-    upper_message = raw_message.upper()
-    if migration_match := _MIGRATION_RE.match(upper_message):
-        cls = _ERROR_CLASS_BY_TEMPLATE.get(f"{migration_match.group('kind')}_MIGRATE_%d", DatacenterMigration)
-        return _instantiate_migration_error(cls, migration_match, error)
-    if flood_match := _FLOOD_RE.match(upper_message):
-        template = f"{flood_match.group('kind')}_%d"
-        if template in _PACING_WAIT_TEMPLATES:
-            cls = _ERROR_CLASS_BY_TEMPLATE.get(template, FloodWait)
-            return _instantiate_flood_error(cls, flood_match, error)
-    template, _values = _template_from_message(raw_message)
-    cls = _ERROR_CLASS_BY_TEMPLATE.get(template) or _ERROR_CLASS_BY_TEMPLATE.get(upper_message)
-    if cls is not None:
-        return _instantiate_error_class(cls, error)
-    if exact_base := _COMMON_EXACT_BASES.get(upper_message):
-        return _instantiate_error_class(exact_base, error)
-    if error.code == 400:
-        return BadRequest(error.message, request=error.request, context=error.context)
-    if error.code == 401:
-        return Unauthorized(error.message, request=error.request, context=error.context)
-    if error.code == 403:
-        return Forbidden(error.message, request=error.request, context=error.context)
-    if error.code == 404:
-        return NotFound(error.message, request=error.request, context=error.context)
-    if error.code == -503:
-        return RpcTimeout(error.message, code=error.code, request=error.request, context=error.context)
-    if error.code is not None and error.code >= 500:
-        return InternalServerError(error.message, code=error.code, request=error.request, context=error.context)
-    return error
-
-
-def _instantiate_migration_error(cls: type[RpcError], match: re.Match[str], error: RpcError) -> RpcError:
-    """Instantiate generated or fallback migration errors with the parsed target DC.
-
-    Args:
-        cls: Generated or base error class selected for the migration template.
-        match: Regex match containing Telegram's migration kind and target DC.
-        error: Original raw RPC error whose diagnostics are retained.
-    """
-    dc_id = int(match.group("dc_id"))
-    kind = match.group("kind").upper()
-    if issubclass(cls, DatacenterMigration):
-        return cast(
-            RpcError, cls(dc_id, kind=kind, message=error.message, request=error.request, context=error.context)
+    if hasattr(type(error), "RPC_ERROR_NAME"):
+        return error
+    choices, value = _match_error(error.message.strip().upper())
+    class_name = choices.get(error.code) if error.code is not None else None
+    if class_name is None and choices and (len(choices) == 1 or error.code is None):
+        class_name = choices[min(choices)]
+    if class_name:
+        cls = _public_error(class_name)
+        template, default_code = ERROR_CLASSES[class_name]
+        code = default_code if error.code is None else error.code
+    else:
+        code = error.code
+        cls = _status_base(code)
+        template = ""
+    if isinstance(error, cls):
+        return error
+    if issubclass(cls, DatacenterMigration) and value is not None:
+        result = cls(
+            value,
+            kind=template.split("_MIGRATE", 1)[0],
+            message=error.message,
+            request=error.request,
+            context=error.context,
         )
-    return DatacenterMigration(dc_id, kind=kind, message=error.message, request=error.request, context=error.context)
+    elif issubclass(cls, FloodWait) and value is not None:
+        result = cls(value, message=error.message, request=error.request, context=error.context)
+    else:
+        result = cls(error.message, request=error.request, context=error.context)
+    result.code = code
+    if value is not None:
+        result.value = value
+    return result
 
 
-def _instantiate_flood_error(cls: type[RpcError], match: re.Match[str], error: RpcError) -> RpcError:
-    """Instantiate generated or fallback flood errors with parsed wait seconds.
-
-    Args:
-        cls: Generated or base error class selected for the flood template.
-        match: Regex match containing Telegram's wait duration.
-        error: Original raw RPC error whose diagnostics are retained.
-    """
-    seconds = int(match.group("seconds"))
-    if issubclass(cls, FloodWait):
-        return cast(
-            RpcError,
-            cls(seconds, message=error.message, code=error.code or 420, request=error.request, context=error.context),
-        )
-    return FloodWait(seconds, message=error.message, request=error.request, context=error.context)
-
-
-def _instantiate_error_class(cls: type[RpcError], error: RpcError) -> RpcError:
-    """Reconstruct a specific error while retaining raw diagnostic fields.
+def _status_base(code: int | None) -> type[RpcError]:
+    """Select the generic RPC exception for a numeric status.
 
     Args:
-        cls: More specific classified RPC error class to instantiate.
-        error: Raw RPC error supplying message, code, request and context.
+        code: Server status or None when the caller has no code.
     """
-    if issubclass(cls, FloodWait):
-        _template, values = _template_from_message(error.message)
-        seconds = values[0] if values else 0
-        return cast(
-            RpcError,
-            cls(seconds, message=error.message, code=error.code or 420, request=error.request, context=error.context),
-        )
-    if issubclass(cls, DatacenterMigration):
-        match = _MIGRATION_RE.match(error.message.upper())
-        if match is not None:
-            return _instantiate_migration_error(cls, match, error)
-    if issubclass(cls, BadRequest):
-        return cast(RpcError, cls(error.message, code=error.code or 400, request=error.request, context=error.context))
-    if issubclass(cls, RpcTimeout):
-        return cast(RpcError, cls(error.message, code=error.code, request=error.request, context=error.context))
-    if issubclass(cls, InternalServerError):
-        return cast(RpcError, cls(error.message, code=error.code, request=error.request, context=error.context))
-    if cls.__bases__ == (RpcError,):
-        return cls(error.message, code=error.code, request=error.request, context=error.context)
-    return cls(error.message, request=error.request, context=error.context)
-
-
-def _register_generated_rpc_error_classes() -> None:
-    """Create and register schema-derived RPC error classes at module import time."""
-    from miniproto.raw.errors import RPC_ERROR_MAP
-
-    for (name, code), spec in RPC_ERROR_MAP.items():
-        template = _canonical_error_template(name)
-        class_name = _error_class_name(name)
-        if class_name in globals():
-            cls = cast(type[RpcError], globals()[class_name])
-        else:
-            cls = _make_rpc_error_class(class_name, name, code, spec.description)
-            globals()[class_name] = cls
-            _GENERATED_ERROR_CLASS_NAMES.add(class_name)
-        _ERROR_CLASS_BY_TEMPLATE[template] = cls
-
-
-def _make_rpc_error_class(class_name: str, name: str, code: int, description: str) -> type[RpcError]:
-    """Build one public schema-derived error subclass with stable metadata.
-
-    Args:
-        class_name: Python class name generated from Telegram's symbolic error name.
-        name: Canonical Telegram RPC error template.
-        code: Numeric Telegram RPC error code.
-        description: Schema-provided class documentation, when available.
-    """
-    base = _base_for_error(name, code)
-    namespace: dict[str, object] = {
-        "RPC_ERROR_NAME": name,
-        "RPC_ERROR_CODE": code,
-        "__doc__": description or f"Telegram RPC error {name}.",
-    }
-    if issubclass(base, DatacenterMigration):
-        namespace["MIGRATION_KIND"] = name.split("_MIGRATE", 1)[0]
-    return type(class_name, (base,), namespace)
-
-
-def _base_for_error(name: str, code: int) -> type[RpcError]:
-    """Select the semantic base class from a schema name template and code.
-
-    Args:
-        name: Telegram symbolic error name or template.
-        code: Telegram numeric RPC error code.
-    """
-    upper_name = _canonical_error_template(name)
-    if _TEMPLATE_INT_RE.search(upper_name) and "_MIGRATE_" in upper_name:
-        return DatacenterMigration
-    if upper_name in _PACING_WAIT_TEMPLATES:
-        return FloodWait
-    if upper_name in _COMMON_EXACT_BASES:
-        return _COMMON_EXACT_BASES[upper_name]
-    if code == 400:
-        return BadRequest
-    if code == 401:
-        return Unauthorized
-    if code == 403:
-        return Forbidden
-    if code == 404:
-        return NotFound
-    if code == -503:
-        return RpcTimeout
+    if code is None:
+        return RpcError
     if code >= 500:
         return InternalServerError
-    return RpcError
+    return _STATUS_BASES.get(code, RpcError)
 
 
-def _template_from_message(message: str) -> tuple[str, tuple[int, ...]]:
-    """Canonicalize one trailing numeric error argument as a ``%d`` template.
+class _ErrorDescription:
+    """Load Telegram's detailed description when documentation is requested."""
 
-    Args:
-        message: Raw Telegram error text to normalize.
-    """
-    raw = message.strip().upper()
-    values: list[int] = []
-    if match := _TRAILING_INT_RE.match(raw):
-        values.append(int(match.group("value")))
-        raw = f"{match.group('prefix')}_%d"
-    return raw, tuple(values)
+    def __get__(self, instance: object, owner: type[RpcError]) -> str:
+        """Return the description for a generated error class.
 
+        Args:
+            instance: Error instance on instance access, otherwise None.
+            owner: Generated public error class whose documentation was requested.
+        """
+        from miniproto.raw.errors import RPC_ERROR_MAP
 
-def _canonical_error_template(name: str) -> str:
-    """Normalize schema template case and integer placeholder spelling.
-
-    Args:
-        name: Schema error name/template to normalize.
-    """
-    return name.upper().replace("%D", "%d")
+        key = ERROR_CLASSES[owner.__name__]
+        return RPC_ERROR_MAP[key].description or f"Telegram RPC error {key[0]}."
 
 
-def _error_class_name(name: str) -> str:
-    """Convert an RPC symbolic name into a deterministic Python class name.
+def _public_error(class_name: str) -> type[RpcError]:
+    """Materialize one public error class and retain a stable identity across threads.
 
     Args:
-        name: Telegram symbolic error name or template.
+        class_name: Public Python name from the generated error index.
     """
-    cleaned = _TEMPLATE_INT_RE.sub("", name).strip("_")
-    parts = [part for part in re.split(r"[^0-9A-Za-z]+", cleaned) if part]
-    if not parts:
-        return "UnknownRpcError"
-    rendered = "".join(_class_name_part(part) for part in parts)
-    if rendered[0].isdigit():
-        rendered = f"Rpc{rendered}"
-    return rendered
+    name, code = ERROR_CLASSES[class_name]
+    if cls := globals().get(class_name):
+        if cls.__dict__.get("RPC_ERROR_NAME") == name and cls.__dict__.get("RPC_ERROR_CODE") == code:
+            return cls
+        raise RuntimeError(f"Telegram error {name} ({code}) collides with public name {class_name}")
+    namespace: dict[str, Any] = {
+        "__module__": __name__,
+        "__doc__": _ErrorDescription(),
+        "RPC_ERROR_NAME": name,
+        "RPC_ERROR_CODE": code,
+    }
+    if name.endswith("_MIGRATE_%d"):
+        base = DatacenterMigration
+        namespace["MIGRATION_KIND"] = name.split("_MIGRATE", 1)[0]
+    elif name in _PACING_WAIT_TEMPLATES:
+        base = FloodWait
+    else:
+        base = _COMMON_EXACT_BASES.get(name) or _status_base(code)
+        if "_%d" in name:
+            exact_class = _error_index().get(name.replace("_%d", ""), {}).get(code)
+            if exact_class:
+                base = _public_error(exact_class)
+        if name == "2FA_CONFIRM_WAIT_%d":
+            namespace["seconds"] = property(lambda error: error.value)
+    return globals().setdefault(class_name, type(class_name, (base,), namespace))
 
 
-def _class_name_part(part: str) -> str:
-    """Render one symbolic-name component as a Python class-name component.
+def __getattr__(name: str) -> type[RpcError]:
+    """Resolve schema-derived exceptions on demand.
 
     Args:
-        part: One alphanumeric segment of a symbolic Telegram error name.
+        name: Requested attribute in the public errors module.
     """
-    upper = part.upper()
-    if upper == "2FA":
-        return "TwoFa"
-    if part.isdigit():
-        return part
-    return part[:1].upper() + part[1:].lower()
+    if name in ERROR_CLASSES:
+        return _public_error(name)
+    raise AttributeError(name)
+
+
+def __dir__() -> list[str]:
+    """Include schema-derived exceptions before their first use."""
+    return sorted(set(globals()) | ERROR_CLASSES.keys())
 
 
 def _result_type_name(value: object) -> str:
@@ -766,9 +710,14 @@ def _result_type_name(value: object) -> str:
     return str(getattr(type(value), "RESULT_TYPE", type(value).__name__))
 
 
-_register_generated_rpc_error_classes()
-FloodPremiumWait = cast(type[FloodWait], globals()["FloodPremiumWait"])
-PhoneCodeInvalid = cast(type[InvalidCode], globals()["PhoneCodeInvalid"])
+if TYPE_CHECKING:
+
+    class FloodPremiumWait(FloodWait):
+        """Telegram limits media transfer speed for a non-Premium account."""
+
+    class PhoneCodeInvalid(InvalidCode):
+        """Telegram rejected the supplied phone verification code."""
+
 
 __all__ = tuple(
     sorted(
@@ -802,7 +751,7 @@ __all__ = tuple(
             "TransportFlood",
             "Unauthorized",
             "classify_rpc_error",
-            *_GENERATED_ERROR_CLASS_NAMES,
+            *ERROR_CLASSES,
         }
     )
 )

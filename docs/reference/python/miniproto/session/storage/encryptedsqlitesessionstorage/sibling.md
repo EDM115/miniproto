@@ -1,13 +1,13 @@
 ---
 title: "miniproto.session.storage.EncryptedSQLiteSessionStorage.sibling"
-description: "Create an independent sibling database that reuses derived secret keys."
+description: "Create a sibling database with its own salt and encryption key."
 generated: true
 editUrl: false
 language: "python"
 kind: "function"
 qualified_name: "miniproto.session.storage.EncryptedSQLiteSessionStorage.sibling"
 source_path: "src/miniproto/session/storage.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L257"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L275"
 aliases: ["miniproto.EncryptedSQLiteSessionStorage.sibling","miniproto.session.EncryptedSQLiteSessionStorage.sibling"]
 module: "miniproto.session.storage"
 ---
@@ -18,12 +18,12 @@ module: "miniproto.session.storage"
 sibling(name: str) -> EncryptedSQLiteSessionStorage
 ```
 
-Create an independent sibling database that reuses derived secret keys.
+Create a sibling database with its own salt and encryption key.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If ``name`` contains unsafe path characters.
+- <code>ValueError</code> – If `name` contains unsafe path characters.
 
 **Parameters:**
 
-- **name** (<code>[str](#str)</code>) – Portable suffix used to construct the sibling database filename.
+- **name** (<code>str</code>) – Portable suffix used to construct the sibling database filename.

@@ -32,10 +32,10 @@ The optional Rust extension and Python fallback produce the same results for sup
 - [`aes_256_cbc_encrypt`](./native/aes-256-cbc-encrypt/) — Encrypt block-aligned bytes with AES-256-CBC.
 - [`aes_256_ctr_crypt`](./native/aes-256-ctr-crypt/) — Apply AES-256-CTR to bytes for encryption or decryption.
 - [`aes_256_gcm_decrypt`](./native/aes-256-gcm-decrypt/) — Authenticate and decrypt AES-256-GCM session bytes.
-- [`aes_256_gcm_decrypt_cryptography`](./native/aes-256-gcm-decrypt-cryptography/) — Authenticate and decrypt through the explicit ``cryptography`` AES-GCM path.
+- [`aes_256_gcm_decrypt_cryptography`](./native/aes-256-gcm-decrypt-cryptography/) — Authenticate and decrypt through the explicit `cryptography` AES-GCM path.
 - [`aes_256_gcm_decrypt_native`](./native/aes-256-gcm-decrypt-native/) — Authenticate and decrypt with explicit compiled Rust AES-256-GCM.
 - [`aes_256_gcm_encrypt`](./native/aes-256-gcm-encrypt/) — Encrypt and authenticate session bytes with AES-256-GCM.
-- [`aes_256_gcm_encrypt_cryptography`](./native/aes-256-gcm-encrypt-cryptography/) — Encrypt and authenticate with the explicit ``cryptography`` AES-GCM path.
+- [`aes_256_gcm_encrypt_cryptography`](./native/aes-256-gcm-encrypt-cryptography/) — Encrypt and authenticate with the explicit `cryptography` AES-GCM path.
 - [`aes_256_gcm_encrypt_native`](./native/aes-256-gcm-encrypt-native/) — Encrypt with the explicit compiled Rust AES-256-GCM capability.
 - [`aes_256_ige_decrypt`](./native/aes-256-ige-decrypt/) — Decrypt block-aligned AES-256-IGE bytes.
 - [`aes_256_ige_encrypt`](./native/aes-256-ige-encrypt/) — Encrypt block-aligned bytes with AES-256-IGE.
@@ -44,7 +44,7 @@ The optional Rust extension and Python fallback produce the same results for sup
 - [`native_available`](./native/native-available/) — Report whether a complete bundled Rust backend was selected.
 - [`pq_factorize`](./native/pq-factorize/) — Factor the composite integer used by the MTProto handshake.
 - [`scrypt_derive`](./native/scrypt-derive/) — Derive key material with Scrypt through the available session backend.
-- [`scrypt_derive_cryptography`](./native/scrypt-derive-cryptography/) — Derive Scrypt key material with the explicit ``cryptography`` backend.
+- [`scrypt_derive_cryptography`](./native/scrypt-derive-cryptography/) — Derive Scrypt key material with the explicit `cryptography` backend.
 - [`scrypt_derive_native`](./native/scrypt-derive-native/) — Derive Scrypt key material through explicit compiled Rust support.
 - [`sha1_digest`](./native/sha1-digest/) — Compute a SHA-1 digest for MTProto compatibility.
 - [`sha256_digest`](./native/sha256-digest/) — Compute a SHA-256 digest.

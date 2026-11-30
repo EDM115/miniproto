@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import re
 import sys
 import warnings
 from collections.abc import Coroutine
@@ -194,6 +196,8 @@ def _requires_stdlib_debug_runner(debug: bool | None) -> bool:
     Args:
         debug: Requested ``asyncio.Runner`` debug setting.
     """
+    if debug is None:
+        debug = sys.flags.dev_mode or (not sys.flags.ignore_environment and bool(os.environ.get("PYTHONASYNCIODEBUG")))
     if not debug:
         return False
     fallback_through = _STDLIB_DEBUG_FALLBACK_THROUGH.get(_BACKEND_NAME)
@@ -203,12 +207,8 @@ def _requires_stdlib_debug_runner(debug: bool | None) -> bool:
         installed_version = metadata.version(_BACKEND_NAME)
     except metadata.PackageNotFoundError:
         return False
-    numeric_parts = tuple(
-        int(digits)
-        for part in installed_version.split(".")[:3]
-        if (digits := "".join(character for character in part if character.isdigit()))
-    )
-    return numeric_parts <= fallback_through
+    release = re.match(r"(\d+)\.(\d+)(?:\.(\d+))?", installed_version)
+    return release is not None and tuple(int(part) for part in release.groups("0")) <= fallback_through
 
 
 def _load_backend() -> ModuleType | None:

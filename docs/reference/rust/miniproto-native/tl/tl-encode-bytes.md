@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::tl::tl_encode_bytes"
 source_path: "rust/miniproto/src/tl.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L640"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L673"
 aliases: ["miniproto._native.tl_encode_bytes"]
 python_visible: true
 ---
@@ -15,31 +15,29 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L640)
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L673)
 - Python exposure: `miniproto._native.tl_encode_bytes` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
 
 ```rust
-fn tl_encode_bytes(value: &[u8]) -> _
+fn tl_encode_bytes(value: &_) -> _
 ```
 
 ## Arguments
 
-- `value`: Must contain at most `2**24 - 1` bytes. This function does not check the limit.
-
-## cargo-docs-md rendering
+- `value`: Must contain at most `2**24 - 1` bytes.
 
 ### `tl_encode_bytes`
 
 ```rust
-fn tl_encode_bytes(value: &[u8]) -> Vec<u8>
+fn tl_encode_bytes(value: &Bound<'_, PyAny>) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:640-642`*
+*Defined in `rust/miniproto/src/tl.rs:673-675`*
 
 Encodes Python `tl_encode_bytes(value)` with TL's short/long length prefix and zero padding.
 
-# Arguments
+#### Arguments
 
-- `value`: Must contain at most `2**24 - 1` bytes. This function does not check the limit.
+- `value`: Must contain at most `2**24 - 1` bytes.

@@ -1,9 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
+import hmac
+import json
 import os
 import sqlite3
 import threading
+from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -29,6 +34,30 @@ from miniproto.session.storage import deserialize_session_data, serialize_sessio
 
 def run(coro):
     return event_loop.run(coro)
+
+
+def archived_envelope(plaintext: bytes, *, version: int = 1, domain: str | None = None) -> bytes:
+    """Write an archive using the historical format independently of the current storage backend."""
+    keys = hashlib.pbkdf2_hmac("sha256", b"a" * 32, b"miniproto-session-storage-v1", 200_000, dklen=64)
+    nonce = bytes(range(32))
+    stream = b"".join(
+        hmac.digest(keys[:32], nonce + i.to_bytes(8, "big"), "sha256") for i in range((len(plaintext) + 31) // 32)
+    )
+    ciphertext = bytes(a ^ b for a, b in zip(plaintext, stream[: len(plaintext)], strict=True))
+    header = b"miniproto-session-envelope-v1\0" + version.to_bytes(2, "big")
+    envelope = {"version": version, "cipher": "hmac-sha256-ctr", "kdf": "pbkdf2-hmac-sha256", "mac": "hmac-sha256"}
+    if version == 2:
+        assert domain is not None
+        encoded = domain.encode()
+        header += len(encoded).to_bytes(2, "big") + encoded
+        envelope["domain"] = domain
+    for field, value in (
+        ("nonce", nonce),
+        ("payload", ciphertext),
+        ("tag", hmac.digest(keys[32:], header + nonce + ciphertext, "sha256")),
+    ):
+        envelope[field] = base64.b64encode(value).decode()
+    return json.dumps(envelope).encode()
 
 
 def sample_record() -> SessionRecord:
@@ -245,7 +274,7 @@ def test_encrypted_sqlite_storage_splits_encrypted_rows_by_session_domain(tmp_pa
         with sqlite3.connect(path) as connection:
             rows = connection.execute("SELECT domain, envelope FROM session_domains ORDER BY domain").fetchall()
         assert [row[0] for row in rows] == ["auth", "metadata", "peers", "update_state"]
-        assert all(isinstance(row[1], bytes) and row[1].startswith(b"{") for row in rows)
+        assert all(b"auth-key-bytes" not in row[1] and b"alice" not in row[1] for row in rows)
         loaded = await storage.load()
         assert loaded is not None
         assert session_record_from_mapping(loaded) == expected
@@ -286,7 +315,7 @@ def test_encrypted_sqlite_storage_rejects_corrupted_envelope(tmp_path) -> None:
         await storage.save({"auth_key": b"secret"})
         with sqlite3.connect(path) as connection:
             connection.execute("UPDATE session_domains SET envelope = ? WHERE domain = ?", (b"not-json", "payload"))
-        with pytest.raises(SessionEnvelopeError, match="not valid JSON"):
+        with pytest.raises(SessionEnvelopeError, match="header"):
             await storage.load()
 
     run(scenario())
@@ -374,7 +403,7 @@ def test_encrypted_sqlite_mutate_rolls_back_all_domains_when_encryption_fails(tm
         encrypt = storage._encrypt
         calls = 0
 
-        def fail_second_encryption(plaintext: bytes, *, domain: str | None = None) -> bytes:
+        def fail_second_encryption(plaintext: bytes, *, domain: str) -> bytes:
             nonlocal calls
             calls += 1
             if calls == 2:
@@ -420,7 +449,7 @@ def test_encrypted_sqlite_mutate_migrates_legacy_envelope(tmp_path) -> None:
             )
             connection.execute(
                 "INSERT INTO session_records (name, envelope, updated_at) VALUES (?, ?, ?)",
-                ("default", storage._encrypt(serialize_session_data(record)), datetime.now(UTC).isoformat()),
+                ("default", archived_envelope(serialize_session_data(record)), datetime.now(UTC).isoformat()),
             )
 
         committed = await storage.mutate(
@@ -636,6 +665,56 @@ def test_sqlite_close_commits_active_mutation_then_rejects_queued_mutation(tmp_p
 
 
 @pytest.mark.parametrize("backend", ["memory", "sqlite"])
+def test_record_snapshot_save_and_mutation_preserve_domain_layout(backend, tmp_path):
+    async def scenario():
+        path = tmp_path / "session.sqlite"
+        storage = InMemorySessionStorage() if backend == "memory" else EncryptedSQLiteSessionStorage(path, key="a" * 32)
+        await storage.save(sample_record())
+        snapshot = await storage.load()
+        assert snapshot is not None
+        revisions = dict(storage.domain_revisions())
+
+        def ciphertexts():
+            with closing(sqlite3.connect(path)) as db:
+                return dict(db.execute("SELECT domain, envelope FROM session_domains"))
+
+        before = ciphertexts() if backend == "sqlite" else {}
+        await storage.save(dict(snapshot))
+        assert await storage.mutate(lambda current: current) == snapshot
+        assert storage.domain_revisions() == revisions
+        if backend == "sqlite":
+            assert ciphertexts() == before
+
+        def edit_metadata(current):
+            current["metadata"]["note"] = "updated"
+            return current
+
+        await storage.mutate(edit_metadata)
+        assert storage.domain_revisions() == {**revisions, "metadata": revisions["metadata"] + 1}
+        if backend == "sqlite":
+            after = ciphertexts()
+            assert after.keys() == before.keys()
+            assert {key for key in before if before[key] != after[key]} == {"metadata"}
+
+        extended = {**snapshot, "extension": "custom mapping field"}
+        await storage.save(extended)
+        assert await storage.load() == extended
+        if backend == "sqlite":
+            assert ciphertexts().keys() == {"payload"}
+
+        await storage.clear()
+        await storage.save(dict(snapshot))
+        opaque_before = dict(storage.domain_revisions())
+        assert await storage.mutate(lambda current: current) == snapshot
+        await storage.mutate(edit_metadata)
+        assert storage.domain_revisions() == {**opaque_before, "payload": opaque_before["payload"] + 1}
+        if backend == "sqlite":
+            assert ciphertexts().keys() == {"payload"}
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("backend", ["memory", "sqlite"])
 def test_arbitrary_mapping_mutation_stays_in_payload_domain(backend, tmp_path) -> None:
     async def scenario() -> None:
         initial = {"custom": {"bytes": b"\x00\x01", "items": [1, 2, 3]}, "created_at": datetime(2026, 7, 1, tzinfo=UTC)}
@@ -797,3 +876,92 @@ def test_cached_sqlite_cancelled_failed_save_preserves_cache_and_propagates_canc
         assert await backend.load() == {"value": 1}
 
     run(scenario())
+
+
+@pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.parametrize("clear", [False, True])
+def test_archived_domain_sessions_preserve_data_and_allow_deletion(tmp_path, version, clear):
+    path = tmp_path / "old.sqlite"
+    storage = EncryptedSQLiteSessionStorage(path, key="a" * 32)
+    original = {"metadata": {"bytes": b"old-session", "count": 4}}
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            "CREATE TABLE session_domains (domain TEXT PRIMARY KEY, envelope BLOB NOT NULL, updated_at TEXT NOT NULL)"
+        )
+        archive = archived_envelope(serialize_session_data(original), version=version, domain="metadata")
+        db.execute("INSERT INTO session_domains VALUES ('metadata', ?, 'old')", (archive,))
+    assert run(storage.load()) == original
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT 1 FROM sqlite_master WHERE name='session_key'").fetchone() is None
+    if clear:
+        assert run(storage.mutate(lambda _: None)) is None
+        assert run(storage.load()) is None
+    else:
+        run(storage.save(original))
+        assert run(EncryptedSQLiteSessionStorage(path, key="a" * 32).load()) == original
+        with closing(sqlite3.connect(path)) as db:
+            assert db.execute("SELECT envelope FROM session_domains").fetchone()[0] != archive
+
+
+def test_sqlite_replacement_and_clear_can_recover_damaged_rows(tmp_path):
+    path = tmp_path / "session.sqlite"
+    storage = EncryptedSQLiteSessionStorage(path, key="a" * 32)
+    run(storage.save({"value": 1}))
+    for clear in (False, True):
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("UPDATE session_domains SET envelope = ?", (b"damaged",))
+        if clear:
+            run(storage.clear())
+            assert run(storage.load()) is None
+        else:
+            wrong = EncryptedSQLiteSessionStorage(path, key="b" * 32)
+            with pytest.raises(SessionEnvelopeError, match="authentication"):
+                run(wrong.save({"value": 2}))
+            run(storage.save({"value": 2}))
+            assert run(storage.load()) == {"value": 2}
+    path.unlink()
+
+
+def test_sqlite_competing_instances_commit_every_mutation(tmp_path):
+    async def scenario():
+        path = tmp_path / "session.sqlite"
+        stores = [EncryptedSQLiteSessionStorage(path, key="a" * 32) for _ in range(4)]
+
+        def increment(record):
+            return {"count": (record or {}).get("count", 0) + 1}
+
+        await asyncio.gather(*(store.mutate(increment) for store in stores))
+        assert await stores[0].load() == {"count": len(stores)}
+
+    run(scenario())
+
+
+def test_session_payload_markers_and_malformed_values():
+    mapping = {"__miniproto_type__": "datetime", "value": "application data"}
+    assert deserialize_session_data(serialize_session_data(mapping)) == mapping
+    nested = {"outer": [mapping, {"__miniproto_type__": "mapping", "value": [mapping]}]}
+    assert deserialize_session_data(serialize_session_data(nested)) == nested
+    old_mapping = {"__miniproto_type__": "mapping", "value": [["ordinary", 1]]}
+    archived = json.dumps({"storage_version": 1, "payload": old_mapping}).encode()
+    assert deserialize_session_data(archived) == old_mapping
+    with pytest.raises(ValueError):
+        serialize_session_data({"value": float("nan")})
+    with pytest.raises(SessionEnvelopeError):
+        deserialize_session_data(b"[]")
+    with pytest.raises(SessionEnvelopeError):
+        deserialize_session_data(
+            b'{"storage_version":1,"payload":{"when":{"__miniproto_type__":"datetime","value":"invalid"}}}'
+        )
+
+
+def test_sibling_ciphertext_requires_its_own_database_key(tmp_path):
+    store = EncryptedSQLiteSessionStorage(tmp_path / "test.sqlite", key="a" * 32)
+    sibling = store.sibling("other")
+    run(store.save({"count": 1}))
+    run(sibling.save({"count": 2}))
+    with closing(sqlite3.connect(store.path)) as db:
+        first = db.execute("SELECT envelope FROM session_domains").fetchone()[0]
+    with closing(sqlite3.connect(sibling.path)) as db, db:
+        db.execute("UPDATE session_domains SET envelope = ?", (first,))
+    with pytest.raises(SessionEnvelopeError, match="authentication"):
+        run(sibling.load())

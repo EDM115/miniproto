@@ -26,7 +26,7 @@ const isHomepage = id === 'index' || data.slug === '/' || Astro.url.pathname ===
 const isNotFound = id === '404';
 const resolvedActions = actions.map((action) => ({
   ...action,
-  link: isNotFound && action.link === '/miniproto/' ? import.meta.env.BASE_URL : action.link,
+  link: isNotFound && action.link === '/' ? import.meta.env.BASE_URL.replace(/\/?$/, '/') : action.link,
 }));
 ---
 
@@ -34,7 +34,7 @@ const resolvedActions = actions.map((action) => ({
   isHomepage || isNotFound ? (
     <section class="mp-hero" aria-labelledby="mp-hero-title">
       <div class="mp-hero-copy">
-        <p class="mp-release-status"><span aria-hidden="true" />{isNotFound ? 'Route unavailable' : '0.1.x Alpha'}</p>
+        <p class="mp-release-status"><span aria-hidden="true" />{isNotFound ? 'Route unavailable' : 'Alpha'}</p>
         <h1 id="mp-hero-title" data-page-title set:html={title} />
         {tagline && <p class="mp-hero-tagline" set:html={tagline} />}
         <div class="mp-hero-actions">
@@ -46,7 +46,7 @@ const resolvedActions = actions.map((action) => ({
       </div>
       <div class="mp-hero-stage">
         {!isNotFound && <div class="mp-flow-label mp-flow-python">Python API</div>}
-        {!isNotFound && <div class="mp-flow-label mp-flow-schema">Layer 234 schema</div>}
+        {!isNotFound && <div class="mp-flow-label mp-flow-media">Media transfers</div>}
         {!isNotFound && <div class="mp-flow-label mp-flow-rust">Rust acceleration</div>}
         <div class="mp-mark-field">
           <span class="mp-mark-halo" aria-hidden="true" />
@@ -205,7 +205,7 @@ const resolvedActions = actions.map((action) => ({
   }
 
   .mp-flow-python { inset: 10% auto auto -3%; }
-  .mp-flow-schema { inset: 42% auto auto -8%; }
+  .mp-flow-media { inset: 42% auto auto -8%; }
   .mp-flow-rust { inset: auto auto 13% 2%; }
 
   .mp-output-label {
@@ -239,7 +239,7 @@ const resolvedActions = actions.map((action) => ({
     .mp-hero-stage { min-height: 24rem; }
     .mp-mark-field { inset: 0 50% auto auto; width: min(88%, 23rem); translate: 50% 0; }
     .mp-flow-python { inset: 9% auto auto 6%; }
-    .mp-flow-schema { inset: 44% auto auto 0; }
+    .mp-flow-media { inset: 44% auto auto 0; }
     .mp-flow-rust { inset: auto auto 8% 8%; }
     .mp-output-label { inset: 43% 1% auto auto; }
   }

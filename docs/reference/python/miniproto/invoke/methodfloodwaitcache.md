@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.invoke.MethodFloodWaitCache"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L369"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L418"
 module: "miniproto.invoke"
 ---
 
@@ -23,9 +23,9 @@ Create a bounded LRU cache using a monotonic clock.
 
 **Parameters:**
 
-- **max_entries** (<code>[int](#int)</code>) – Maximum number of method-level waits to retain; must be positive.
-- **clock** (<code>[Callable](#collections.abc.Callable)[[], [float](#float)]</code>) – Monotonic time source, injectable for deterministic tests.
+- **max_entries** (<code>int</code>) – Maximum number of method-level waits to retain; must be positive.
+- **clock** (<code>Callable[[], float]</code>) – Monotonic time source, injectable for deterministic tests.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If ``max_entries`` is not positive.
+- <code>ValueError</code> – If `max_entries` is not positive.

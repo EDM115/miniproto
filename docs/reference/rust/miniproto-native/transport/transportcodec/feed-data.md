@@ -7,7 +7,7 @@ language: "rust"
 kind: "method"
 qualified_name: "miniproto_native::transport::TransportCodec::feed_data"
 source_path: "rust/miniproto/src/transport.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L180"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L203"
 aliases: ["miniproto._native.TransportCodec.feed_data"]
 python_visible: true
 ---
@@ -15,22 +15,20 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L180)
+- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L203)
 - Python exposure: `miniproto._native.TransportCodec.feed_data` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
 
 ```rust
-fn feed_data(self: &mut Self, data: &[u8]) -> _
+fn feed_data(self: &Self, data: &[u8]) -> _
 ```
 
 ## Arguments
 
 - `data`: Newly received TCP bytes to append to this codec's buffered stream.
 
-## cargo-docs-md rendering
-
-- <span id="transportcodec-feed-data"></span>`fn feed_data(&mut self, data: &[u8]) -> PyResult<Vec<(u8, Vec<u8>, i64, bool)>>`
+- <span id="transportcodec-feed-data"></span>`fn feed_data(&self, data: &[u8]) -> PyResult<Vec<(u8, Vec<u8>, i64, bool)>>`
 
   Feeds Python `feed_data(data)` and returns tagged native event tuples.
 

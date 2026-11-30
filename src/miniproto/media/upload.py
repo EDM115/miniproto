@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, cast
 
 from miniproto.errors import ClientDisconnected, FloodWait, InternalServerError, RequestTimeout, RpcError, RpcTimeout
+from miniproto.media._io import run_io
 from miniproto.media.retry import backoff_delay
 from miniproto.observability import emit_event, get_logger, record_metric
 from miniproto.raw import functions, types
@@ -89,12 +90,14 @@ class _PreparedUpload:
         size: Exact source length in bytes.
         open_reader: Context-manager factory exposing the normalized bytes from offset zero.
         cleanup: Callback that releases temporary spool resources, if any.
+        memory_reader: Whether the context owns an in-memory handle safe to open and close on the event loop.
     """
 
     name: str
     size: int
     open_reader: Callable[[], AbstractContextManager[BinaryIO]]
-    cleanup: Callable[[], None]
+    cleanup: Callable[[], None] | None = None
+    memory_reader: bool = False
 
 
 async def upload_file(
@@ -120,7 +123,7 @@ async def upload_file(
         file_name: Optional override for the Telegram file name.
         part_size: KiB-aligned divisor of 512 KiB, in bytes, defaults to 512 KiB. The function increases it when needed to meet ``max_file_parts``.
         concurrency: Maximum active save tasks, defaults to eight. The read-ahead queue holds up to ``max(2, concurrency)`` more parts.
-        progress: Optional callback receiving ``(completed_bytes, total_bytes)`` after accepted parts, serialized in completion order rather than part-index order.
+        progress: Optional callback receiving ``(completed_bytes, total_bytes)`` after accepted parts, serialized in completion order. While an asynchronous callback is pending, completed parts accumulate into its next byte count.
         file_id: Optional ID converted with ``int`` and used verbatim, including zero. Absent IDs are generated non-zero.
         max_retries: Shared retry budget per part for transient non-flood failures and non-true save results, defaults to two.
         max_buffer_size: Optional validation threshold for the initial ``part_size * concurrency``. It does not cap queued payloads or account for later part-size growth.
@@ -162,7 +165,26 @@ async def upload_file(
         md5 = None if is_big else hashlib.md5(usedforsecurity=False)
         completed = 0
         completed_parts = 0
-        progress_lock = asyncio.Lock()
+        progress_task: asyncio.Future[object] | None = None
+        reported = 0
+
+        def report_progress() -> None:
+            """Deliver the latest committed byte count once the previous callback has finished."""
+            nonlocal reported, progress_task
+            if progress is None:
+                return
+            if progress_task is not None:
+                if not progress_task.done():
+                    return
+                progress_task.result()
+                progress_task = None
+            if reported == completed:
+                return
+            reported = completed
+            update = progress(reported, prepared.size)
+            if inspect.isawaitable(update):
+                progress_task = asyncio.ensure_future(update)
+
         pending: set[asyncio.Task[None]] = set()
         # Queue one read-ahead window alongside active sends, synchronous file reads use a worker thread
         read_queue: asyncio.Queue[tuple[int, bytes] | None] = asyncio.Queue(maxsize=max(2, concurrency))
@@ -227,29 +249,38 @@ async def upload_file(
                 request_timeout=request_timeout,
                 flood_sleep_threshold=flood_sleep_threshold,
             )
-            async with progress_lock:
-                completed += len(payload)
-                completed_parts += 1
-                await _call_progress(progress, min(completed, prepared.size), prepared.size)
+            completed += len(payload)
+            completed_parts += 1
+            report_progress()
 
+        reader = None
         producer: asyncio.Task[None] | None = None
         try:
-            with prepared.open_reader() as reader:
-                producer = asyncio.create_task(produce_parts(reader))
-                while True:
-                    item = await read_queue.get()
-                    if item is None:
-                        break
-                    part_index, payload = item
-                    task = asyncio.create_task(upload_part(part_index, payload))
-                    pending.add(task)
-                    if len(pending) >= concurrency:
-                        pending = await _await_some(pending)
-                await producer
-                if pending:
-                    await _await_all(pending)
-                if completed != prepared.size or completed_parts != total_parts:
-                    raise MediaUploadError("saved upload parts do not match the measured source size")
+            reader_context = prepared.open_reader()
+            if prepared.memory_reader:
+                reader = reader_context.__enter__()
+            else:
+                reader = await run_io(
+                    reader_context.__enter__, on_cancel=lambda _: reader_context.__exit__(None, None, None)
+                )
+            producer = asyncio.create_task(produce_parts(reader))
+            while True:
+                item = await read_queue.get()
+                if item is None:
+                    break
+                part_index, payload = item
+                task = asyncio.create_task(upload_part(part_index, payload))
+                pending.add(task)
+                if len(pending) >= concurrency:
+                    pending = await _await_some(pending)
+            await producer
+            if pending:
+                await _await_all(pending)
+            while progress_task is not None:
+                await progress_task
+                report_progress()
+            if completed != prepared.size or completed_parts != total_parts:
+                raise MediaUploadError("saved upload parts do not match the measured source size")
         except BaseException:
             duration_ms = (time.perf_counter() - started) * 1000
             record_metric(
@@ -267,14 +298,24 @@ async def upload_file(
                 big=is_big,
                 duration_ms=duration_ms,
             )
-            if producer is not None and not producer.done():
-                producer.cancel()
-                await asyncio.gather(producer, return_exceptions=True)
-            await _cancel_pending(pending)
+            if producer is not None:
+                pending.add(producer)
+            pending_futures: set[asyncio.Future[Any]] = set()
+            pending_futures.update(pending)
+            if progress_task is not None:
+                pending_futures.add(progress_task)
+            await _cancel_pending(pending_futures)
             raise
+        finally:
+            if reader is not None:
+                if prepared.memory_reader:
+                    reader_context.__exit__(None, None, None)
+                else:
+                    await run_io(reader_context.__exit__, None, None, None)
 
         cleanup_pending = False
-        prepared.cleanup()
+        if prepared.cleanup is not None:
+            await run_io(prepared.cleanup)
         duration_ms = (time.perf_counter() - started) * 1000
         throughput_bytes_s = prepared.size / max(duration_ms / 1000, 1e-9)
         record_metric(
@@ -326,9 +367,9 @@ async def upload_file(
             md5_checksum=checksum,
         )
     finally:
-        if cleanup_pending:
+        if cleanup_pending and prepared.cleanup is not None:
             with suppress(Exception):
-                prepared.cleanup()
+                await run_io(prepared.cleanup)
 
 
 def _validate_upload_options(
@@ -416,9 +457,7 @@ async def _prepare_upload_source(source: FileSource, *, file_name: str | None, c
             with path.open("rb") as handle:
                 yield handle
 
-        return _PreparedUpload(
-            name=file_name or path.name or "file", size=stat.st_size, open_reader=open_path, cleanup=lambda: None
-        )
+        return _PreparedUpload(name=file_name or path.name or "file", size=stat.st_size, open_reader=open_path)
     if isinstance(source, bytes | bytearray | memoryview):
         payload = bytes(source)
 
@@ -427,15 +466,19 @@ async def _prepare_upload_source(source: FileSource, *, file_name: str | None, c
             """Expose immutable input bytes through a fresh in-memory reader."""
             yield io.BytesIO(payload)
 
-        return _PreparedUpload(
-            name=file_name or "file", size=len(payload), open_reader=open_bytes, cleanup=lambda: None
-        )
-    if _is_seekable_reader(source):
+        return _PreparedUpload(name=file_name or "file", size=len(payload), open_reader=open_bytes, memory_reader=True)
+    if await run_io(_is_seekable_reader, source):
         reader = cast(BinaryIO, source)
-        start = reader.tell()
-        reader.seek(0, os.SEEK_END)
-        end = reader.tell()
-        reader.seek(start)
+
+        def measure() -> tuple[int, int]:
+            """Measure the unread suffix and restore the caller's initial stream position."""
+            start = reader.tell()
+            reader.seek(0, os.SEEK_END)
+            end = reader.tell()
+            reader.seek(start)
+            return start, end
+
+        start, end = await run_io(measure)
 
         @contextmanager
         def open_existing_reader() -> Generator[BinaryIO]:
@@ -444,10 +487,7 @@ async def _prepare_upload_source(source: FileSource, *, file_name: str | None, c
             yield reader
 
         return _PreparedUpload(
-            name=file_name or _source_name(source),
-            size=end - start,
-            open_reader=open_existing_reader,
-            cleanup=lambda: None,
+            name=file_name or _source_name(source), size=end - start, open_reader=open_existing_reader
         )
     return await _materialize_unknown_source(source, file_name=file_name, chunk_size=chunk_size, max_file_parts=max_file_parts)  # fmt: skip
 
@@ -461,7 +501,7 @@ async def _materialize_unknown_source(source: object, *, file_name: str | None, 
         chunk_size: Requested read size in bytes for reader sources.
         max_file_parts: Optional part cap checked before each temporary-file write.
     """
-    temporary = tempfile.TemporaryFile("w+b")  # noqa: SIM115 - cleanup is returned with the prepared source
+    temporary = await run_io(tempfile.TemporaryFile, "w+b", on_cancel=lambda handle: handle.close())
     size = 0
     max_source_size = None if max_file_parts is None else max_file_parts * DEFAULT_CHUNK_SIZE
     chunks_since_checkpoint = 0
@@ -476,7 +516,8 @@ async def _materialize_unknown_source(source: object, *, file_name: str | None, 
         next_size = size + len(payload)
         if max_source_size is not None and next_size > max_source_size:
             raise MediaUploadError(f"file requires more than {max_file_parts} upload parts at the maximum part size")
-        temporary.write(payload)
+        if payload:
+            await run_io(temporary.write, payload)
         size = next_size
         chunks_since_checkpoint += 1
         if chunks_since_checkpoint >= 64:
@@ -488,7 +529,7 @@ async def _materialize_unknown_source(source: object, *, file_name: str | None, 
         if _has_read(source):
             while True:
                 read_size = chunk_size if max_source_size is None else min(chunk_size, max_source_size - size + 1)
-                chunk = await _maybe_await(cast(Any, source).read(read_size))
+                chunk = await _read_chunk_threaded(cast(BinaryIO, source), read_size)
                 payload = _coerce_chunk(chunk)
                 if not payload:
                     break
@@ -501,7 +542,7 @@ async def _materialize_unknown_source(source: object, *, file_name: str | None, 
             for chunk in cast(Iterable[bytes], source):
                 payload = _coerce_chunk(chunk)
                 await write_chunk(payload)
-        temporary.flush()
+        await run_io(temporary.flush)
 
         @contextmanager
         def open_temporary() -> Generator[BinaryIO]:
@@ -514,7 +555,7 @@ async def _materialize_unknown_source(source: object, *, file_name: str | None, 
         )
     except BaseException:
         with suppress(Exception):
-            temporary.close()
+            await run_io(temporary.close)
         raise
 
 
@@ -532,7 +573,8 @@ async def _read_chunk_threaded(reader: BinaryIO, size: int) -> bytes:
         return _coerce_chunk(await read(size))
     if isinstance(reader, io.BytesIO):
         return _coerce_chunk(read(size))
-    return _coerce_chunk(await asyncio.to_thread(read, size))
+    result = await run_io(read, size)
+    return _coerce_chunk(await result if inspect.isawaitable(result) else result)
 
 
 async def _save_part(
@@ -658,7 +700,7 @@ async def _await_all(pending: set[asyncio.Task[None]]) -> None:
         await task
 
 
-async def _cancel_pending(pending: set[asyncio.Task[None]]) -> None:
+async def _cancel_pending(pending: set[asyncio.Future[Any]]) -> None:
     """Cancel and drain in-flight tasks so upload cancellation cannot leak them.
 
     Args:
@@ -668,33 +710,11 @@ async def _cancel_pending(pending: set[asyncio.Task[None]]) -> None:
         return
     for task in pending:
         task.cancel()
-    await asyncio.gather(*pending, return_exceptions=True)
-
-
-async def _call_progress(progress: ProgressCallback | None, current: int, total: int | None) -> None:
-    """Call a synchronous or asynchronous progress callback when configured.
-
-    Args:
-        progress: Callback receiving completed and total byte counts, if any.
-        current: Cumulative successfully uploaded bytes.
-        total: Exact total source bytes or ``None`` when unavailable.
-    """
-    if progress is None:
-        return
-    result = progress(current, total)
-    if inspect.isawaitable(result):
-        await result
-
-
-async def _maybe_await(value: object) -> object:
-    """Await awaitable stream reads while preserving immediate values.
-
-    Args:
-        value: Immediate or awaitable read result.
-    """
-    if inspect.isawaitable(value):
-        return await value
-    return value
+    settled = asyncio.gather(*pending, return_exceptions=True)
+    while not settled.done():
+        with suppress(asyncio.CancelledError):
+            await asyncio.wait((settled,))
+    settled.result()
 
 
 def _coerce_chunk(chunk: object) -> bytes:

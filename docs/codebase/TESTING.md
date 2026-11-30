@@ -5,28 +5,30 @@ slug: /project/codebase/testing/
 generated: false
 ---
 
-# Testing patterns
-
 ## Test stack and commands
 
-The Python suite uses pytest 9.1.1 with plain assertions, pytest fixtures/monkeypatching, `unittest.mock`, async tests and project-owned fakes. Rust uses Cargo's built-in test harness. Documentation browser acceptance uses Playwright against a custom loopback static server; Astro performs content/type validation before the browser stage.
+The Python suite uses pytest with plain assertions, pytest fixtures/monkeypatching, `unittest.mock`, async tests and project-owned fakes. Rust uses Cargo's built-in test harness. Documentation browser acceptance uses Playwright against a custom loopback static server; Astro performs content/type validation before the browser stage.
 
 ```pwsh
 uv run pytest
+uv run pytest tests/tooling
+uv run pytest tests
 uv run pytest tests/integration
 $env:MINIPROTO_STRESS = "1"
 uv run pytest tests/stress
 cargo test --workspace --all-features
-uv run miniproto-schema-generate --check
-uv run miniproto-docs --check --build --skip-install
+uv run poe schema-generate --check
+uv run poe docs --check --build --skip-install
 pnpm --dir docs-site test:site
 ```
+
+The default selection covers the library, including gated integration and stress tests. Use `tests/tooling` for the repository tools or `tests` for both groups.
 
 Live Telegram tests also require the exact credentials and opt-in gates described in `.env.example`; do not enable them during an ordinary local or pull-request run merely to increase a pass count.
 
 ## Test layout
 
-- `tests/test_*.py` contains focused offline unit, subsystem, parity, schema, benchmark, release, documentation and workflow-contract tests.
+- `tests/test_*.py` contains offline library and subsystem tests. `tests/tooling/` covers repository tooling.
 - `tests/support/` contains reusable fake transport/server helpers rather than production-only branches.
 - `tests/fixtures/` contains non-secret deterministic inputs such as media smoke data.
 - `tests/integration/test_*_live.py` contains credential-gated Telegram authorization/message/media checks; its README owns the run contract.
@@ -81,7 +83,7 @@ No global `tests/conftest.py` exists. Tests keep setup close to their scope or u
 - `tests/integration/README.md`
 - `tests/test_fake_server_acceptance.py`
 - `tests/test_native_parity.py`
-- `tests/test_documentation.py`
+- `tests/tooling/test_documentation.py`
 - `docs-site/tests/site.spec.ts`
 - `.github/workflows/ci.yml`
 - `.github/workflows/build-wheels.yml`

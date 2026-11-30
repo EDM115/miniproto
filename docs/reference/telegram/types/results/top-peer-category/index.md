@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: TopPeerCategory"
-description: "Layer 234 result-family index for 10 canonical constructors returning TopPeerCategory from tdlib."
+description: "Telegram constructors returning TopPeerCategory."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.TopPeerCategory"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `TopPeerCategory`
-
-Selected canonical constructors in this family: 10.
 
 ## Constructors
 

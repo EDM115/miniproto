@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.observability.get_metrics_sink"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L311"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L313"
 aliases: ["miniproto.get_metrics_sink"]
 module: "miniproto.observability"
 ---

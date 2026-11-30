@@ -21,5 +21,5 @@ A negative MTProto transport error code decoded from a frame.
 
 **Parameters:**
 
-- **code** (<code>[int](#int)</code>) – Signed protocol error code. The transport converts this to a
+- **code** (<code>int</code>) – Signed protocol error code. The transport converts this to a
 domain exception before exposing a received payload to callers.

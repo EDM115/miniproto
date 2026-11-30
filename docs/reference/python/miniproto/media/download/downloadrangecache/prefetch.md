@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.download.DownloadRangeCache.prefetch"
 source_path: "src/miniproto/media/download.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L343"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L348"
 aliases: ["miniproto.media.DownloadRangeCache.prefetch"]
 module: "miniproto.media.download"
 ---
@@ -22,7 +22,7 @@ Schedule a best-effort cached fetch, skipping it when 32 background tasks are ac
 
 **Parameters:**
 
-- **key** (<code>[str](#str)</code>) – Stable media identity partitioning cache entries.
-- **offset** (<code>[int](#int)</code>) – Starting byte of the speculative range.
-- **limit** (<code>[int](#int)</code>) – Requested speculative range length.
-- **fetch** (<code>[Callable](#collections.abc.Callable)[[], [Awaitable](#collections.abc.Awaitable)[[bytes](#bytes)]]</code>) – Async producer used if this range is not cached or pending.
+- **key** (<code>str</code>) – Stable media identity partitioning cache entries.
+- **offset** (<code>int</code>) – Starting byte of the speculative range.
+- **limit** (<code>int</code>) – Requested speculative range length.
+- **fetch** (<code>Callable[[], Awaitable[bytes]]</code>) – Async producer used if this range is not cached or pending.

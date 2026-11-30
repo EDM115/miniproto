@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.peer_merge.merge_peer_entry_map_with_metadata"
 source_path: "src/miniproto/session/peer_merge.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/peer_merge.py#L98"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/peer_merge.py#L101"
 module: "miniproto.session.peer_merge"
 ---
 
@@ -24,5 +24,5 @@ canonical representation for the authenticated account.
 
 **Parameters:**
 
-- **existing** (<code>[Iterable](#collections.abc.Iterable)[[PeerCacheEntry](#miniproto.session.models.PeerCacheEntry)]</code>) – Current peer entries in insertion order.
-- **incoming** (<code>[Iterable](#collections.abc.Iterable)[[PeerCacheEntry](#miniproto.session.models.PeerCacheEntry)]</code>) – New peer entries whose effects are tracked.
+- **existing** (<code>Iterable[[PeerCacheEntry](/reference/python/miniproto/session/models/peercacheentry/)]</code>) – Current peer entries in insertion order.
+- **incoming** (<code>Iterable[[PeerCacheEntry](/reference/python/miniproto/session/models/peercacheentry/)]</code>) – New peer entries whose effects are tracked.

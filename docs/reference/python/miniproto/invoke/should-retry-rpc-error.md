@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.should_retry_rpc_error"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L328"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L377"
 module: "miniproto.invoke"
 ---
 
@@ -21,4 +21,4 @@ Return whether a classified server-side RPC failure is transient enough to retry
 
 **Parameters:**
 
-- **error** (<code>[RpcError](#miniproto.errors.RpcError)</code>) – Classified RPC failure whose type and numeric code are inspected.
+- **error** (<code>[RpcError](/reference/python/miniproto/errors/rpcerror/)</code>) – Classified RPC failure whose type and numeric code are inspected.

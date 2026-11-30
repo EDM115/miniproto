@@ -11,14 +11,14 @@ publish = ["crates-io"]
 readme = "README.md"
 repository = "https://github.com/EDM115/miniproto"
 rust-version = "1.100"
-version = "0.1.1"
+version = "0.2.0"
 
 [dependencies]
 aes = "~0.9.4"
 aes-gcm = "~0.11.1"
 cipher = "~0.5.2"
 getrandom = "~0.4.3"
-pyo3 = { version = "~0.30.1", features = ["experimental-async"] }
+pyo3 = "~0.30.1"
 scrypt = "~0.12.0"
 sha1 = "~0.11.0"
 sha2 = "~0.11.2"

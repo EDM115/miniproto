@@ -3,31 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -525,10 +519,7 @@ class UpdateChatParticipant(TLConstructor):
         if self.invite is not None:
             flags |= 4
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.chat_id))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.actor_id))
-        output.extend(encode_long(self.user_id))
+        output.extend(pack("<qiqq", self.chat_id, self.date, self.actor_id, self.user_id))
         if self.prev_participant is not None:
             output.extend(encode_value("ChatParticipant", self.prev_participant))
         if self.new_participant is not None:
@@ -1487,8 +1478,7 @@ class PaymentsPaymentReceiptStars(TLConstructor):
         if self.photo is not None:
             flags |= 4
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.bot_id))
+        output.extend(pack("<iq", self.date, self.bot_id))
         output.extend(encode_string(self.title))
         output.extend(encode_string(self.description))
         if self.photo is not None:
@@ -2136,11 +2126,9 @@ class InputStorePaymentStarsGiveaway(TLConstructor):
             output.extend(encode_vector(self.countries_iso2, "string"))
         if self.prize_description is not None:
             output.extend(encode_string(self.prize_description))
-        output.extend(encode_long(self.random_id))
-        output.extend(encode_int(self.until_date))
+        output.extend(pack("<qi", self.random_id, self.until_date))
         output.extend(encode_string(self.currency))
-        output.extend(encode_long(self.amount))
-        output.extend(encode_int(self.users))
+        output.extend(pack("<qi", self.amount, self.users))
         return bytes(output)
 
     @classmethod
@@ -2273,8 +2261,7 @@ class InputBotAppID(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         return bytes(output)
 
     @classmethod
@@ -2513,9 +2500,7 @@ class PremiumBoostsStatus(TLConstructor):
         if self.my_boost_slots is not None:
             flags |= 4
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.level))
-        output.extend(encode_int(self.current_level_boosts))
-        output.extend(encode_int(self.boosts))
+        output.extend(pack("<iii", self.level, self.current_level_boosts, self.boosts))
         if self.gift_boosts is not None:
             output.extend(encode_int(self.gift_boosts))
         if self.next_level_boosts is not None:

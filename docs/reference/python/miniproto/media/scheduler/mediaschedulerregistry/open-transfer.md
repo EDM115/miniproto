@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.scheduler.MediaSchedulerRegistry.open_transfer"
 source_path: "src/miniproto/media/scheduler.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L698"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L702"
 module: "miniproto.media.scheduler"
 ---
 
@@ -21,11 +21,11 @@ Open a transfer with foreground priority by default.
 
 **Parameters:**
 
-- **dc_id** (<code>[int](#int)</code>) – Positive Telegram data-centre identifier.
-- **direction** (<code>[MediaDirection](#miniproto.media.scheduler.MediaDirection)</code>) – Whether requests upload or download.
-- **total_size** (<code>[int](#int) | None</code>) – Known size or ``None`` to conservatively classify it as large.
-- **priority** (<code>[MediaPriority](#miniproto.media.scheduler.MediaPriority)</code>) – ``foreground`` by default, eligible background requests get preference after eight foreground grants.
+- **dc_id** (<code>int</code>) – Positive Telegram data-centre identifier.
+- **direction** (<code>[MediaDirection](/reference/python/miniproto/media/scheduler/mediadirection/)</code>) – Whether requests upload or download.
+- **total_size** (<code>int | None</code>) – Known size or `None` to conservatively classify it as large.
+- **priority** (<code>[MediaPriority](/reference/python/miniproto/media/scheduler/mediapriority/)</code>) – `foreground` by default, eligible background requests get preference after eight foreground grants.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If the DC, direction, size or priority is invalid.
+- <code>ValueError</code> – If the DC, direction, size or priority is invalid.

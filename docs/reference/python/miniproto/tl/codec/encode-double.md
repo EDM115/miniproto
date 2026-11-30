@@ -18,12 +18,12 @@ module: "miniproto.tl.codec"
 encode_double(value: float) -> bytes
 ```
 
-Encode a TL ``double``.
+Encode a TL `double`.
 
 **Parameters:**
 
-- **value** (<code>[float](#float)</code>) – Floating-point value to encode.
+- **value** (<code>float</code>) – Floating-point value to encode.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – Eight little-endian IEEE-754 bytes.
+- <code>bytes</code> – Eight little-endian IEEE-754 bytes.

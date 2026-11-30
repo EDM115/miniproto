@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import struct
 from importlib import import_module
 
 import pytest
@@ -13,23 +14,26 @@ from miniproto.connection.framing import QuickAckFrame
 from miniproto.connection.sender import MTProtoSender, QuickAckReceipt
 from miniproto.connection.transport import ConnectionEndpoint
 from miniproto.errors import AmbiguousRpcResult
-from miniproto.mtproto.codec import DecodedEncryptedMessage, RpcResult, decode_encrypted_message, encode_message_body
+from miniproto.mtproto.codec import (
+    DecodedEncryptedMessage,
+    RpcResult,
+    decode_encrypted_message,
+    encode_encrypted_message,
+    encode_message_body,
+)
 from miniproto.mtproto.quick_ack import quick_ack_token
 from miniproto.mtproto.state import MTProtoState
 
 AUTH_KEY = bytes(range(256))
-ENCRYPTED_PACKET = b"\x11" * 8 + b"\x22" * 16 + bytes(range(64))
+PADDING = bytes(range(12))
+ENCRYPTED_PACKET = encode_encrypted_message(AUTH_KEY, 1, 2, 3, 4, b"body", padding=PADDING)
 
 
-def test_quick_ack_token_matches_published_sha256_vector() -> None:
-    assert quick_ack_token(AUTH_KEY, ENCRYPTED_PACKET) == 0xD796FD18
-
-
-def test_quick_ack_token_forces_high_bit() -> None:
-    # https://core.telegram.org/mtproto/mtproto-transports#quick-ack
-    digest_word = int.from_bytes(hashlib.sha256(b"a" * 32 + b"c" * 16).digest()[:4], "little")
-    assert digest_word == 0x4FCD5134
-    assert quick_ack_token(b"a" * 256, b"c" * 40) == 0xCFCD5134
+def test_quick_ack_token_matches_padded_plaintext_digest() -> None:
+    plaintext = struct.pack("<QQqii", 1, 2, 3, 4, 4) + b"body" + PADDING
+    digest = hashlib.sha256(AUTH_KEY[88:120] + plaintext).digest()
+    assert ENCRYPTED_PACKET[8:24] == digest[8:24]
+    assert quick_ack_token(AUTH_KEY, ENCRYPTED_PACKET) == int.from_bytes(digest[:4], "little") | 0x80000000
 
 
 def test_quick_ack_token_rejects_invalid_auth_key() -> None:

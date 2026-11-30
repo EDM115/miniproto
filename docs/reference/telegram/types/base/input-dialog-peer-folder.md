@@ -1,6 +1,6 @@
 ---
 title: "inputDialogPeerFolder"
-description: "No description provided by the pinned schema."
+description: "Telegram type inputDialogPeerFolder returning InputDialogPeer."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "inputDialogPeerFolder"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x64600527"
 ---
-
-# `inputDialogPeerFolder`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,7 +28,7 @@ inputDialogPeerFolder#64600527 folder_id:int = InputDialogPeer;
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| folder_id | int | — | — | No description provided by the pinned schema. |
+| folder_id | int | — | — |  |
 
 ## Python binding
 
@@ -40,15 +37,6 @@ from miniproto.raw.types import InputDialogPeerFolder
 ```
 
 Public access: `miniproto.raw.types.InputDialogPeerFolder`.
-
-## Class reference
-
-```python
-from miniproto.raw.types import InputDialogPeerFolder
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = InputDialogPeerFolder
-```
 
 ## Result family
 
@@ -60,14 +48,4 @@ constructor_type = InputDialogPeerFolder
 - Related constructors: [`inputDialogPeer`](/reference/telegram/types/base/input-dialog-peer/), [`inputDialogPeerCommunity`](/reference/telegram/types/base/input-dialog-peer-community/)
 - Accepted by: [`messages.getPeerDialogs`](/reference/telegram/functions/messages/get-peer-dialogs/), [`messages.markDialogUnread`](/reference/telegram/functions/messages/mark-dialog-unread/), [`messages.reorderPinnedDialogs`](/reference/telegram/functions/messages/reorder-pinned-dialogs/), [`messages.reorderPinnedSavedDialogs`](/reference/telegram/functions/messages/reorder-pinned-saved-dialogs/), [`messages.toggleDialogPin`](/reference/telegram/functions/messages/toggle-dialog-pin/), [`messages.toggleSavedDialogPin`](/reference/telegram/functions/messages/toggle-saved-dialog-pin/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

@@ -14,6 +14,6 @@ module: "miniproto.tl.codec"
 
 ## `miniproto.tl.codec.TLCodecError`
 
-Bases: <code>[ValueError](#ValueError)</code>
+Bases: <code>ValueError</code>
 
 Raised when TL wire data, types or generated metadata cannot be encoded or decoded.

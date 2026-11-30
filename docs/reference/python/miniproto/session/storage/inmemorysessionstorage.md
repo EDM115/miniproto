@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.session.storage.InMemorySessionStorage"
 source_path: "src/miniproto/session/storage.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L109"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L122"
 aliases: ["miniproto.InMemorySessionStorage","miniproto.session.InMemorySessionStorage"]
 module: "miniproto.session.storage"
 ---
@@ -24,4 +24,4 @@ Initialize optional state and independent per-domain revision counters.
 
 **Parameters:**
 
-- **initial** (<code>[SessionPayload](#miniproto.session.storage.SessionPayload) | None</code>) – Optional mapping or typed record copied into initial storage state.
+- **initial** (<code>SessionPayload | None</code>) – Optional mapping or typed record copied into initial storage state.

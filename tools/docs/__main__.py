@@ -21,7 +21,7 @@ _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 _DEFAULT_CONFIGURATION = _REPOSITORY_ROOT / "docs/reference-surface.toml"
 _GENERATOR_VERSION = "1"
 _REQUIRED_SITE_ROUTES = ("/", "/start/", "/guides/", "/concepts/", "/recipes/", "/faq/", "/reference/", "/project/")
-_REQUIRED_PAGEFIND_FILTERS = {"kind", "language", "module", "namespace", "python_visible"}
+_REQUIRED_PAGEFIND_FILTERS = {"kind", "language", "layer", "module", "namespace", "python_visible"}
 
 
 class DocumentationConfigurationError(ValueError):

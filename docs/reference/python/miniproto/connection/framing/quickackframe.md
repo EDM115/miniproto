@@ -21,6 +21,6 @@ A transport-level quick acknowledgement emitted by Telegram.
 
 **Parameters:**
 
-- **token** (<code>[int](#int)</code>) – The opaque acknowledgement token correlated by the sender with a
+- **token** (<code>int</code>) – The opaque acknowledgement token correlated by the sender with a
 requested encrypted packet acknowledgement. It does not indicate an
 RPC result or successful MTProto message processing.

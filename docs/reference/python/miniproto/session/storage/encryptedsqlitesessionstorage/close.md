@@ -20,4 +20,4 @@ close() -> None
 
 Mark storage closed under the backend lock, after any active locked operation.
 
-Workers that acquire the lock after closure fail, even if queued earlier. ``sibling`` and ``domain_revisions`` remain usable.
+Workers that acquire the lock after closure fail, even if queued earlier. `sibling` and `domain_revisions` remain usable.

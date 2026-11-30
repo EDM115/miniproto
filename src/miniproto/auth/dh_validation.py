@@ -14,7 +14,7 @@ _TELEGRAM_DH_PRIME_BYTES = bytes.fromhex(
     "C71CAEB9C6B1C9048E6C522F70F13F73980D40238E3E21C14934D037563D930F48198A0AA7C14058229493D22530F4DBFA336F6E0AC925139543AED44CCE7C3720FD51F69458705AC68CD4FE6B6B13ABDC9746512969328454F18FAF8C595F642477FE96BB2A941D5BCD1D4AC8CC49880708FA9B378E3C4F3A9060BEE67CF9A4A4A695811051907E162753B56B0F6B410DBA74D8A84B2A14B3144E0EF1284754FD17ED950D5965B4B9DD46582DB1178D169C6BC465B0D6FF9CA3928FEF5B9AE4E418FC15E83EBEA0F87FA9FF5EED70050DED2849F47BF959D956850CE929851F0D8115F635B105EE2E4E15D04B2454BF6F4FADF034B10403119CD8E3B92FCC5B"
 )
 _PUBLIC_VALUE_BOUNDARY = 1 << (2048 - 64)
-_MILLER_RABIN_ROUNDS = 15
+_MILLER_RABIN_ROUNDS = 40
 _SMALL_PRIMES = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47)
 
 
@@ -28,32 +28,30 @@ def validate_safe_prime_and_generator(p: int, g: int) -> None:
     Raises:
         ValueError: If the modulus is not an allowed safe prime or the generator is incompatible.
     """
-    error = _validate_safe_prime_and_generator_cached(p, g)
-    if error is not None:
-        raise ValueError(error)
+    _validate_safe_prime_and_generator_cached(p, g)
 
 
 @lru_cache(maxsize=32)
-def _validate_safe_prime_and_generator_cached(p: int, g: int) -> str | None:
-    """Return the validation error for a prime/generator pair, caching expensive checks.
+def _validate_safe_prime_and_generator_cached(p: int, g: int) -> None:
+    """Cache successfully validated prime/generator pairs.
 
     Args:
         p: Candidate 2048-bit DH modulus.
         g: Candidate Telegram DH generator.
     """
     if p.bit_length() != 2048:
-        return "Telegram DH prime must be exactly 2048-bit"
+        raise ValueError("Telegram DH prime must be exactly 2048-bit")
     if g not in {2, 3, 4, 5, 6, 7}:
-        return "unsupported Telegram DH generator"
+        raise ValueError("unsupported Telegram DH generator")
     if not _generator_is_compatible(p, g):
-        return "Telegram DH generator is incompatible with the prime"
+        raise ValueError("Telegram DH generator is incompatible with the prime")
     p_bytes = p.to_bytes(256, "big")
     if hmac.compare_digest(p_bytes, _TELEGRAM_DH_PRIME_BYTES):
         return None
     if not _is_probable_prime(p):
-        return "Telegram DH modulus is not prime"
+        raise ValueError("Telegram DH modulus is not prime")
     if not _is_probable_prime((p - 1) // 2):
-        return "Telegram DH modulus is not a safe prime"
+        raise ValueError("Telegram DH modulus is not a safe prime")
     return None
 
 

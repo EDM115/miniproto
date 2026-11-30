@@ -1,6 +1,6 @@
 ---
 title: "channelAdminLogEventActionToggleNoForwards"
-description: "No description provided by the pinned schema."
+description: "Telegram type channelAdminLogEventActionToggleNoForwards returning ChannelAdminLogEventAction."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "channelAdminLogEventActionToggleNoForwards"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xcb2ac766"
 ---
-
-# `channelAdminLogEventActionToggleNoForwards`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,7 +28,7 @@ channelAdminLogEventActionToggleNoForwards#cb2ac766 new_value:Bool = ChannelAdmi
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| new_value | Bool | — | — | No description provided by the pinned schema. |
+| new_value | Bool | — | — |  |
 
 ## Python binding
 
@@ -40,15 +37,6 @@ from miniproto.raw.types import ChannelAdminLogEventActionToggleNoForwards
 ```
 
 Public access: `miniproto.raw.types.ChannelAdminLogEventActionToggleNoForwards`.
-
-## Class reference
-
-```python
-from miniproto.raw.types import ChannelAdminLogEventActionToggleNoForwards
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = ChannelAdminLogEventActionToggleNoForwards
-```
 
 ## Result family
 
@@ -60,14 +48,4 @@ constructor_type = ChannelAdminLogEventActionToggleNoForwards
 - Related constructors: [`channelAdminLogEventActionChangeAbout`](/reference/telegram/types/base/channel-admin-log-event-action-change-about/), [`channelAdminLogEventActionChangeAvailableReactions`](/reference/telegram/types/base/channel-admin-log-event-action-change-available-reactions/), [`channelAdminLogEventActionChangeEmojiStatus`](/reference/telegram/types/base/channel-admin-log-event-action-change-emoji-status/), [`channelAdminLogEventActionChangeEmojiStickerSet`](/reference/telegram/types/base/channel-admin-log-event-action-change-emoji-sticker-set/), [`channelAdminLogEventActionChangeHistoryTTL`](/reference/telegram/types/base/channel-admin-log-event-action-change-history-ttl/), [`channelAdminLogEventActionChangeLinkedChat`](/reference/telegram/types/base/channel-admin-log-event-action-change-linked-chat/), [`channelAdminLogEventActionChangeLocation`](/reference/telegram/types/base/channel-admin-log-event-action-change-location/), [`channelAdminLogEventActionChangePeerColor`](/reference/telegram/types/base/channel-admin-log-event-action-change-peer-color/), [`channelAdminLogEventActionChangePhoto`](/reference/telegram/types/base/channel-admin-log-event-action-change-photo/), [`channelAdminLogEventActionChangeProfilePeerColor`](/reference/telegram/types/base/channel-admin-log-event-action-change-profile-peer-color/), [`channelAdminLogEventActionChangeStickerSet`](/reference/telegram/types/base/channel-admin-log-event-action-change-sticker-set/), [`channelAdminLogEventActionChangeTitle`](/reference/telegram/types/base/channel-admin-log-event-action-change-title/), [`channelAdminLogEventActionChangeUsername`](/reference/telegram/types/base/channel-admin-log-event-action-change-username/), [`channelAdminLogEventActionChangeUsernames`](/reference/telegram/types/base/channel-admin-log-event-action-change-usernames/), [`channelAdminLogEventActionChangeWallpaper`](/reference/telegram/types/base/channel-admin-log-event-action-change-wallpaper/), [`channelAdminLogEventActionCreateTopic`](/reference/telegram/types/base/channel-admin-log-event-action-create-topic/), [`channelAdminLogEventActionDefaultBannedRights`](/reference/telegram/types/base/channel-admin-log-event-action-default-banned-rights/), [`channelAdminLogEventActionDeleteMessage`](/reference/telegram/types/base/channel-admin-log-event-action-delete-message/), [`channelAdminLogEventActionDeleteTopic`](/reference/telegram/types/base/channel-admin-log-event-action-delete-topic/), [`channelAdminLogEventActionDiscardGroupCall`](/reference/telegram/types/base/channel-admin-log-event-action-discard-group-call/), [`channelAdminLogEventActionEditMessage`](/reference/telegram/types/base/channel-admin-log-event-action-edit-message/), [`channelAdminLogEventActionEditTopic`](/reference/telegram/types/base/channel-admin-log-event-action-edit-topic/), [`channelAdminLogEventActionExportedInviteDelete`](/reference/telegram/types/base/channel-admin-log-event-action-exported-invite-delete/), [`channelAdminLogEventActionExportedInviteEdit`](/reference/telegram/types/base/channel-admin-log-event-action-exported-invite-edit/), [`channelAdminLogEventActionExportedInviteRevoke`](/reference/telegram/types/base/channel-admin-log-event-action-exported-invite-revoke/), [`channelAdminLogEventActionParticipantEditRank`](/reference/telegram/types/base/channel-admin-log-event-action-participant-edit-rank/), [`channelAdminLogEventActionParticipantInvite`](/reference/telegram/types/base/channel-admin-log-event-action-participant-invite/), [`channelAdminLogEventActionParticipantJoin`](/reference/telegram/types/base/channel-admin-log-event-action-participant-join/), [`channelAdminLogEventActionParticipantJoinByInvite`](/reference/telegram/types/base/channel-admin-log-event-action-participant-join-by-invite/), [`channelAdminLogEventActionParticipantJoinByRequest`](/reference/telegram/types/base/channel-admin-log-event-action-participant-join-by-request/), [`channelAdminLogEventActionParticipantLeave`](/reference/telegram/types/base/channel-admin-log-event-action-participant-leave/), [`channelAdminLogEventActionParticipantMute`](/reference/telegram/types/base/channel-admin-log-event-action-participant-mute/), [`channelAdminLogEventActionParticipantSubExtend`](/reference/telegram/types/base/channel-admin-log-event-action-participant-sub-extend/), [`channelAdminLogEventActionParticipantToggleAdmin`](/reference/telegram/types/base/channel-admin-log-event-action-participant-toggle-admin/), [`channelAdminLogEventActionParticipantToggleBan`](/reference/telegram/types/base/channel-admin-log-event-action-participant-toggle-ban/), [`channelAdminLogEventActionParticipantUnmute`](/reference/telegram/types/base/channel-admin-log-event-action-participant-unmute/), [`channelAdminLogEventActionParticipantVolume`](/reference/telegram/types/base/channel-admin-log-event-action-participant-volume/), [`channelAdminLogEventActionPinTopic`](/reference/telegram/types/base/channel-admin-log-event-action-pin-topic/), [`channelAdminLogEventActionSendMessage`](/reference/telegram/types/base/channel-admin-log-event-action-send-message/), [`channelAdminLogEventActionStartGroupCall`](/reference/telegram/types/base/channel-admin-log-event-action-start-group-call/), [`channelAdminLogEventActionStopPoll`](/reference/telegram/types/base/channel-admin-log-event-action-stop-poll/), [`channelAdminLogEventActionToggleAntiSpam`](/reference/telegram/types/base/channel-admin-log-event-action-toggle-anti-spam/), [`channelAdminLogEventActionToggleAutotranslation`](/reference/telegram/types/base/channel-admin-log-event-action-toggle-autotranslation/), [`channelAdminLogEventActionToggleForum`](/reference/telegram/types/base/channel-admin-log-event-action-toggle-forum/), [`channelAdminLogEventActionToggleGroupCallSetting`](/reference/telegram/types/base/channel-admin-log-event-action-toggle-group-call-setting/), [`channelAdminLogEventActionToggleInvites`](/reference/telegram/types/base/channel-admin-log-event-action-toggle-invites/), [`channelAdminLogEventActionTogglePreHistoryHidden`](/reference/telegram/types/base/channel-admin-log-event-action-toggle-pre-history-hidden/), [`channelAdminLogEventActionToggleSignatureProfiles`](/reference/telegram/types/base/channel-admin-log-event-action-toggle-signature-profiles/), [`channelAdminLogEventActionToggleSignatures`](/reference/telegram/types/base/channel-admin-log-event-action-toggle-signatures/), [`channelAdminLogEventActionToggleSlowMode`](/reference/telegram/types/base/channel-admin-log-event-action-toggle-slow-mode/), [`channelAdminLogEventActionUpdatePinned`](/reference/telegram/types/base/channel-admin-log-event-action-update-pinned/)
 - Accepted by: [`channelAdminLogEvent`](/reference/telegram/types/base/channel-admin-log-event/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

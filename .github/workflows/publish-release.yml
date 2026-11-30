@@ -38,6 +38,7 @@ jobs:
       run_attempt: ${{ steps.build-run.outputs.run_attempt }}
       source_sha: ${{ steps.build-run.outputs.source_sha }}
       tag: ${{ steps.build-run.outputs.tag }}
+      python_version: ${{ steps.versions.outputs.python_version }}
     steps:
       - name: Validate dispatch inputs and source build run
         id: build-run
@@ -104,6 +105,7 @@ jobs:
           fetch-depth: 0
 
       - name: Verify release commit, versions and unused tag
+        id: versions
         shell: bash
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -119,16 +121,22 @@ jobs:
           python - <<'PY'
           import os
           import tomllib
+          from pathlib import Path
+
+          from tools.release_artifacts import python_release_version
 
           expected = os.environ["RELEASE_VERSION"]
           with open("pyproject.toml", "rb") as handle:
               python_version = tomllib.load(handle)["project"]["version"]
           with open("rust/miniproto/Cargo.toml", "rb") as handle:
               cargo_version = tomllib.load(handle)["package"]["version"]
-          if python_version != expected or cargo_version != expected:
+          normalized = python_release_version(expected)
+          if python_version not in (normalized, expected) or cargo_version != expected:
               raise SystemExit(
                   f"version mismatch: input={expected!r}, Python={python_version!r}, Cargo={cargo_version!r}"
               )
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as handle:
+              print(f"python_version={normalized}", file=handle)
           print(f"Verified Python and Cargo version {expected} at {os.environ['SOURCE_SHA']}.")
           PY
 
@@ -236,56 +244,7 @@ jobs:
           RELEASE_TAG: ${{ needs.verify.outputs.tag }}
           PRERELEASE: ${{ inputs.prerelease }}
           SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
-        run: |
-          set -euo pipefail
-          python -m tools.release_artifacts notes \
-            --changelog CHANGELOG.md \
-            --output-dir release-metadata
-          release_args=(
-            "$RELEASE_TAG"
-            --repo "$GITHUB_REPOSITORY"
-            --draft
-            --prerelease="$PRERELEASE"
-            --title "$(cat release-metadata/release-title.txt)"
-            --notes-file release-metadata/release-notes.md
-          )
-          release_assets=(release-assets/*)
-          existing_release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name == \"$RELEASE_TAG\") | .id")"
-          if [[ -n "$existing_release_id" ]]; then
-            if [[ ! "$existing_release_id" =~ ^[1-9][0-9]*$ ]]; then
-              printf 'multiple GitHub releases already use %s\n' "$RELEASE_TAG" >&2
-              exit 1
-            fi
-            gh api "repos/$GITHUB_REPOSITORY/releases/$existing_release_id" > existing-release.json
-            python - <<'PY'
-          import hashlib
-          import json
-          import os
-          from pathlib import Path
-
-          release = json.loads(Path("existing-release.json").read_text(encoding="utf-8"))
-          if release.get("draft") is not True or release.get("target_commitish") != os.environ["SOURCE_SHA"]:
-              raise SystemExit("existing GitHub release must be a draft targeting the verified source commit")
-          expected = {path.name: path for path in Path("release-assets").iterdir() if path.is_file()}
-          assets = release["assets"]
-          existing_names = {asset["name"] for asset in assets}
-          if len(existing_names) != len(assets) or existing_names - expected.keys():
-              raise SystemExit("existing GitHub draft contains duplicate or unexpected assets")
-          for asset in assets:
-              digest = "sha256:" + hashlib.sha256(expected[asset["name"]].read_bytes()).hexdigest()
-              if asset.get("digest") != digest:
-                  raise SystemExit(f"existing GitHub draft asset differs from the attested candidate: {asset['name']}")
-          missing = [path.as_posix() + "\n" for name, path in sorted(expected.items()) if name not in existing_names]
-          Path("release-metadata/assets-to-upload.txt").write_text("".join(missing), encoding="utf-8", newline="\n")
-          PY
-            mapfile -t release_assets < release-metadata/assets-to-upload.txt
-            gh release edit "${release_args[@]}"
-          else
-            gh release create "${release_args[@]}" --target "$SOURCE_SHA"
-          fi
-          if [[ ${#release_assets[@]} -gt 0 ]]; then
-            gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "${release_assets[@]}"
-          fi
+        run: bash .github/scripts/draft-release.sh
 
   crates:
     name: Publish verified source to crates.io
@@ -300,9 +259,10 @@ jobs:
         with:
           ref: ${{ needs.verify.outputs.source_sha }}
 
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-        with:
-          toolchain: "1.100.1"
+      - name: Select the release Rust toolchain
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup override set 1.100.1
 
       - name: Download the attested Cargo package for registry comparison
         uses: actions/download-artifact@v8
@@ -320,50 +280,7 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates-auth.outputs.token }}
           RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          expected="verified-crate/miniproto-$RELEASE_VERSION.crate"
-          registry="registry-miniproto-$RELEASE_VERSION.crate"
-          registry_metadata_url="https://crates.io/api/v1/crates/miniproto/$RELEASE_VERSION"
-          registry_url="https://crates.io/api/v1/crates/miniproto/$RELEASE_VERSION/download"
-          curl_args=(--location --silent --show-error --user-agent "miniproto-release-publisher (https://github.com/EDM115/miniproto)")
-
-          if ! existing_status="$(curl "${curl_args[@]}" --output registry-version.json --write-out '%{http_code}' "$registry_metadata_url")"; then
-            printf 'could not determine whether crates.io already contains miniproto %s\n' "$RELEASE_VERSION" >&2
-            exit 1
-          fi
-          if [[ "$existing_status" == "200" ]]; then
-            curl "${curl_args[@]}" --fail --output "$registry" "$registry_url"
-            cmp --silent "$expected" "$registry" || {
-              printf 'existing crates.io archive differs from the attested build artifact\n' >&2
-              exit 1
-            }
-            printf 'crates.io already contains the attested Cargo package; no duplicate publish is needed.\n'
-            exit 0
-          fi
-          if [[ "$existing_status" != "404" ]]; then
-            printf 'unexpected crates.io lookup status before publication: %s\n' "$existing_status" >&2
-            exit 1
-          fi
-
-          cargo publish --locked -p miniproto
-          for attempt in {1..12}; do
-            if curl "${curl_args[@]}" --fail \
-              "$registry_url" \
-              --output "$registry"; then
-              break
-            fi
-            if [[ $attempt -eq 12 ]]; then
-              printf 'crates.io package did not become downloadable after publication\n' >&2
-              exit 1
-            fi
-            sleep 10
-          done
-          cmp --silent "$expected" "$registry" || {
-            printf 'published crates.io archive differs from the attested build artifact; keep the GitHub release as a draft and inspect/yank the crate\n' >&2
-            exit 1
-          }
-          printf 'Published crates.io archive exactly matches the attested build artifact.\n'
+        run: bash .github/scripts/publish-crate.sh
 
   pypi:
     name: Publish verified Python distributions to PyPI
@@ -385,7 +302,7 @@ jobs:
       - name: Select only missing byte-identical PyPI files
         id: prepare-pypi
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ needs.verify.outputs.python_version }}
         run: |
           python - <<'PY'
           import hashlib

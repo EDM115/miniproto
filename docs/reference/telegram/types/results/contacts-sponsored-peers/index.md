@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: contacts.SponsoredPeers"
-description: "Layer 234 result-family index for 2 canonical constructors returning contacts.SponsoredPeers from tdlib."
+description: "Telegram constructors returning contacts.SponsoredPeers."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.contacts.SponsoredPeers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `contacts.SponsoredPeers`
-
-Selected canonical constructors in this family: 2.
 
 ## Constructors
 

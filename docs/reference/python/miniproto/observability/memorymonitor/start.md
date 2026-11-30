@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.observability.MemoryMonitor.start"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L168"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L170"
 aliases: ["miniproto.MemoryMonitor.start"]
 module: "miniproto.observability"
 ---
@@ -22,4 +22,4 @@ Start a monitoring interval and return its initial resource snapshot.
 
 **Returns:**
 
-- <code>[ResourceSnapshot](#miniproto.observability.ResourceSnapshot)</code> – The first captured snapshot.
+- <code>[ResourceSnapshot](/reference/python/miniproto/observability/resourcesnapshot/)</code> – The first captured snapshot.

@@ -1,6 +1,6 @@
 ---
 title: "inputSecureValue"
-description: "No description provided by the pinned schema."
+description: "Telegram type inputSecureValue returning InputSecureValue."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "inputSecureValue"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xdb21d0a7"
 ---
-
-# `inputSecureValue`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,15 +28,15 @@ inputSecureValue#db21d0a7 flags:# type:SecureValueType data:flags.0?SecureData f
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| type | SecureValueType | — | — | No description provided by the pinned schema. |
-| data | flags.0?SecureData | flags.0 | — | No description provided by the pinned schema. |
-| front_side | flags.1?InputSecureFile | flags.1 | — | No description provided by the pinned schema. |
-| reverse_side | flags.2?InputSecureFile | flags.2 | — | No description provided by the pinned schema. |
-| selfie | flags.3?InputSecureFile | flags.3 | — | No description provided by the pinned schema. |
-| translation | flags.6?Vector<InputSecureFile> | flags.6 | — | No description provided by the pinned schema. |
-| files | flags.4?Vector<InputSecureFile> | flags.4 | — | No description provided by the pinned schema. |
-| plain_data | flags.5?SecurePlainData | flags.5 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| type | SecureValueType | — | — |  |
+| data | flags.0?SecureData | flags.0 | — |  |
+| front_side | flags.1?InputSecureFile | flags.1 | — |  |
+| reverse_side | flags.2?InputSecureFile | flags.2 | — |  |
+| selfie | flags.3?InputSecureFile | flags.3 | — |  |
+| translation | flags.6?Vector<InputSecureFile> | flags.6 | — |  |
+| files | flags.4?Vector<InputSecureFile> | flags.4 | — |  |
+| plain_data | flags.5?SecurePlainData | flags.5 | — |  |
 
 ## Flags
 
@@ -61,15 +58,6 @@ from miniproto.raw.types import InputSecureValue
 
 Public access: `miniproto.raw.types.InputSecureValue`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import InputSecureValue
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = InputSecureValue
-```
-
 ## Result family
 
 [`InputSecureValue`](/reference/telegram/types/results/input-secure-value/)
@@ -79,14 +67,4 @@ constructor_type = InputSecureValue
 - Result family: [`InputSecureValue`](/reference/telegram/types/results/input-secure-value/)
 - Accepted by: [`account.saveSecureValue`](/reference/telegram/functions/account/save-secure-value/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

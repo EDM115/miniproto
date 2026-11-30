@@ -18,10 +18,10 @@ module: "miniproto.auth.key_exchange"
 DHGenOk(nonce: int, server_nonce: int, new_nonce_hash1: int) -> None
 ```
 
-``dh_gen_ok`` response containing the first new-nonce hash.
+`dh_gen_ok` response containing the first new-nonce hash.
 
 **Parameters:**
 
-- **nonce** (<code>[int](#int)</code>) – Client nonce echoed by Telegram.
-- **server_nonce** (<code>[int](#int)</code>) – Server nonce echoed by Telegram.
-- **new_nonce_hash1** (<code>[int](#int)</code>) – Expected first confirmation hash for the new authorization key.
+- **nonce** (<code>int</code>) – Client nonce echoed by Telegram.
+- **server_nonce** (<code>int</code>) – Server nonce echoed by Telegram.
+- **new_nonce_hash1** (<code>int</code>) – Expected first confirmation hash for the new authorization key.

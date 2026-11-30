@@ -18,10 +18,10 @@ module: "miniproto.auth.key_exchange"
 ServerDHParamsOk(nonce: int, server_nonce: int, encrypted_answer: bytes) -> None
 ```
 
-Successful ``server_DH_params_ok`` wrapper for encrypted DH parameters.
+Successful `server_DH_params_ok` wrapper for encrypted DH parameters.
 
 **Parameters:**
 
-- **nonce** (<code>[int](#int)</code>) – Client nonce echoed by Telegram.
-- **server_nonce** (<code>[int](#int)</code>) – Server nonce echoed by Telegram.
-- **encrypted_answer** (<code>[bytes](#bytes)</code>) – Temporary-AES-IGE encrypted ``server_DH_inner_data`` bytes.
+- **nonce** (<code>int</code>) – Client nonce echoed by Telegram.
+- **server_nonce** (<code>int</code>) – Server nonce echoed by Telegram.
+- **encrypted_answer** (<code>bytes</code>) – Temporary-AES-IGE encrypted `server_DH_inner_data` bytes.

@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::crypto::native_available"
 source_path: "rust/miniproto/src/crypto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L92"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L94"
 aliases: ["miniproto._native.native_available"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L92)
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L94)
 - Python exposure: `miniproto._native.native_available` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -24,15 +24,13 @@ python_visible: true
 fn native_available() -> bool
 ```
 
-## cargo-docs-md rendering
-
 ### `native_available`
 
 ```rust
 fn native_available() -> bool
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:92-94`*
+*Defined in `rust/miniproto/src/crypto.rs:94-96`*
 
 Implements Python `native_available`, which always returns `true` while this compiled callable
 is importable. Python fallback selection happens before this function can be called.

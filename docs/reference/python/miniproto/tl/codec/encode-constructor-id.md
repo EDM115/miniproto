@@ -22,8 +22,8 @@ Encode a TL constructor identifier as an unsigned 32-bit value.
 
 **Parameters:**
 
-- **value** (<code>[int](#int)</code>) – Constructor ID; only its low 32 bits are encoded.
+- **value** (<code>int</code>) – Constructor ID; only its low 32 bits are encoded.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – Four little-endian constructor bytes.
+- <code>bytes</code> – Four little-endian constructor bytes.

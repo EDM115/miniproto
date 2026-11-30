@@ -22,6 +22,6 @@ Telegram peer reference suitable for high-level client operations.
 
 **Attributes:**
 
-- [**id**](#miniproto.types.Peer.id) (<code>[int](#int)</code>) – Telegram peer identifier.
-- [**kind**](#miniproto.types.Peer.kind) (<code>[PeerKind](#miniproto.types.PeerKind)</code>) – Peer category: user, chat, channel or the current account.
-- [**access_hash**](#miniproto.types.Peer.access_hash) (<code>[int](#int) | None</code>) – Optional Telegram access hash required for some peers.
+- **id** (<code>int</code>) – Telegram peer identifier.
+- **kind** (<code>[PeerKind](/reference/python/miniproto/types/peerkind/)</code>) – Peer category: user, chat, channel or the current account.
+- **access_hash** (<code>int | None</code>) – Optional Telegram access hash required for some peers.

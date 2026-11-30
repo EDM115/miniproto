@@ -13,6 +13,6 @@ module: "miniproto.connection.framing"
 
 ## `miniproto.connection.framing.TransportFrameCodec`
 
-Bases: <code>[Protocol](#typing.Protocol)</code>
+Bases: <code>Protocol</code>
 
 Incrementally encode and decode one MTProto TCP framing mode.

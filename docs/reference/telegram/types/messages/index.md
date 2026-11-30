@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: messages"
-description: "Layer 234 index of 99 canonical Telegram types in the messages namespace from tdlib."
+description: "Telegram types in the messages namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.messages"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 messages types
-
-Selected canonical types in this namespace: 99.
 
 ## Declarations
 

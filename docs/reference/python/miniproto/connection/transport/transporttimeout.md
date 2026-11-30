@@ -14,6 +14,6 @@ module: "miniproto.connection.transport"
 
 ## `miniproto.connection.transport.TransportTimeout`
 
-Bases: <code>[TransportError](#miniproto.connection.transport.TransportError)</code>, <code>[TimeoutError](#TimeoutError)</code>
+Bases: <code>[TransportError](/reference/python/miniproto/connection/transport/transporterror/)</code>, <code>TimeoutError</code>
 
 Raised when a transport read or write exceeds its configured deadline.

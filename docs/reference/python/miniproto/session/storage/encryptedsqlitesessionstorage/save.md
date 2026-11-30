@@ -22,4 +22,4 @@ Atomically replace changed encrypted domains on a worker thread.
 
 **Parameters:**
 
-- **data** (<code>[SessionPayload](#miniproto.session.storage.SessionPayload)</code>) – Session mapping or typed record to serialize and protect.
+- **data** (<code>SessionPayload</code>) – Session mapping or typed record to serialize and protect.

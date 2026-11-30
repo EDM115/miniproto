@@ -15,7 +15,7 @@
 </div>
 
 `miniproto` is an async-first Telegram MTProto client for Python. It includes authorization, encrypted sessions, raw API bindings, updates, peers, messages and bounded media transfers. A bundled Rust/PyO3 extension accelerates selected hot paths where benchmarks show a benefit.  
-The published `0.1.x` line is Alpha. Its API and operational defaults can change, including through breaking changes. Start with the [documentation website](https://miniproto.edm115.dev/) or the [five-minute quickstart](https://miniproto.edm115.dev/start/quickstart/).
+miniproto is in Alpha. Its API and operational defaults can change, including through breaking changes. Start with the [documentation website](https://miniproto.edm115.dev/) or the [five-minute quickstart](https://miniproto.edm115.dev/start/quickstart/).
 
 ## Install
 
@@ -35,49 +35,9 @@ For development from a source checkout, follow the [installation guide](https://
 
 The package requires Python 3.13+. Release automation targets standard CPython 3.13, 3.14 and 3.15 plus free-threaded CPython 3.14t and 3.15t, with native wheels for Linux glibc/musl, Windows and macOS on x86-64 and ARM64. Windows ARM64 and Intel macOS use the bundled Rust crypto backend. CPython 3.13t and ARMv7 are not supported.
 
-## Minimal in-memory quickstart
+## Connect to Telegram
 
-This uses in-memory storage, so it contacts Telegram but does not save session authorization state to disk:
-
-```python
-import os
-
-from miniproto import Client, ClientConfig, InMemorySessionStorage, event_loop
-
-
-async def main() -> None:
-    config = ClientConfig(
-        api_id=int(os.environ["MINIPROTO_API_ID"]),
-        api_hash=os.environ["MINIPROTO_API_HASH"],
-        session_storage=InMemorySessionStorage(),
-    )
-    async with Client(config) as client:
-        await client.sign_in_bot(os.environ["MINIPROTO_BOT_TOKEN"])
-        me = await client.get_me()
-        print(f"authorized bot ID: {me.id}")
-
-
-event_loop.run(main())
-```
-
-To persist a session, omit `session_storage` and set `MINIPROTO_SESSION_KEY` through a secret manager. Use a distinct `session_path` for each account. Encrypted SQLite refuses to initialize without enough key material. `InMemorySessionStorage` loses its state when the process ends. Read [Session Security](https://miniproto.edm115.dev/guides/session-security/) before persisting or moving authorization state.
-
-## Authorization and identity
-
-Phone authorization accepts sync or async callbacks for the login code and optional two-step-verification password:
-
-```python
-import getpass
-
-await client.sign_in_phone(
-    "+12025550123",
-    code_callback=lambda: getpass.getpass("Telegram login code: "),
-    password_callback=lambda: getpass.getpass("Two-step password: "),
-)
-me = await client.get_me()
-```
-
-Bots use `await client.sign_in_bot(token)`. Neither flow grants permissions Telegram has not assigned to the account and no credentialed example is part of the offline test suite.
+The [bot quickstart](https://miniproto.edm115.dev/start/quickstart/) signs in a bot and prints its identity using an in-memory session. For a user account, follow [phone authorization](https://miniproto.edm115.dev/start/authentication/). Set `MINIPROTO_SESSION_KEY` and choose a per-account session path before you persist a session.
 
 ## Raw API calls
 

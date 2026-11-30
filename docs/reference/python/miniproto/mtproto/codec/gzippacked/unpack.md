@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.codec.GzipPacked.unpack"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L181"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L187"
 aliases: ["miniproto.mtproto.GzipPacked.unpack"]
 module: "miniproto.mtproto.codec"
 ---
@@ -22,15 +22,15 @@ Decompress valid gzip members under input, output and member bounds.
 
 **Parameters:**
 
-- **max_output_size** (<code>[int](#int)</code>) – Maximum combined decompressed bytes, defaulting to 16 MiB.
-- **max_input_size** (<code>[int](#int)</code>) – Maximum compressed bytes including padding, defaulting to 32 MiB.
-- **max_members** (<code>[int](#int)</code>) – Maximum concatenated members including empty members, defaulting to 1024.
+- **max_output_size** (<code>int</code>) – Maximum combined decompressed bytes, defaulting to 16 MiB.
+- **max_input_size** (<code>int</code>) – Maximum compressed bytes including padding, defaulting to 32 MiB.
+- **max_members** (<code>int</code>) – Maximum concatenated members including empty members, defaulting to 1024.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – Uncompressed message-body bytes.
+- <code>bytes</code> – Uncompressed message-body bytes.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If a bound is not positive.
-- <code>[ProtocolValidationError](#miniproto.errors.ProtocolValidationError)</code> – If gzip data is invalid, truncated or exceeds a bound.
+- <code>ValueError</code> – If a bound is not positive.
+- <code>[ProtocolValidationError](/reference/python/miniproto/errors/protocolvalidationerror/)</code> – If gzip data is invalid, truncated or exceeds a bound.

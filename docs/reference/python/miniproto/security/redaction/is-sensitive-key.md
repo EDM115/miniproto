@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.security.redaction.is_sensitive_key"
 source_path: "src/miniproto/security/redaction.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L56"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L64"
 aliases: ["miniproto.security.is_sensitive_key"]
 module: "miniproto.security.redaction"
 ---
@@ -22,8 +22,8 @@ Return whether a mapping key is recognized as sensitive.
 
 **Parameters:**
 
-- **key** (<code>[object](#object)</code>) – Arbitrary mapping key converted to text for normalization.
+- **key** (<code>object</code>) – Arbitrary mapping key converted to text for normalization.
 
 **Returns:**
 
-- <code>[bool](#bool)</code> – ``True`` for known secret-bearing key names or compound variants.
+- <code>bool</code> – `True` for known secret-bearing key names or compound variants.

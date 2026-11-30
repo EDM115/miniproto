@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import logging
 import time
@@ -22,14 +23,7 @@ from miniproto.errors import (
 )
 from miniproto.observability import emit_event, get_logger, record_metric
 from miniproto.raw import functions, types
-from miniproto.session.models import (
-    DCOption,
-    PeerCacheEntry,
-    SessionRecord,
-    UpdateState,
-    UserIdentity,
-    session_record_from_mapping,
-)
+from miniproto.session.models import DCOption, PeerCacheEntry, SessionRecord, UpdateState, UserIdentity
 from miniproto.session.storage import SessionStorage
 
 Callback0 = Callable[[], Awaitable[str] | str]
@@ -90,27 +84,31 @@ class AuthService:
         """
         started = time.perf_counter()
         try:
-            sent = await self._invoke_auth(
-                functions.AuthSendCode(
-                    phone_number=phone,
-                    api_id=self.config.api_id,
-                    api_hash=self.config.api_hash,
-                    settings=types.CodeSettings(),
-                )
-            )
-            if isinstance(sent, types.AuthSentCodeSuccess):
-                await self._persist_authorization(sent.authorization, phone=phone, is_bot=False)
-                _emit_auth_event("auth.sign_in_phone", started, outcome="success", path="sent_code_success")
-                return sent.authorization
-            if not isinstance(sent, types.AuthSentCode):
-                raise RpcError("auth.sendCode returned an unexpected result", request="auth.sendCode")
-            code = await _resolve_callback(code_callback)
+            record = await self._load_record()
+            tokens = _future_auth_tokens(record.metadata)
+            path = "code"
             try:
-                authorization = await self._invoke_auth(
-                    functions.AuthSignIn(phone_number=phone, phone_code_hash=sent.phone_code_hash, phone_code=code)
+                sent = await self._invoke_auth(
+                    functions.AuthSendCode(
+                        phone_number=phone,
+                        api_id=self.config.api_id,
+                        api_hash=self.config.api_hash,
+                        settings=types.CodeSettings(logout_tokens=tuple(tokens) or None),
+                    )
                 )
+                if isinstance(sent, types.AuthSentCodeSuccess):
+                    authorization = sent.authorization
+                    path = "sent_code_success"
+                elif isinstance(sent, types.AuthSentCode):
+                    code = await _resolve_callback(code_callback)
+                    authorization = await self._invoke_auth(
+                        functions.AuthSignIn(phone_number=phone, phone_code_hash=sent.phone_code_hash, phone_code=code)
+                    )
+                else:
+                    raise RpcError("auth.sendCode returned an unexpected result", request="auth.sendCode")
             except PasswordRequired:
                 authorization = await self._sign_in_password(password_callback)
+                path = "password"
             if isinstance(authorization, types.AuthAuthorizationSignUpRequired):
                 raise SignUpRequired("phone number requires sign-up before sign-in")
             if not isinstance(authorization, types.AuthAuthorization):
@@ -119,7 +117,7 @@ class AuthService:
         except BaseException as exc:
             _emit_auth_event("auth.sign_in_phone", started, outcome="error", error_type=type(exc).__name__)
             raise
-        _emit_auth_event("auth.sign_in_phone", started, outcome="success", path="code")
+        _emit_auth_event("auth.sign_in_phone", started, outcome="success", path=path)
         return authorization
 
     async def sign_in_bot(self, token: str) -> object:
@@ -260,7 +258,7 @@ class AuthService:
         password_state = await self._invoke_auth(functions.AccountGetPassword())
         if not isinstance(password_state, types.AccountPassword):
             raise RpcError("account.getPassword returned an unexpected result", request="account.getPassword")
-        check = compute_check_password(password, password_state)
+        check = await asyncio.to_thread(compute_check_password, password, password_state)
         return await self._invoke_auth(functions.AuthCheckPassword(password=check))
 
     async def _invoke_auth(self, request: object) -> object:
@@ -297,8 +295,10 @@ class AuthService:
             record = _session_record_from_payload(payload, self.config.dc_id)
             peers = _upsert_self_peer(record.peers, user)
             metadata = dict(record.metadata)
-            if isinstance(future_auth_token, bytes):
-                metadata["future_auth_token"] = future_auth_token
+            if isinstance(future_auth_token, bytes) and future_auth_token:
+                tokens = [token for token in _future_auth_tokens(metadata) if token != future_auth_token]
+                metadata.pop("future_auth_token", None)
+                metadata["future_auth_tokens"] = [*tokens, future_auth_token][-20:]
             return replace(
                 record,
                 dc_id=record.dc_id or self.config.dc_id,
@@ -313,6 +313,22 @@ class AuthService:
     async def _load_record(self) -> SessionRecord:
         """Load the persisted session as the current structured record."""
         return _session_record_from_payload(await self.storage.load(), self.config.dc_id)
+
+
+def _future_auth_tokens(metadata: Mapping[str, Any]) -> list[bytes]:
+    """Read the most recent future auth tokens from current or historical session metadata.
+
+    Args:
+        metadata: Session metadata loaded before sending a login code.
+    """
+    values = metadata.get("future_auth_tokens", ())
+    tokens = (
+        [token for token in values if isinstance(token, bytes) and token] if isinstance(values, list | tuple) else []
+    )
+    old_token = metadata.get("future_auth_token")
+    if isinstance(old_token, bytes) and old_token and old_token not in tokens:
+        tokens.append(old_token)
+    return tokens[-20:]
 
 
 def _identity_from_authorization(
@@ -344,11 +360,9 @@ def _session_record_from_payload(loaded: Mapping[str, Any] | None, dc_id: int) -
         loaded: Persisted mapping or ``None`` for an empty session.
         dc_id: Default data-center ID used for empty and legacy records.
     """
-    if loaded is None:
-        return SessionRecord(dc_id=dc_id)
-    if _looks_like_phase2_record(loaded):
-        return session_record_from_mapping(loaded)
-    return _record_from_legacy_mapping(loaded, dc_id)
+    from miniproto.invoke import load_session_record
+
+    return load_session_record(loaded, dc_id)
 
 
 def _upsert_self_peer(peers: tuple[PeerCacheEntry, ...], user: UserIdentity) -> tuple[PeerCacheEntry, ...]:
@@ -370,42 +384,6 @@ def _upsert_self_peer(peers: tuple[PeerCacheEntry, ...], user: UserIdentity) -> 
         peer for peer in peers if not (peer.kind == "self" or (peer.kind == "user" and peer.id == user.id))
     )
     return (entry, *remaining)
-
-
-def _record_from_legacy_mapping(data: Mapping[str, Any], dc_id: int) -> SessionRecord:
-    """Convert a pre-record session mapping to the current session-record schema.
-
-    Args:
-        data: Legacy persisted session mapping.
-        dc_id: Default data-center ID when the legacy mapping omits one.
-    """
-    payload = dict(data)
-    record_data: dict[str, Any] = {
-        "version": 1,
-        "dc_id": _optional_int(payload.get("dc_id")) or dc_id,
-        "auth_key": payload.get("auth_key") if isinstance(payload.get("auth_key"), Mapping) else None,
-        "dc_options": payload.get("dc_options", ()),
-        "user": payload.get("user") if isinstance(payload.get("user"), Mapping) else None,
-        "update_state": payload.get("update_state"),
-        "peers": payload.get("peers", ()),
-        "metadata": {
-            key: value
-            for key, value in payload.items()
-            if key not in {"dc_id", "auth_key", "dc_options", "user", "update_state", "peers"}
-        },
-    }
-    if isinstance(payload.get("auth_key"), bytes):
-        record_data["auth_key"] = {"dc_id": record_data["dc_id"], "key": payload["auth_key"], "key_id": None}
-    return session_record_from_mapping(record_data)
-
-
-def _looks_like_phase2_record(data: Mapping[str, Any]) -> bool:
-    """Return whether a mapping contains fields of the structured session format.
-
-    Args:
-        data: Candidate persisted session mapping.
-    """
-    return "version" in data and any(key in data for key in ("dc_options", "user", "update_state", "peers", "metadata"))
 
 
 async def _resolve_callback(callback: Callback0) -> str:

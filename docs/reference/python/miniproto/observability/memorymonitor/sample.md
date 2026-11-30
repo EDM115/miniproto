@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.observability.MemoryMonitor.sample"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L181"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L183"
 aliases: ["miniproto.MemoryMonitor.sample"]
 module: "miniproto.observability"
 ---
@@ -22,4 +22,4 @@ Capture and retain an additional snapshot.
 
 **Returns:**
 
-- <code>[ResourceSnapshot](#miniproto.observability.ResourceSnapshot)</code> – The newly captured snapshot.
+- <code>[ResourceSnapshot](/reference/python/miniproto/observability/resourcesnapshot/)</code> – The newly captured snapshot.

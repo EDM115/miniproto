@@ -14,6 +14,6 @@ module: "miniproto.connection.transport"
 
 ## `miniproto.connection.transport.TransportClosed`
 
-Bases: <code>[TransportError](#miniproto.connection.transport.TransportError)</code>
+Bases: <code>[TransportError](/reference/python/miniproto/connection/transport/transporterror/)</code>
 
 Raised when a transport operation is attempted on a closed connection.

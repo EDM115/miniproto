@@ -1,12 +1,26 @@
 from __future__ import annotations
 
-from live_helpers import authorized_user_client, live_client, require_bot_token, stored_user
+import pytest
+from live_helpers import authorized_user_client, live_client, require_bot_token, require_test_dc_account, stored_user
 
 from miniproto import event_loop
 
 
 def run(coro):
     return event_loop.run(coro)
+
+
+def test_live_test_dc_phone_auth_get_me(monkeypatch: pytest.MonkeyPatch) -> None:
+    phone, code, password = require_test_dc_account(monkeypatch)
+
+    async def scenario() -> None:
+        async with live_client("test-dc-user", real=False) as client:
+            await client.sign_in_phone(phone, lambda: code, (lambda: password) if password is not None else None)
+            me = await client.get_me(refresh=True)
+            assert me.is_self and not me.is_bot
+            assert me.id > 0
+
+    run(scenario())
 
 
 def test_live_bot_auth_get_me() -> None:

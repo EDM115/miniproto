@@ -23,13 +23,9 @@ python_visible: false
 - [`miniproto_native::transport::quick_ack_token`](./quick-ack-token/)
 - [`miniproto_native::transport::register`](./register/)
 
-## cargo-docs-md rendering
-
 *miniproto_native / [transport](index.md)*
 
 ---
-
-# Module `transport`
 
 Registers TCP transport framing callables and the stateful codec class.
 Stateful native codecs for Telegram TCP abridged, intermediate and padded-intermediate frames.
@@ -37,72 +33,30 @@ Stateful native codecs for Telegram TCP abridged, intermediate and padded-interm
 `miniproto._native.TransportCodec` accepts fragmented input and emits payload, quick-ACK and transport-error events. Its framing validation raises `ValueError`, which the Python adapter converts to `ProtocolValidationError` on receive and `TransportError` on encode. PyO3 conversion errors propagate unchanged.
 `FramePump` uses no Python objects. Its Python wrappers remain attached during parsing, encoding and result conversion, holding the GIL on GIL-enabled builds. Quick-ACK hashing can detach for large packets.
 
-## Contents
-
-- [Structs](#structs)
-  - [`TransportCodec`](#transportcodec)
-  - [`FramePump`](#framepump)
-- [Enums](#enums)
-  - [`TransportMode`](#transportmode)
-  - [`FrameEvent`](#frameevent)
-- [Functions](#functions)
-  - [`register`](#register)
-  - [`quick_ack_token`](#quick-ack-token)
-  - [`__pyfunction_quick_ack_token`](#pyfunction-quick-ack-token)
-  - [`quick_ack_token_raw`](#quick-ack-token-raw)
-  - [`encode_length_prefixed`](#encode-length-prefixed)
-  - [`padded_packet_length`](#padded-packet-length)
-  - [`to_fixed`](#to-fixed)
-- [Type Aliases](#type-aliases)
-  - [`PythonFrameEvent`](#pythonframeevent)
-- [Constants](#constants)
-  - [`ABRIDGED_LONG_MARKER`](#abridged-long-marker)
-  - [`QUICK_ACK_MASK`](#quick-ack-mask)
-  - [`PADDED_QUICK_ACK_MARKER`](#padded-quick-ack-marker)
-  - [`MAX_TRANSPORT_PADDING`](#max-transport-padding)
-  - [`RETAINED_BUFFER_LIMIT`](#retained-buffer-limit)
-
-## Quick Reference
-
-| Item | Kind | Description |
-|------|------|-------------|
-| [`TransportCodec`](#transportcodec) | struct | Python-visible incremental TCP framing codec, exported as `miniproto._native.TransportCodec`. |
-| [`FramePump`](#framepump) | struct | Parser/encoder retaining incomplete input without accessing Python objects |
-| [`TransportMode`](#transportmode) | enum | Supported Telegram TCP framing modes selected by their Python wire-name strings. |
-| [`FrameEvent`](#frameevent) | enum | One native frame-pump result before it is converted to a Python return shape. |
-| [`register`](#register) | fn | Registers Python `TransportCodec` and `quick_ack_token` on `miniproto._native`. |
-| [`quick_ack_token`](#quick-ack-token) | fn | Computes the flagged quick-ACK token for Python `quick_ack_token`. |
-| [`__pyfunction_quick_ack_token`](#pyfunction-quick-ack-token) | fn |  |
-| [`quick_ack_token_raw`](#quick-ack-token-raw) | fn | Computes a quick-ACK token without Python argument conversion or GIL interaction. |
-| [`encode_length_prefixed`](#encode-length-prefixed) | fn | Encodes a four-byte little-endian length prefix and payload, optionally setting quick-ACK bit. |
-| [`padded_packet_length`](#padded-packet-length) | fn | Determines the embedded MTProto packet length within a padded-intermediate payload. |
-| [`to_fixed`](#to-fixed) | fn | Converts a slice to an exact fixed-width array for frame header decoding. |
-| [`PythonFrameEvent`](#pythonframeevent) | type | Python `feed_data` event tuple: kind, payload, numeric detail, quick-ACK request flag. |
-| [`ABRIDGED_LONG_MARKER`](#abridged-long-marker) | const | Abridged header byte that introduces its three-byte word-length form. |
-| [`QUICK_ACK_MASK`](#quick-ack-mask) | const | Wire bit that asks the peer to return a quick-ACK token. |
-| [`PADDED_QUICK_ACK_MARKER`](#padded-quick-ack-marker) | const | Padded-intermediate payload marker identifying a quick-ACK response. |
-| [`MAX_TRANSPORT_PADDING`](#max-transport-padding) | const | Maximum random padding bytes allowed by padded-intermediate TCP framing. |
-| [`RETAINED_BUFFER_LIMIT`](#retained-buffer-limit) | const | Largest drained receive-buffer allocation retained for later chunks. |
-
 ## Structs
 
 ### `TransportCodec`
 
 ```rust
 struct TransportCodec {
-    pump: FramePump,
+    decoder: std::sync::Mutex<FramePump>,
+    encoder: FrameEncoder,
 }
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:133-136`*
+*Defined in `rust/miniproto/src/transport.rs:149-154`*
 
 Python-visible incremental TCP framing codec, exported as `miniproto._native.TransportCodec`.
 
 #### Fields
 
-- **`pump`**: `FramePump`
+- **`decoder`**: `std::sync::Mutex<FramePump>`
 
   Stateful native parser and encoder backing this Python object.
+
+- **`encoder`**: `FrameEncoder`
+
+  Immutable outgoing transport framing parameters.
 
 #### Implementations
 
@@ -148,7 +102,7 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
   - `quick_ack`: Whether to set the outbound quick-ACK request bit where the mode supports it.
 
-- <span id="transportcodec-feed-data"></span>`fn feed_data(&mut self, data: &[u8]) -> PyResult<Vec<(u8, Vec<u8>, i64, bool)>>`
+- <span id="transportcodec-feed-data"></span>`fn feed_data(&self, data: &[u8]) -> PyResult<Vec<(u8, Vec<u8>, i64, bool)>>`
 
   Feeds Python `feed_data(data)` and returns tagged native event tuples.
 
@@ -166,7 +120,7 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
   - `data`: Newly received TCP bytes to append to this codec's buffered stream.
 
-- <span id="transportcodec-feed-transport-data"></span>`fn feed_transport_data(&mut self, py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyAny>>>`
+- <span id="transportcodec-feed-transport-data"></span>`fn feed_transport_data(&self, py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyAny>>>`
 
   Feeds compatibility `feed_transport_data(data)` and returns bytes or integer Python events.
 
@@ -206,7 +160,7 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
 - <span id="transportcodec-pyclass-const-name"></span>`const NAME: &str`
 
-- <span id="transportcodec-pyclass-type-frozen"></span>`type Frozen = False`
+- <span id="transportcodec-pyclass-type-frozen"></span>`type Frozen = True`
 
 ##### `impl PyClassImpl for TransportCodec`
 
@@ -218,7 +172,7 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
 - <span id="transportcodec-pyclassimpl-type-threadchecker"></span>`type ThreadChecker = NoopThreadChecker`
 
-- <span id="transportcodec-pyclassimpl-type-pyclassmutability"></span>`type PyClassMutability = <<PyAny as PyClassBaseType>::PyClassMutability as PyClassMutability>::MutableChild`
+- <span id="transportcodec-pyclassimpl-type-pyclassmutability"></span>`type PyClassMutability = <<PyAny as PyClassBaseType>::PyClassMutability as PyClassMutability>::ImmutableChild`
 
 - <span id="transportcodec-pyclassimpl-type-dict"></span>`type Dict = PyClassDummySlot`
 
@@ -264,6 +218,111 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
 ##### `impl Ungil for TransportCodec`
 
+### `FrameEncoder`
+
+```rust
+struct FrameEncoder {
+    mode: TransportMode,
+    max_payload_size: usize,
+}
+```
+
+*Defined in `rust/miniproto/src/transport.rs:257-262`*
+
+Immutable inputs used to frame outgoing packets.
+
+#### Fields
+
+- **`mode`**: `TransportMode`
+
+  TCP framing mode selected for this connection.
+
+- **`max_payload_size`**: `usize`
+
+  Upper bound for the unframed payload size.
+
+#### Implementations
+
+- <span id="frameencoder-encode-packet"></span>`fn encode_packet(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>>`
+
+  Encodes one payload using the pump's configured TCP transport mode.
+
+  
+
+  Returns `ValueError` for size/alignment violations or downstream frame construction errors.
+
+  
+
+  # Arguments
+
+  
+
+  - `payload`: Complete MTProto payload to frame.
+
+  - `quick_ack`: Whether to set the outbound quick-ACK request bit where allowed.
+
+- <span id="frameencoder-encode-abridged"></span>`fn encode_abridged(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>>`
+
+  Encodes an abridged frame with a one- or four-byte word-count header.
+
+  
+
+  Returns `ValueError` unless `payload` is four-byte aligned and representable on the wire.
+
+  
+
+  # Arguments
+
+  
+
+  - `payload`: Four-byte-aligned MTProto payload to frame.
+
+  - `quick_ack`: Whether to set abridged's quick-ACK request bit.
+
+- <span id="frameencoder-encode-intermediate"></span>`fn encode_intermediate(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>>`
+
+  Encodes an intermediate frame with a flagged four-byte byte-count header.
+
+  
+
+  Returns `ValueError` for unrepresentable transport lengths.
+
+  
+
+  # Arguments
+
+  
+
+  - `payload`: MTProto payload to frame.
+
+  - `quick_ack`: Whether to set intermediate's quick-ACK request bit.
+
+- <span id="frameencoder-encode-padded-intermediate"></span>`fn encode_padded_intermediate(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>>`
+
+  Encodes an intermediate frame with random zero-to-fifteen-byte padding.
+
+  
+
+  Returns `ValueError` for arithmetic, size or operating-system randomness failures.
+
+  
+
+  # Arguments
+
+  
+
+  - `payload`: MTProto payload to frame before random transport padding.
+
+  - `quick_ack`: Whether to set the intermediate quick-ACK request bit.
+
+#### Trait Implementations
+
+##### `impl Same for FrameEncoder`
+
+- <span id="frameencoder-same-type-output"></span>`type Output = T`
+
+##### `impl Ungil for FrameEncoder`
+
 ### `FramePump`
 
 ```rust
@@ -276,9 +335,9 @@ struct FramePump {
 }
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:221-232`*
+*Defined in `rust/miniproto/src/transport.rs:265-276`*
 
-Parser/encoder retaining incomplete input without accessing Python objects
+Parser retaining incomplete input without accessing Python objects
 
 #### Fields
 
@@ -324,206 +383,6 @@ Parser/encoder retaining incomplete input without accessing Python objects
 
   - `server_side`: Whether quick-ACK request bits are decoded as payload metadata.
 
-- <span id="framepump-encode-packet"></span>`fn encode_packet(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>>`
-
-  Encodes one payload using the pump's configured TCP transport mode.
-
-  
-
-  Returns `ValueError` for size/alignment violations or downstream frame construction errors.
-
-  
-
-  # Arguments
-
-  
-
-  - `payload`: Complete MTProto payload to frame.
-
-  - `quick_ack`: Whether to set the outbound quick-ACK request bit where allowed.
-
-- <span id="framepump-encode-abridged"></span>`fn encode_abridged(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>>`
-
-  Encodes an abridged frame with a one- or four-byte word-count header.
-
-  
-
-  Returns `ValueError` unless `payload` is four-byte aligned and representable on the wire.
-
-  
-
-  # Arguments
-
-  
-
-  - `payload`: Four-byte-aligned MTProto payload to frame.
-
-  - `quick_ack`: Whether to set abridged's quick-ACK request bit.
-
-- <span id="framepump-encode-intermediate"></span>`fn encode_intermediate(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>>`
-
-  Encodes an intermediate frame with a flagged four-byte byte-count header.
-
-  
-
-  Returns `ValueError` for unrepresentable transport lengths.
-
-  
-
-  # Arguments
-
-  
-
-  - `payload`: MTProto payload to frame.
-
-  - `quick_ack`: Whether to set intermediate's quick-ACK request bit.
-
-- <span id="framepump-encode-padded-intermediate"></span>`fn encode_padded_intermediate(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>>`
-
-  Encodes an intermediate frame with random zero-to-fifteen-byte padding.
-
-  
-
-  Returns `ValueError` for arithmetic, size or operating-system randomness failures.
-
-  
-
-  # Arguments
-
-  
-
-  - `payload`: MTProto payload to frame before random transport padding.
-
-  - `quick_ack`: Whether to set the intermediate quick-ACK request bit.
-
-- <span id="framepump-feed-data"></span>`fn feed_data(&mut self, data: &[u8]) -> PyResult<Vec<FrameEvent>>` — [`FrameEvent`](#frameevent)
-
-  Buffers `data`, parses every complete frame and retains a partial suffix for later input.
-
-  
-
-  Returns parsed events or a Python exception for allocation, overflow or invalid framing.
-
-  
-
-  # Arguments
-
-  
-
-  - `data`: Newly received TCP bytes to append before parsing complete frames.
-
-- <span id="framepump-parse-one"></span>`fn parse_one(&self) -> PyResult<Option<(FrameEvent, usize)>>` — [`FrameEvent`](#frameevent)
-
-  Attempts to parse one complete frame without mutating the receive buffer.
-
-  
-
-  Returns `None` for an incomplete frame or a Python exception for malformed framing.
-
-- <span id="framepump-parse-abridged"></span>`fn parse_abridged(&self) -> PyResult<Option<(FrameEvent, usize)>>` — [`FrameEvent`](#frameevent)
-
-  Parses one abridged frame or client-side quick-ACK response from buffered input.
-
-  
-
-  Returns `None` while incomplete and `ValueError` for oversized or overflowing frames.
-
-- <span id="framepump-parse-intermediate"></span>`fn parse_intermediate(&self, padded: bool) -> PyResult<Option<(FrameEvent, usize)>>` — [`FrameEvent`](#frameevent)
-
-  Parses one intermediate or padded-intermediate frame from buffered input.
-
-  
-
-  `padded` selects padded payload processing. Returns `None` while incomplete or `ValueError`
-
-  for invalid lengths and protocol-incompatible quick-ACK forms.
-
-  
-
-  # Arguments
-
-  
-
-  - `padded`: Whether the wire payload carries padded-intermediate transport suffix bytes.
-
-- <span id="framepump-payload-event"></span>`fn payload_event(&self, payload: Vec<u8>, padded: bool, quick_ack_requested: bool) -> PyResult<FrameEvent>` — [`FrameEvent`](#frameevent)
-
-  Converts a complete raw transport payload to an application, ACK or error event.
-
-  
-
-  Removes padded-intermediate suffix bytes after checking the packet shape and padding length. Invalid shape or excess payload length returns `ValueError`. Random padding byte values are unrestricted.
-
-  
-
-  # Arguments
-
-  
-
-  - `payload`: Complete raw payload after its transport frame prefix.
-
-  - `padded`: Whether to classify and remove padded-intermediate suffix bytes.
-
-  - `quick_ack_requested`: Whether the inbound frame header requested a quick ACK.
-
-- <span id="framepump-validate-frame-length"></span>`fn validate_frame_length(&self, payload_length: usize, padded: bool) -> PyResult<()>`
-
-  Validates a declared frame payload length against this pump's configured maximum.
-
-  
-
-  Adds the allowed padded-mode suffix and returns `ValueError` on overflow or excess.
-
-  
-
-  # Arguments
-
-  
-
-  - `payload_length`: Declared transport payload size in bytes.
-
-  - `padded`: Whether the frame may include up to `MAX_TRANSPORT_PADDING` bytes.
-
-- <span id="framepump-read-slice"></span>`fn read_slice(&self, offset: usize, length: usize) -> PyResult<&[u8]>`
-
-  Borrows a checked range from the accumulated receive buffer.
-
-  
-
-  Returns `ValueError` rather than panicking on overflow or a truncated frame.
-
-  
-
-  # Arguments
-
-  
-
-  - `offset`: Absolute buffered-stream offset at which the range begins.
-
-  - `length`: Number of bytes to borrow.
-
-- <span id="framepump-read-fixed"></span>`fn read_fixed<const N: usize>(&self, offset: usize) -> PyResult<[u8; N]>`
-
-  Reads an exactly `N`-byte receive-buffer field at `offset`.
-
-  
-
-  Returns `ValueError` for missing bytes.
-
-  
-
-  # Arguments
-
-  
-
-  - `N`: Compile-time field width to read.
-
-  - `offset`: Absolute buffered-stream offset at which the field begins.
-
-- <span id="framepump-compact"></span>`fn compact(&mut self)`
-
-  Discards consumed bytes and releases oversized capacity when the buffer is fully drained
-
 #### Trait Implementations
 
 ##### `impl Same for FramePump`
@@ -544,7 +403,7 @@ enum TransportMode {
 }
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:82-89`*
+*Defined in `rust/miniproto/src/transport.rs:98-105`*
 
 Supported Telegram TCP framing modes selected by their Python wire-name strings.
 
@@ -619,7 +478,7 @@ enum FrameEvent {
 }
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:113-129`*
+*Defined in `rust/miniproto/src/transport.rs:129-145`*
 
 One native frame-pump result before it is converted to a Python return shape.
 
@@ -669,34 +528,34 @@ One native frame-pump result before it is converted to a Python return shape.
 fn register(m: &Bound<'_, pyo3::types::PyModule>) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:35-39`*
+*Defined in `rust/miniproto/src/transport.rs:38-42`*
 
 Registers Python `TransportCodec` and `quick_ack_token` on `miniproto._native`.
 
 Returns a PyO3 exception if either export cannot be installed.
 
-# Arguments
+#### Arguments
 
 - `m`: The Python extension module receiving the transport exports.
 
 ### `quick_ack_token`
 
 ```rust
-fn quick_ack_token(py: Python<'_>, auth_key: Vec<u8>, encrypted_packet: Vec<u8>) -> PyResult<u32>
+fn quick_ack_token(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, encrypted_packet: std::borrow::Cow<'_, [u8]>) -> PyResult<u32>
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:52-57`*
+*Defined in `rust/miniproto/src/transport.rs:55-64`*
 
 Computes the flagged quick-ACK token for Python `quick_ack_token`.
 
 The 256-byte `auth_key` and nonempty encrypted portion of `encrypted_packet` are validated.
 Returns the token with the quick-ACK bit set or `ValueError` for invalid packet/key input.
 
-# Arguments
+#### Arguments
 
 - `py`: Acquired Python token used to detach hashing for sufficiently large packets.
 - `auth_key`: 256-byte MTProto authorization key used by the quick-ACK hash schedule.
-- `encrypted_packet`: Full MTProto packet whose nonempty encrypted suffix is hashed.
+- `encrypted_packet`: Complete client-to-server packet whose decrypted and padded payload determines the token.
 
 ### `__pyfunction_quick_ack_token`
 
@@ -704,7 +563,7 @@ Returns the token with the quick-ACK bit set or `ValueError` for invalid packet/
 unsafe fn __pyfunction_quick_ack_token<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:51`*
+*Defined in `rust/miniproto/src/transport.rs:54`*
 
 ### `quick_ack_token_raw`
 
@@ -712,14 +571,14 @@ unsafe fn __pyfunction_quick_ack_token<'py>(py: Python<'py>, _slf: *mut ffi::PyO
 fn quick_ack_token_raw(auth_key: &[u8], encrypted_packet: &[u8]) -> PyResult<u32>
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:65-78`*
+*Defined in `rust/miniproto/src/transport.rs:72-94`*
 
 Computes a quick-ACK token without Python argument conversion or GIL interaction.
 
-# Arguments
+#### Arguments
 
 - `auth_key`: 256-byte MTProto authorization key used by the quick-ACK hash schedule.
-- `encrypted_packet`: Full MTProto packet whose nonempty encrypted suffix is hashed.
+- `encrypted_packet`: Complete client-to-server packet whose decrypted and padded payload determines the token.
 
 ### `encode_length_prefixed`
 
@@ -727,13 +586,13 @@ Computes a quick-ACK token without Python argument conversion or GIL interaction
 fn encode_length_prefixed(payload: &[u8], payload_length: u32, quick_ack: bool) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:636-649`*
+*Defined in `rust/miniproto/src/transport.rs:699-712`*
 
 Encodes a four-byte little-endian length prefix and payload, optionally setting quick-ACK bit.
 
 Returns `ValueError` if header-plus-payload length overflows `usize`.
 
-# Arguments
+#### Arguments
 
 - `payload`: Bytes to follow the four-byte header.
 - `payload_length`: Already validated wire length, excluding the header.
@@ -745,14 +604,14 @@ Returns `ValueError` if header-plus-payload length overflows `usize`.
 fn padded_packet_length(payload: &[u8]) -> PyResult<usize>
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:659-686`*
+*Defined in `rust/miniproto/src/transport.rs:722-749`*
 
 Determines the embedded MTProto packet length within a padded-intermediate payload.
 
 Returns `ValueError` for malformed unencrypted or encrypted packet shapes; it deliberately
 does not treat arbitrary encrypted payload bytes as transport error indicators.
 
-# Arguments
+#### Arguments
 
 - `payload`: Padded-intermediate contents containing an embedded MTProto packet and suffix.
 
@@ -762,13 +621,13 @@ does not treat arbitrary encrypted payload bytes as transport error indicators.
 fn to_fixed<const N: usize>(data: &[u8]) -> PyResult<[u8; N]>
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:696-699`*
+*Defined in `rust/miniproto/src/transport.rs:759-762`*
 
 Converts a slice to an exact fixed-width array for frame header decoding.
 
 Returns `ValueError` rather than panicking on an unexpected length.
 
-# Arguments
+#### Arguments
 
 - `N`: Compile-time width required by the caller.
 - `data`: Slice expected to contain exactly `N` bytes.
@@ -781,7 +640,7 @@ Returns `ValueError` rather than panicking on an unexpected length.
 type PythonFrameEvent = (u8, Vec<u8>, i64, bool);
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:26`*
+*Defined in `rust/miniproto/src/transport.rs:29`*
 
 Python `feed_data` event tuple: kind, payload, numeric detail, quick-ACK request flag.
 
@@ -792,7 +651,7 @@ Python `feed_data` event tuple: kind, payload, numeric detail, quick-ACK request
 const ABRIDGED_LONG_MARKER: u8 = 127u8;
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:16`*
+*Defined in `rust/miniproto/src/transport.rs:19`*
 
 Abridged header byte that introduces its three-byte word-length form.
 
@@ -801,7 +660,7 @@ Abridged header byte that introduces its three-byte word-length form.
 const QUICK_ACK_MASK: u32 = 2_147_483_648u32;
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:18`*
+*Defined in `rust/miniproto/src/transport.rs:21`*
 
 Wire bit that asks the peer to return a quick-ACK token.
 
@@ -810,7 +669,7 @@ Wire bit that asks the peer to return a quick-ACK token.
 const PADDED_QUICK_ACK_MARKER: [u8; 4];
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:20`*
+*Defined in `rust/miniproto/src/transport.rs:23`*
 
 Padded-intermediate payload marker identifying a quick-ACK response.
 
@@ -819,7 +678,7 @@ Padded-intermediate payload marker identifying a quick-ACK response.
 const MAX_TRANSPORT_PADDING: usize = 15usize;
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:22`*
+*Defined in `rust/miniproto/src/transport.rs:25`*
 
 Maximum random padding bytes allowed by padded-intermediate TCP framing.
 
@@ -828,6 +687,6 @@ Maximum random padding bytes allowed by padded-intermediate TCP framing.
 const RETAINED_BUFFER_LIMIT: usize = 1_048_576usize;
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:24`*
+*Defined in `rust/miniproto/src/transport.rs:27`*
 
 Largest drained receive-buffer allocation retained for later chunks.

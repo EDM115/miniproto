@@ -3,31 +3,27 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_double as decode_double
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_double as encode_double
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -87,8 +83,7 @@ class InputPeerChannelFromMessage(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("InputPeer", self.peer))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_long(self.channel_id))
+        output.extend(pack("<iq", self.msg_id, self.channel_id))
         return bytes(output)
 
     @classmethod
@@ -2245,9 +2240,7 @@ class ChannelFull(TLConstructor):
             output.extend(encode_int(self.banned_count))
         if self.online_count is not None:
             output.extend(encode_int(self.online_count))
-        output.extend(encode_int(self.read_inbox_max_id))
-        output.extend(encode_int(self.read_outbox_max_id))
-        output.extend(encode_int(self.unread_count))
+        output.extend(pack("<iii", self.read_inbox_max_id, self.read_outbox_max_id, self.unread_count))
         output.extend(encode_value("Photo", self.chat_photo))
         output.extend(encode_value("PeerNotifySettings", self.notify_settings))
         if self.exported_invite is not None:
@@ -2748,8 +2741,7 @@ class UpdateFolderPeers(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_vector(self.folder_peers, "FolderPeer"))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<ii", self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -3006,8 +2998,7 @@ class Updates(TLConstructor):
         output.extend(encode_vector(self.updates, "Update"))
         output.extend(encode_vector(self.users, "User"))
         output.extend(encode_vector(self.chats, "Chat"))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.seq))
+        output.extend(pack("<ii", self.date, self.seq))
         return bytes(output)
 
     @classmethod
@@ -3123,9 +3114,7 @@ class MessageEntityMentionName(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
-        output.extend(encode_long(self.user_id))
+        output.extend(pack("<iiq", self.offset, self.length, self.user_id))
         return bytes(output)
 
     @classmethod
@@ -4156,8 +4145,7 @@ class InputAiComposeToneID(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         return bytes(output)
 
     @classmethod

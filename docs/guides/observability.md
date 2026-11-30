@@ -5,8 +5,6 @@ slug: /guides/observability
 generated: false
 ---
 
-# Observability
-
 Call the package logging configuration before client activity begins. It installs one handler on the `miniproto` root logger, clears handlers already attached to that logger and sets `propagate` to `False`. It controls the `miniproto` logger branch, not unrelated application loggers.
 
 ```python

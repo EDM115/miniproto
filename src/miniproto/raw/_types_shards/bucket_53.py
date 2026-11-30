@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -122,8 +114,7 @@ class InputFileBig(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_int(self.parts))
+        output.extend(pack("<qi", self.id, self.parts))
         output.extend(encode_string(self.name))
         return bytes(output)
 
@@ -516,8 +507,7 @@ class UpdatePinnedMessages(TLConstructor):
         output.extend(encode_int(flags))
         output.extend(encode_value("Peer", self.peer))
         output.extend(encode_vector(self.messages, "int"))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<ii", self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -600,8 +590,7 @@ class NearestDc(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_string(self.country))
-        output.extend(encode_int(self.this_dc))
-        output.extend(encode_int(self.nearest_dc))
+        output.extend(pack("<ii", self.this_dc, self.nearest_dc))
         return bytes(output)
 
     @classmethod
@@ -777,8 +766,7 @@ class InputDocument(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         output.extend(encode_bytes(self.file_reference))
         return bytes(output)
 
@@ -1121,11 +1109,7 @@ class PhoneCall(TLConstructor):
         if self.custom_parameters is not None:
             flags |= 128
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.admin_id))
-        output.extend(encode_long(self.participant_id))
+        output.extend(pack("<qqiqq", self.id, self.access_hash, self.date, self.admin_id, self.participant_id))
         output.extend(encode_bytes(self.g_a_or_b))
         output.extend(encode_long(self.key_fingerprint))
         output.extend(encode_value("PhoneCallProtocol", self.protocol))
@@ -1392,8 +1376,7 @@ class PopularContact(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.client_id))
-        output.extend(encode_int(self.importers))
+        output.extend(pack("<qi", self.client_id, self.importers))
         return bytes(output)
 
     @classmethod
@@ -2085,9 +2068,7 @@ class BotBusinessConnection(TLConstructor):
             flags |= 4
         output.extend(encode_int(flags))
         output.extend(encode_string(self.connection_id))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_int(self.dc_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qii", self.user_id, self.dc_id, self.date))
         if self.rights is not None:
             output.extend(encode_value("BusinessBotRights", self.rights))
         return bytes(output)

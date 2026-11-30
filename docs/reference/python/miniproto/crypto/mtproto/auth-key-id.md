@@ -22,14 +22,14 @@ Return the MTProto auth-key identifier.
 
 **Parameters:**
 
-- **auth_key** (<code>[bytes](#bytes)</code>) – Exactly 256 bytes of MTProto authorization-key material.
+- **auth_key** (<code>bytes</code>) – Exactly 256 bytes of MTProto authorization-key material.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – The eight-byte SHA-1-derived key identifier.
+- <code>bytes</code> – The eight-byte SHA-1-derived key identifier.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If ``auth_key`` is not exactly 256 bytes.
+- <code>ValueError</code> – If `auth_key` is not exactly 256 bytes.
 
 Uses the C-backed Python SHA-1 path selected by :func:`mtproto_auth_key_id`.

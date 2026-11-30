@@ -25,10 +25,11 @@ from miniproto import (
     event_loop,
 )
 from miniproto.auth.bootstrap import ensure_auth_key
+from miniproto.auth.dc import select_dc_option
 from miniproto.auth.key_exchange import AuthKeyExchangeResult
 from miniproto.auth.service import AuthService
 from miniproto.client import _CachedSessionStorage, _MediaInvokeContext
-from miniproto.connection.sender import MTProtoSender
+from miniproto.connection.sender import MTProtoSender, QuickAckReceipt
 from miniproto.connection.transport import TransportClosed, TransportError
 from miniproto.errors import (
     AmbiguousRpcResult,
@@ -44,6 +45,7 @@ from miniproto.errors import (
     ResultTypeMismatch,
     RpcError,
     SessionStorageError,
+    TransportFlood,
     classify_rpc_error,
 )
 from miniproto.invoke import (
@@ -55,6 +57,8 @@ from miniproto.invoke import (
     decode_result_payload,
     is_retryable_request,
     load_session_record,
+    method_name_for_request,
+    wrap_raw_request,
 )
 from miniproto.mtproto.codec import BadServerSalt, GzipPacked, RpcErrorBody, RpcResult, encode_message_body, gzip_pack
 from miniproto.observability import InMemoryMetrics, get_metrics_sink, set_metrics_sink
@@ -385,6 +389,32 @@ def test_invoke_wraps_only_the_first_request_on_an_initializable_sender() -> Non
     run(scenario())
 
 
+def test_client_quick_ack_delivers_the_first_receipt_across_rpc_retries() -> None:
+    class AcknowledgingSender(FakeSender):
+        async def request(
+            self,
+            body: object,
+            *,
+            quick_ack: bool = False,
+            quick_ack_callback: Callable[[QuickAckReceipt], None] | None = None,
+            **kwargs: Any,
+        ) -> object:
+            if quick_ack and quick_ack_callback is not None:
+                attempt = len(self.requests) + 1
+                quick_ack_callback(QuickAckReceipt(token=attempt, latency_ms=1, attempt=attempt))
+            return await super().request(body, **kwargs)
+
+    async def scenario() -> None:
+        sender = AcknowledgingSender([rpc_error(500, "INTERNAL"), nearest_dc().serialize()])
+        client = await connected_client(sender)
+        receipts: list[QuickAckReceipt] = []
+        assert await client.invoke(functions.HelpGetNearestDc(), quick_ack_callback=receipts.append) == nearest_dc()
+        assert [receipt.token for receipt in receipts] == [1]
+        assert len(sender.requests) == 2
+
+    run(scenario())
+
+
 def test_invoke_rewraps_after_sender_reports_reconnect() -> None:
     async def scenario() -> None:
         sender = InitTrackingSender([nearest_dc().serialize(), nearest_dc().serialize()])
@@ -412,6 +442,222 @@ def test_retryable_request_classification_is_cached_per_request_class() -> None:
     assert is_retryable_request(DummyRequest())
     assert is_retryable_request(DummyRequest())
     assert DummyRequest.QUALNAME.calls == 1
+
+
+@pytest.mark.parametrize(
+    "request_type",
+    [
+        functions.PaymentsCancelStarGiftOnchainSale,
+        functions.PaymentsCancelStarGiftOnchainOffer,
+        functions.PaymentsGetStarGiftWithdrawalUrl,
+        functions.PaymentsGetStarsRevenueWithdrawalUrl,
+        functions.AccountGetTmpPassword,
+        functions.MessagesGetBotWidgetQueryAnswer,
+    ],
+)
+def test_sensitive_rpc_methods_default_to_no_replay(request_type: type) -> None:
+    request = object.__new__(request_type)
+    assert not is_retryable_request(request)
+    assert is_retryable_request(request, True)
+
+
+def test_view_count_replay_depends_on_whether_it_increments() -> None:
+    for increment in (False, True):
+        request = functions.MessagesGetMessagesViews(peer=types.InputPeerSelf(), id=(7,), increment=increment)
+        assert is_retryable_request(functions.InvokeWithoutUpdates(query=request)) is not increment
+
+
+def test_stream_credentials_are_replayable_only_when_reading_the_current_key() -> None:
+    for revoke in (False, True):
+        request = functions.PhoneGetGroupCallStreamRtmpUrl(peer=types.InputPeerSelf(), revoke=revoke)
+        assert is_retryable_request(request) is not revoke
+
+
+def test_text_query_is_part_of_its_method_and_has_an_independent_flood_deadline() -> None:
+    inline = functions.MessagesGetInlineBotResults(
+        bot=types.InputUserSelf(), peer=types.InputPeerSelf(), query="hello", offset=""
+    )
+    search = functions.ChannelsCheckSearchPostsFlood(query="hello")
+    wrapped = functions.InvokeWithReCaptcha(token="test", query=inline)  # noqa: S106 - synthetic wrapper
+    assert method_name_for_request(wrapped) == "messages.getInlineBotResults"
+    assert is_retryable_request(wrapped)
+    cache = MethodFloodWaitCache(2)
+    cache.remember(wrapped, FloodWait(30, message="FLOOD_WAIT_30"))
+    assert cache.get(inline) is not None
+    assert cache.get(search) is None
+
+
+def test_first_request_installs_init_inside_update_suppression_and_preserves_takeout() -> None:
+    config = ClientConfig(api_id=1, api_hash="hash")
+    takeout = functions.InvokeWithTakeout(takeout_id=42, query=functions.HelpGetNearestDc())
+    wrapped = wrap_raw_request(functions.InvokeWithoutUpdates(query=takeout), config)
+    assert isinstance(wrapped, functions.InvokeWithoutUpdates)
+    assert isinstance(wrapped.query, functions.InvokeWithLayer)
+    assert isinstance(wrapped.query.query, functions.InitConnection)
+    assert wrapped.query.query.query is takeout
+    assert wrap_raw_request(wrapped, config) == wrapped
+
+
+def test_transport_flood_respects_replay_and_wait_policy(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scenario() -> None:
+        for request, retry in (
+            (functions.PaymentsCancelStarGiftOnchainSale(slug="gift"), None),
+            (functions.HelpGetNearestDc(), False),
+        ):
+            sender = FakeSender([TransportFlood(0)])
+            client = await connected_client(sender)
+            with pytest.raises(AmbiguousRpcResult):
+                await client.invoke(request, retry=retry, flood_sleep_threshold=5)
+            assert len(sender.requests) == 1
+        sender = FakeSender([TransportFlood(0)])
+        client = await connected_client(sender)
+        with pytest.raises(TransportFlood):
+            await client.invoke(functions.HelpGetNearestDc(), flood_sleep_threshold=0)
+        sender = FakeSender([TransportFlood(0)])
+        second = FakeSender([nearest_dc().serialize()])
+        client = await connected_client(sender)
+        client._sender_factory = lambda _: second
+        delays = []
+
+        async def sleep(delay: float) -> None:
+            delays.append(delay)
+
+        monkeypatch.setattr(asyncio, "sleep", sleep)
+        assert await client.invoke(functions.HelpGetNearestDc(), flood_sleep_threshold=1) == nearest_dc()
+        assert len(delays) == 1 and 0 < delays[0] <= 1
+        assert len(second.requests) == 1
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("kind", ["FILE", "STATS"])
+def test_foreign_request_migration_preserves_main_session(kind: str) -> None:
+    async def scenario() -> None:
+        storage = storage_with_auth()
+        sender = FakeSender([rpc_error(303, f"{kind}_MIGRATE_4")])
+        client = await connected_client(sender, storage)
+        with pytest.raises(DatacenterMigration) as migration:
+            await client.invoke(functions.HelpGetNearestDc())
+        assert migration.value.dc_id == 4
+        assert await client._current_dc_id() == 2
+        assert sender.disconnected == 0
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("redirect_again", [False, True])
+def test_stats_redirect_uses_an_authorized_worker_without_moving_the_account(redirect_again: bool) -> None:
+    async def scenario() -> None:
+        export = types.AuthExportedAuthorization(id=88, bytes=b"export")
+        main = FakeSender([rpc_error(303, "STATS_MIGRATE_4"), export.serialize()])
+        graph = types.StatsGraphError(error="no data")
+        worker = FakeSender(
+            [
+                types.AuthAuthorization(user=types.UserEmpty(id=2)).serialize(),
+                rpc_error(303, "STATS_MIGRATE_2") if redirect_again else graph.serialize(),
+            ]
+        )
+        client = await connected_client(main, storage_with_auth())
+        destinations = []
+
+        def build(record: SessionRecord) -> FakeSender:
+            destinations.append(record.dc_id)
+            return worker
+
+        client._sender_factory = build
+        request = functions.StatsLoadAsyncGraph(token="graph")  # noqa: S106 - synthetic graph handle
+        if redirect_again:
+            with pytest.raises(DatacenterMigration):
+                await client.invoke(request)
+        else:
+            assert await client.invoke(request) == graph
+        assert destinations == [4]
+        assert [method_name_for_request(req) for req in main.requests] == [
+            "stats.loadAsyncGraph",
+            "auth.exportAuthorization",
+        ]
+        assert [method_name_for_request(req) for req in worker.requests] == [
+            "auth.importAuthorization",
+            "stats.loadAsyncGraph",
+        ]
+        assert await client._current_dc_id() == 2
+        await client.disconnect()
+        assert worker.disconnected == 1
+
+    run(scenario())
+
+
+def test_cached_typed_save_preserves_domain_specific_revisions() -> None:
+    async def scenario() -> None:
+        storage = _CachedSessionStorage(InMemorySessionStorage())
+        record = SessionRecord(dc_id=2, auth_key=AuthKey(dc_id=2, key=AUTH_KEY))
+        await storage.save(record)
+        before = storage.domain_revisions()
+        await storage.save(replace(record, peers=(PeerCacheEntry(kind="user", id=42),)))
+        after = storage.domain_revisions()
+        assert after["auth"] == before["auth"]
+        assert after["peers"] == before["peers"] + 1
+
+    run(scenario())
+
+
+def test_origin_media_and_cdn_choose_only_compatible_endpoints() -> None:
+    origin = DCOption(id=2, ip_address="127.0.0.1", port=80)
+    obfuscated = replace(origin, port=81, tcpo_only=True)
+    cdn = replace(origin, port=82, cdn=True)
+    media = replace(origin, port=83, media_only=True)
+    options = (obfuscated, cdn, media, origin)
+    assert select_dc_option(options, 2) == origin
+    assert select_dc_option(options, 2, allow_media_only=True) == media
+    assert select_dc_option(options, 2, require_cdn=True) == cdn
+    with pytest.raises(ValueError, match="DC option"):
+        select_dc_option((obfuscated, cdn, media), 2)
+
+
+def test_retrying_failed_salt_persistence_commits_the_latest_salt() -> None:
+    async def scenario() -> None:
+        backend = FailingSessionStorage()
+        client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=backend))
+        client._on_salt_change(100)
+        backend.fail_mutate = True
+        with pytest.raises(SessionStorageError):
+            await client._flush_server_salt()
+        backend.fail_mutate = False
+        await client._flush_server_salt()
+        record = load_session_record(await backend.load(), 2)
+        assert record.metadata["server_salt"] == 100
+
+    run(scenario())
+
+
+def test_simultaneous_migrations_to_one_dc_share_key_exchange(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scenario() -> None:
+        target_entered = asyncio.Event()
+        target_ready = asyncio.Event()
+        exchanges = []
+
+        async def ensure_target_auth(dc_id: int, *, allow_media_only: bool) -> tuple[bytes, int]:
+            assert not allow_media_only
+            exchanges.append(dc_id)
+            target_entered.set()
+            await target_ready.wait()
+            return b"t" * 256, 123
+
+        first = FakeSender([rpc_error(303, "USER_MIGRATE_4"), rpc_error(303, "USER_MIGRATE_4")])
+        target = FakeSender([nearest_dc().serialize(), nearest_dc().serialize()])
+        senders = iter([FakeSender([]), target])
+        client = await connected_client(first, storage_with_auth())
+        client._sender_factory = lambda _: next(senders)
+        monkeypatch.setattr(client, "_ensure_media_dc_auth", ensure_target_auth)
+        rpc = functions.HelpGetNearestDc()
+        calls = [asyncio.create_task(client.invoke(rpc)) for _ in range(2)]
+        await asyncio.wait_for(target_entered.wait(), 1)
+        target_ready.set()
+        assert await asyncio.wait_for(asyncio.gather(*calls), 2) == [nearest_dc(), nearest_dc()]
+        assert exchanges == [4]
+        assert await client._current_dc_id() == 4
+
+    run(scenario())
 
 
 def test_client_session_storage_loads_are_cached_and_invalidated_on_save() -> None:
@@ -568,7 +814,7 @@ def test_build_sender_uses_fresh_session_id_while_preserving_server_salt(monkeyp
                 dc_id=record.dc_id,
                 auth_key=record.auth_key,
                 dc_options=record.dc_options,
-                metadata={"session_id": 0xAAAAAAAAAAAAAAAA, "server_salt": 0x1234},
+                metadata={"session_id": 0xAAAAAAAAAAAAAAAA, "server_salt": 0x1234, "time_offset": -42.75},
             )
         )
         generated = iter((0x1111111111111111, 0x2222222222222222))
@@ -581,6 +827,7 @@ def test_build_sender_uses_fresh_session_id_while_preserving_server_salt(monkeyp
         assert isinstance(first, MTProtoSender)
         assert isinstance(second, MTProtoSender)
         assert first.state.server_salt == 0x1234
+        assert first.state.time_offset == -42.75
         assert second.state.server_salt == 0x1234
         assert first.state.session_id == 0x1111111111111111
         assert second.state.session_id == 0x2222222222222222
@@ -1051,7 +1298,8 @@ def test_invoke_handles_dc_migration_and_retries_safe_request_with_new_sender(mo
         client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=storage, max_request_retries=1))
         client._sender_factory = lambda _record: senders.pop(0)
 
-        async def ensure_target_auth(dc_id: int) -> tuple[bytes, int]:
+        async def ensure_target_auth(dc_id: int, *, allow_media_only: bool) -> tuple[bytes, int]:
+            assert not allow_media_only
             assert dc_id == 4
             return b"t" * 256, 456
 
@@ -1087,7 +1335,8 @@ def test_main_dc_migration_imports_authorization_and_activates_target_key(monkey
             assert request.dc_id == 4
             return exported
 
-        async def ensure_target_auth(dc_id: int) -> tuple[bytes, int]:
+        async def ensure_target_auth(dc_id: int, *, allow_media_only: bool) -> tuple[bytes, int]:
+            assert not allow_media_only
             assert dc_id == 4
             return target_key, target_salt
 
@@ -1143,7 +1392,9 @@ def test_invoke_clears_invalid_auth_key_when_telegram_rejects_it() -> None:
     async def scenario() -> None:
         storage = storage_with_auth(user=UserIdentity(id=42, access_hash=9000, username="alice", phone="+9996621234"))
         sender = FakeSender([rpc_error(401, "AUTH_KEY_UNREGISTERED")], auth_key_dc_id=2, state=SimpleNamespace(auth_key=AUTH_KEY))  # fmt: skip
-        client = await connected_client(sender, storage)
+        client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=storage), _updates_enabled=False)
+        client._sender = sender
+        await client.connect()
         with pytest.raises(AuthKeyNotFound):
             await client.invoke(functions.HelpGetNearestDc())
         loaded = await storage.load()

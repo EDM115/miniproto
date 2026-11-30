@@ -25202,10 +25202,10 @@
     {
       "code": 400,
       "name": "EMAIL_UNCONFIRMED_%d",
-      "public_access": "miniproto.errors.EmailUnconfirmed",
-      "python_import": "from miniproto.errors import EmailUnconfirmed",
+      "public_access": "miniproto.errors.EmailUnconfirmedValue",
+      "python_import": "from miniproto.errors import EmailUnconfirmedValue",
       "python_module": "miniproto.errors",
-      "python_name": "EmailUnconfirmed"
+      "python_name": "EmailUnconfirmedValue"
     },
     {
       "code": 400,
@@ -25530,26 +25530,26 @@
     {
       "code": 400,
       "name": "FILE_REFERENCE_%d_EMPTY",
-      "public_access": "miniproto.errors.FileReferenceEmpty",
-      "python_import": "from miniproto.errors import FileReferenceEmpty",
+      "public_access": "miniproto.errors.FileReferenceEmptyValue",
+      "python_import": "from miniproto.errors import FileReferenceEmptyValue",
       "python_module": "miniproto.errors",
-      "python_name": "FileReferenceEmpty"
+      "python_name": "FileReferenceEmptyValue"
     },
     {
       "code": 400,
       "name": "FILE_REFERENCE_%d_EXPIRED",
-      "public_access": "miniproto.errors.FileReferenceExpired",
-      "python_import": "from miniproto.errors import FileReferenceExpired",
+      "public_access": "miniproto.errors.FileReferenceExpiredValue",
+      "python_import": "from miniproto.errors import FileReferenceExpiredValue",
       "python_module": "miniproto.errors",
-      "python_name": "FileReferenceExpired"
+      "python_name": "FileReferenceExpiredValue"
     },
     {
       "code": 400,
       "name": "FILE_REFERENCE_%d_INVALID",
-      "public_access": "miniproto.errors.FileReferenceInvalid",
-      "python_import": "from miniproto.errors import FileReferenceInvalid",
+      "public_access": "miniproto.errors.FileReferenceInvalidValue",
+      "python_import": "from miniproto.errors import FileReferenceInvalidValue",
       "python_module": "miniproto.errors",
-      "python_name": "FileReferenceInvalid"
+      "python_name": "FileReferenceInvalidValue"
     },
     {
       "code": 400,
@@ -26842,10 +26842,10 @@
     {
       "code": 400,
       "name": "PASSWORD_REQUIRED",
-      "public_access": "miniproto.errors.PasswordRequired",
-      "python_import": "from miniproto.errors import PasswordRequired",
+      "public_access": "miniproto.errors.PassportPasswordRequired",
+      "python_import": "from miniproto.errors import PassportPasswordRequired",
       "python_module": "miniproto.errors",
-      "python_name": "PasswordRequired"
+      "python_name": "PassportPasswordRequired"
     },
     {
       "code": 400,
@@ -29378,10 +29378,10 @@
     {
       "code": 403,
       "name": "ALLOW_PAYMENT_REQUIRED_%d",
-      "public_access": "miniproto.errors.AllowPaymentRequired",
-      "python_import": "from miniproto.errors import AllowPaymentRequired",
+      "public_access": "miniproto.errors.AllowPaymentRequiredValue",
+      "python_import": "from miniproto.errors import AllowPaymentRequiredValue",
       "python_module": "miniproto.errors",
-      "python_name": "AllowPaymentRequired"
+      "python_name": "AllowPaymentRequiredValue"
     },
     {
       "code": 403,
@@ -29450,10 +29450,10 @@
     {
       "code": 403,
       "name": "CHAT_ADMIN_REQUIRED",
-      "public_access": "miniproto.errors.ChatAdminRequired",
-      "python_import": "from miniproto.errors import ChatAdminRequired",
+      "public_access": "miniproto.errors.ChatAdminRequired403",
+      "python_import": "from miniproto.errors import ChatAdminRequired403",
       "python_module": "miniproto.errors",
-      "python_name": "ChatAdminRequired"
+      "python_name": "ChatAdminRequired403"
     },
     {
       "code": 403,
@@ -29506,10 +29506,10 @@
     {
       "code": 403,
       "name": "CHAT_SEND_INLINE_FORBIDDEN",
-      "public_access": "miniproto.errors.ChatSendInlineForbidden",
-      "python_import": "from miniproto.errors import ChatSendInlineForbidden",
+      "public_access": "miniproto.errors.ChatSendInlineForbidden403",
+      "python_import": "from miniproto.errors import ChatSendInlineForbidden403",
       "python_module": "miniproto.errors",
-      "python_name": "ChatSendInlineForbidden"
+      "python_name": "ChatSendInlineForbidden403"
     },
     {
       "code": 403,
@@ -29594,10 +29594,10 @@
     {
       "code": 403,
       "name": "CHAT_WRITE_FORBIDDEN",
-      "public_access": "miniproto.errors.ChatWriteForbidden",
-      "python_import": "from miniproto.errors import ChatWriteForbidden",
+      "public_access": "miniproto.errors.ChatWriteForbidden403",
+      "python_import": "from miniproto.errors import ChatWriteForbidden403",
       "python_module": "miniproto.errors",
-      "python_name": "ChatWriteForbidden"
+      "python_name": "ChatWriteForbidden403"
     },
     {
       "code": 403,
@@ -29626,10 +29626,10 @@
     {
       "code": 403,
       "name": "GROUPCALL_FORBIDDEN",
-      "public_access": "miniproto.errors.GroupcallForbidden",
-      "python_import": "from miniproto.errors import GroupcallForbidden",
+      "public_access": "miniproto.errors.GroupcallForbidden403",
+      "python_import": "from miniproto.errors import GroupcallForbidden403",
       "python_module": "miniproto.errors",
-      "python_name": "GroupcallForbidden"
+      "python_name": "GroupcallForbidden403"
     },
     {
       "code": 403,
@@ -29658,26 +29658,26 @@
     {
       "code": 403,
       "name": "NOT_ELIGIBLE",
-      "public_access": "miniproto.errors.NotEligible",
-      "python_import": "from miniproto.errors import NotEligible",
+      "public_access": "miniproto.errors.NotEligible403",
+      "python_import": "from miniproto.errors import NotEligible403",
       "python_module": "miniproto.errors",
-      "python_name": "NotEligible"
+      "python_name": "NotEligible403"
     },
     {
       "code": 403,
       "name": "PARTICIPANT_JOIN_MISSING",
-      "public_access": "miniproto.errors.ParticipantJoinMissing",
-      "python_import": "from miniproto.errors import ParticipantJoinMissing",
+      "public_access": "miniproto.errors.ParticipantJoinMissing403",
+      "python_import": "from miniproto.errors import ParticipantJoinMissing403",
       "python_module": "miniproto.errors",
-      "python_name": "ParticipantJoinMissing"
+      "python_name": "ParticipantJoinMissing403"
     },
     {
       "code": 403,
       "name": "PEER_ID_INVALID",
-      "public_access": "miniproto.errors.PeerIdInvalid",
-      "python_import": "from miniproto.errors import PeerIdInvalid",
+      "public_access": "miniproto.errors.PeerIdInvalid403",
+      "python_import": "from miniproto.errors import PeerIdInvalid403",
       "python_module": "miniproto.errors",
-      "python_name": "PeerIdInvalid"
+      "python_name": "PeerIdInvalid403"
     },
     {
       "code": 403,
@@ -29690,10 +29690,10 @@
     {
       "code": 403,
       "name": "PREMIUM_ACCOUNT_REQUIRED",
-      "public_access": "miniproto.errors.PremiumAccountRequired",
-      "python_import": "from miniproto.errors import PremiumAccountRequired",
+      "public_access": "miniproto.errors.PremiumAccountRequired403",
+      "python_import": "from miniproto.errors import PremiumAccountRequired403",
       "python_module": "miniproto.errors",
-      "python_name": "PremiumAccountRequired"
+      "python_name": "PremiumAccountRequired403"
     },
     {
       "code": 403,
@@ -29730,34 +29730,34 @@
     {
       "code": 403,
       "name": "TAKEOUT_REQUIRED",
-      "public_access": "miniproto.errors.TakeoutRequired",
-      "python_import": "from miniproto.errors import TakeoutRequired",
+      "public_access": "miniproto.errors.TakeoutRequired403",
+      "python_import": "from miniproto.errors import TakeoutRequired403",
       "python_module": "miniproto.errors",
-      "python_name": "TakeoutRequired"
+      "python_name": "TakeoutRequired403"
     },
     {
       "code": 403,
       "name": "USER_BANNED_IN_CHANNEL",
-      "public_access": "miniproto.errors.UserBannedInChannel",
-      "python_import": "from miniproto.errors import UserBannedInChannel",
+      "public_access": "miniproto.errors.UserBannedInChannel403",
+      "python_import": "from miniproto.errors import UserBannedInChannel403",
       "python_module": "miniproto.errors",
-      "python_name": "UserBannedInChannel"
+      "python_name": "UserBannedInChannel403"
     },
     {
       "code": 403,
       "name": "USER_BOT_INVALID",
-      "public_access": "miniproto.errors.UserBotInvalid",
-      "python_import": "from miniproto.errors import UserBotInvalid",
+      "public_access": "miniproto.errors.UserBotInvalid403",
+      "python_import": "from miniproto.errors import UserBotInvalid403",
       "python_module": "miniproto.errors",
-      "python_name": "UserBotInvalid"
+      "python_name": "UserBotInvalid403"
     },
     {
       "code": 403,
       "name": "USER_CHANNELS_TOO_MUCH",
-      "public_access": "miniproto.errors.UserChannelsTooMuch",
-      "python_import": "from miniproto.errors import UserChannelsTooMuch",
+      "public_access": "miniproto.errors.UserChannelsTooMuch403",
+      "python_import": "from miniproto.errors import UserChannelsTooMuch403",
       "python_module": "miniproto.errors",
-      "python_name": "UserChannelsTooMuch"
+      "python_name": "UserChannelsTooMuch403"
     },
     {
       "code": 403,
@@ -29778,34 +29778,34 @@
     {
       "code": 403,
       "name": "USER_INVALID",
-      "public_access": "miniproto.errors.UserInvalid",
-      "python_import": "from miniproto.errors import UserInvalid",
+      "public_access": "miniproto.errors.UserInvalid403",
+      "python_import": "from miniproto.errors import UserInvalid403",
       "python_module": "miniproto.errors",
-      "python_name": "UserInvalid"
+      "python_name": "UserInvalid403"
     },
     {
       "code": 403,
       "name": "USER_IS_BLOCKED",
-      "public_access": "miniproto.errors.UserIsBlocked",
-      "python_import": "from miniproto.errors import UserIsBlocked",
+      "public_access": "miniproto.errors.UserIsBlocked403",
+      "python_import": "from miniproto.errors import UserIsBlocked403",
       "python_module": "miniproto.errors",
-      "python_name": "UserIsBlocked"
+      "python_name": "UserIsBlocked403"
     },
     {
       "code": 403,
       "name": "USER_NOT_MUTUAL_CONTACT",
-      "public_access": "miniproto.errors.UserNotMutualContact",
-      "python_import": "from miniproto.errors import UserNotMutualContact",
+      "public_access": "miniproto.errors.UserNotMutualContact403",
+      "python_import": "from miniproto.errors import UserNotMutualContact403",
       "python_module": "miniproto.errors",
-      "python_name": "UserNotMutualContact"
+      "python_name": "UserNotMutualContact403"
     },
     {
       "code": 403,
       "name": "USER_NOT_PARTICIPANT",
-      "public_access": "miniproto.errors.UserNotParticipant",
-      "python_import": "from miniproto.errors import UserNotParticipant",
+      "public_access": "miniproto.errors.UserNotParticipant403",
+      "python_import": "from miniproto.errors import UserNotParticipant403",
       "python_module": "miniproto.errors",
-      "python_name": "UserNotParticipant"
+      "python_name": "UserNotParticipant403"
     },
     {
       "code": 403,
@@ -29834,10 +29834,10 @@
     {
       "code": 403,
       "name": "VOICE_MESSAGES_FORBIDDEN",
-      "public_access": "miniproto.errors.VoiceMessagesForbidden",
-      "python_import": "from miniproto.errors import VoiceMessagesForbidden",
+      "public_access": "miniproto.errors.VoiceMessagesForbidden403",
+      "python_import": "from miniproto.errors import VoiceMessagesForbidden403",
       "python_module": "miniproto.errors",
-      "python_name": "VoiceMessagesForbidden"
+      "python_name": "VoiceMessagesForbidden403"
     },
     {
       "code": 403,
@@ -29850,18 +29850,18 @@
     {
       "code": 404,
       "name": "METHOD_INVALID",
-      "public_access": "miniproto.errors.MethodInvalid",
-      "python_import": "from miniproto.errors import MethodInvalid",
+      "public_access": "miniproto.errors.MethodInvalid404",
+      "python_import": "from miniproto.errors import MethodInvalid404",
       "python_module": "miniproto.errors",
-      "python_name": "MethodInvalid"
+      "python_name": "MethodInvalid404"
     },
     {
       "code": 404,
       "name": "PEER_ID_INVALID",
-      "public_access": "miniproto.errors.PeerIdInvalid",
-      "python_import": "from miniproto.errors import PeerIdInvalid",
+      "public_access": "miniproto.errors.PeerIdInvalid404",
+      "python_import": "from miniproto.errors import PeerIdInvalid404",
       "python_module": "miniproto.errors",
-      "python_name": "PeerIdInvalid"
+      "python_name": "PeerIdInvalid404"
     },
     {
       "code": 406,
@@ -29890,10 +29890,10 @@
     {
       "code": 406,
       "name": "BANNED_RIGHTS_INVALID",
-      "public_access": "miniproto.errors.BannedRightsInvalid",
-      "python_import": "from miniproto.errors import BannedRightsInvalid",
+      "public_access": "miniproto.errors.BannedRightsInvalid406",
+      "python_import": "from miniproto.errors import BannedRightsInvalid406",
       "python_module": "miniproto.errors",
-      "python_name": "BannedRightsInvalid"
+      "python_name": "BannedRightsInvalid406"
     },
     {
       "code": 406,
@@ -29914,26 +29914,26 @@
     {
       "code": 406,
       "name": "CHANNEL_PRIVATE",
-      "public_access": "miniproto.errors.ChannelPrivate",
-      "python_import": "from miniproto.errors import ChannelPrivate",
+      "public_access": "miniproto.errors.ChannelPrivate406",
+      "python_import": "from miniproto.errors import ChannelPrivate406",
       "python_module": "miniproto.errors",
-      "python_name": "ChannelPrivate"
+      "python_name": "ChannelPrivate406"
     },
     {
       "code": 406,
       "name": "CHANNEL_TOO_LARGE",
-      "public_access": "miniproto.errors.ChannelTooLarge",
-      "python_import": "from miniproto.errors import ChannelTooLarge",
+      "public_access": "miniproto.errors.ChannelTooLarge406",
+      "python_import": "from miniproto.errors import ChannelTooLarge406",
       "python_module": "miniproto.errors",
-      "python_name": "ChannelTooLarge"
+      "python_name": "ChannelTooLarge406"
     },
     {
       "code": 406,
       "name": "CHAT_FORWARDS_RESTRICTED",
-      "public_access": "miniproto.errors.ChatForwardsRestricted",
-      "python_import": "from miniproto.errors import ChatForwardsRestricted",
+      "public_access": "miniproto.errors.ChatForwardsRestricted406",
+      "python_import": "from miniproto.errors import ChatForwardsRestricted406",
       "python_module": "miniproto.errors",
-      "python_name": "ChatForwardsRestricted"
+      "python_name": "ChatForwardsRestricted406"
     },
     {
       "code": 406,
@@ -29954,10 +29954,10 @@
     {
       "code": 406,
       "name": "FRESH_CHANGE_ADMINS_FORBIDDEN",
-      "public_access": "miniproto.errors.FreshChangeAdminsForbidden",
-      "python_import": "from miniproto.errors import FreshChangeAdminsForbidden",
+      "public_access": "miniproto.errors.FreshChangeAdminsForbidden406",
+      "python_import": "from miniproto.errors import FreshChangeAdminsForbidden406",
       "python_module": "miniproto.errors",
-      "python_name": "FreshChangeAdminsForbidden"
+      "python_name": "FreshChangeAdminsForbidden406"
     },
     {
       "code": 406,
@@ -29978,10 +29978,10 @@
     {
       "code": 406,
       "name": "INVITE_HASH_EXPIRED",
-      "public_access": "miniproto.errors.InviteHashExpired",
-      "python_import": "from miniproto.errors import InviteHashExpired",
+      "public_access": "miniproto.errors.InviteHashExpired406",
+      "python_import": "from miniproto.errors import InviteHashExpired406",
       "python_module": "miniproto.errors",
-      "python_name": "InviteHashExpired"
+      "python_name": "InviteHashExpired406"
     },
     {
       "code": 406,
@@ -29994,18 +29994,18 @@
     {
       "code": 406,
       "name": "PEER_ID_INVALID",
-      "public_access": "miniproto.errors.PeerIdInvalid",
-      "python_import": "from miniproto.errors import PeerIdInvalid",
+      "public_access": "miniproto.errors.PeerIdInvalid406",
+      "python_import": "from miniproto.errors import PeerIdInvalid406",
       "python_module": "miniproto.errors",
-      "python_name": "PeerIdInvalid"
+      "python_name": "PeerIdInvalid406"
     },
     {
       "code": 406,
       "name": "PHONE_NUMBER_INVALID",
-      "public_access": "miniproto.errors.PhoneNumberInvalid",
-      "python_import": "from miniproto.errors import PhoneNumberInvalid",
+      "public_access": "miniproto.errors.PhoneNumberInvalid406",
+      "python_import": "from miniproto.errors import PhoneNumberInvalid406",
       "python_module": "miniproto.errors",
-      "python_name": "PhoneNumberInvalid"
+      "python_name": "PhoneNumberInvalid406"
     },
     {
       "code": 406,
@@ -30058,10 +30058,10 @@
     {
       "code": 406,
       "name": "PRIVACY_PREMIUM_REQUIRED",
-      "public_access": "miniproto.errors.PrivacyPremiumRequired",
-      "python_import": "from miniproto.errors import PrivacyPremiumRequired",
+      "public_access": "miniproto.errors.PrivacyPremiumRequired406",
+      "python_import": "from miniproto.errors import PrivacyPremiumRequired406",
       "python_module": "miniproto.errors",
-      "python_name": "PrivacyPremiumRequired"
+      "python_name": "PrivacyPremiumRequired406"
     },
     {
       "code": 406,
@@ -30090,10 +30090,10 @@
     {
       "code": 406,
       "name": "STICKERSET_INVALID",
-      "public_access": "miniproto.errors.StickersetInvalid",
-      "python_import": "from miniproto.errors import StickersetInvalid",
+      "public_access": "miniproto.errors.StickersetInvalid406",
+      "python_import": "from miniproto.errors import StickersetInvalid406",
       "python_module": "miniproto.errors",
-      "python_name": "StickersetInvalid"
+      "python_name": "StickersetInvalid406"
     },
     {
       "code": 406,
@@ -30106,18 +30106,18 @@
     {
       "code": 406,
       "name": "TOPIC_CLOSED",
-      "public_access": "miniproto.errors.TopicClosed",
-      "python_import": "from miniproto.errors import TopicClosed",
+      "public_access": "miniproto.errors.TopicClosed406",
+      "python_import": "from miniproto.errors import TopicClosed406",
       "python_module": "miniproto.errors",
-      "python_name": "TopicClosed"
+      "python_name": "TopicClosed406"
     },
     {
       "code": 406,
       "name": "TOPIC_DELETED",
-      "public_access": "miniproto.errors.TopicDeleted",
-      "python_import": "from miniproto.errors import TopicDeleted",
+      "public_access": "miniproto.errors.TopicDeleted406",
+      "python_import": "from miniproto.errors import TopicDeleted406",
       "python_module": "miniproto.errors",
-      "python_name": "TopicDeleted"
+      "python_name": "TopicDeleted406"
     },
     {
       "code": 406,
@@ -30146,18 +30146,18 @@
     {
       "code": 406,
       "name": "USERPIC_UPLOAD_REQUIRED",
-      "public_access": "miniproto.errors.UserpicUploadRequired",
-      "python_import": "from miniproto.errors import UserpicUploadRequired",
+      "public_access": "miniproto.errors.UserpicUploadRequired406",
+      "python_import": "from miniproto.errors import UserpicUploadRequired406",
       "python_module": "miniproto.errors",
-      "python_name": "UserpicUploadRequired"
+      "python_name": "UserpicUploadRequired406"
     },
     {
       "code": 406,
       "name": "USER_RESTRICTED",
-      "public_access": "miniproto.errors.UserRestricted",
-      "python_import": "from miniproto.errors import UserRestricted",
+      "public_access": "miniproto.errors.UserRestricted406",
+      "python_import": "from miniproto.errors import UserRestricted406",
       "python_module": "miniproto.errors",
-      "python_name": "UserRestricted"
+      "python_name": "UserRestricted406"
     },
     {
       "code": 420,
@@ -30170,10 +30170,10 @@
     {
       "code": 420,
       "name": "ADDRESS_INVALID",
-      "public_access": "miniproto.errors.AddressInvalid",
-      "python_import": "from miniproto.errors import AddressInvalid",
+      "public_access": "miniproto.errors.AddressInvalid420",
+      "python_import": "from miniproto.errors import AddressInvalid420",
       "python_module": "miniproto.errors",
-      "python_name": "AddressInvalid"
+      "python_name": "AddressInvalid420"
     },
     {
       "code": 420,
@@ -30186,10 +30186,10 @@
     {
       "code": 420,
       "name": "FLOOD_WAIT_%d",
-      "public_access": "miniproto.errors.FloodWait",
-      "python_import": "from miniproto.errors import FloodWait",
+      "public_access": "miniproto.errors.FloodWaitError",
+      "python_import": "from miniproto.errors import FloodWaitError",
       "python_module": "miniproto.errors",
-      "python_name": "FloodWait"
+      "python_name": "FloodWaitError"
     },
     {
       "code": 420,
@@ -30250,18 +30250,18 @@
     {
       "code": 500,
       "name": "AUTH_RESTART_%d",
-      "public_access": "miniproto.errors.AuthRestart",
-      "python_import": "from miniproto.errors import AuthRestart",
+      "public_access": "miniproto.errors.AuthRestartValue",
+      "python_import": "from miniproto.errors import AuthRestartValue",
       "python_module": "miniproto.errors",
-      "python_name": "AuthRestart"
+      "python_name": "AuthRestartValue"
     },
     {
       "code": 500,
       "name": "CALL_OCCUPY_FAILED",
-      "public_access": "miniproto.errors.CallOccupyFailed",
-      "python_import": "from miniproto.errors import CallOccupyFailed",
+      "public_access": "miniproto.errors.CallOccupyFailed500",
+      "python_import": "from miniproto.errors import CallOccupyFailed500",
       "python_module": "miniproto.errors",
-      "python_name": "CallOccupyFailed"
+      "python_name": "CallOccupyFailed500"
     },
     {
       "code": 500,
@@ -30282,18 +30282,18 @@
     {
       "code": 500,
       "name": "CHAT_INVALID",
-      "public_access": "miniproto.errors.ChatInvalid",
-      "python_import": "from miniproto.errors import ChatInvalid",
+      "public_access": "miniproto.errors.ChatInvalid500",
+      "python_import": "from miniproto.errors import ChatInvalid500",
       "python_module": "miniproto.errors",
-      "python_name": "ChatInvalid"
+      "python_name": "ChatInvalid500"
     },
     {
       "code": 500,
       "name": "MSG_WAIT_FAILED",
-      "public_access": "miniproto.errors.MsgWaitFailed",
-      "python_import": "from miniproto.errors import MsgWaitFailed",
+      "public_access": "miniproto.errors.MsgWaitFailed500",
+      "python_import": "from miniproto.errors import MsgWaitFailed500",
       "python_module": "miniproto.errors",
-      "python_name": "MsgWaitFailed"
+      "python_name": "MsgWaitFailed500"
     },
     {
       "code": 500,
@@ -30314,10 +30314,10 @@
     {
       "code": 500,
       "name": "RANDOM_ID_DUPLICATE",
-      "public_access": "miniproto.errors.RandomIdDuplicate",
-      "python_import": "from miniproto.errors import RandomIdDuplicate",
+      "public_access": "miniproto.errors.RandomIdDuplicate500",
+      "python_import": "from miniproto.errors import RandomIdDuplicate500",
       "python_module": "miniproto.errors",
-      "python_name": "RandomIdDuplicate"
+      "python_name": "RandomIdDuplicate500"
     },
     {
       "code": 500,

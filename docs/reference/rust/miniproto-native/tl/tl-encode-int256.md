@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::tl::tl_encode_int256"
 source_path: "rust/miniproto/src/tl.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L593"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L624"
 aliases: ["miniproto._native.tl_encode_int256"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L593)
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L624)
 - Python exposure: `miniproto._native.tl_encode_int256` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -28,20 +28,18 @@ fn tl_encode_int256(value: &_) -> _
 
 - `value`: Python integer to convert to exactly 32 little-endian bytes.
 
-## cargo-docs-md rendering
-
 ### `tl_encode_int256`
 
 ```rust
 fn tl_encode_int256(value: &Bound<'_, PyAny>) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:593-595`*
+*Defined in `rust/miniproto/src/tl.rs:624-626`*
 
 Encodes Python `tl_encode_int256(value)` to 32 little-endian bytes via `int.to_bytes`.
 
 Python raises if `value` cannot fit the requested unsigned representation.
 
-# Arguments
+#### Arguments
 
 - `value`: Python integer to convert to exactly 32 little-endian bytes.

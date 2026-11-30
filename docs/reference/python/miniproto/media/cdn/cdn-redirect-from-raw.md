@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.cdn.cdn_redirect_from_raw"
 source_path: "src/miniproto/media/cdn.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/cdn.py#L205"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/cdn.py#L254"
 module: "miniproto.media.cdn"
 ---
 
@@ -21,8 +21,8 @@ Convert a raw CDN redirect response to stable transfer metadata.
 
 **Parameters:**
 
-- **result** (<code>[object](#object)</code>) – Raw result returned by ``upload.getFile``.
+- **result** (<code>object</code>) – Raw result returned by `upload.getFile`.
 
 **Returns:**
 
-- **A** (<code>[CdnRedirect](#miniproto.media.cdn.CdnRedirect) | None</code>) – class:`CdnRedirect` for a CDN redirect, otherwise ``None``.
+- **A** (<code>[CdnRedirect](/reference/python/miniproto/media/cdn/cdnredirect/) | None</code>) – class:`CdnRedirect` for a CDN redirect, otherwise `None`.

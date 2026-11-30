@@ -23,6 +23,6 @@ Bind client configuration, mutable session storage and raw invocation.
 
 **Parameters:**
 
-- **config** (<code>[ClientConfig](#miniproto.config.ClientConfig)</code>) – Client configuration whose DC identifies loaded session state.
-- **storage** (<code>[SessionStorage](#miniproto.session.storage.SessionStorage)</code>) – Session storage supplying durable auth and peer domains.
-- **invoker** (<code>[PeerInvoker](#miniproto.peers.PeerInvoker)</code>) – Raw Telegram request callable for remote peer resolution.
+- **config** (<code>[ClientConfig](/reference/python/miniproto/config/clientconfig/)</code>) – Client configuration whose DC identifies loaded session state.
+- **storage** (<code>[SessionStorage](/reference/python/miniproto/session/storage/sessionstorage/)</code>) – Session storage supplying durable auth and peer domains.
+- **invoker** (<code>PeerInvoker</code>) – Raw Telegram request callable for remote peer resolution.

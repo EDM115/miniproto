@@ -173,10 +173,9 @@ def test_duplicate_updates_are_not_emitted_twice() -> None:
 
 # fmt: off
 @pytest.mark.parametrize("difference", [False, True])
-def test_channel_message_duplicate_keys_keep_independent_message_boxes(difference: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_channel_message_duplicate_keys_keep_independent_message_boxes(difference: bool) -> None:
     async def scenario() -> None:
-        monkeypatch.setattr("miniproto.updates.manager.POSSIBLE_GAP_GRACE_SECONDS", 0.0)
-        storage = InMemorySessionStorage(SessionRecord(update_state=UpdateState(pts=10), peers=(PeerCacheEntry(id=123, kind="channel", access_hash=100), PeerCacheEntry(id=456, kind="channel", access_hash=200))))
+        storage = InMemorySessionStorage(SessionRecord(update_state=UpdateState(pts=10), peers=(PeerCacheEntry(id=123, kind="channel", access_hash=100), PeerCacheEntry(id=456, kind="channel", access_hash=200)), metadata={"updates": {"channels": {"123": {"pts": 1}, "456": {"pts": 1}}}} if difference else {}))
         messages = (raw_channel_message(7, "first", channel_id=123), raw_channel_message(7, "second", channel_id=456))
         responses: list[object] = [types.UpdatesChannelDifference(final=True, pts=2, new_messages=(message,), other_updates=(), chats=(), users=()) for message in messages] if difference else []
         client = FakeUpdateClient(ClientConfig(api_id=1, api_hash="hash", session_storage=storage), responses)
@@ -209,7 +208,7 @@ def test_channel_message_duplicate_keys_keep_independent_message_boxes(differenc
             for request, channel_id in zip(client.update_requests, (123, 456), strict=True):
                 assert isinstance(request, functions.UpdatesGetChannelDifference)
                 assert request.channel.channel_id == channel_id
-                assert request.pts == 0
+                assert request.pts == 1
         else:
             assert client.update_requests == []
 
@@ -266,9 +265,8 @@ def test_zero_count_pts_updates_preserve_payload_identity_and_persist_before_del
 
 
 @pytest.mark.parametrize("pts", [9, 10, 11])
-def test_channel_read_updates_default_missing_pts_count_to_zero(pts: int, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_channel_read_updates_default_missing_pts_count_to_zero(pts: int) -> None:
     async def scenario() -> None:
-        monkeypatch.setattr("miniproto.updates.manager.POSSIBLE_GAP_GRACE_SECONDS", 0.0)
         storage = storage_with_channel_state(pts=10)
         responses: list[object] = [types.UpdatesChannelDifferenceEmpty(final=True, pts=11)] if pts == 11 else []
         client = FakeUpdateClient(ClientConfig(api_id=1, api_hash="hash", session_storage=storage), responses)
@@ -299,15 +297,14 @@ def test_channel_read_updates_default_missing_pts_count_to_zero(pts: int, monkey
 
 
 @pytest.mark.parametrize(("origin", "notification_pts", "stored_pts"), [("direct", None, 10), ("container", 12, 10), ("difference", 10, 10), ("recovery", 12, None), ("direct", 12, 0), ("mixed", 12, None)])
-def test_channel_too_long_requests_recovery_instead_of_applying_pts(origin: str, notification_pts: int | None, stored_pts: int | None, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_channel_too_long_requests_recovery_instead_of_applying_pts(origin: str, notification_pts: int | None, stored_pts: int | None) -> None:
     async def scenario() -> None:
-        monkeypatch.setattr("miniproto.updates.manager.POSSIBLE_GAP_GRACE_SECONDS", 0.0)
         storage = storage_with_channel_state(pts=stored_pts) if stored_pts is not None else InMemorySessionStorage(SessionRecord(peers=(PeerCacheEntry(id=123, kind="channel", access_hash=999),)))
         notification = types.UpdateChannelTooLong(channel_id=123, pts=notification_pts)
         difference = types.UpdatesDifference(new_messages=(), new_encrypted_messages=(), other_updates=(notification,), chats=(), users=(), state=types.UpdatesState(pts=0, qts=0, date=100, seq=0, unread_count=0))
         recovered_message = raw_channel_message(7, "recovered")
         channel_difference = types.UpdatesChannelDifference(final=True, pts=13, new_messages=(recovered_message,), other_updates=(), chats=(), users=())
-        responses: list[object] = [difference, channel_difference] if origin == "recovery" else [channel_difference]
+        responses: list[object] = [types.UpdatesState(pts=1, qts=0, seq=0, date=100, unread_count=0), difference, channel_difference] if origin == "recovery" else [channel_difference]
         client = FakeUpdateClient(ClientConfig(api_id=1, api_hash="hash", session_storage=storage), responses)
         manager = client._update_manager
         delivered: list[Update] = []
@@ -328,7 +325,7 @@ def test_channel_too_long_requests_recovery_instead_of_applying_pts(origin: str,
         requests = [request for request in client.update_requests if isinstance(request, functions.UpdatesGetChannelDifference)]
         assert len(requests) == 1
         assert requests[0].channel.channel_id == 123
-        assert requests[0].pts == (stored_pts if stored_pts is not None else notification_pts)
+        assert requests[0].pts == (stored_pts or notification_pts)
         loaded = await storage.load()
         assert loaded is not None
         record = session_record_from_mapping(loaded)
@@ -392,9 +389,8 @@ def test_qts_comparison_ignores_stale_updates_and_applies_next(qts: int, applied
 
 
 @pytest.mark.parametrize("sequence", ["pts", "channel_pts", "channel_read", "qts"])
-def test_unresolved_update_gap_keeps_unit_retryable(sequence: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unresolved_update_gap_keeps_unit_retryable(sequence: str) -> None:
     async def scenario() -> None:
-        monkeypatch.setattr("miniproto.updates.manager.POSSIBLE_GAP_GRACE_SECONDS", 0.0)
         if sequence in {"channel_pts", "channel_read"}:
             storage = storage_with_channel_state(pts=10)
             behind = types.UpdatesChannelDifferenceEmpty(final=True, pts=10)
@@ -405,7 +401,7 @@ def test_unresolved_update_gap_keeps_unit_retryable(sequence: str, monkeypatch: 
             behind = types.UpdatesDifference(new_messages=(), new_encrypted_messages=(), other_updates=(), chats=(), users=(), state=types.UpdatesState(pts=10, qts=8, date=100, seq=0, unread_count=0))
             caught_up = types.UpdatesDifference(new_messages=(), new_encrypted_messages=(), other_updates=(), chats=(), users=(), state=types.UpdatesState(pts=12 if sequence == "pts" else 10, qts=10 if sequence == "qts" else 8, date=101, seq=0, unread_count=0))
             update = types.UpdateDeleteMessages(messages=(55,), pts=13, pts_count=1) if sequence == "pts" else types.UpdateBotDeleteBusinessMessage(connection_id="business", peer=types.PeerUser(user_id=42), messages=(7,), qts=11)
-        client = FakeUpdateClient(ClientConfig(api_id=1, api_hash="hash", session_storage=storage), [behind, behind, caught_up])
+        client = FakeUpdateClient(ClientConfig(api_id=1, api_hash="hash", session_storage=storage), [behind, caught_up])
         manager = client._update_manager
         delivered: list[Update] = []
         manager.on(Update, delivered.append)
@@ -436,7 +432,7 @@ def test_unresolved_update_gap_keeps_unit_retryable(sequence: str, monkeypatch: 
         else:
             assert record.update_state.pts == (13 if sequence == "pts" else 10)
             assert record.update_state.qts == (11 if sequence == "qts" else 8)
-        assert len(client.update_requests) == 3
+        assert len(client.update_requests) == 2
 
     run(scenario())
 
@@ -501,11 +497,8 @@ def test_gap_recovery_fetches_difference_before_emitting_current_update() -> Non
     run(scenario())
 
 
-def test_channel_gap_recovery_uses_channel_difference_and_persists_channel_cursor(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_channel_gap_recovery_uses_channel_difference_and_persists_channel_cursor() -> None:
     async def scenario() -> None:
-        monkeypatch.setattr("miniproto.updates.manager.POSSIBLE_GAP_GRACE_SECONDS", 0.0)
         channel_id = 123
         storage = storage_with_channel_state(channel_id=channel_id, pts=10)
         difference = types.UpdatesChannelDifference(
@@ -552,9 +545,8 @@ def test_channel_gap_recovery_uses_channel_difference_and_persists_channel_curso
     run(scenario())
 
 
-def test_channel_difference_too_long_persists_dialog_pts_between_rounds(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_channel_difference_too_long_persists_dialog_pts_between_rounds() -> None:
     async def scenario() -> None:
-        monkeypatch.setattr("miniproto.updates.manager.POSSIBLE_GAP_GRACE_SECONDS", 0.0)
         channel_id = 123
         storage = storage_with_channel_state(channel_id=channel_id, pts=10)
         responses: list[object] = [
@@ -578,13 +570,10 @@ def test_channel_difference_too_long_persists_dialog_pts_between_rounds(monkeypa
     run(scenario())
 
 
-def test_channel_gap_without_access_hash_does_not_apply_or_advance_gapped_update(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_channel_gap_without_access_hash_does_not_apply_or_advance_gapped_update() -> None:
     async def scenario() -> None:
-        monkeypatch.setattr("miniproto.updates.manager.POSSIBLE_GAP_GRACE_SECONDS", 0.0)
         channel_id = 123
-        storage = storage_with_state()
+        storage = InMemorySessionStorage(SessionRecord(metadata={"updates": {"channels": {"123": {"pts": 10}}}}))
         client = FakeUpdateClient(ClientConfig(api_id=1, api_hash="hash", session_storage=storage))
         await client.connect()
 
@@ -595,7 +584,7 @@ def test_channel_gap_without_access_hash_does_not_apply_or_advance_gapped_update
         )
 
         assert events == []
-        assert client._update_manager._current_cursor().channel_cursor(channel_id).pts == 0
+        assert client._update_manager._current_cursor().channel_cursor(channel_id).pts == 10
         assert client.update_requests == []
         await client.disconnect()
 
@@ -637,6 +626,290 @@ def test_identityless_updates_are_not_collapsed_by_type_name() -> None:
         assert len(first) == 1
         assert len(second) == 1
         await client.disconnect()
+
+    run(scenario())
+
+
+def test_first_channel_messages_seed_independent_cursor_and_deduplicate_difference() -> None:
+    async def scenario() -> None:
+        client = FakeUpdateClient(
+            ClientConfig(api_id=1, api_hash="offline", session_storage=storage_with_state(pts=10))
+        )
+        manager = client._update_manager
+        delivered: list[NewMessage] = []
+        manager.on(NewMessage, delivered.append)
+        entity = types.MessageEntityBold(offset=0, length=1)
+        message = types.Message(
+            id=1,
+            peer_id=types.PeerChannel(channel_id=777),
+            date=100,
+            message="a",
+            entities=(entity,),
+            media=types.MessageMediaEmpty(),
+        )
+        await manager.handle_raw_update(types.UpdateNewChannelMessage(message=message, pts=50, pts_count=1))
+        await manager.handle_raw_update(
+            types.UpdateNewChannelMessage(message=raw_channel_message(2, "b", channel_id=777), pts=51, pts_count=1)
+        )
+        state = types.UpdatesState(pts=10, qts=0, seq=0, date=100, unread_count=0)
+        await manager.handle_raw_update(
+            types.UpdatesDifference(
+                new_messages=(message,), new_encrypted_messages=(), other_updates=(), users=(), chats=(), state=state
+            )
+        )
+        assert [event.message.text for event in delivered if event.message] == ["a", "b"]
+        assert delivered[0].message is not None
+        assert delivered[0].message.media is None and delivered[0].message.entities == (entity,)
+        assert manager._current_cursor().channel_cursor(777).pts == 51
+        assert client.update_requests == []
+
+    run(scenario())
+
+
+def test_failed_cursor_commit_can_retry_the_same_message() -> None:
+    class FailingStorage(InMemorySessionStorage):
+        fail = True
+
+        async def mutate(self, transform):
+            if self.fail:
+                self.fail = False
+                raise OSError("storage temporarily unavailable")
+            return await super().mutate(transform)
+
+    async def scenario() -> None:
+        storage = FailingStorage(SessionRecord(update_state=UpdateState(pts=10)))
+        manager = FakeUpdateClient(ClientConfig(api_id=1, api_hash="offline", session_storage=storage))._update_manager
+        delivered: list[Update] = []
+        manager.on(Update, delivered.append)
+        raw = short_message(21, "hello", pts=11)
+        with pytest.raises(OSError):
+            await manager.handle_raw_update(raw)
+        assert manager._current_cursor().pts == 10 and not delivered
+        await manager.handle_raw_update(raw)
+        assert [event.raw for event in delivered] == [raw]
+
+    run(scenario())
+
+
+def test_too_old_difference_refreshes_all_counters_and_fetches_again() -> None:
+    async def scenario() -> None:
+        state = types.UpdatesState(pts=400, qts=9, seq=8, date=100, unread_count=0)
+        encrypted = tuple(
+            types.EncryptedMessageService(random_id=i, chat_id=70, date=100, bytes=b"test") for i in (1, 2)
+        )
+        diff = types.UpdatesDifference(
+            new_messages=(), new_encrypted_messages=encrypted, other_updates=(), chats=(), users=(), state=state
+        )
+        client = FakeUpdateClient(
+            ClientConfig(api_id=1, api_hash="offline", session_storage=storage_with_state(pts=1)),
+            [types.UpdatesDifferenceTooLong(pts=350), state, diff],
+        )
+        delivered: list[Update] = []
+        client.on(Update, delivered.append)
+        await client._handle_raw_update(types.UpdatesTooLong())
+        first, refresh, final = client.update_requests
+        assert isinstance(first, functions.UpdatesGetDifference) and first.pts == 1
+        assert isinstance(refresh, functions.UpdatesGetState)
+        assert isinstance(final, functions.UpdatesGetDifference) and (final.pts, final.qts, final.date) == (400, 9, 100)
+        assert [event.raw for event in delivered] == list(encrypted)
+
+    run(scenario())
+
+
+def test_startup_fetches_offline_message_without_an_application_rpc() -> None:
+    async def scenario() -> None:
+        storage = InMemorySessionStorage(
+            SessionRecord(auth_key=AuthKey(dc_id=2, key=AUTH_KEY), update_state=UpdateState(pts=8))
+        )
+        message = raw_message(8, "offline")
+        state = types.UpdatesState(pts=9, qts=0, date=100, seq=2, unread_count=0)
+        response = types.UpdatesDifference(
+            new_messages=(message,), new_encrypted_messages=(), other_updates=(), users=(), chats=(), state=state
+        )
+        client = FakeUpdateClient(ClientConfig(api_id=1, api_hash="offline", session_storage=storage), [response])
+        async with client:
+            iterator = client.iter_updates()
+            event = await asyncio.wait_for(anext(iterator), timeout=1)
+            assert isinstance(event, NewMessage) and event.message and event.message.raw == message
+            assert len(client.update_requests) == 1
+            request = client.update_requests[0]
+            assert isinstance(request, functions.UpdatesGetDifference) and request.pts == 8
+            await iterator.aclose()
+
+    run(scenario())
+
+
+def test_startup_retries_temporary_difference_failure_without_new_traffic(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("miniproto.updates.manager._INITIAL_RECOVERY_RETRY_DELAY", 0.001)
+
+    async def scenario() -> None:
+        storage = InMemorySessionStorage(
+            SessionRecord(auth_key=AuthKey(dc_id=2, key=AUTH_KEY), update_state=UpdateState(pts=8))
+        )
+        message = raw_message(23, "after reconnect")
+        response = types.UpdatesDifference(
+            new_messages=(message,),
+            new_encrypted_messages=(),
+            other_updates=(),
+            chats=(),
+            users=(),
+            state=types.UpdatesState(pts=9, qts=0, date=100, seq=2, unread_count=0),
+        )
+        client = FakeUpdateClient(
+            ClientConfig(api_id=1, api_hash="offline", session_storage=storage),
+            [ConnectionError("offline"), ConnectionError("offline"), response],
+        )
+        async with client:
+            event = await asyncio.wait_for(anext(client.iter_updates()), timeout=1)
+            assert isinstance(event, NewMessage) and event.message and event.message.id == 23
+            assert len(client.update_requests) == 3
+            assert all(
+                isinstance(req, functions.UpdatesGetDifference) and req.pts == 8 for req in client.update_requests
+            )
+
+    run(scenario())
+
+
+def test_background_burst_commits_once_before_handlers_and_waits_for_iterator_space() -> None:
+    class CountingStorage(InMemorySessionStorage):
+        commits = 0
+
+        async def mutate(self, transform):
+            self.commits += 1
+            return await super().mutate(transform)
+
+    async def scenario() -> None:
+        storage = CountingStorage()
+        client = FakeUpdateClient(
+            ClientConfig(
+                api_id=1, api_hash="offline", session_storage=storage, update_queue_size=3, update_queue_overflow="wait"
+            )
+        )
+        async with client:
+            for number in range(1, 4):
+                await client._feed_raw_update(_queued_raw_message(number))
+            iterator = client.iter_updates()
+            first = await asyncio.wait_for(anext(iterator), timeout=1)
+            assert isinstance(first, NewMessage) and first.message and first.message.id == 1
+            assert session_record_from_mapping(await storage.load() or {}).update_state.pts == 3
+            assert storage.commits == 1
+            await client._handle_raw_update(_queued_raw_message(4))
+            waiting = asyncio.create_task(client._handle_raw_update(_queued_raw_message(5)))
+            await asyncio.sleep(0)
+            assert not waiting.done()
+            second = await anext(iterator)
+            assert isinstance(second, NewMessage) and second.message and second.message.id == 2
+            await asyncio.wait_for(waiting, timeout=1)
+            await iterator.aclose()
+
+    run(scenario())
+
+
+def test_default_background_handler_failure_and_absent_iterator_allow_progress() -> None:
+    async def scenario() -> None:
+        client = FakeUpdateClient(
+            ClientConfig(api_id=1, api_hash="offline", update_queue_size=1, session_storage=InMemorySessionStorage())
+        )
+        arrived = asyncio.Event()
+        seen: list[int] = []
+        await client.connect()
+        await client._handle_raw_update(_queued_raw_message(1))
+        await client._handle_raw_update(_queued_raw_message(2))
+        iterator = client.iter_updates()
+        newest = await anext(iterator)
+        assert isinstance(newest, NewMessage) and newest.message and newest.message.id == 2
+        await iterator.aclose()
+
+        @client.on(NewMessage)
+        def sometimes_fails(event: NewMessage) -> None:
+            assert event.message
+            if event.message.id == 3:
+                raise ValueError("handler failure")
+
+        @client.on(NewMessage)
+        def record(event: NewMessage) -> None:
+            assert event.message
+            seen.append(event.message.id)
+            arrived.set()
+
+        for i in (3, 4):
+            arrived.clear()
+            await client._feed_raw_update(_queued_raw_message(i))
+            await asyncio.wait_for(arrived.wait(), timeout=1)
+        assert seen == [3, 4]
+        await client.disconnect()
+
+    run(scenario())
+
+
+def test_wait_policy_handler_can_await_child_rpc_while_raw_queue_is_full() -> None:
+    async def scenario() -> None:
+        client = FakeUpdateClient(
+            ClientConfig(
+                api_id=1,
+                api_hash="offline",
+                session_storage=InMemorySessionStorage(),
+                update_queue_size=1,
+                update_queue_overflow="wait",
+            )
+        )
+        delivered = asyncio.Event()
+        observed: list[object] = []
+        first = _queued_raw_message(1)
+        second = _queued_raw_message(2)
+        notification = types.UpdateConfig()
+
+        @client.on(Update)
+        async def handle(event: Update) -> None:
+            observed.append(event.raw)
+            if event.raw is first:
+                await client._feed_raw_update(second)
+                await asyncio.gather(
+                    client._update_manager._feed_rpc_result(object(), types.UpdateShort(update=notification, date=100))
+                )
+            if len(observed) == 3:
+                delivered.set()
+
+        async with client:
+            await client._feed_raw_update(first)
+            await asyncio.wait_for(delivered.wait(), timeout=1)
+        assert observed == [first, notification, second]
+
+    run(scenario())
+
+
+def test_flat_legacy_session_keeps_its_key_while_persisting_updates() -> None:
+    async def scenario() -> None:
+        storage = InMemorySessionStorage({"dc_id": 2, "auth_key": AUTH_KEY})
+        client = FakeUpdateClient(ClientConfig(api_id=1, api_hash="offline", session_storage=storage))
+        async with client:
+            await client._handle_raw_update(_queued_raw_message(1))
+            record = session_record_from_mapping(await storage.load() or {})
+            assert record.auth_key is not None and record.auth_key.key == AUTH_KEY
+            assert record.update_state.pts == 1
+        assert client.update_requests == []
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("child_task", [False, True])
+def test_handler_can_disconnect_and_release_its_drainer(child_task: bool) -> None:
+    async def scenario() -> None:
+        client = client_with_queue(policy="drop_oldest")
+
+        @client.on(NewMessage)
+        async def close(_: NewMessage) -> None:
+            if child_task:
+                await asyncio.gather(client.disconnect())
+            else:
+                await client.disconnect()
+
+        await client.connect()
+        drainer = client._update_manager._task
+        assert drainer is not None
+        await client._feed_raw_update(_queued_raw_message(1))
+        await asyncio.wait_for(asyncio.shield(drainer), timeout=1)
+        assert not client.is_connected
 
     run(scenario())
 
@@ -855,7 +1128,11 @@ def test_reconnect_reuses_persisted_duplicate_window() -> None:
 
 def test_background_update_task_surfaces_handler_exceptions_on_disconnect() -> None:
     async def scenario() -> None:
-        client = FakeUpdateClient(ClientConfig(api_id=1, api_hash="hash", session_storage=InMemorySessionStorage()))
+        client = FakeUpdateClient(
+            ClientConfig(
+                api_id=1, api_hash="hash", session_storage=InMemorySessionStorage(), update_queue_overflow="raise"
+            )
+        )
 
         @client.on(NewMessage)
         def fail(_: NewMessage) -> None:
@@ -946,7 +1223,7 @@ def _queued_raw_message(number: int) -> types.UpdateShortMessage:
     return types.UpdateShortMessage(id=number, user_id=42, message=str(number), pts=number, pts_count=1, date=100 + number)  # fmt: skip
 
 
-@pytest.mark.parametrize(("policy", "size"), [("raise", 1000), ("drop_newest", 2), ("drop_oldest", 2)])
+@pytest.mark.parametrize(("policy", "size"), [("raise", 2), ("drop_newest", 2), ("drop_oldest", 2)])
 def test_callback_only_delivery_exceeds_queue_capacity(policy: UpdateQueueOverflowPolicy, size: int) -> None:
     async def scenario() -> None:
         client = client_with_queue(size=size, policy=policy)
@@ -1471,7 +1748,7 @@ def test_rpc_correction_survives_cursor_persistence_and_reload(tmp_path: Path, m
 @pytest.mark.parametrize("rpc_peer_id", [71, 72], ids=["same-peer", "unrelated-peer"])
 def test_rpc_correction_during_recovery_only_supersedes_matching_pending_peer(rpc_peer_id: int) -> None:
     async def scenario() -> None:
-        storage = InMemorySessionStorage(SessionRecord(peers=(original_peer(71), original_peer(72))))
+        storage = InMemorySessionStorage(SessionRecord(update_state=UpdateState(pts=1), peers=(original_peer(71), original_peer(72))))
         config = ClientConfig(api_id=1, api_hash="offline", session_storage=storage)
 
         async def remote(request: object) -> object:
@@ -1502,10 +1779,9 @@ def test_rpc_correction_during_recovery_only_supersedes_matching_pending_peer(rp
 
 
 @pytest.mark.parametrize("channel_difference", [False, True], ids=["global", "channel"])
-def test_newer_difference_entity_wins_over_envelope_with_shared_baseline(monkeypatch: pytest.MonkeyPatch, channel_difference: bool) -> None:
+def test_newer_difference_entity_wins_over_envelope_with_shared_baseline( channel_difference: bool) -> None:
     async def scenario() -> None:
-        monkeypatch.setattr("miniproto.updates.manager.POSSIBLE_GAP_GRACE_SECONDS", 0.0)
-        storage = InMemorySessionStorage(SessionRecord(peers=(original_peer(), PeerCacheEntry(id=8, kind="channel", access_hash=88))))
+        storage = InMemorySessionStorage(SessionRecord(update_state=UpdateState(pts=1), peers=(original_peer(), PeerCacheEntry(id=8, kind="channel", access_hash=88))))
         config = ClientConfig(api_id=1, api_hash="offline", session_storage=storage)
         newest = types.User(id=71, access_hash=719, username="difference", phone=OBSERVATION_NEW_PHONE)
 
@@ -1537,7 +1813,7 @@ def test_partial_observation_during_recovery_does_not_block_independent_alias_re
     async def scenario() -> None:
         path = tmp_path / "partial.sqlite"
         storage = EncryptedSQLiteSessionStorage(path, key=OBSERVATION_STORAGE_KEY)
-        await storage.save(SessionRecord(peers=(original_peer(),)))
+        await storage.save(SessionRecord(update_state=UpdateState(pts=1), peers=(original_peer(),)))
         config = ClientConfig(api_id=1, api_hash="offline", session_storage=storage)
 
         async def remote(request: object) -> object:
@@ -1597,7 +1873,7 @@ def test_first_full_peer_survives_concurrent_partial_insert(tmp_path: Path, conc
     async def scenario() -> None:
         path = tmp_path / "first-peer.sqlite"
         storage = EncryptedSQLiteSessionStorage(path, key=OBSERVATION_STORAGE_KEY)
-        await storage.save(SessionRecord())
+        await storage.save(SessionRecord(update_state=UpdateState(pts=1)))
         config = ClientConfig(api_id=1, api_hash="offline", session_storage=storage)
         concurrent_peer: PeerCacheEntry | None = None
         recovery_requests = 0
@@ -1668,7 +1944,7 @@ def test_full_alias_absence_authority_survives_later_partials_and_reload(tmp_pat
     async def scenario() -> None:
         path = tmp_path / "full-then-partial.sqlite"
         storage = EncryptedSQLiteSessionStorage(path, key=OBSERVATION_STORAGE_KEY)
-        await storage.save(SessionRecord(peers=(original_peer(),)))
+        await storage.save(SessionRecord(update_state=UpdateState(pts=1), peers=(original_peer(),)))
         config = ClientConfig(api_id=1, api_hash="offline", session_storage=storage)
         authoritative: PeerCacheEntry | None = None
 

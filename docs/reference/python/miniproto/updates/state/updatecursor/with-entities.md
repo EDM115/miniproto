@@ -22,4 +22,4 @@ Return a cursor with incoming entities merged by peer kind and identifier.
 
 **Parameters:**
 
-- **entities** (<code>[Iterable](#collections.abc.Iterable)[[EntityReference](#miniproto.updates.state.EntityReference)]</code>) – Entity references observed in newly processed update data.
+- **entities** (<code>Iterable[[EntityReference](/reference/python/miniproto/updates/state/entityreference/)]</code>) – Entity references observed in newly processed update data.

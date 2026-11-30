@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: phone.ExportedGroupCallInvite"
-description: "Layer 234 result-family index for 1 canonical constructors returning phone.ExportedGroupCallInvite from tdlib."
+description: "Telegram constructors returning phone.ExportedGroupCallInvite."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.phone.ExportedGroupCallInvite"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `phone.ExportedGroupCallInvite`
-
-Selected canonical constructors in this family: 1.
 
 ## Constructors
 

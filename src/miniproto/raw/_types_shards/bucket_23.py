@@ -3,31 +3,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
-    decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
-    encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -105,8 +95,7 @@ class InputPeerPhotoFileLocationLegacy(TLConstructor):
             flags |= 1
         output.extend(encode_int(flags))
         output.extend(encode_value("InputPeer", self.peer))
-        output.extend(encode_long(self.volume_id))
-        output.extend(encode_int(self.local_id))
+        output.extend(pack("<qi", self.volume_id, self.local_id))
         return bytes(output)
 
     @classmethod
@@ -582,10 +571,7 @@ class InputBotInlineMessageID64(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.dc_id))
-        output.extend(encode_long(self.owner_id))
-        output.extend(encode_int(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<iqiq", self.dc_id, self.owner_id, self.id, self.access_hash))
         return bytes(output)
 
     @classmethod
@@ -880,11 +866,7 @@ class PhoneCallWaiting(TLConstructor):
         if self.receive_date is not None:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.admin_id))
-        output.extend(encode_long(self.participant_id))
+        output.extend(pack("<qqiqq", self.id, self.access_hash, self.date, self.admin_id, self.participant_id))
         output.extend(encode_value("PhoneCallProtocol", self.protocol))
         if self.receive_date is not None:
             output.extend(encode_int(self.receive_date))
@@ -1819,9 +1801,7 @@ class GroupCall(TLConstructor):
         if self.default_send_as is not None:
             flags |= 2097152
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
-        output.extend(encode_int(self.participants_count))
+        output.extend(pack("<qqi", self.id, self.access_hash, self.participants_count))
         if self.title is not None:
             output.extend(encode_string(self.title))
         if self.stream_dc_id is not None:
@@ -1832,8 +1812,7 @@ class GroupCall(TLConstructor):
             output.extend(encode_int(self.schedule_date))
         if self.unmuted_video_count is not None:
             output.extend(encode_int(self.unmuted_video_count))
-        output.extend(encode_int(self.unmuted_video_limit))
-        output.extend(encode_int(self.version))
+        output.extend(pack("<ii", self.unmuted_video_limit, self.version))
         if self.invite_link is not None:
             output.extend(encode_string(self.invite_link))
         if self.send_paid_messages_stars is not None:

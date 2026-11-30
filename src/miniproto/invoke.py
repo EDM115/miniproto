@@ -40,12 +40,13 @@ from miniproto.mtproto.codec import (
 )
 from miniproto.mtproto.state import MTProtoState
 from miniproto.raw import functions, types
-from miniproto.raw.base import RAW_API_LAYER
+from miniproto.raw.base import RAW_API_LAYER, TLRequest
 from miniproto.session.models import AuthKey, SessionRecord, session_record_from_mapping
 from miniproto.session.storage import SessionStorage
-from miniproto.tl.codec import TLCodecError, decode_object, decode_value
+from miniproto.tl.codec import _PRIMITIVES, TLCodecError, decode_object, decode_value
 
 TELEGRAM_LAYER = RAW_API_LAYER
+_FLOOD_TIMER_TOLERANCE = max(0.001, time.get_clock_info("monotonic").resolution)
 INIT_CONNECTION_ENVELOPES = {
     "invokeAfterMsg",
     "invokeAfterMsgs",
@@ -55,6 +56,9 @@ INIT_CONNECTION_ENVELOPES = {
     "invokeWithMessagesRange",
     "invokeWithTakeout",
     "invokeWithBusinessConnection",
+    "invokeWithApnsSecret",
+    "invokeWithGooglePlayIntegrity",
+    "invokeWithReCaptcha",
 }
 _SAFE_RETRY_PREFIXES = (
     "account.get",
@@ -70,7 +74,6 @@ _SAFE_RETRY_PREFIXES = (
     "messages.check",
     "messages.get",
     "messages.search",
-    "payments.can",
     "payments.check",
     "payments.get",
     "phone.check",
@@ -80,7 +83,6 @@ _SAFE_RETRY_PREFIXES = (
     "stats.load",
     "stickers.check",
     "stickers.suggest",
-    "stories.can",
     "stories.get",
     "upload.get",
     "users.get",
@@ -156,7 +158,7 @@ def wrap_raw_request(
 ) -> object:
     """Wrap a raw request for transmission.
 
-    Add ``invokeWithLayer(initConnection(...))`` when ``needs_init`` is true and the request has no recognized invocation envelope. Media senders can add ``invokeWithoutUpdates`` to disable updates on their dedicated connection. The sender serializes the resulting object for each send attempt.
+    Initialize the connection inside any supplied invocation envelope. Media senders can add ``invokeWithoutUpdates`` to disable updates on their dedicated connection.
 
     Args:
         raw_request: Constructor-backed Telegram request or an existing invocation envelope.
@@ -164,11 +166,24 @@ def wrap_raw_request(
         needs_init: Whether this sender's next request still requires initialization wrapping.
         without_updates: Wrap a media-lane initialization in ``invokeWithoutUpdates``.
     """
-    if _is_init_connection_envelope(raw_request) or not needs_init:
+    if not needs_init:
         return raw_request
+    if isinstance(raw_request, functions.InvokeWithoutUpdates):
+        query = wrap_raw_request(raw_request.query, config)
+        return raw_request if query is raw_request.query else functions.InvokeWithoutUpdates(query=query)
+    if without_updates:
+        return functions.InvokeWithoutUpdates(query=wrap_raw_request(raw_request, config))
+    layer = TELEGRAM_LAYER
+    if isinstance(raw_request, functions.InvokeWithLayer):
+        if isinstance(raw_request.query, functions.InitConnection):
+            return raw_request
+        layer = raw_request.layer
+        raw_request = raw_request.query
+    if isinstance(raw_request, functions.InitConnection):
+        return functions.InvokeWithLayer(layer=layer, query=raw_request)
     device = config.device
-    wrapped: object = functions.InvokeWithLayer(
-        layer=TELEGRAM_LAYER,
+    return functions.InvokeWithLayer(
+        layer=layer,
         query=functions.InitConnection(
             api_id=config.api_id,
             device_model=device.device_model,
@@ -180,9 +195,27 @@ def wrap_raw_request(
             query=raw_request,
         ),
     )
-    if without_updates:
-        wrapped = functions.InvokeWithoutUpdates(query=wrapped)
-    return wrapped
+
+
+def _sender_is_usable(sender: RawSender) -> bool:
+    """Return sender usability, supporting older senders without ``is_usable``.
+
+    Args:
+        sender: Sender exposing either an ``is_usable`` indicator or an ``is_connected`` fallback.
+    """
+    usable = getattr(sender, "is_usable", None)
+    if usable is None:
+        return sender.is_connected
+    return bool(usable)
+
+
+def _sender_fatal_pending(sender: RawSender) -> bool:
+    """Return whether a sender has a deferred fatal receive-loop error.
+
+    Args:
+        sender: Sender inspected for its optional fatal-error indicator.
+    """
+    return bool(getattr(sender, "has_fatal_error", False))
 
 
 def sender_needs_init(sender: object) -> bool:
@@ -282,19 +315,19 @@ def validate_result_type(result: object, expected_type: str | None, raw_request:
 
 
 def result_type_for_request(raw_request: object) -> str | None:
-    """Return a raw request class's declared TL ``RESULT_TYPE``, when available.
+    """Return the innermost request's declared TL ``RESULT_TYPE``, when available.
 
     Args:
         raw_request: Constructor-backed Telegram request whose class may declare a result type.
     """
-    result_type = getattr(type(raw_request), "RESULT_TYPE", None)
+    result_type = getattr(type(_innermost_request(raw_request)), "RESULT_TYPE", None)
     return result_type if isinstance(result_type, str) else None
 
 
 def is_retryable_request(raw_request: object, override: bool | None = None) -> bool:
     """Determine whether retrying this request is protocol-safe.
 
-    ``override`` takes precedence. Otherwise classify the innermost request by known read prefixes or the selected writes deduplicated by ``random_id``. Exclude ``messages.getBotCallbackAnswer`` despite its read-like name because it triggers a bot callback.
+    ``override`` takes precedence. Otherwise classify the innermost method and its side-effect flags. A read-like name can trigger a bot callback, increment a view count, rotate a stream key or issue a withdrawal credential. Selected writes use ``random_id`` for deduplication.
 
     Args:
         raw_request: Request, possibly wrapped in invocation envelopes.
@@ -305,7 +338,12 @@ def is_retryable_request(raw_request: object, override: bool | None = None) -> b
     """
     if override is not None:
         return override
-    return _is_retryable_request_type(type(_innermost_request(raw_request)))
+    request = _innermost_request(raw_request)
+    if isinstance(request, functions.MessagesGetMessagesViews):
+        return not request.increment
+    if isinstance(request, functions.PhoneGetGroupCallStreamRtmpUrl):
+        return not request.revoke
+    return _is_retryable_request_type(type(request))
 
 
 @cache
@@ -316,13 +354,24 @@ def _is_retryable_request_type(request_type: type[object]) -> bool:
         request_type: Innermost raw request class to classify by Telegram qualified name.
     """
     qualname = str(getattr(request_type, "QUALNAME", "")).lower()
-    if qualname == "messages.getbotcallbackanswer":
-        # This getter presses a bot button without a random_id deduplication guarantee
+    if qualname in {
+        "account.gettmppassword",
+        "messages.getbotcallbackanswer",
+        "messages.getbotwidgetqueryanswer",
+        "messages.getmessagesviews",
+        "payments.getstargiftwithdrawalurl",
+        "payments.getstarsrevenuewithdrawalurl",
+        "phone.getgroupcallstreamrtmpurl",
+    }:
         return False
     if qualname.startswith(_SAFE_RETRY_PREFIXES):
         return True
-    # Telegram deduplicates these writes by random_id, allowing a retry with the same request after a timeout or transport failure
-    return qualname in {"messages.sendmessage", "messages.sendmedia"}
+    return qualname in {
+        "payments.canpurchasestore",
+        "stories.cansendstory",
+        "messages.sendmessage",
+        "messages.sendmedia",
+    }
 
 
 def should_retry_rpc_error(error: RpcError) -> bool:
@@ -431,11 +480,13 @@ class MethodFloodWaitCache:
         Args:
             request: Request whose innermost method selects a cached flood wait.
         """
+        if not self._entries:
+            return None
         key = method_name_for_request(request)
         entry = self._entries.get(key)
         if entry is None:
             return None
-        remaining = math.ceil(entry.deadline - self._clock())
+        remaining = math.ceil(entry.deadline - self._clock() - _FLOOD_TIMER_TOLERANCE)
         if remaining <= 0:
             del self._entries[key]
             return None
@@ -518,7 +569,7 @@ async def build_sender_from_session(
         on_salt_change: Callback receiving a newer server salt discovered by the sender.
         dc_id_override: Target DC for a cross-DC sender.
         auth_key_override: Key for the target DC; never persists over the main session key.
-        allow_media_only: Include media-only endpoints without preferring non-media candidates. When false, media-only endpoints remain a fallback.
+        allow_media_only: Include media-only endpoints in candidate selection.
         require_cdn: Require an endpoint explicitly marked as a CDN server.
 
     Returns:
@@ -563,10 +614,14 @@ async def build_sender_from_session(
     reconnect_attempts = (
         config.max_reconnect_attempts if config.max_reconnect_attempts is not None else config.max_request_retries + 1
     )
+    offset = metadata.get("time_offset")
+    time_offset = (
+        offset if isinstance(offset, int | float) and not isinstance(offset, bool) and math.isfinite(offset) else 0.0
+    )
     sender = MTProtoSender(
         ConnectionEndpoint(option.ip_address, option.port),
         config.transport,
-        MTProtoState(auth_key=auth_key_bytes, server_salt=server_salt, session_id=session_id),
+        MTProtoState(auth_key=auth_key_bytes, server_salt=server_salt, session_id=session_id, time_offset=time_offset),
         reconnect_attempts=reconnect_attempts,
         max_pending_rpcs=config.max_pending_rpcs,
         on_salt_change=on_salt_change,
@@ -652,12 +707,13 @@ def _decode_result_bytes(data: bytes | memoryview, expected_type: str | None, *,
         data = body.unpack(max_output_size=max_output_size)
     if body is not data:
         return body
-    if _starts_with_constructor(data, types.Error.CONSTRUCTOR_ID):
+    expected = _clean_type(expected_type) if expected_type is not None else ""
+    if (
+        expected not in _PRIMITIVES and not expected.startswith(("Vector<", "vector<", "Vector ", "vector "))
+    ) or _starts_with_constructor(data, types.Error.CONSTRUCTOR_ID):
         value, offset = decode_object(data, 0)
-    elif expected_type is not None and not _is_generic_result_type(expected_type):
-        value, offset = decode_value(expected_type, data, 0)
     else:
-        value, offset = decode_object(data, 0)
+        value, offset = decode_value(expected, data, 0)
     if offset != len(data):
         raise TLCodecError("RPC result payload has trailing bytes")
     return value
@@ -730,18 +786,13 @@ def _innermost_request(raw_request: object) -> object:
     current = raw_request
     while True:
         query = getattr(current, "query", None)
-        if query is None or query is current:
+        if (
+            not isinstance(query, TLRequest)
+            or query is current
+            or getattr(type(current), "QUALNAME", "") not in INIT_CONNECTION_ENVELOPES
+        ):
             return current
         current = query
-
-
-def _is_init_connection_envelope(raw_request: object) -> bool:
-    """Return whether the outer request is an envelope exempt from automatic initialization wrapping.
-
-    Args:
-        raw_request: Request or outer invocation envelope to inspect.
-    """
-    return str(getattr(type(raw_request), "QUALNAME", "")) in INIT_CONNECTION_ENVELOPES
 
 
 def _record_from_legacy_mapping(data: Mapping[str, Any], dc_id: int) -> SessionRecord:

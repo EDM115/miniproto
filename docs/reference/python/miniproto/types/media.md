@@ -22,12 +22,12 @@ Normalized Telegram media descriptor used for upload and download helpers.
 
 **Attributes:**
 
-- [**id**](#miniproto.types.Media.id) (<code>[int](#int)</code>) – Telegram media identifier.
-- [**mime_type**](#miniproto.types.Media.mime_type) (<code>[str](#str) | None</code>) – Optional declared content type.
-- [**size**](#miniproto.types.Media.size) (<code>[int](#int) | None</code>) – Optional byte size.
-- [**file_name**](#miniproto.types.Media.file_name) (<code>[str](#str) | None</code>) – Optional file name.
-- [**raw**](#miniproto.types.Media.raw) (<code>[object](#object) | None</code>) – Optional underlying TL object.
-- [**access_hash**](#miniproto.types.Media.access_hash) (<code>[int](#int) | None</code>) – Optional Telegram media access hash.
-- [**file_reference**](#miniproto.types.Media.file_reference) (<code>[bytes](#bytes) | None</code>) – Optional opaque reference that Telegram may require to fetch the media.
-- [**dc_id**](#miniproto.types.Media.dc_id) (<code>[int](#int) | None</code>) – Optional datacenter that hosts the media.
-- [**location**](#miniproto.types.Media.location) (<code>[object](#object) | None</code>) – Optional low-level download location.
+- **id** (<code>int</code>) – Telegram media identifier.
+- **mime_type** (<code>str | None</code>) – Optional declared content type.
+- **size** (<code>int | None</code>) – Optional byte size.
+- **file_name** (<code>str | None</code>) – Optional file name.
+- **raw** (<code>object | None</code>) – Optional underlying TL object.
+- **access_hash** (<code>int | None</code>) – Optional Telegram media access hash.
+- **file_reference** (<code>bytes | None</code>) – Optional opaque reference that Telegram may require to fetch the media.
+- **dc_id** (<code>int | None</code>) – Optional datacenter that hosts the media.
+- **location** (<code>object | None</code>) – Optional low-level download location.

@@ -1,6 +1,6 @@
 ---
 title: "botInlineMessageRichMessage"
-description: "No description provided by the pinned schema."
+description: "Telegram type botInlineMessageRichMessage returning BotInlineMessage."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "botInlineMessageRichMessage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x0a617e7b"
 ---
-
-# `botInlineMessageRichMessage`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,9 +28,9 @@ botInlineMessageRichMessage#0a617e7b flags:# reply_markup:flags.2?ReplyMarkup ri
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| reply_markup | flags.2?ReplyMarkup | flags.2 | — | No description provided by the pinned schema. |
-| rich_message | RichMessage | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| reply_markup | flags.2?ReplyMarkup | flags.2 | — |  |
+| rich_message | RichMessage | — | — |  |
 
 ## Flags
 
@@ -49,15 +46,6 @@ from miniproto.raw.types import BotInlineMessageRichMessage
 
 Public access: `miniproto.raw.types.BotInlineMessageRichMessage`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import BotInlineMessageRichMessage
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = BotInlineMessageRichMessage
-```
-
 ## Result family
 
 [`BotInlineMessage`](/reference/telegram/types/results/bot-inline-message/)
@@ -68,14 +56,4 @@ constructor_type = BotInlineMessageRichMessage
 - Related constructors: [`botInlineMessageMediaAuto`](/reference/telegram/types/base/bot-inline-message-media-auto/), [`botInlineMessageMediaContact`](/reference/telegram/types/base/bot-inline-message-media-contact/), [`botInlineMessageMediaGeo`](/reference/telegram/types/base/bot-inline-message-media-geo/), [`botInlineMessageMediaInvoice`](/reference/telegram/types/base/bot-inline-message-media-invoice/), [`botInlineMessageMediaVenue`](/reference/telegram/types/base/bot-inline-message-media-venue/), [`botInlineMessageMediaWebPage`](/reference/telegram/types/base/bot-inline-message-media-web-page/), [`botInlineMessageText`](/reference/telegram/types/base/bot-inline-message-text/), [`botInlineMessageWidget`](/reference/telegram/types/base/bot-inline-message-widget/)
 - Accepted by: [`botInlineMediaResult`](/reference/telegram/types/base/bot-inline-media-result/), [`botInlineResult`](/reference/telegram/types/base/bot-inline-result/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

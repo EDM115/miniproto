@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.transport.open_transport"
 source_path: "src/miniproto/connection/transport.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L338"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L342"
 aliases: ["miniproto.connection.open_transport"]
 module: "miniproto.connection.transport"
 ---
@@ -18,21 +18,21 @@ module: "miniproto.connection.transport"
 open_transport(endpoint: ConnectionEndpoint, config: TransportConfig, *, connector: StreamConnector | None = None) -> Transport
 ```
 
-Construct, connect and return the transport matching ``config.mode``.
+Construct, connect and return the transport matching `config.mode`.
 
 **Parameters:**
 
-- **endpoint** (<code>[ConnectionEndpoint](#miniproto.connection.transport.ConnectionEndpoint)</code>) – Remote MTProto destination.
-- **config** (<code>[TransportConfig](#miniproto.config.TransportConfig)</code>) – Framing, timeout, proxy and reconnection transport settings.
-- **connector** (<code>[StreamConnector](#miniproto.connection.transport.StreamConnector) | None</code>) – Optional stream factory for custom networking or tests. It
+- **endpoint** (<code>[ConnectionEndpoint](/reference/python/miniproto/connection/transport/connectionendpoint/)</code>) – Remote MTProto destination.
+- **config** (<code>[TransportConfig](/reference/python/miniproto/config/transportconfig/)</code>) – Framing, timeout, proxy and reconnection transport settings.
+- **connector** (<code>[StreamConnector](/reference/python/miniproto/connection/transport/streamconnector/) | None</code>) – Optional stream factory for custom networking or tests. It
 defaults to :func:`default_stream_connector`.
 
 **Returns:**
 
-- <code>[Transport](#miniproto.connection.transport.Transport)</code> – A connected abridged, intermediate or padded-intermediate transport.
+- <code>[Transport](/reference/python/miniproto/connection/transport/transport/)</code> – A connected abridged, intermediate or padded-intermediate transport.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If ``config.mode`` is not a supported transport mode.
-- <code>[TransportTimeout](#miniproto.connection.transport.TransportTimeout)</code> – If connection setup exceeds its configured deadline.
-- <code>[TransportError](#miniproto.connection.transport.TransportError)</code> – If opening the stream or proxy tunnel fails.
+- <code>ValueError</code> – If `config.mode` is not a supported transport mode.
+- <code>[TransportTimeout](/reference/python/miniproto/connection/transport/transporttimeout/)</code> – If connection setup exceeds its configured deadline.
+- <code>[TransportError](/reference/python/miniproto/connection/transport/transporterror/)</code> – If opening the stream or proxy tunnel fails.

@@ -1,6 +1,6 @@
 ---
 title: "webPage"
-description: "No description provided by the pinned schema."
+description: "Telegram type webPage returning WebPage."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "webPage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xe89c45b2"
 ---
-
-# `webPage`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,27 +28,27 @@ webPage#e89c45b2 flags:# has_large_media:flags.13?true video_cover_photo:flags.1
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| has_large_media | flags.13?true | flags.13 | — | No description provided by the pinned schema. |
-| video_cover_photo | flags.14?true | flags.14 | — | No description provided by the pinned schema. |
-| id | long | — | — | No description provided by the pinned schema. |
-| url | string | — | — | No description provided by the pinned schema. |
-| display_url | string | — | — | No description provided by the pinned schema. |
-| hash | int | — | — | No description provided by the pinned schema. |
-| type | flags.0?string | flags.0 | — | No description provided by the pinned schema. |
-| site_name | flags.1?string | flags.1 | — | No description provided by the pinned schema. |
-| title | flags.2?string | flags.2 | — | No description provided by the pinned schema. |
-| description | flags.3?string | flags.3 | — | No description provided by the pinned schema. |
-| photo | flags.4?Photo | flags.4 | — | No description provided by the pinned schema. |
-| embed_url | flags.5?string | flags.5 | — | No description provided by the pinned schema. |
-| embed_type | flags.5?string | flags.5 | — | No description provided by the pinned schema. |
-| embed_width | flags.6?int | flags.6 | — | No description provided by the pinned schema. |
-| embed_height | flags.6?int | flags.6 | — | No description provided by the pinned schema. |
-| duration | flags.7?int | flags.7 | — | No description provided by the pinned schema. |
-| author | flags.8?string | flags.8 | — | No description provided by the pinned schema. |
-| document | flags.9?Document | flags.9 | — | No description provided by the pinned schema. |
-| cached_page | flags.10?Page | flags.10 | — | No description provided by the pinned schema. |
-| attributes | flags.12?Vector<WebPageAttribute> | flags.12 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| has_large_media | flags.13?true | flags.13 | — |  |
+| video_cover_photo | flags.14?true | flags.14 | — |  |
+| id | long | — | — |  |
+| url | string | — | — |  |
+| display_url | string | — | — |  |
+| hash | int | — | — |  |
+| type | flags.0?string | flags.0 | — |  |
+| site_name | flags.1?string | flags.1 | — |  |
+| title | flags.2?string | flags.2 | — |  |
+| description | flags.3?string | flags.3 | — |  |
+| photo | flags.4?Photo | flags.4 | — |  |
+| embed_url | flags.5?string | flags.5 | — |  |
+| embed_type | flags.5?string | flags.5 | — |  |
+| embed_width | flags.6?int | flags.6 | — |  |
+| embed_height | flags.6?int | flags.6 | — |  |
+| duration | flags.7?int | flags.7 | — |  |
+| author | flags.8?string | flags.8 | — |  |
+| document | flags.9?Document | flags.9 | — |  |
+| cached_page | flags.10?Page | flags.10 | — |  |
+| attributes | flags.12?Vector<WebPageAttribute> | flags.12 | — |  |
 
 ## Flags
 
@@ -82,15 +79,6 @@ from miniproto.raw.types import WebPage
 
 Public access: `miniproto.raw.types.WebPage`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import WebPage
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = WebPage
-```
-
 ## Result family
 
 [`WebPage`](/reference/telegram/types/results/web-page/)
@@ -101,14 +89,4 @@ constructor_type = WebPage
 - Related constructors: [`webPageEmpty`](/reference/telegram/types/base/web-page-empty/), [`webPageNotModified`](/reference/telegram/types/base/web-page-not-modified/), [`webPagePending`](/reference/telegram/types/base/web-page-pending/)
 - Accepted by: [`messageMediaWebPage`](/reference/telegram/types/base/message-media-web-page/), [`messages.webPage`](/reference/telegram/types/messages/web-page/), [`updateChannelWebPage`](/reference/telegram/types/base/update-channel-web-page/), [`updateWebPage`](/reference/telegram/types/base/update-web-page/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

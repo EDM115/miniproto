@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from array import array
 from collections.abc import Callable, Iterable
 from importlib import import_module
 from typing import cast
@@ -193,7 +194,7 @@ def test_all_scrypt_backends_reject_excessive_resource_parameters_before_derivat
             implementation(b"password", b"salt", 1 << 20, 8, 16, 32)
 
 
-def test_native_and_fallback_authenticate_msg_key_before_rejecting_auth_key_id() -> None:
+def test_native_and_fallback_reject_wrong_auth_key_id_before_authenticating_payload() -> None:
     auth_key = bytes(range(256))
     packet = bytearray(
         fallback.mtproto_encode_message(
@@ -204,7 +205,13 @@ def test_native_and_fallback_authenticate_msg_key_before_rejecting_auth_key_id()
     packet[8] ^= 1
 
     for implementation in (native, fallback):
-        with pytest.raises(ValueError, match="MTProto msg_key verification failed"):
+        with pytest.raises(ValueError, match="auth_key_id does not match"):
+            implementation.mtproto_decode_message(auth_key, bytes(packet), True)
+        with pytest.raises(ValueError, match="packet is too short"):
+            implementation.mtproto_decode_message(auth_key, bytes(packet[:-1]), True)
+    packet[0] ^= 1
+    for implementation in (native, fallback):
+        with pytest.raises(ValueError, match="msg_key verification failed"):
             implementation.mtproto_decode_message(auth_key, bytes(packet), True)
 
 
@@ -259,3 +266,50 @@ def test_native_and_fallback_reject_invalid_vector_offsets_with_same_error(decod
         errors.append(error.value)
 
     assert type(errors[0]) is type(errors[1])
+
+
+@pytest.mark.parametrize("operation", ["aes_256_gcm_encrypt", "aes_256_gcm_decrypt"])
+@pytest.mark.parametrize(
+    ("key", "nonce", "error"),
+    [(bytes(16), bytes(12), "key"), (bytes(24), bytes(12), "key"), (bytes(32), bytes(8), "nonce")],
+)
+def test_gcm_requires_aes256_and_96_bit_nonce(operation: str, key: bytes, nonce: bytes, error: str) -> None:
+    for implementation in (native, fallback):
+        with pytest.raises(ValueError, match=error):
+            getattr(implementation, operation)(bytes(32), key, nonce, b"header")
+
+
+@pytest.mark.parametrize("size", [1, 16, 127, 128, 129, 259])
+def test_ctr_parallel_blocks_match_openssl_after_counter_wrap(size: int) -> None:
+    key = bytes(range(32))
+    iv = (2**128 - 3).to_bytes(16, "big")
+    data = bytes(i % 251 for i in range(size))
+    assert native.aes_256_ctr_crypt(data, key, iv) == fallback.aes_256_ctr_crypt(data, key, iv)
+
+
+def test_native_cbc_parallel_decryption_matches_openssl() -> None:
+    key, iv = bytes(range(32)), bytes(range(16))
+    plaintext = bytes(range(208))
+    ciphertext = fallback.aes_256_cbc_encrypt(plaintext, key, iv)
+    assert native.aes_256_cbc_decrypt(ciphertext, key, iv) == plaintext
+
+
+@pytest.mark.parametrize("name", ["int", "uint", "long", "double", "int128", "int256", "bytes", "string"])
+def test_scalar_negative_offsets_are_value_errors(name: str) -> None:
+    for impl in (native, fallback, import_module("miniproto.crypto.native")):
+        with pytest.raises(ValueError):
+            getattr(impl, f"tl_decode_{name}")(bytes(32), -1)
+
+
+def test_bytes_length_limits_and_non_aligned_decode_offsets() -> None:
+    for impl in (native, fallback):
+        with pytest.raises(ValueError, match="24-bit"):
+            impl.tl_encode_bytes(bytes(1 << 24))
+        with pytest.raises(ValueError):
+            impl.tl_decode_bytes(b"\xff" + bytes(255), 0)
+        assert impl.tl_decode_bytes(b"x\x02ab\x00!", 1) == (b"ab", 5)
+        for payload in (bytearray(b"abc"), memoryview(b"abc")):
+            assert impl.tl_encode_bytes(payload) == b"\x03abc"
+        words = array("H", [0x1234, 0x5678])
+        assert impl.tl_encode_bytes(memoryview(words)) == b"\x04" + words.tobytes() + bytes(3)
+        assert impl.tl_encode_bytes(memoryview(b"abcde")[::2]) == b"\x03ace"

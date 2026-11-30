@@ -14,4 +14,4 @@ uv run pytest tests/test_fake_server_acceptance.py
 
 `tests/test_auth.py` covers generated authorization requests, callbacks, 2FA, bot authorization and classified errors. `tests/test_fake_server_acceptance.py` covers handshake and reconnect, RPC correlation, updates, upload and download transport, schedulers, cancellation, integrity failures and media DC handling through fake endpoints.
 
-Keep fake credentials and auth keys inside test fixtures. Do not set them as shell environment defaults or describe this suite as a live Telegram result. See [Development Commands](../development.md) for the full command and release-gate list.
+Keep fake credentials and auth keys inside test fixtures. Do not set them as shell environment defaults or describe this suite as a live Telegram result. See [Development Commands](../project/development.md) for the full command and release-gate list.

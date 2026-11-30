@@ -3,36 +3,30 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from struct import pack
 from typing import Any, ClassVar, Self, cast
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
 )
-from miniproto.tl.fast import decode_fast, encode_fast, materialize_empty_object
+from miniproto.tl.fast import decode_fast, encode_fast
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -228,8 +222,7 @@ class InputPhotoFileLocation(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         output.extend(encode_bytes(self.file_reference))
         output.extend(encode_string(self.thumb_size))
         return bytes(output)
@@ -600,11 +593,7 @@ class UpdatesState(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.qts))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.seq))
-        output.extend(encode_int(self.unread_count))
+        output.extend(pack("<iiiii", self.pts, self.qts, self.date, self.seq, self.unread_count))
         return bytes(output)
 
     @classmethod
@@ -1155,8 +1144,7 @@ class InputMessageCallbackQuery(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.id))
-        output.extend(encode_long(self.query_id))
+        output.extend(pack("<iq", self.id, self.query_id))
         return bytes(output)
 
     @classmethod
@@ -1219,8 +1207,7 @@ class InputSecureFile(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         return bytes(output)
 
     @classmethod
@@ -1343,11 +1330,7 @@ class SecureFile(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
-        output.extend(encode_long(self.size))
-        output.extend(encode_int(self.dc_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qqqii", self.id, self.access_hash, self.size, self.dc_id, self.date))
         output.extend(encode_bytes(self.file_hash))
         output.extend(encode_bytes(self.secret))
         return bytes(output)

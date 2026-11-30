@@ -18,12 +18,12 @@ module: "miniproto.auth.key_exchange"
 deserialize(data: bytes | memoryview) -> Self
 ```
 
-Decode a complete ``resPQ`` payload.
+Decode a complete `resPQ` payload.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [memoryview](#memoryview)</code>) – Constructor-prefixed TL bytes returned by Telegram for ``req_pq_multi``.
+- **data** (<code>bytes | memoryview</code>) – Constructor-prefixed TL bytes returned by Telegram for `req_pq_multi`.
 
 **Raises:**
 
-- <code>[TLCodecError](#miniproto.tl.codec.TLCodecError)</code> – If the constructor ID is not ``resPQ`` or trailing bytes remain.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the constructor ID is not `resPQ` or trailing bytes remain.

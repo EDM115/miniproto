@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -88,7 +80,7 @@ class AccessPointRule(TLConstructor):
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_string(self.phone_prefix_rules))
         output.extend(encode_int(self.dc_id))
-        output.extend(encode_vector(self.ips, "IpPort"))
+        output.extend(encode_vector(self.ips, "IpPort", boxed=False))
         return bytes(output)
 
     @classmethod
@@ -108,7 +100,7 @@ class AccessPointRule(TLConstructor):
                 raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
         _value_phone_prefix_rules, cursor = decode_string(raw_data, cursor)
         _value_dc_id, cursor = decode_int(raw_data, cursor)
-        _value_ips, cursor = decode_vector(raw_data, cursor, "IpPort")
+        _value_ips, cursor = decode_vector(raw_data, cursor, "IpPort", boxed=False)
         return cls(phone_prefix_rules=_value_phone_prefix_rules, dc_id=_value_dc_id, ips=_value_ips), cursor
 
 
@@ -250,8 +242,7 @@ class UpdateChannelWebPage(TLConstructor):
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_long(self.channel_id))
         output.extend(encode_value("WebPage", self.webpage))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<ii", self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -1104,10 +1095,7 @@ class SearchResultsCalendarPeriod(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.min_msg_id))
-        output.extend(encode_int(self.max_msg_id))
-        output.extend(encode_int(self.count))
+        output.extend(pack("<iiii", self.date, self.min_msg_id, self.max_msg_id, self.count))
         return bytes(output)
 
     @classmethod

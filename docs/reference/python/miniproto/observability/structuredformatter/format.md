@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.observability.StructuredFormatter.format"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L219"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L221"
 aliases: ["miniproto.StructuredFormatter.format"]
 module: "miniproto.observability"
 ---
@@ -22,8 +22,8 @@ Format a record while redacting event fields and exception text.
 
 **Parameters:**
 
-- **record** (<code>[LogRecord](#logging.LogRecord)</code>) – Standard-library log record.
+- **record** (<code>LogRecord</code>) – Standard-library log record.
 
 **Returns:**
 
-- <code>[str](#str)</code> – Redacted text or compact JSON according to the configured format.
+- <code>str</code> – Redacted text or compact JSON according to the configured format.

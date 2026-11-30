@@ -3,36 +3,28 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from struct import pack
 from typing import Any, ClassVar, Self, cast
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
 )
-from miniproto.tl.fast import decode_fast, encode_fast, materialize_empty_object
+from miniproto.tl.fast import decode_fast, encode_fast
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -427,8 +419,7 @@ class MessageEntitySpoiler(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -539,9 +530,7 @@ class TextImage(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.document_id))
-        output.extend(encode_int(self.w))
-        output.extend(encode_int(self.h))
+        output.extend(pack("<qii", self.document_id, self.w, self.h))
         return bytes(output)
 
     @classmethod
@@ -1227,8 +1216,7 @@ class InputGroupCall(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         return bytes(output)
 
     @classmethod
@@ -1481,8 +1469,7 @@ class PaymentsCheckedGiftCode(TLConstructor):
             output.extend(encode_int(self.giveaway_msg_id))
         if self.to_id is not None:
             output.extend(encode_long(self.to_id))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.days))
+        output.extend(pack("<ii", self.date, self.days))
         if self.used_date is not None:
             output.extend(encode_int(self.used_date))
         output.extend(encode_vector(self.chats, "Chat"))

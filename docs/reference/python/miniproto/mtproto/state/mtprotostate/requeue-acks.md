@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.requeue_acks"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L335"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L359"
 aliases: ["miniproto.mtproto.MTProtoState.requeue_acks"]
 module: "miniproto.mtproto.state"
 ---
@@ -22,4 +22,4 @@ Restore acknowledgement IDs after an unsent batch fails.
 
 **Parameters:**
 
-- **msg_ids** (<code>[tuple](#tuple)[[int](#int), ...]</code>) – IDs to queue unless already pending.
+- **msg_ids** (<code>tuple[int, ...]</code>) – IDs to queue unless already pending.

@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.service.AuthService.select_current_dc"
 source_path: "src/miniproto/auth/service.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/service.py#L213"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/service.py#L211"
 aliases: ["miniproto.AuthService.select_current_dc","miniproto.auth.AuthService.select_current_dc"]
 module: "miniproto.auth.service"
 ---
@@ -22,5 +22,5 @@ Select an endpoint for the persisted DC, preferring non-media candidates.
 
 **Raises:**
 
-- <code>[InvalidDatacenter](#miniproto.errors.InvalidDatacenter)</code> – If the session has no saved DC options.
-- <code>[ValueError](#ValueError)</code> – If the saved options contain no endpoint for the current DC.
+- <code>[InvalidDatacenter](/reference/python/miniproto/errors/invaliddatacenter/)</code> – If the session has no saved DC options.
+- <code>ValueError</code> – If the saved options contain no endpoint for the current DC.

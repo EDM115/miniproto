@@ -72,11 +72,6 @@ class BenchmarkResult:
         return len(self.samples_ms)
 
     @property
-    def best_ms(self) -> float:
-        """Return the minimum observed duration in milliseconds."""
-        return min(self.samples_ms)
-
-    @property
     def median_ms(self) -> float:
         """Return the median observed duration in milliseconds."""
         return statistics.median(self.samples_ms)
@@ -169,6 +164,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     payload = bytes((index * 17) % 256 for index in range(16 * 1024))
     payload_1m = bytes((index * 31) % 256 for index in range(1024 * 1024))
     padded_payload = payload + (b"p" * 16)
+    msg_key = python_impl.mtproto_message_key(auth_key, padded_payload, True)
     padded_payload_1m = payload_1m + (b"p" * 16)
     envelope_padding = b"p" * 16
     envelope_packet: bytes | None
@@ -222,16 +218,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         ),
         BenchmarkCase(
             "mtproto_derive_aes_key_iv",
-            _call(
-                native_impl,
-                "mtproto_derive_aes_key_iv",
-                auth_key,
-                python_impl.mtproto_message_key(auth_key, padded_payload, True),
-                True,
-            ),
-            lambda: python_impl.mtproto_derive_aes_key_iv(
-                auth_key, python_impl.mtproto_message_key(auth_key, padded_payload, True), True
-            ),
+            _call(native_impl, "mtproto_derive_aes_key_iv", auth_key, msg_key, True),
+            lambda: python_impl.mtproto_derive_aes_key_iv(auth_key, msg_key, True),
         ),
         BenchmarkCase(
             "mtproto_encrypt_payload_16k",
@@ -418,18 +406,6 @@ def _call_tl_int_loop(module: ModuleType | None, values: tuple[int, ...]) -> Cal
     return lambda: _tl_int_loop(module, values)
 
 
-def _call_tl_vector(module: ModuleType | None, values: tuple[int, ...]) -> Callable[[], object] | None:
-    """Bind the manual TL-vector construction workload when native exists.
-
-    Args:
-        module: Native extension to exercise or ``None`` when unavailable.
-        values: Fixed integer values placed in the manual Vector encoding.
-    """
-    if module is None:
-        return None
-    return lambda: _tl_vector(module, values)
-
-
 def _call_tl_int_vector_loop(module: ModuleType | None, values: tuple[int, ...]) -> Callable[[], object] | None:
     """Bind the integer-vector encode/decode workload when native exists.
 
@@ -480,8 +456,19 @@ def _measure_case(case: BenchmarkCase, *, runs: int) -> dict[str, Any]:
         case: Optional native/fallback workload pair to measure.
         runs: Positive number of retained samples per available side.
     """
-    fallback_result = _run(f"{case.name}:python", case.python, runs=runs) if case.python is not None else None
-    native_result = _run(f"{case.name}:native", case.native, runs=runs) if case.native is not None else None
+    sides = [(name, func) for name, func in (("fallback", case.python), ("native", case.native)) if func is not None]
+    warmup = {name: _normalize_result(func()) for name, func in sides}
+    if len(sides) == 2 and warmup["native"] != warmup["fallback"]:
+        raise AssertionError(f"{case.name} produced different native and Python fallback outputs")
+    samples: dict[str, list[float]] = {name: [] for name, _ in sides}
+    for index in range(runs):
+        for name, func in sides if index % 2 == 0 else reversed(sides):
+            start = time.perf_counter_ns()
+            func()
+            samples[name].append((time.perf_counter_ns() - start) / 1_000_000)
+    results = {name: BenchmarkResult(f"{case.name}:{name}", tuple(series)) for name, series in samples.items()}
+    fallback_result = results.get("fallback")
+    native_result = results.get("native")
     record: dict[str, Any] = {
         "name": case.name,
         "fallback": benchmark_result_record(fallback_result) if fallback_result is not None else None,
@@ -490,31 +477,11 @@ def _measure_case(case: BenchmarkCase, *, runs: int) -> dict[str, Any]:
     }
     if fallback_result is None:
         record["fallback_unavailable_reason"] = "cryptography is not installed on this platform"
-    if (
-        fallback_result is not None
-        and native_result is not None
-        and case.python is not None
-        and case.native is not None
-    ):
-        _assert_same_output(case.name, case.native, case.python)
+    if fallback_result is not None and native_result is not None:
         record["fallback_over_native_median"] = (
             fallback_result.median_ms / native_result.median_ms if native_result.median_ms else float("inf")
         )
     return record
-
-
-def _assert_same_output(name: str, native: Callable[[], object], python: Callable[[], object]) -> None:
-    """Reject a comparison whose native and fallback workload outputs differ.
-
-    Args:
-        name: Workload label included in a parity-failure message.
-        native: Bound native workload to execute once for comparison.
-        python: Bound fallback workload to execute once for comparison.
-    """
-    native_value = _normalize_result(native())
-    python_value = _normalize_result(python())
-    if native_value != python_value:
-        raise AssertionError(f"{name} produced different native and Python fallback outputs")
 
 
 def _tl_int_loop(module: ModuleType, values: tuple[int, ...]) -> int:
@@ -529,21 +496,6 @@ def _tl_int_loop(module: ModuleType, values: tuple[int, ...]) -> int:
         decoded, _offset = module.tl_decode_int(module.tl_encode_int(value), 0)
         total += decoded
     return total
-
-
-def _tl_vector(module: ModuleType, values: tuple[int, ...]) -> bytes:
-    """Build a manual TL vector encoding for parity-oriented helper coverage.
-
-    Args:
-        module: Native or fallback implementation supplying TL encoders.
-        values: Fixed signed integers to append after the Vector header.
-    """
-    encoded = bytearray()
-    encoded.extend(module.tl_encode_uint(0x1CB5C415))
-    encoded.extend(module.tl_encode_int(len(values)))
-    for value in values:
-        encoded.extend(module.tl_encode_int(value))
-    return bytes(encoded)
 
 
 def _tl_int_vector_loop(module: ModuleType, values: tuple[int, ...]) -> object:
@@ -582,37 +534,6 @@ def _normalize_result(value: object) -> object:
     ):
         return tuple(value[0]), value[1]
     return value
-
-
-def _format_single(name: str, python_result: BenchmarkResult) -> str:
-    """Render the legacy one-sided result summary in millisecond units.
-
-    Args:
-        name: Workload label included in the rendered summary.
-        python_result: Fallback sample series whose best and median are shown.
-    """
-    return (
-        f"{name}: python_best={python_result.best_ms:.3f}ms "
-        f"python_median={python_result.median_ms:.3f}ms runs={python_result.runs}"
-    )
-
-
-def _format_comparison(name: str, native_result: BenchmarkResult, python_result: BenchmarkResult, ratio: float) -> str:
-    """Render a legacy parity-validated median comparison summary.
-
-    Args:
-        name: Workload label included in the rendered summary.
-        native_result: Native sample series whose milliseconds are rendered.
-        python_result: Fallback sample series whose milliseconds are rendered.
-        ratio: Fallback/native median ratio already computed for the same workload.
-    """
-    return (
-        f"{name}: native_best={native_result.best_ms:.3f}ms "
-        f"native_median={native_result.median_ms:.3f}ms "
-        f"python_best={python_result.best_ms:.3f}ms "
-        f"python_median={python_result.median_ms:.3f}ms "
-        f"python/native_median={ratio:.2f}x runs={native_result.runs}"
-    )
 
 
 if __name__ == "__main__":

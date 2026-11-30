@@ -18,8 +18,8 @@ module: "miniproto.auth.key_exchange"
 ReqPQMulti(nonce: int) -> None
 ```
 
-Serialized ``req_pq_multi`` request carrying a client nonce.
+Serialized `req_pq_multi` request carrying a client nonce.
 
 **Parameters:**
 
-- **nonce** (<code>[int](#int)</code>) – Random 128-bit client nonce.
+- **nonce** (<code>int</code>) – Random 128-bit client nonce.

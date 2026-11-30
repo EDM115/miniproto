@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.decode_result_payload"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L239"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L272"
 module: "miniproto.invoke"
 ---
 
@@ -21,15 +21,15 @@ Decode RPC result bytes through at most 16 gzip wrappers, preserving decoded val
 
 **Parameters:**
 
-- **raw_result** (<code>[object](#object)</code>) – Encoded or already decoded sender result.
-- **expected_type** (<code>[str](#str) | None</code>) – Optional TL result type used to decode primitive result payloads.
-- **max_output_size** (<code>[int](#int)</code>) – Maximum decompressed bytes per gzip wrapper, defaulting to 16 MiB.
+- **raw_result** (<code>object</code>) – Encoded or already decoded sender result.
+- **expected_type** (<code>str | None</code>) – Optional TL result type used to decode primitive result payloads.
+- **max_output_size** (<code>int</code>) – Maximum decompressed bytes per gzip wrapper, defaulting to 16 MiB.
 
 **Returns:**
 
-- <code>[object](#object)</code> – The recursively unpacked and decoded result object.
+- <code>object</code> – The recursively unpacked and decoded result object.
 
 **Raises:**
 
-- <code>[TLCodecError](#miniproto.tl.codec.TLCodecError)</code> – If the payload cannot be decoded exactly.
-- <code>[ProtocolValidationError](#miniproto.errors.ProtocolValidationError)</code> – If gzip expansion, nesting or stream validity violates the decoding bounds.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the payload cannot be decoded exactly.
+- <code>[ProtocolValidationError](/reference/python/miniproto/errors/protocolvalidationerror/)</code> – If gzip expansion, nesting or stream validity violates the decoding bounds.

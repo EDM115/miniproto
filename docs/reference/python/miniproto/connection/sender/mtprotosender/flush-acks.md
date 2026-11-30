@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.sender.MTProtoSender.flush_acks"
 source_path: "src/miniproto/connection/sender.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L585"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L608"
 aliases: ["miniproto.connection.MTProtoSender.flush_acks"]
 module: "miniproto.connection.sender"
 ---
@@ -18,14 +18,14 @@ module: "miniproto.connection.sender"
 flush_acks() -> int | None
 ```
 
-Send currently queued acknowledgements or return ``None`` when empty.
+Send currently queued acknowledgements or return `None` when empty.
 
 **Returns:**
 
-- <code>[int](#int) | None</code> – The outgoing acknowledgement message ID or ``None`` if there were
-- <code>[int](#int) | None</code> – no pending acknowledgements to flush.
+- <code>int | None</code> – The outgoing acknowledgement message ID or `None` if there were
+- <code>int | None</code> – no pending acknowledgements to flush.
 
 **Raises:**
 
-- <code>[BaseException](#BaseException)</code> – Any send failure after restoring popped
+- <code>BaseException</code> – Any send failure after restoring popped
 acknowledgements to the state queue.

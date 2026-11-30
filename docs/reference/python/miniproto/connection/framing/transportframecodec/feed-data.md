@@ -21,4 +21,4 @@ Consume a byte fragment and return every complete decoded event.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [bytearray](#bytearray) | [memoryview](#memoryview)</code>) – Newly received transport bytes, which may end mid-frame.
+- **data** (<code>bytes | bytearray | memoryview</code>) – Newly received transport bytes, which may end mid-frame.

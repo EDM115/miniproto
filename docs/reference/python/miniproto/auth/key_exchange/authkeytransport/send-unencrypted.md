@@ -22,4 +22,4 @@ Send an unencrypted MTProto body and return the response body.
 
 **Parameters:**
 
-- **body** (<code>[bytes](#bytes)</code>) – Serialized unencrypted MTProto request body.
+- **body** (<code>bytes</code>) – Serialized unencrypted MTProto request body.

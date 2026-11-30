@@ -22,5 +22,5 @@ Create a key from unsigned big-endian modulus and exponent bytes.
 
 **Parameters:**
 
-- **modulus** (<code>[bytes](#bytes)</code>) – Big-endian unsigned RSA modulus bytes.
-- **exponent** (<code>[bytes](#bytes)</code>) – Big-endian unsigned RSA public exponent bytes.
+- **modulus** (<code>bytes</code>) – Big-endian unsigned RSA modulus bytes.
+- **exponent** (<code>bytes</code>) – Big-endian unsigned RSA public exponent bytes.

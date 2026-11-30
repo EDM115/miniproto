@@ -40,7 +40,8 @@ _KDF_NONE = 0
 _KDF_SCRYPT = 1
 _CIPHER_NONE = 0
 _CIPHER_AES_256_GCM = 1
-_SCRYPT_N = 2**14
+_SCRYPT_N = 2**17
+_READABLE_SCRYPT_COSTS = frozenset({2**14, _SCRYPT_N})
 _SCRYPT_R = 8
 _SCRYPT_P = 1
 _SALT_SIZE = 16
@@ -186,7 +187,7 @@ def _export_native(record: SessionRecord, *, passphrase: str | bytes | None) -> 
             _SCRYPT_P,
             encrypted_size,
         )
-        key = _derive_protected_key(secret, salt)
+        key = _derive_protected_key(secret, salt, _SCRYPT_N)
         encrypted = aes_256_gcm_encrypt(payload, key, nonce, header)
         body = header + salt + nonce + encrypted
     return SessionString(NATIVE_SESSION_PREFIX + _encode_unpadded(body))
@@ -240,7 +241,7 @@ def _import_native(value: str, *, passphrase: str | bytes | None) -> SessionReco
             or cipher != _CIPHER_AES_256_GCM
             or salt_size != _SALT_SIZE
             or nonce_size != _NONCE_SIZE
-            or kdf_n != _SCRYPT_N
+            or kdf_n not in _READABLE_SCRYPT_COSTS
             or kdf_r != _SCRYPT_R
             or kdf_p != _SCRYPT_P
         ):
@@ -260,7 +261,7 @@ def _import_native(value: str, *, passphrase: str | bytes | None) -> SessionReco
         cursor += nonce_size
         encrypted = body[cursor:]
         try:
-            payload = aes_256_gcm_decrypt(encrypted, _derive_protected_key(secret, salt), nonce, header)
+            payload = aes_256_gcm_decrypt(encrypted, _derive_protected_key(secret, salt, kdf_n), nonce, header)
         except ValueError as exc:
             raise SessionEnvelopeError("session string authentication failed") from exc
         if len(payload) > MAX_SESSION_PAYLOAD_BYTES:
@@ -335,11 +336,12 @@ def _export_telethon(record: SessionRecord) -> SessionString:
         record: Session record with active DC, endpoint and 256-byte authorization key.
     """
     dc_id, auth_key = _required_dc_and_auth(record, format_name="Telethon")
-    option = next(
-        (candidate for candidate in record.dc_options if candidate.id == dc_id and not candidate.media_only), None
-    )
-    if option is None:
-        raise SessionEnvelopeError("Telethon export requires a DC endpoint for the active datacenter")
+    from miniproto.auth.dc import select_dc_option
+
+    try:
+        option = select_dc_option(record.dc_options, dc_id)
+    except ValueError as exc:
+        raise SessionEnvelopeError("Telethon export requires a DC endpoint for the active datacenter") from exc
     try:
         packed_ip = ipaddress.ip_address(option.ip_address).packed
         layout = _TELETHON_IPV4 if len(packed_ip) == 4 else _TELETHON_IPV6
@@ -497,15 +499,16 @@ def _passphrase_bytes(passphrase: str | bytes) -> bytes:
     return secret
 
 
-def _derive_protected_key(passphrase: bytes, salt: bytes) -> bytes:
+def _derive_protected_key(passphrase: bytes, salt: bytes, cost: int) -> bytes:
     """Derive the fixed-size native encryption key with the supported scrypt cost.
 
     Args:
         passphrase: Non-empty passphrase bytes.
         salt: Fresh native-envelope scrypt salt.
+        cost: Supported power-of-two scrypt work factor from the envelope header.
     """
     try:
-        return scrypt_derive(passphrase, salt, _SCRYPT_N, _SCRYPT_R, _SCRYPT_P, 32)
+        return scrypt_derive(passphrase, salt, cost, _SCRYPT_R, _SCRYPT_P, 32)
     except (MemoryError, TypeError, ValueError) as exc:
         raise SessionEnvelopeError("session string key derivation failed") from exc
 

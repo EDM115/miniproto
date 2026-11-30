@@ -17,12 +17,12 @@ module: "miniproto.peers"
 get_me(*, refresh: bool = False) -> User
 ```
 
-Return the authenticated user, reading cache unless ``refresh`` is true.
+Return the authenticated user, reading cache unless `refresh` is true.
 
 **Parameters:**
 
-- **refresh** (<code>[bool](#bool)</code>) – When true, try ``users.getUsers(inputUserSelf)`` first. If the result contains no concrete user, return a cached identity when one exists, otherwise raise ``Unauthorized``.
+- **refresh** (<code>bool</code>) – When true, try `users.getUsers(inputUserSelf)` first. If the result contains no concrete user, return a cached identity when one exists, otherwise raise `Unauthorized`.
 
 **Raises:**
 
-- <code>[Unauthorized](#miniproto.errors.Unauthorized)</code> – If Telegram returns no concrete user and no cached identity is available.
+- <code>[Unauthorized](/reference/python/miniproto/errors/unauthorized/)</code> – If Telegram returns no concrete user and no cached identity is available.

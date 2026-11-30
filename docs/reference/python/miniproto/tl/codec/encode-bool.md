@@ -18,12 +18,12 @@ module: "miniproto.tl.codec"
 encode_bool(value: bool) -> bytes
 ```
 
-Encode a TL ``Bool`` constructor.
+Encode a TL `Bool` constructor.
 
 **Parameters:**
 
-- **value** (<code>[bool](#bool)</code>) – Boolean value.
+- **value** (<code>bool</code>) – Boolean value.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – ``boolTrue`` or ``boolFalse`` constructor bytes.
+- <code>bytes</code> – `boolTrue` or `boolFalse` constructor bytes.

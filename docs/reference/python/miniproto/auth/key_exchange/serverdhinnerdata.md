@@ -22,9 +22,9 @@ Decoded plaintext DH parameters, validated separately by the key exchange.
 
 **Parameters:**
 
-- **nonce** (<code>[int](#int)</code>) – Client nonce that must match the active exchange.
-- **server_nonce** (<code>[int](#int)</code>) – Server nonce that must match the active exchange.
-- **g** (<code>[int](#int)</code>) – Telegram DH generator.
-- **dh_prime** (<code>[bytes](#bytes)</code>) – Big-endian 2048-bit Telegram safe-prime modulus.
-- **g_a** (<code>[bytes](#bytes)</code>) – Big-endian server DH public value.
-- **server_time** (<code>[int](#int)</code>) – Server Unix time used to calculate client time offset.
+- **nonce** (<code>int</code>) – Client nonce that must match the active exchange.
+- **server_nonce** (<code>int</code>) – Server nonce that must match the active exchange.
+- **g** (<code>int</code>) – Telegram DH generator.
+- **dh_prime** (<code>bytes</code>) – Big-endian 2048-bit Telegram safe-prime modulus.
+- **g_a** (<code>bytes</code>) – Big-endian server DH public value.
+- **server_time** (<code>int</code>) – Server Unix time used to calculate client time offset.

@@ -5,7 +5,7 @@ slug: /start/quickstart/
 generated: false
 ---
 
-This example uses explicit in-memory storage so it does not create a session database. It still contacts Telegram, authorizes the supplied bot token and must be run only with an application and bot account you control.
+Set `MINIPROTO_API_ID`, `MINIPROTO_API_HASH` and `MINIPROTO_BOT_TOKEN` as shown in [Installation](./installation.md). This example connects to Telegram using a session kept in memory.
 
 ```python
 import os
@@ -28,8 +28,4 @@ async def main() -> None:
 event_loop.run(main())
 ```
 
-`async with Client(...)` calls `connect()` before entering the block and `disconnect()` on exit. Shutdown stops the sender, schedulers, update handling and storage. `connect()` is serialized and repeatable, so `sign_in_bot()` can call it again safely. The token remains in process memory while the client needs it. Never print it or include it in an exception message.
-
-After authorization, `get_me()` returns the cached or refreshed normalized user identity. It raises `Unauthorized` when the session is not authorized. Use it as a first network check. It does not prove that message sending, media transfers or live limits will work for every account or data center.
-
-For a durable account session, use the [authorization guide](./authentication.md) with a protected `MINIPROTO_SESSION_KEY`. For the next protocol-level step, continue with [First raw call](./raw-api.md).
+On success, the program prints the bot's Telegram ID. Leaving the `async with` block closes the connection and discards the in-memory session. To keep authorization across restarts, follow [Phone, Bot and 2FA Authorization](./authentication.md). To post from this bot, see [First High-Level Operation](./high-level-operation.md).

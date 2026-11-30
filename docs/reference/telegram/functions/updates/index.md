@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: updates"
-description: "Layer 234 index of 3 canonical Telegram functions in the updates namespace from tdlib."
+description: "Telegram functions in the updates namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.functions.updates"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "updates"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 updates functions
-
-Selected canonical functions in this namespace: 3.
 
 ## Declarations
 

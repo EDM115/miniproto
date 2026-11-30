@@ -21,6 +21,7 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     env:
+      UV_NO_SYNC: "1"
       MINIPROTO_INTEGRATION: 0
       MINIPROTO_REAL_INTEGRATION: 0
       MINIPROTO_STRESS: 1
@@ -41,11 +42,10 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           toolchain: "1.100.1"
-          components: rustfmt
           cache-key: py${{ matrix.python-version }}
 
       - name: Sync locked development environment
-        run: uv sync --extra dev,docs --frozen
+        run: uv sync --frozen --group docs
 
       - name: Ruff lint
         run: uv run ruff check .
@@ -54,67 +54,19 @@ jobs:
         run: uv run ty check
 
       - name: Schema freshness
-        run: uv run miniproto-schema-generate --check
+        run: uv run poe -q schema-generate --check
+
+      - name: Exercise the runtime with the GIL disabled
+        if: endsWith(matrix.python-version, 't')
+        env:
+          EXPECT_FREE_THREADED: "true"
+          EXPECT_CRYPTOGRAPHY: "true"
+        run: uv run python -I tools/wheel_smoke.py
 
       - name: Tests
         run: |
           mkdir -p .tmp
-          uv run pytest --basetemp=.tmp/pytest-ci-${{ matrix.python-version }}
-
-  free-threaded:
-    name: Python ${{ matrix.python-version }} free-threaded runtime
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
-    env:
-      PYTHON_GIL: "0"
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.14t", "3.15t"]
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: astral-sh/setup-uv@v10.4.0
-        with:
-          python-version: ${{ matrix.python-version }}
-          enable-cache: true
-          cache-suffix: free-threaded-${{ matrix.python-version }}
-
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-        with:
-          toolchain: "1.100.1"
-
-      - name: Sync dependencies and build native extension
-        run: |
-          uv sync --python "${{ matrix.python-version }}" --extra dev,docs --frozen
-          uv run maturin develop --release --locked
-
-      - name: Exercise the runtime with the GIL disabled
-        shell: bash
-        run: |
-          .venv/bin/python - <<'PY'
-          import importlib.util
-          import sys
-          import sysconfig
-          from concurrent.futures import ThreadPoolExecutor
-
-          import miniproto
-          from miniproto import _native
-
-          assert sysconfig.get_config_var("Py_GIL_DISABLED") == 1
-          assert not sys._is_gil_enabled()
-          assert importlib.util.find_spec("cryptography") is not None
-          assert importlib.util.find_spec("uvloop") is not None
-          assert _native.native_available()
-          record = miniproto.SessionRecord()
-          protected = miniproto.export_session_string(record, passphrase="free-threaded CI")
-          assert miniproto.import_session_string(protected, passphrase="free-threaded CI") == record
-          payload = b"miniproto-free-threaded" * 256
-          expected = _native.sha256_digest(payload)
-          with ThreadPoolExecutor(max_workers=8) as executor:
-              results = tuple(executor.map(_native.sha256_digest, (payload,) * 256))
-          assert all(result == expected for result in results)
-          PY
+          uv run pytest tests --basetemp=.tmp/pytest-ci-${{ matrix.python-version }}
 
   rust:
     name: Rust checks
@@ -125,7 +77,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          components: clippy, rustfmt
+          components: clippy
           toolchain: "1.100.1"
 
       - name: Clippy
@@ -139,61 +91,28 @@ jobs:
     needs: [python, rust]
     runs-on: ${{ matrix.platform.runner }}
     env:
+      UV_NO_SYNC: "1"
       MINIPROTO_INTEGRATION: 0
       MINIPROTO_REAL_INTEGRATION: 0
     strategy:
       fail-fast: false
       matrix:
-        python:
-          - python-version: "3.14"
-            artifact: py314
-            free-threaded: "false"
-          - python-version: "3.14t"
-            artifact: py314t
-            free-threaded: "true"
-          - python-version: "3.15"
-            artifact: py315
-            free-threaded: "false"
-          - python-version: "3.15t"
-            artifact: py315t
-            free-threaded: "true"
-        platform:
-          - platform: linux
-            arch: x86_64
-            runner: ubuntu-24.04
-            python-architecture: x64
-            machine-family: x86_64
-            expect-cryptography: "true"
-          - platform: linux
-            arch: aarch64
-            runner: ubuntu-24.04-arm
-            python-architecture: arm64
-            machine-family: aarch64
-            expect-cryptography: "true"
-          - platform: windows
-            arch: x86_64
-            runner: windows-latest
-            python-architecture: x64
-            machine-family: x86_64
-            expect-cryptography: "true"
-          - platform: windows
-            arch: aarch64
-            runner: windows-11-arm
-            python-architecture: arm64
-            machine-family: aarch64
-            expect-cryptography: "false"
-          - platform: macos
-            arch: x86_64
-            runner: macos-15-intel
-            python-architecture: x64
-            machine-family: x86_64
-            expect-cryptography: "false"
-          - platform: macos
-            arch: aarch64
-            runner: macos-15
-            python-architecture: arm64
-            machine-family: aarch64
-            expect-cryptography: "true"
+        python: >-
+          ${{ fromJSON(github.event_name == 'pull_request' &&
+            '[{"python-version":"3.14","artifact":"py314","free-threaded":"false"}]' ||
+            '[{"python-version":"3.14","artifact":"py314","free-threaded":"false"},
+              {"python-version":"3.14t","artifact":"py314t","free-threaded":"true"},
+              {"python-version":"3.15","artifact":"py315","free-threaded":"false"},
+              {"python-version":"3.15t","artifact":"py315t","free-threaded":"true"}]') }}
+        platform: >-
+          ${{ fromJSON(github.event_name == 'pull_request' &&
+            '[{"platform":"linux","arch":"x86_64","runner":"ubuntu-24.04","python-architecture":"x64","machine-family":"x86_64","expect-cryptography":"true"}]' ||
+            '[{"platform":"linux","arch":"x86_64","runner":"ubuntu-24.04","python-architecture":"x64","machine-family":"x86_64","expect-cryptography":"true"},
+              {"platform":"linux","arch":"aarch64","runner":"ubuntu-24.04-arm","python-architecture":"arm64","machine-family":"aarch64","expect-cryptography":"true"},
+              {"platform":"windows","arch":"x86_64","runner":"windows-latest","python-architecture":"x64","machine-family":"x86_64","expect-cryptography":"true"},
+              {"platform":"windows","arch":"aarch64","runner":"windows-11-arm","python-architecture":"arm64","machine-family":"aarch64","expect-cryptography":"false"},
+              {"platform":"macos","arch":"x86_64","runner":"macos-15-intel","python-architecture":"x64","machine-family":"x86_64","expect-cryptography":"false"},
+              {"platform":"macos","arch":"aarch64","runner":"macos-15","python-architecture":"arm64","machine-family":"aarch64","expect-cryptography":"true"}]') }}
     steps:
       - uses: actions/checkout@v7
 
@@ -214,8 +133,8 @@ jobs:
 
       - name: Sync and build native extension
         run: |
-          uv sync --python python --extra dev,docs --frozen --no-install-project
-          uv run --no-sync maturin develop --release --locked
+          uv sync --python python --frozen --no-install-project
+          uv run maturin develop --release --locked
 
       - name: Validate and record benchmark environment
         shell: bash
@@ -229,7 +148,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .tmp/benchmark-smoke
-          uv run --no-sync python - <<'PY'
+          uv run python - <<'PY'
           import importlib.util
           import json
           import os
@@ -297,20 +216,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .tmp/benchmark-smoke
-          uv run --no-sync miniproto-bench-acceptance --mode smoke --json .tmp/benchmark-smoke/runtime-acceptance.json > .tmp/benchmark-smoke/runtime-acceptance.log
-          uv run --no-sync miniproto-bench-imports --runs 3 > .tmp/benchmark-smoke/imports.json
-          uv run --no-sync miniproto-bench-media-scheduler > .tmp/benchmark-smoke/media-scheduler.json
-          uv run --no-sync miniproto-bench-native-fallback-crypto --mode smoke --json .tmp/benchmark-smoke/native-fallback.json > .tmp/benchmark-smoke/native-fallback.log
-          uv run --no-sync miniproto-bench-runtime-paths > .tmp/benchmark-smoke/runtime-paths.log
-          uv run --no-sync miniproto-bench-session-crypto --mode smoke --json .tmp/benchmark-smoke/session-crypto.json > .tmp/benchmark-smoke/session-crypto.log
-          uv run --no-sync miniproto-bench-tl-fast-paths --mode smoke --json .tmp/benchmark-smoke/tl-fast-paths.json > .tmp/benchmark-smoke/tl-fast-paths.log
-          uv run --no-sync miniproto-bench-transport-framing --mode smoke --json .tmp/benchmark-smoke/transport-framing.json > .tmp/benchmark-smoke/transport-framing.log
-          uv run --no-sync miniproto-profile-lazy-raw-codec > .tmp/benchmark-smoke/lazy-raw-codec.json
+          uv run poe -q bench-acceptance --mode smoke --json .tmp/benchmark-smoke/runtime-acceptance.json > .tmp/benchmark-smoke/runtime-acceptance.log
+          uv run poe -q bench-imports --runs 3 > .tmp/benchmark-smoke/imports.json
+          uv run poe -q bench-media-scheduler > .tmp/benchmark-smoke/media-scheduler.json
+          uv run poe -q bench-native-fallback-crypto --mode smoke --json .tmp/benchmark-smoke/native-fallback.json > .tmp/benchmark-smoke/native-fallback.log
+          uv run poe -q bench-runtime-paths > .tmp/benchmark-smoke/runtime-paths.log
+          uv run poe -q bench-session-crypto --mode smoke --json .tmp/benchmark-smoke/session-crypto.json > .tmp/benchmark-smoke/session-crypto.log
+          uv run poe -q bench-tl-fast-paths --mode smoke --json .tmp/benchmark-smoke/tl-fast-paths.json > .tmp/benchmark-smoke/tl-fast-paths.log
+          uv run poe -q bench-transport-framing --mode smoke --json .tmp/benchmark-smoke/transport-framing.json > .tmp/benchmark-smoke/transport-framing.log
+          uv run poe -q profile-lazy-raw-codec > .tmp/benchmark-smoke/lazy-raw-codec.json
 
       - name: Summarize deterministic benchmark results
         if: ${{ !cancelled() && steps.benchmark.outcome != 'skipped' }}
         run: >-
-          uv run --no-sync python -m tools.ci_summary benchmark-smoke .tmp/benchmark-smoke
+          uv run python -m tools.ci_summary benchmark-smoke .tmp/benchmark-smoke
           --label ${{ matrix.platform.platform }}-${{ matrix.platform.arch }}-${{ matrix.python.artifact }}
           --outcome ${{ steps.benchmark.outcome }}
 
@@ -342,8 +261,8 @@ jobs:
 
       - name: Build sdist
         run: |
-          uv sync --extra dev,docs --frozen
-          uv run maturin sdist --out dist
+          uv sync --frozen
+          uv run --no-sync maturin sdist --out dist
 
       - name: Summarize source distribution
         shell: bash

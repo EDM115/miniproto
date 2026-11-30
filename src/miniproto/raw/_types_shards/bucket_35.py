@@ -3,31 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_double as decode_double
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -242,9 +235,7 @@ class GeoPoint(TLConstructor):
         if self.accuracy_radius is not None:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_double(self.long))
-        output.extend(encode_double(self.lat))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<ddq", self.long, self.lat, self.access_hash))
         if self.accuracy_radius is not None:
             output.extend(encode_int(self.accuracy_radius))
         return bytes(output)
@@ -367,8 +358,7 @@ class UpdateEditMessage(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("Message", self.message))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<ii", self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -1022,8 +1012,7 @@ class LangPackLanguage(TLConstructor):
         if self.base_lang_code is not None:
             output.extend(encode_string(self.base_lang_code))
         output.extend(encode_string(self.plural_code))
-        output.extend(encode_int(self.strings_count))
-        output.extend(encode_int(self.translated_count))
+        output.extend(pack("<ii", self.strings_count, self.translated_count))
         output.extend(encode_string(self.translations_url))
         return bytes(output)
 
@@ -1372,9 +1361,7 @@ class ChatAdminWithInvites(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.admin_id))
-        output.extend(encode_int(self.invites_count))
-        output.extend(encode_int(self.revoked_invites_count))
+        output.extend(pack("<qii", self.admin_id, self.invites_count, self.revoked_invites_count))
         return bytes(output)
 
     @classmethod
@@ -1556,8 +1543,7 @@ class StarsAmount(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.amount))
-        output.extend(encode_int(self.nanos))
+        output.extend(pack("<qi", self.amount, self.nanos))
         return bytes(output)
 
     @classmethod
@@ -1663,8 +1649,7 @@ class MessagesEmojiGameDiceInfo(TLConstructor):
             flags |= 1
         output.extend(encode_int(flags))
         output.extend(encode_string(self.game_hash))
-        output.extend(encode_long(self.prev_stake))
-        output.extend(encode_int(self.current_streak))
+        output.extend(pack("<qi", self.prev_stake, self.current_streak))
         output.extend(encode_vector(self.params, "int"))
         if self.plays_left is not None:
             output.extend(encode_int(self.plays_left))

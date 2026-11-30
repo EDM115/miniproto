@@ -32,9 +32,7 @@ async def run_scheduler_benchmark(
             and must be at least :data:`MEDIA_SCHEDULER_UNIT`.
 
     Returns:
-        A report with byte/second throughput, per-transfer results, competing grant-prefix imbalance, active/queued accounting, cross-DC/direction isolation and queued
-        waiter cancellation cleanup. Byte counters are bytes; durations/waits are
-        seconds; throughput is bytes per second.
+        Permit acquisitions per second, per-transfer results, competing grant imbalance, active/queued byte accounting, cross-DC/direction isolation and queued waiter cancellation cleanup.
 
     Raises:
         ValueError: If dimensions are non-positive or the byte limit is below one
@@ -91,13 +89,12 @@ async def run_scheduler_benchmark(
             await asyncio.sleep(0)
             permit.release()
         duration = max(time.perf_counter() - transfer_started, 1e-9)
-        transferred = parts_per_transfer * part_size
         transfer_results[index] = {
             "transfer_id": handle.transfer_id,
-            "bytes": transferred,
-            "parts": parts_per_transfer,
+            "requested_bytes": parts_per_transfer * part_size,
+            "permits": parts_per_transfer,
             "duration_seconds": duration,
-            "throughput_bytes_per_second": transferred / duration,
+            "permits_per_second": parts_per_transfer / duration,
             "queue_wait_seconds": transfer_wait_seconds,
         }
 
@@ -133,7 +130,7 @@ async def run_scheduler_benchmark(
     grants = tuple(primary_snapshot.grants_by_transfer.values())
     minimum_grants = min(grants, default=0)
     maximum_grants = max(grants, default=0)
-    aggregate_bytes = transfers * parts_per_transfer * part_size
+    total_permits = transfers * parts_per_transfer
     charged_part_size = ((part_size + MEDIA_SCHEDULER_UNIT - 1) // MEDIA_SCHEDULER_UNIT) * MEDIA_SCHEDULER_UNIT
     allowed_competing_grant_imbalance = max(1, min(transfers, max_bytes // charged_part_size))
     failures = []
@@ -146,7 +143,7 @@ async def run_scheduler_benchmark(
         )
     loop = asyncio.get_running_loop()
     return {
-        "schema": "miniproto.media-scheduler-benchmark.v1",
+        "schema": "miniproto.media-scheduler-benchmark.v2",
         "event_loop": {
             "preferred_backend": event_loop.backend_name(),
             "running_backend": f"{type(loop).__module__}.{type(loop).__name__}",
@@ -158,9 +155,10 @@ async def run_scheduler_benchmark(
             "max_bytes": max_bytes,
         },
         "aggregate": {
-            "bytes": aggregate_bytes,
+            "requested_bytes": total_permits * part_size,
+            "permits": total_permits,
             "duration_seconds": duration,
-            "throughput_bytes_per_second": aggregate_bytes / duration,
+            "permits_per_second": total_permits / duration,
         },
         "transfers": [item for item in transfer_results if item is not None],
         "fairness": {

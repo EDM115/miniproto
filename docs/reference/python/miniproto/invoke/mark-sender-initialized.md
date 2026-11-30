@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.mark_sender_initialized"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L197"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L230"
 module: "miniproto.invoke"
 ---
 
@@ -23,4 +23,4 @@ Slot-only test doubles intentionally keep the default always-wrap behavior.
 
 **Parameters:**
 
-- **sender** (<code>[object](#object)</code>) – Sender or compatible object to mark when it accepts dynamic attributes.
+- **sender** (<code>object</code>) – Sender or compatible object to mark when it accepts dynamic attributes.

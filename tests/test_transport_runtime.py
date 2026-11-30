@@ -39,11 +39,16 @@ from miniproto.mtproto.codec import (
     BadMsgNotification,
     BadServerSalt,
     DecodedEncryptedMessage,
+    DestroySessionResult,
+    FutureSalt,
+    FutureSalts,
     GzipPacked,
     MessageContainer,
     MessageContainerItem,
+    MsgDetailedInfo,
     MsgResendReq,
     MsgsAck,
+    MsgsAllInfo,
     MsgsStateInfo,
     MsgsStateReq,
     NewSessionCreated,
@@ -434,7 +439,7 @@ def test_transport_read_deadline_is_enforced() -> None:
     async def run() -> None:
         async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
             await reader.readexactly(1)
-            await asyncio.sleep(1)
+            await reader.read()
             writer.close()
             await writer.wait_closed()
 
@@ -457,8 +462,7 @@ def test_transport_read_deadline_is_enforced() -> None:
 def test_transport_sets_tcp_socket_options_on_connect() -> None:
     async def run() -> None:
         async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-            del reader
-            await asyncio.sleep(0.2)
+            await reader.read()
             writer.close()
 
         server = await asyncio.start_server(handle, "127.0.0.1", 0)
@@ -542,8 +546,8 @@ def test_mtproto_state_bounds_seen_message_ids_to_duplicate_window() -> None:
     for msg_id in range(1, 8):
         assert state.record_incoming(msg_id) is True
     assert tuple(state._seen_msg_ids) == (5, 6, 7)
-    assert state.record_incoming(4) is True
-    assert tuple(state._seen_msg_ids) == (6, 7, 4)
+    assert state.record_incoming(4) is False
+    assert tuple(state._seen_msg_ids) == (5, 6, 7)
 
 
 def test_mtproto_state_prevalidates_session_parity_time_and_replay_floor_without_mutation() -> None:
@@ -937,13 +941,14 @@ def test_sender_handles_container_without_reencoding_nested_bodies(monkeypatch: 
     event_loop.run(run())
 
 
-def test_transport_event_skips_safe_repr_when_logging_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_disabled_transport_observability_skips_duration_measurement(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(transport_module._LOGGER, "disabled", True)
+    monkeypatch.setattr(transport_module, "get_metrics_sink", lambda: None)
 
-    def fail_safe_repr(_value: object) -> str:
-        raise AssertionError("safe_repr should not run for disabled transport logs")
+    def unexpected_timer() -> float:
+        raise AssertionError("disabled transport telemetry sampled the duration")
 
-    monkeypatch.setattr(transport_module, "safe_repr", fail_safe_repr)
+    monkeypatch.setattr(transport_module.time, "perf_counter", unexpected_timer)
     transport_module._emit_transport_event("transport.recv", 0.0, outcome="success", level=10, payload_bytes=4)
 
 
@@ -1423,7 +1428,8 @@ def test_sender_retries_bad_server_salt() -> None:
     event_loop.run(run())
 
 
-def test_sender_retries_bad_msg_time_errors() -> None:
+@pytest.mark.parametrize("code", [16, 17, 32, 33])
+def test_sender_retries_bad_msg_clock_or_sequence_errors(code: int) -> None:
     async def run() -> None:
         attempts = 0
 
@@ -1431,7 +1437,7 @@ def test_sender_retries_bad_msg_time_errors() -> None:
             nonlocal attempts
             attempts += 1
             if attempts == 1:
-                return BadMsgNotification(bad_msg_id=message.msg_id, bad_msg_seq_no=message.seq_no, error_code=16)
+                return BadMsgNotification(bad_msg_id=message.msg_id, bad_msg_seq_no=message.seq_no, error_code=code)
             return RpcResult(req_msg_id=message.msg_id, result=b"okay")
 
         config = TransportConfig(mode="tcp_intermediate", read_timeout=2.0)
@@ -1541,13 +1547,12 @@ def test_sender_registers_piggyback_container_message_id_as_pending_alias() -> N
 
 def test_sender_keepalive_pings_on_fixed_cadence_even_while_busy() -> None:
     async def run() -> None:
-        pings = 0
+        pings = asyncio.Queue()
 
         def handle(message):
-            nonlocal pings
             body = decode_message_body(message.body)
             if isinstance(body, tuple) and body[0] == "ping_delay_disconnect":
-                pings += 1
+                pings.put_nowait(message.msg_id)
                 ping_id = body[1]
                 assert isinstance(ping_id, int)
                 return Pong(msg_id=message.msg_id, ping_id=ping_id)
@@ -1556,23 +1561,13 @@ def test_sender_keepalive_pings_on_fixed_cadence_even_while_busy() -> None:
         config = TransportConfig(mode="tcp_intermediate", read_timeout=2.0)
         state = MTProtoState(auth_key=AUTH_KEY, server_salt=SERVER_SALT, session_id=SESSION_ID)
         async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
-            sender = MTProtoSender(server.endpoint, config, state, ping_interval=0.2)
+            sender = MTProtoSender(server.endpoint, config, state, ping_interval=0.05)
             await sender.connect()
-            # Busy phase: ping_delay_disconnect arms a server-side timer that only a
-            # NEW ping of the same type resets, so pings must keep flowing on their
-            # cadence even while request traffic is heavy.
-            deadline = asyncio.get_running_loop().time() + 1.0
-            while asyncio.get_running_loop().time() < deadline:
-                assert await sender.request(b"req1", request_timeout=2.0) == b"okay"
-                await asyncio.sleep(0.02)
-            assert pings >= 1
-            busy_pings = pings
-            # Idle phase: pings keep arriving on the same cadence.
-            for _ in range(100):
-                if pings > busy_pings:
-                    break
-                await asyncio.sleep(0.05)
-            assert pings > busy_pings
+            async with asyncio.timeout(2):
+                while pings.empty():
+                    assert await sender.request(b"req1", request_timeout=1) == b"okay"
+                busy_ping = await pings.get()
+                assert await pings.get() > busy_ping
             assert sender.is_connected
             await sender.disconnect()
 
@@ -2484,6 +2479,7 @@ def test_sender_resends_pending_request_on_msg_resend_req() -> None:
             if attempts == 1:
                 original_msg_id = message.msg_id
                 return MsgResendReq(msg_ids=(message.msg_id,))
+            assert message.msg_id == original_msg_id
             return RpcResult(req_msg_id=original_msg_id, result=b"okay")
 
         config = TransportConfig(mode="tcp_intermediate", read_timeout=5.0)
@@ -3267,15 +3263,15 @@ def test_public_collection_validation_keeps_replay_and_duplicate_guards() -> Non
 
 
 @pytest.mark.usefixtures("_fixed_replay_time")
-def test_batch_snapshot_refreshes_after_legacy_insertion_order_eviction() -> None:
+def test_record_and_batch_share_the_numeric_replay_floor() -> None:
     async def run() -> None:
         sender = _replay_sender(2, (101, 301))
-        assert sender.state.record_incoming(REPLAY_MSG_ID_BASE + 51, content_related=False)
-        dispatch = await sender._prevalidate_and_commit_incoming(_replay_envelope(sender, _replay_container(71)))
+        assert not sender.state.record_incoming(REPLAY_MSG_ID_BASE + 51, content_related=False)
+        with pytest.raises(ProtocolValidationError, match="replay_floor"):
+            await sender._prevalidate_and_commit_incoming(_replay_envelope(sender, _replay_container(71)))
 
-        assert tuple(message.msg_id - REPLAY_MSG_ID_BASE for message, _body in dispatch) == (71,)
-        assert tuple(msg_id - REPLAY_MSG_ID_BASE for msg_id in sender.state._seen_msg_ids) == (301, 501)
-        assert sender.state.pop_pending_acks() == (REPLAY_MSG_ID_BASE + 71,)
+        assert tuple(msg_id - REPLAY_MSG_ID_BASE for msg_id in sender.state._seen_msg_ids) == (101, 301)
+        assert not sender.state.pop_pending_acks()
 
     asyncio.run(run())
 
@@ -3328,3 +3324,378 @@ def test_receive_batch_does_not_rescan_staged_ids_or_evict_one_history_scan_per_
     small = asyncio.run(measure(16))
     large = asyncio.run(measure(32))
     assert large <= 2 * small
+
+
+@pytest.mark.parametrize("host", ["two names", "invalid\tname", "invalid\x7fname", "invalid\u0085name"])
+def test_endpoint_rejects_invalid_host_characters(host: str) -> None:
+    with pytest.raises(ValueError, match="host"):
+        ConnectionEndpoint(host, 443)
+
+
+@pytest.mark.parametrize(
+    ("destination", "address"),
+    [
+        ("2001:db8::1", b"\x04" + ipaddress.IPv6Address("2001:db8::1").packed),
+        ("b\u00fccher.example", b"\x03\x15xn--bcher-kva.example"),
+    ],
+)
+def test_socks5_authenticated_tunnel_addresses(destination: str, address: bytes) -> None:
+    async def run() -> None:
+        loop = asyncio.get_running_loop()
+        received = loop.create_future()
+
+        async def proxy(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+            try:
+                greeting = await reader.readexactly(4)
+                writer.write(b"\x05\x02")
+                auth = await reader.readexactly(5)
+                writer.write(b"\x01\x00")
+                connect = await reader.readexactly(3 + len(address) + 2)
+                received.set_result((greeting, auth, connect))
+                writer.write(b"\x05\x00\x00\x04" + bytes(18))
+                await writer.drain()
+            finally:
+                writer.close()
+                await writer.wait_closed()
+
+        async with await asyncio.start_server(proxy, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            _, writer = await default_stream_connector(
+                ConnectionEndpoint(destination, 443), TransportConfig(proxy=f"socks5://u:p@127.0.0.1:{port}")
+            )
+            assert await received == (b"\x05\x02\x00\x02", b"\x01\x01u\x01p", b"\x05\x01\x00" + address + b"\x01\xbb")
+            writer.close()
+            await writer.wait_closed()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("reply", [b"\x05", b"\x05\x00\x05\x05\x00\x01"])
+def test_socks5_reports_failed_negotiation_and_closes_socket(reply: bytes) -> None:
+    async def run() -> None:
+        closed = asyncio.Event()
+
+        async def proxy(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+            await reader.readexactly(3)
+            writer.write(reply)
+            writer.write_eof()
+            await reader.read()
+            closed.set()
+            writer.close()
+            await writer.wait_closed()
+
+        async with await asyncio.start_server(proxy, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            with pytest.raises(TransportError):
+                await default_stream_connector(
+                    ConnectionEndpoint("test.invalid", 443), TransportConfig(proxy=f"socks5://127.0.0.1:{port}")
+                )
+            await asyncio.wait_for(closed.wait(), 1)
+
+    asyncio.run(run())
+
+
+def test_sender_clock_ignores_wall_time_adjustments(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(time, "time", lambda: 1_000)
+    monkeypatch.setattr(time, "monotonic", lambda: 5)
+    state = MTProtoState(auth_key=AUTH_KEY, session_id=SESSION_ID)
+    state.commit_incoming((1_000 << 32) | 1)
+    monkeypatch.setattr(time, "time", lambda: 50_000)
+    monkeypatch.setattr(time, "monotonic", lambda: 6)
+    assert state.next_msg_id() >> 32 == 1_001
+    assert state.validate_incoming((1_001 << 32) | 1, session_id=SESSION_ID)
+
+
+@pytest.mark.parametrize("code", [18, 19, 20, 34, 35, 64])
+def test_sender_reports_terminal_bad_message_to_single_request(code: int) -> None:
+    async def run() -> None:
+        def handle(message: DecodedEncryptedMessage) -> object:
+            if bytes(message.body) == b"bad!":
+                return BadMsgNotification(message.msg_id, message.seq_no, code)
+            return RpcResult(message.msg_id, b"okay")
+
+        config = TransportConfig(mode="tcp_intermediate")
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            try:
+                with pytest.raises(TransportError, match=f"error_code={code}"):
+                    await sender.request(b"bad!", request_timeout=1)
+                assert await sender.request(b"good", request_timeout=1) == b"okay"
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_sender_bounds_repeated_salt_corrections() -> None:
+    async def run() -> None:
+        attempts = []
+
+        def handle(message: DecodedEncryptedMessage) -> BadServerSalt:
+            attempts.append(message.msg_id)
+            return BadServerSalt(message.msg_id, message.seq_no, 48, len(attempts))
+
+        config = TransportConfig(mode="tcp_intermediate")
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY), reconnect_attempts=1)
+            try:
+                with pytest.raises(TransportError, match="message retry limit exceeded"):
+                    await sender.request(b"body", request_timeout=1)
+                assert len(attempts) == 2
+                assert sender.is_connected
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_timed_out_request_can_still_correct_the_session_salt() -> None:
+    async def run() -> None:
+        state = MTProtoState(AUTH_KEY)
+        sender = MTProtoSender(ConnectionEndpoint("localhost", 443), TransportConfig(), state)
+        sent_id = state.next_msg_id()
+        sender._remember_sent_message_id(sent_id, (123,))
+        message = DecodedEncryptedMessage(
+            state.auth_key_id,
+            1,
+            state.session_id,
+            sent_id | 1,
+            0,
+            encode_message_body(BadServerSalt(sent_id, 1, 48, 321)),
+            b"",
+        )
+        for candidate, body in await sender._prevalidate_and_commit_incoming(message):
+            await sender._handle_incoming(candidate, committed=True, decoded_body=body)
+        assert state.server_salt == 321
+        assert state.pop_pending_acks() == (123,)
+
+    asyncio.run(run())
+
+
+def test_protocol_resend_error_reaches_the_original_unsafe_caller() -> None:
+    async def run() -> None:
+        sender = MTProtoSender(ConnectionEndpoint("localhost", 443), TransportConfig(), MTProtoState(AUTH_KEY))
+
+        class FailingTransport:
+            is_connected = True
+
+            async def send(self, payload: bytes) -> None:
+                raise TransportClosed("send interrupted")
+
+        sender._transport = cast(Any, FailingTransport())
+        pending = PendingRequest(b"body", True, asyncio.get_running_loop().create_future(), aliases={8})
+        sender._pending[8] = pending
+        await sender._retry_bad_message(8)
+        with pytest.raises(AmbiguousRpcResult):
+            await pending.future
+        assert not sender._pending
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "service",
+    [
+        MsgDetailedInfo(7, 12, 0),
+        MsgDetailedInfo(7, 12, 0, 4),
+        MsgsAllInfo((4, 8), b"\x04\x0c"),
+        FutureSalts(4, 10, (FutureSalt(1, 20, 123),)),
+        DestroySessionResult(789, True),
+        DestroySessionResult(789, False),
+    ],
+)
+def test_service_message_wire_roundtrip(service: object) -> None:
+    assert decode_message_body(encode_message_body(service)) == service
+
+
+def test_sender_requests_the_missing_answer_to_a_detailed_info() -> None:
+    async def run() -> None:
+        request_id = 0
+
+        def handle(message: DecodedEncryptedMessage) -> object:
+            nonlocal request_id
+            if request_id == 0:
+                request_id = message.msg_id
+                return MsgDetailedInfo(request_id + 1, 4, 0, request_id)
+            assert decode_message_body(message.body) == MsgResendReq((request_id + 1,))
+            return RpcResult(request_id, b"done")
+
+        config = TransportConfig(mode="tcp_intermediate")
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            try:
+                assert await sender.request(b"body", request_timeout=1) == b"done"
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_disconnect_closes_transport_opened_by_overlapping_connect(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def run() -> None:
+        started, release = asyncio.Event(), asyncio.Event()
+        transport = _SinglePacketTransport(b"")
+
+        async def opening(*args: object, **kwargs: object) -> object:
+            started.set()
+            await release.wait()
+            return transport
+
+        monkeypatch.setattr(sender_module, "open_transport", opening)
+        sender = MTProtoSender(ConnectionEndpoint("localhost", 443), TransportConfig(), MTProtoState(AUTH_KEY))
+        connecting = asyncio.create_task(sender.connect())
+        await started.wait()
+        closing = asyncio.create_task(sender.disconnect())
+        await asyncio.sleep(0)
+        release.set()
+        await closing
+        with pytest.raises(TransportClosed):
+            await connecting
+        assert transport.closed
+        assert not sender.is_connected
+        assert sender._keepalive_task is None
+
+    asyncio.run(run())
+
+
+def test_read_watchdog_expires_while_local_writes_continue() -> None:
+    async def run() -> None:
+        async def peer(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+            await reader.read()
+            writer.close()
+            await writer.wait_closed()
+
+        async with await asyncio.start_server(peer, "127.0.0.1", 0) as server:
+            endpoint = ConnectionEndpoint("127.0.0.1", server.sockets[0].getsockname()[1])
+            transport = await open_transport(endpoint, TransportConfig(read_timeout=0.05))
+            read = asyncio.create_task(transport.recv())
+            try:
+                async with asyncio.timeout(1):
+                    while not read.done() and transport.is_connected:
+                        await transport.send(b"ping")
+                        await asyncio.sleep(0.005)
+                with pytest.raises(TransportTimeout):
+                    await read
+            finally:
+                await transport.close()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("safe", [False, True])
+def test_transport_flood_fails_pending_requests_without_immediate_reconnect(safe: bool) -> None:
+    async def run() -> None:
+        class FloodedTransport(_SentThenExplodingTransport):
+            async def recv(self) -> bytes:
+                await self.sent.wait()
+                raise TransportFlood(0, message="transport flood", code=429)
+
+        transport = FloodedTransport()
+        sender = MTProtoSender(ConnectionEndpoint("localhost", 443), TransportConfig(), MTProtoState(AUTH_KEY))
+        sender._transport = cast(Any, transport)
+        task = asyncio.create_task(sender._receive_loop())
+        sender._receive_task = task
+        try:
+            with pytest.raises(TransportFlood if safe else AmbiguousRpcResult):
+                await sender.request(b"body", retry_safe=safe, request_timeout=1)
+            await task
+            assert not sender.has_fatal_error
+            assert transport.closed
+        finally:
+            await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "request_bytes", [b"\x04\xbd\x21\xb9\x01\x00\x00\x00", b"\x26\x12\x51\xe7" + (123).to_bytes(8, "little")]
+)
+def test_sender_resolves_direct_service_results(request_bytes: bytes) -> None:
+    async def run() -> None:
+        def handle(message: DecodedEncryptedMessage) -> object:
+            if request_bytes[:4] == b"\x04\xbd\x21\xb9":
+                return FutureSalts(message.msg_id, 1, (FutureSalt(1, 60, 123),))
+            return DestroySessionResult(123, False)
+
+        config = TransportConfig(mode="tcp_intermediate")
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            try:
+                response = await sender.request(request_bytes, content_related=False, request_timeout=1)
+                if isinstance(response, FutureSalts):
+                    assert response.salts == (FutureSalt(1, 60, 123),)
+                else:
+                    assert response == DestroySessionResult(123, False)
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "url", ["localhost", "socks5://localhost:0", "http://localhost:65536", "unsupported://localhost"]
+)
+def test_invalid_proxy_fails_as_a_transport_error(url: str) -> None:
+    async def run() -> None:
+        with pytest.raises(TransportError):
+            await default_stream_connector(ConnectionEndpoint("localhost", 443), TransportConfig(proxy=url))
+
+    asyncio.run(run())
+
+
+def test_reconnected_sender_initializes_the_replayed_request_on_the_new_transport() -> None:
+    async def run() -> None:
+        bodies = []
+
+        def handle(message: DecodedEncryptedMessage) -> object:
+            bodies.append(bytes(message.body))
+            if len(bodies) == 2:
+                raise ValueError("drop this connection before returning its result")
+            return RpcResult(message.msg_id, b"okay")
+
+        config = TransportConfig(mode="tcp_intermediate")
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY), reconnect_cooldown=0)
+            sender.prepare_request = lambda body: b"init" + cast(bytes, body)
+            try:
+                assert await sender.request(b"one!", retry_safe=True, request_timeout=1) == b"okay"
+                assert await sender.request(b"two!", retry_safe=True, request_timeout=2) == b"okay"
+                assert bodies == [b"initone!", b"two!", b"inittwo!"]
+                assert sender.connection_initialized
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_sender_recovers_older_pending_request_on_new_session_notification() -> None:
+    async def run() -> None:
+        older_sent = asyncio.Event()
+        bodies = []
+
+        def handle(message: DecodedEncryptedMessage) -> object:
+            body = bytes(message.body)
+            bodies.append(body)
+            if bodies == [b"old!"]:
+                older_sent.set()
+                return None
+            if body == b"new!":
+                return NewSessionCreated(message.msg_id, 123, 456)
+            return RpcResult(message.msg_id, b"okay")
+
+        config = TransportConfig(mode="tcp_intermediate")
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            new_sessions = []
+            sender.on_new_session = lambda: new_sessions.append(sender.state.server_salt)
+            try:
+                first = asyncio.create_task(sender.request(b"old!", retry_safe=True, request_timeout=1))
+                await older_sent.wait()
+                await sender.send(b"new!")
+                assert await first == b"okay"
+                assert new_sessions == [456]
+                assert bodies == [b"old!", b"new!", b"old!"]
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())

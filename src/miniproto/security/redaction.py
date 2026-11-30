@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping, Sequence, Set
 from dataclasses import fields, is_dataclass
 from typing import Any
 
@@ -22,6 +22,15 @@ _SENSITIVE_KEY_TOKENS = frozenset(
     {
         "api_hash",
         "apihash",
+        "api_key",
+        "apikey",
+        "private_key",
+        "privatekey",
+        "passphrase",
+        "session_string",
+        "sessionstring",
+        "new_nonce",
+        "newnonce",
         "phone",
         "phone_number",
         "phonenumber",
@@ -46,11 +55,10 @@ _SENSITIVE_KEY_TOKENS = frozenset(
         "secret",
     }
 )
-_SENSITIVE_TEXT_RE = re.compile(
-    r"(?P<prefix>\b(?:api[_-]?hash|phone(?:[_-]?number)?|auth[_-]?key|session[_-]?(?:key|blob)|raw[_-]?session|bot[_-]?token|password|passcode|proxy(?:[_-]?(?:url|password))?|token|secret)\b\s*[:=]\s*)"
-    r'(?:"(?P<double>(?:\\.|[^"\\])*)(?:"|$)|\'(?P<single>(?:\\.|[^\'\\])*)(?:\'|$)|(?P<bare>[^\'"\s,;)}\]]+))',
-    re.IGNORECASE,
-)
+_SENSITIVE_TEXT_RE = re.compile(r"""(?<![\w-])(?P<key_quote>["']?)(?P<key>[a-zA-Z][\w-]*)(?P=key_quote)\s*[:=]\s*""")
+_BARE_VALUE_RE = re.compile(r"(?:\[redacted\]|[^\s,;)}\]])+")
+_URL_CREDENTIALS_RE = re.compile(r"""(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*://)[^\s/@?#"']+@""", re.IGNORECASE)
+_SESSION_STRING_RE = re.compile(r"\bmp1:[A-Za-z0-9_-]+=*")
 
 
 def is_sensitive_key(key: object) -> bool:
@@ -91,9 +99,7 @@ def redact_mapping(data: Mapping[Any, Any]) -> dict[str, Any]:
     Returns:
         A string-keyed mapping with recognized sensitive values replaced.
     """
-    return {
-        str(key): redact_value(value) if is_sensitive_key(key) else _redact_nested(value) for key, value in data.items()
-    }
+    return _redact_mapping(data, {id(data)})
 
 
 def redact_text(text: str) -> str:
@@ -105,25 +111,65 @@ def redact_text(text: str) -> str:
     Returns:
         Text with matched values replaced by the redaction marker.
     """
-    return _SENSITIVE_TEXT_RE.sub(_replace_sensitive_text, text)
+    if "://" in text:
+        text = _URL_CREDENTIALS_RE.sub(rf"\g<1>{REDACTED}@", text)
+    if "mp1:" in text:
+        text = _SESSION_STRING_RE.sub(REDACTED, text)
+    if ":" in text or "=" in text:
+        parts: list[str] = []
+        cursor = search_from = 0
+        while match := _SENSITIVE_TEXT_RE.search(text, search_from):
+            start = match.end()
+            if not is_sensitive_key(match["key"]):
+                search_from = start
+                continue
+            end, quote = _sensitive_value_end(text, start)
+            quote = quote or match["key_quote"]
+            parts.extend((text[cursor:start], quote, REDACTED, quote))
+            cursor = search_from = end
+        if parts:
+            parts.append(text[cursor:])
+            text = "".join(parts)
+    return text
 
 
-def _replace_sensitive_text(match: re.Match[str]) -> str:
-    """Replace one complete sensitive assignment while preserving its quote style.
+def _sensitive_value_end(text: str, start: int) -> tuple[int, str]:
+    """Find the end of a quoted, container or bare assignment value.
 
     Args:
-        match: Assignment match produced by ``_SENSITIVE_TEXT_RE``.
-
-    Returns:
-        Original assignment prefix followed by one quoted or bare redaction marker.
+        text: Diagnostic text containing the assignment.
+        start: Position after its key, separator and whitespace.
     """
-    if match.group("double") is not None:
-        replacement = f'"{REDACTED}"'
-    elif match.group("single") is not None:
-        replacement = f"'{REDACTED}'"
-    else:
-        replacement = REDACTED
-    return f"{match.group('prefix')}{replacement}"
+    value = text[start : start + 1]
+    if value.lower() == "b" and text[start + 1 : start + 2] in ('"', "'"):
+        start += 1
+        value = text[start]
+    if value not in ('"', "'", "{", "[", "("):
+        bare = _BARE_VALUE_RE.match(text, start)
+        return (bare.end() if bare else start), ""
+    quote = value if value in ('"', "'") else ""
+    active_quote = quote
+    depth = 0 if quote else 1
+    pos = start + 1
+    while pos < len(text):
+        char = text[pos]
+        pos += 1
+        if active_quote:
+            if char == "\\":
+                pos += 1
+            elif char == active_quote:
+                active_quote = ""
+                if not depth:
+                    break
+        elif char in ('"', "'"):
+            active_quote = char
+        elif char in "{[(":
+            depth += 1
+        elif char in "}])":
+            depth -= 1
+            if not depth:
+                break
+    return min(pos, len(text)), quote
 
 
 def safe_repr(value: object) -> str:
@@ -135,38 +181,60 @@ def safe_repr(value: object) -> str:
     Returns:
         The representation after redacting supported shapes. Other objects retain their own ``repr``, unrecognized text and field names may still contain secrets.
     """
-    return repr(_redact_nested(value))
+    return repr(_redact_nested(value, set()))
 
 
-def _redact_nested(value: object) -> object:
+def _redact_mapping(data: Mapping[Any, Any], ancestors: set[int]) -> dict[str, Any]:
+    """Sanitize mapping values while retaining the active recursion path.
+
+    Args:
+        data: Mapping whose keys select values to mask.
+        ancestors: Container identities on the current recursion path.
+    """
+    return {
+        str(key): REDACTED if is_sensitive_key(key) else _redact_nested(value, ancestors) for key, value in data.items()
+    }
+
+
+def _redact_nested(value: object, ancestors: set[int]) -> object:
     """Recursively sanitize mappings, dataclasses, sequences, binary values and text.
 
     Args:
         value: Arbitrary nested value whose supported secret assignments must be redacted.
+        ancestors: Identities of containers already present on this recursion path.
     """
     if getattr(value, "__miniproto_secret__", False) is True:
         return REDACTED
     if isinstance(value, bytes | bytearray | memoryview):
         return _binary_summary(value)
-    if isinstance(value, Mapping):
-        return redact_mapping(value)
-    if is_dataclass(value) and not isinstance(value, type):
-        sensitive_fields = (
-            _SENSITIVE_TL_FIELDS.get(getattr(type(value), "QUALNAME", ""), ()) if isinstance(value, TLObject) else ()
-        )
-        return {
-            field.name: redact_value(getattr(value, field.name))
-            if field.name in sensitive_fields or is_sensitive_key(field.name)
-            else _redact_nested(getattr(value, field.name))
-            for field in fields(value)
-        }
-    if isinstance(value, tuple):
-        return tuple(_redact_nested(item) for item in value)
-    if isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray | memoryview):
-        return [_redact_nested(item) for item in value]
     if isinstance(value, str):
         return redact_text(value)
-    return value
+    identity = id(value)
+    if identity in ancestors:
+        return "<recursive>"
+    ancestors.add(identity)
+    try:
+        if isinstance(value, Mapping):
+            return _redact_mapping(value, ancestors)
+        if is_dataclass(value) and not isinstance(value, type):
+            sensitive_fields = (
+                _SENSITIVE_TL_FIELDS.get(getattr(type(value), "QUALNAME", ""), ())
+                if isinstance(value, TLObject)
+                else ()
+            )
+            return {
+                field.name: REDACTED
+                if field.name in sensitive_fields or is_sensitive_key(field.name)
+                else _redact_nested(getattr(value, field.name), ancestors)
+                for field in fields(value)
+            }
+        if isinstance(value, tuple):
+            return tuple(_redact_nested(item, ancestors) for item in value)
+        if isinstance(value, Sequence | Set):
+            return [_redact_nested(item, ancestors) for item in value]
+        return value
+    finally:
+        ancestors.remove(identity)
 
 
 def _binary_summary(value: bytes | bytearray | memoryview) -> str:

@@ -7,7 +7,7 @@ language: "rust"
 kind: "struct"
 qualified_name: "miniproto_native::transport::TransportCodec"
 source_path: "rust/miniproto/src/transport.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L133"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L149"
 aliases: ["miniproto._native.TransportCodec"]
 python_visible: true
 ---
@@ -15,28 +15,31 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L133)
+- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L149)
 - Python exposure: `miniproto._native.TransportCodec` (confirmed from adjacent PyO3 attributes)
-
-## cargo-docs-md rendering
 
 ### `TransportCodec`
 
 ```rust
 struct TransportCodec {
-    pump: FramePump,
+    decoder: std::sync::Mutex<FramePump>,
+    encoder: FrameEncoder,
 }
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:133-136`*
+*Defined in `rust/miniproto/src/transport.rs:149-154`*
 
 Python-visible incremental TCP framing codec, exported as `miniproto._native.TransportCodec`.
 
 #### Fields
 
-- **`pump`**: `FramePump`
+- **`decoder`**: `std::sync::Mutex<FramePump>`
 
   Stateful native parser and encoder backing this Python object.
+
+- **`encoder`**: `FrameEncoder`
+
+  Immutable outgoing transport framing parameters.
 
 #### Implementations
 
@@ -82,7 +85,7 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
   - `quick_ack`: Whether to set the outbound quick-ACK request bit where the mode supports it.
 
-- <span id="transportcodec-feed-data"></span>`fn feed_data(&mut self, data: &[u8]) -> PyResult<Vec<(u8, Vec<u8>, i64, bool)>>`
+- <span id="transportcodec-feed-data"></span>`fn feed_data(&self, data: &[u8]) -> PyResult<Vec<(u8, Vec<u8>, i64, bool)>>`
 
   Feeds Python `feed_data(data)` and returns tagged native event tuples.
 
@@ -100,7 +103,7 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
   - `data`: Newly received TCP bytes to append to this codec's buffered stream.
 
-- <span id="transportcodec-feed-transport-data"></span>`fn feed_transport_data(&mut self, py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyAny>>>`
+- <span id="transportcodec-feed-transport-data"></span>`fn feed_transport_data(&self, py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyAny>>>`
 
   Feeds compatibility `feed_transport_data(data)` and returns bytes or integer Python events.
 
@@ -140,7 +143,7 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
 - <span id="transportcodec-pyclass-const-name"></span>`const NAME: &str`
 
-- <span id="transportcodec-pyclass-type-frozen"></span>`type Frozen = False`
+- <span id="transportcodec-pyclass-type-frozen"></span>`type Frozen = True`
 
 ##### `impl PyClassImpl for TransportCodec`
 
@@ -152,7 +155,7 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
 - <span id="transportcodec-pyclassimpl-type-threadchecker"></span>`type ThreadChecker = NoopThreadChecker`
 
-- <span id="transportcodec-pyclassimpl-type-pyclassmutability"></span>`type PyClassMutability = <<PyAny as PyClassBaseType>::PyClassMutability as PyClassMutability>::MutableChild`
+- <span id="transportcodec-pyclassimpl-type-pyclassmutability"></span>`type PyClassMutability = <<PyAny as PyClassBaseType>::PyClassMutability as PyClassMutability>::ImmutableChild`
 
 - <span id="transportcodec-pyclassimpl-type-dict"></span>`type Dict = PyClassDummySlot`
 

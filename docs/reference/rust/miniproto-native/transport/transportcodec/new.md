@@ -7,7 +7,7 @@ language: "rust"
 kind: "method"
 qualified_name: "miniproto_native::transport::TransportCodec::new"
 source_path: "rust/miniproto/src/transport.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L152"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L170"
 aliases: ["miniproto._native.TransportCodec"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L152)
+- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L170)
 - Python exposure: `miniproto._native.TransportCodec` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -29,8 +29,6 @@ fn new(mode: &str, max_payload_size: usize, server_side: bool) -> _
 - `mode`: One of the supported Python TCP mode names.
 - `max_payload_size`: Positive upper bound for decoded application payload bytes.
 - `server_side`: Whether inbound quick-ACK request bits remain payload metadata instead of being interpreted as quick-ACK response frames.
-
-## cargo-docs-md rendering
 
 - <span id="transportcodec-new"></span>`fn new(mode: &str, max_payload_size: usize, server_side: bool) -> PyResult<Self>`
 

@@ -81,6 +81,7 @@ def test_event_loop_run_uses_runner_cleanup_and_debug() -> None:
     [
         ("uvloop", "0.22.1", True, False),
         ("uvloop", "0.23.0", True, False),
+        ("uvloop", "0.23.0rc1", True, False),
         ("uvloop", "0.23.1", True, True),
         ("uvloop", "0.23.0", False, True),
         ("winloop", "0.6.3", True, False),
@@ -131,6 +132,14 @@ def test_event_loop_run_propagates_factory_and_coroutine_errors(monkeypatch: pyt
             event_loop.run(coroutine)
     finally:
         coroutine.close()
+
+
+def test_environment_debug_flag_selects_the_same_compatibility_runner(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PYTHONASYNCIODEBUG", "1")
+    monkeypatch.setattr(event_loop, "_BACKEND_NAME", "winloop")
+    monkeypatch.setattr(event_loop.metadata, "version", lambda _: "0.8.0rc1")
+    assert event_loop._requires_stdlib_debug_runner(None)
+    assert not event_loop._requires_stdlib_debug_runner(False)
 
 
 def test_backend_nested_module_error_is_cached(monkeypatch: pytest.MonkeyPatch) -> None:

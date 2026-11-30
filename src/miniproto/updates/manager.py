@@ -5,17 +5,22 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections import deque
 from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable
 from contextlib import suppress
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from hashlib import sha256
-from typing import Any, Literal, TypeVar, cast, overload
+from typing import Any, TypeVar, cast, overload
 
 from miniproto.config import ClientConfig
+from miniproto.config import UpdateQueueOverflowPolicy as UpdateQueueOverflowPolicy
+from miniproto.errors import ClientDisconnected, FloodWait, InternalServerError, RequestTimeout, RpcTimeout
+from miniproto.invoke import load_session_record
 from miniproto.observability import emit_event, get_logger, record_metric
 from miniproto.raw import functions, types
 from miniproto.raw.base import TLObject
-from miniproto.session.models import PeerCacheEntry, SessionRecord, session_record_from_mapping
+from miniproto.session.models import PeerCacheEntry, SessionRecord
 from miniproto.session.peer_aliases import normalize_username, peer_usernames
 from miniproto.session.peer_merge import _full_observation_revision, merge_peer_entry
 from miniproto.session.storage import SessionStorage
@@ -28,14 +33,12 @@ from miniproto.updates.state import (
     metadata_with_duplicate_keys,
 )
 
-UpdateQueueOverflowPolicy = Literal["raise", "drop_oldest", "drop_newest"]
 UpdateT = TypeVar("UpdateT", bound=Update)
 UpdateHandler = Callable[[UpdateT], Awaitable[None] | None]
 UpdateInvoker = Callable[[object], Awaitable[object]]
-_MAX_DIFFERENCE_ROUNDS = 10
-_MAX_CHANNEL_DIFFERENCE_ROUNDS = 10
-POSSIBLE_GAP_GRACE_SECONDS = 0.5
 _LOGGER = get_logger("updates")
+_INITIAL_RECOVERY_RETRY_DELAY = 1.0
+_DISPATCHING_EVENTS: ContextVar[deque[Update] | None] = ContextVar("miniproto_dispatching_events", default=None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +52,34 @@ class RawUpdateUnit:
 
     raw: object
     date: object | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class _RpcResultPts:
+    """Counters returned by a local write, associated with its destination message box.
+
+    Attributes:
+        pts: Counter after the server applied the request.
+        pts_count: Number of events covered by the result.
+        channel_id: Destination channel ID or None for the common message box.
+        date: Server timestamp if present on the RPC result.
+    """
+
+    pts: int
+    pts_count: int
+    channel_id: int | None
+    date: object | None
+
+
+@dataclass(slots=True)
+class _CommittedEvents:
+    """Events whose RPC response has already committed its update state.
+
+    Attributes:
+        events: Normalized events awaiting delivery to consumers.
+    """
+
+    events: list[Update]
 
 
 class UpdateManager:
@@ -82,6 +113,10 @@ class UpdateManager:
         self._handlers: dict[type[Update], list[UpdateHandler[Any]]] = {}
         self._iterator_count = 0
         self._task: asyncio.Task[None] | None = None
+        self._difference_needed = False
+        self._difference_timer: asyncio.TimerHandle | None = None
+        self._difference_retry_delay = _INITIAL_RECOVERY_RETRY_DELAY
+        self._dispatching_events: deque[Update] | None = None
         self._state_lock = asyncio.Lock()
         self._cursor: UpdateCursor | None = None
         self._duplicates = DuplicateTracker(max_size=config.update_duplicate_window)
@@ -120,6 +155,8 @@ class UpdateManager:
         started = time.perf_counter()
         task = self._task
         self._task = None
+        self._cancel_difference_retry()
+        self._difference_retry_delay = _INITIAL_RECOVERY_RETRY_DELAY
         if task is None:
             _emit_update_event("updates.stop", started, outcome="success", had_task=False)
             return
@@ -132,6 +169,11 @@ class UpdateManager:
                 raise exc
             _emit_update_event("updates.stop", started, outcome="success", had_task=True)
             return
+        if task is asyncio.current_task() or (
+            self._dispatching_events is not None and _DISPATCHING_EVENTS.get() is self._dispatching_events
+        ):
+            # The drainer finishes as soon as this handler releases it
+            return
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task
@@ -143,6 +185,7 @@ class UpdateManager:
             if self._task is not None:
                 raise RuntimeError("session reset requires a stopped update manager")
             self._cursor = None
+            self._difference_needed = False
             self._duplicates = DuplicateTracker(max_size=self._config.update_duplicate_window)
             self._pending_entities.clear()
             while not self._raw_updates.empty():
@@ -172,7 +215,7 @@ class UpdateManager:
     async def feed_raw_update(self, raw_update: object) -> None:
         """Offer a raw Telegram update to the bounded background-processing queue.
 
-        Queue-full behavior is controlled by ``ClientConfig.update_queue_overflow``: ``"raise"`` propagates ``asyncio.QueueFull``, ``"drop_newest"`` discards this update and ``"drop_oldest"`` replaces the oldest queued update.
+        Queue-full behavior is controlled by ``ClientConfig.update_queue_overflow``: ``"raise"`` propagates ``asyncio.QueueFull``, ``"drop_newest"`` discards this update ``"drop_oldest"`` replaces the oldest queued update and ``"wait"`` waits for capacity.
 
         Args:
             raw_update: Decoded Telegram update or update-container object to enqueue.
@@ -182,8 +225,83 @@ class UpdateManager:
         """
         if self._task is not None and self._task.done():
             self._task.result()
-        if not self._offer_queue(self._raw_updates, raw_update):
+        await self._offer_queue(self._raw_updates, raw_update)
+
+    def _request_difference(self) -> None:
+        """Schedule recovery after a new MTProto session with a known account cursor"""
+        self._cancel_difference_retry()
+        if self._cursor is not None and self._cursor.pts and self._task is not None:
+            self._difference_needed = True
+            if self._raw_updates.empty():
+                self._raw_updates.put_nowait(types.UpdatesTooLong())
+
+    def _cancel_difference_retry(self) -> None:
+        """Cancel a delayed recovery when stopping or when another event requests it sooner"""
+        if self._difference_timer is not None:
+            self._difference_timer.cancel()
+            self._difference_timer = None
+
+    def _retry_difference_later(self, error: Exception) -> None:
+        """Retry a failed difference after a temporary connection or Telegram error.
+
+        Args:
+            error: Failure raised while fetching pending updates.
+        """
+        if not isinstance(
+            error, OSError | ClientDisconnected | RequestTimeout | RpcTimeout | InternalServerError | FloodWait
+        ):
             return
+        delay = (
+            max(self._difference_retry_delay, error.seconds)
+            if isinstance(error, FloodWait)
+            else self._difference_retry_delay
+        )
+        self._cancel_difference_retry()
+        self._difference_timer = asyncio.get_running_loop().call_later(delay, self._request_difference)
+        self._difference_retry_delay = min(60.0, self._difference_retry_delay * 2)
+
+    async def _feed_rpc_result(self, request: object, result: object) -> None:
+        """Apply RPC-returned counters before returning a successful result to the caller.
+
+        Args:
+            request: Originating RPC, used to identify a channel-specific counter.
+            result: Decoded Telegram response.
+        """
+        if isinstance(
+            result, types.UpdateShortSentMessage | types.MessagesAffectedMessages | types.MessagesAffectedHistory
+        ):
+            destination = getattr(request, "channel", None) or getattr(request, "peer", None)
+            result = _RpcResultPts(
+                result.pts, result.pts_count, getattr(destination, "channel_id", None), getattr(result, "date", None)
+            )
+        elif not isinstance(
+            result,
+            types.Updates
+            | types.UpdatesCombined
+            | types.UpdatesTooLong
+            | types.UpdateShort
+            | types.UpdateShortMessage
+            | types.UpdateShortChatMessage,
+        ):
+            return
+        try:
+            events = await self._commit_updates((result,))
+            if (
+                events
+                and self._config.update_queue_overflow == "wait"
+                and self._raw_updates.full()
+                and self._dispatching_events is not None
+                and _DISPATCHING_EVENTS.get() is self._dispatching_events
+            ):
+                # A handler or its child RPC cannot wait for capacity on its own drainer
+                self._dispatching_events.extend(events)
+            elif events:
+                await self.feed_raw_update(_CommittedEvents(events))
+        except Exception as exc:
+            # A successful write must never look retryable because local update processing failed
+            _LOGGER.error("Could not apply RPC updates: %s", type(exc).__name__)
+            record_metric("updates.processing_errors", 1, attributes={"error_type": type(exc).__name__})
+            self._request_difference()
 
     async def handle_raw_update(self, raw_update: object) -> None:
         """Process one raw update inline, persist its state, then emit its public events.
@@ -197,18 +315,43 @@ class UpdateManager:
             Exception: Propagates storage, RPC, gap-recovery, queue and handler failures.
         """
         started = time.perf_counter()
-        async with self._state_lock:
-            await self._ensure_loaded()
-            try:
-                events = await self._process_raw_update(raw_update)
-                await self._persist_cursor()
-            finally:
-                self._pending_entities.clear()
+        events = await self._commit_updates((raw_update,))
         for event in events:
             await self.emit_update(event)
         _emit_update_event(
             "updates.handle_raw", started, outcome="success", raw_type=type(raw_update).__name__, emitted=len(events)
         )
+
+    async def _commit_updates(self, raw_updates: tuple[object, ...] | list[object]) -> list[Update]:
+        """Commit queued updates together and return their public events in input order.
+
+        Args:
+            raw_updates: Raw updates, differences, or RPC counters ready for processing.
+        """
+        async with self._state_lock:
+            await self._ensure_loaded()
+            baseline = self._current_cursor()
+            try:
+                events: list[Update] = []
+                changed = False
+                for raw_update in raw_updates:
+                    if isinstance(raw_update, _CommittedEvents):
+                        events.extend(raw_update.events)
+                    else:
+                        events.extend(await self._process_raw_update(raw_update))
+                        changed = True
+                if changed:
+                    await self._persist_cursor()
+            except asyncio.CancelledError:
+                # A backend may have completed its write before delivering cancellation
+                self._cursor = None
+                raise
+            except Exception:
+                self._restore_cursor(baseline)
+                raise
+            finally:
+                self._pending_entities.clear()
+        return events
 
     async def emit_update(self, update: Update) -> None:
         """Offer a normalized update to consumers, then invoke matching handlers sequentially.
@@ -223,7 +366,7 @@ class UpdateManager:
             Exception: Propagates a matching handler failure.
         """
         queue_update = self._iterator_count > 0 or not any(self._handlers.values())
-        if queue_update and not self._offer_queue(self._updates, update):
+        if queue_update and not await self._offer_queue(self._updates, update):
             record_metric(
                 "updates.queue_dropped", 1, attributes={"queue": "public", "policy": self._config.update_queue_overflow}
             )
@@ -305,29 +448,89 @@ class UpdateManager:
         """
         async with self._state_lock:
             await self._ensure_loaded()
-            result = await self._invoke(functions.UpdatesGetState())
-            if not isinstance(result, types.UpdatesState):
-                raise TypeError("updates.getState returned a non-updates.State result")
-            self._set_cursor(
-                self._current_cursor().with_state(pts=result.pts, qts=result.qts, seq=result.seq, date=result.date)
-            )
-            await self._persist_cursor()
+            baseline = self._current_cursor()
+            try:
+                await self._fetch_state()
+                await self._persist_cursor()
+            except asyncio.CancelledError:
+                self._cursor = None
+                raise
+            except Exception:
+                self._restore_cursor(baseline)
+                raise
             return self._current_cursor()
+
+    async def _fetch_state(self) -> None:
+        """Fetch the current common, secret and sequence cursors while holding the state lock"""
+        result = await self._invoke(functions.UpdatesGetState())
+        if not isinstance(result, types.UpdatesState):
+            raise TypeError("updates.getState returned a non-updates.State result")
+        self._set_cursor(
+            self._current_cursor().with_state(pts=result.pts, qts=result.qts, seq=result.seq, date=result.date)
+        )
 
     async def _drain_raw_updates(self) -> None:
         """Continuously process raw queue entries until the task is cancelled or fails."""
-        while True:
+        drainer = asyncio.current_task()
+        while self._task is drainer:
             raw_update = await self._raw_updates.get()
-            await self.handle_raw_update(raw_update)
+            batch = [raw_update]
+            if self._config.update_queue_overflow != "raise":
+                for _ in range(min(self._raw_updates.qsize(), 31)):
+                    batch.append(self._raw_updates.get_nowait())
+            if self._difference_needed:
+                self._difference_needed = False
+                if not isinstance(raw_update, types.UpdatesTooLong):
+                    batch.insert(0, types.UpdatesTooLong())
+            try:
+                events = await self._commit_updates(batch)
+            except Exception as exc:
+                if self._config.update_queue_overflow == "raise":
+                    raise
+                _LOGGER.error("Update processing failed: %s", type(exc).__name__)
+                record_metric("updates.processing_errors", 1, attributes={"error_type": type(exc).__name__})
+                events = []
+                for item in batch:
+                    try:
+                        events.extend(await self._commit_updates((item,)))
+                    except Exception as retry_error:
+                        _LOGGER.error("Could not commit update after retry: %s", type(retry_error).__name__)
+                        record_metric(
+                            "updates.processing_errors", 1, attributes={"error_type": type(retry_error).__name__}
+                        )
+                        if isinstance(item, types.UpdatesTooLong):
+                            self._retry_difference_later(retry_error)
+            else:
+                if any(isinstance(item, types.UpdatesTooLong) for item in batch):
+                    self._cancel_difference_retry()
+                    self._difference_retry_delay = _INITIAL_RECOVERY_RETRY_DELAY
+            if events:
+                pending = deque(events)
+                self._dispatching_events = pending
+                token = _DISPATCHING_EVENTS.set(pending)
+                try:
+                    while pending and self._task is drainer:
+                        await self.emit_update(pending.popleft())
+                finally:
+                    _DISPATCHING_EVENTS.reset(token)
+                    self._dispatching_events = None
 
     async def _ensure_loaded(self) -> None:
         """Load cursor, cached entities and bounded duplicate keys from session storage once."""
         if self._cursor is not None:
             return
         payload = await self._storage.load()
-        record = session_record_from_mapping(payload or {})
-        self._cursor = UpdateCursor.from_record(record, duplicate_window=self._config.update_duplicate_window)
-        self._duplicates = DuplicateTracker(self._cursor.duplicate_keys, max_size=self._config.update_duplicate_window)
+        record = load_session_record(payload, self._config.dc_id)
+        self._restore_cursor(UpdateCursor.from_record(record, duplicate_window=self._config.update_duplicate_window))
+
+    def _restore_cursor(self, cursor: UpdateCursor) -> None:
+        """Restore the cursor and its duplicate window together.
+
+        Args:
+            cursor: Last committed update state.
+        """
+        self._cursor = cursor
+        self._duplicates = DuplicateTracker(cursor.duplicate_keys, max_size=self._config.update_duplicate_window)
 
     async def _persist_cursor(self) -> None:
         """Atomically persist cursor state and peer observations while retaining newer field corrections"""
@@ -341,7 +544,7 @@ class UpdateManager:
             Args:
                 payload: Latest stored session mapping supplied by ``storage.mutate``.
             """
-            record = session_record_from_mapping(payload or {})
+            record = load_session_record(payload, self._config.dc_id)
             peers = _merge_observed_peers(record.peers, observations) if observations else record.peers
             return SessionRecord(
                 dc_id=record.dc_id,
@@ -361,12 +564,11 @@ class UpdateManager:
         Args:
             raw_update: Decoded Telegram update or container to inspect and apply.
         """
+        if isinstance(raw_update, types.UpdatesDifferenceTooLong):
+            await self._fetch_state()
+            return await self._recover_gap()
         if isinstance(
-            raw_update,
-            types.UpdatesDifferenceEmpty
-            | types.UpdatesDifference
-            | types.UpdatesDifferenceSlice
-            | types.UpdatesDifferenceTooLong,
+            raw_update, types.UpdatesDifferenceEmpty | types.UpdatesDifference | types.UpdatesDifferenceSlice
         ):
             return await self._apply_difference(raw_update)
         await self._remember_entities(_extract_entity_references(raw_update))
@@ -374,20 +576,23 @@ class UpdateManager:
             return await self._recover_gap()
         events: list[Update] = []
         units = _iter_update_units(raw_update)
+        if self._sequence_gap(raw_update):
+            events.extend(await self._recover_gap())
+        seq_start = _optional_int_attr(raw_update, "seq_start")
+        if seq_start is None:
+            seq_start = _optional_int_attr(raw_update, "seq")
         for unit in units:
             if isinstance(unit.raw, types.UpdateChannelTooLong):
                 recovered = await self._recover_channel_gap(unit.raw.channel_id, initial_pts=unit.raw.pts)
                 if recovered is not None:
                     events.extend(recovered)
-        channel_gaps = self._channel_pts_gaps(raw_update)
-        if self._sequence_gap(raw_update) or self._pts_gap(raw_update) or self._qts_gap(raw_update):
-            events.extend(await self._recover_gap())
-        for channel_id in channel_gaps:
-            recovered = await self._recover_channel_gap(channel_id)
-            if recovered is not None:
-                events.extend(recovered)
-        for unit in units:
-            if isinstance(unit.raw, types.UpdateChannelTooLong):
+                continue
+            if (
+                seq_start
+                and seq_start != self._current_cursor().seq + 1
+                and getattr(unit.raw, "pts", None) is None
+                and getattr(unit.raw, "qts", None) is None
+            ):
                 continue
             unit_channel_gaps = self._channel_pts_gaps(unit.raw)
             if unit_channel_gaps:
@@ -403,23 +608,28 @@ class UpdateManager:
             elif self._pts_gap(unit.raw) or self._qts_gap(unit.raw):
                 events.extend(await self._recover_gap())
             events.extend(self._apply_update_unit(unit, check_gap=True))
-        self._apply_sequence(raw_update)
+        if not seq_start or seq_start == self._current_cursor().seq + 1:
+            self._apply_sequence(raw_update)
         return events
 
     async def _recover_gap(self) -> list[Update]:
-        """Recover a global PTS/sequence gap through at most ten difference RPC rounds.
+        """Recover a global PTS/sequence gap while Telegram returns advancing slices.
 
         Returns:
             Recovered events ordered by timestamp while preserving ties' original order.
 
         Raises:
             TypeError: If Telegram returns an unexpected difference type.
-            RuntimeError: If ten ``updates.getDifference`` rounds do not converge.
+            RuntimeError: If an intermediate response fails to advance the update state.
         """
         started = time.perf_counter()
         record_metric("updates.gaps", 1)
         recovered: list[Update] = []
-        for _ in range(_MAX_DIFFERENCE_ROUNDS):
+        if self._current_cursor().pts == 0:
+            await self._fetch_state()
+        rounds = 0
+        while True:
+            rounds += 1
             cursor = self._current_cursor()
             difference = await self._invoke(
                 functions.UpdatesGetDifference(pts=cursor.pts, date=int(cursor.date.timestamp()), qts=cursor.qts)
@@ -433,17 +643,25 @@ class UpdateManager:
             ):
                 raise TypeError("updates.getDifference returned a non-updates.Difference result")
             recovered.extend(await self._apply_difference(difference))
-            if not isinstance(difference, types.UpdatesDifferenceSlice):
+            if not isinstance(difference, types.UpdatesDifferenceSlice | types.UpdatesDifferenceTooLong):
                 events = _ordered_events(recovered)
-                _emit_update_event("updates.recover_gap", started, outcome="success", rounds=_ + 1, emitted=len(events))
+                _emit_update_event(
+                    "updates.recover_gap", started, outcome="success", rounds=rounds, emitted=len(events)
+                )
                 return events
-        _emit_update_event("updates.recover_gap", started, outcome="error", error_type="NoConvergence")
-        raise RuntimeError("updates.getDifference did not converge")
+            current = self._current_cursor()
+            if (
+                current.pts <= cursor.pts
+                and current.qts <= cursor.qts
+                and current.seq <= cursor.seq
+                and current.date <= cursor.date
+            ):
+                raise RuntimeError("updates.getDifference made no progress")
 
     async def _recover_channel_gap(self, channel_id: int, *, initial_pts: int | None = None) -> list[Update] | None:
         """Recover one channel PTS gap when a cached access hash permits the RPC.
 
-        The method waits the configured possible-gap grace interval before polling and returns no events when the channel access hash is unavailable. Recovery stops after ten non-final rounds.
+        Recovery uses the durable channel hash or one learned from the current envelope. Non-final responses must advance the channel cursor.
 
         Args:
             channel_id: Telegram channel identifier whose PTS gap is recovered.
@@ -451,10 +669,13 @@ class UpdateManager:
 
         Raises:
             TypeError: If Telegram returns an unexpected channel-difference type.
-            RuntimeError: If ten channel-difference rounds do not converge.
+            RuntimeError: If a non-final response fails to advance the channel cursor.
         """
         started = time.perf_counter()
-        input_channel = self._input_channel_for_channel(channel_id)
+        cursor = self._current_cursor()
+        if initial_pts and cursor.channel_cursor(channel_id).pts == 0:
+            self._set_cursor(cursor.with_channel_state(channel_id, pts=initial_pts))
+        input_channel = await self._input_channel_for_channel(channel_id)
         if input_channel is None:
             _emit_update_event(
                 "updates.recover_channel_gap",
@@ -465,13 +686,17 @@ class UpdateManager:
             )
             return None
         cursor = self._current_cursor()
-        if initial_pts is not None and not any(item.channel_id == channel_id for item in cursor.channel_cursors):
+        if cursor.channel_cursor(channel_id).pts == 0:
+            full = await self._invoke(functions.ChannelsGetFullChannel(channel=input_channel))
+            initial_pts = _optional_int_attr(getattr(full, "full_chat", None), "pts")
+            if not initial_pts:
+                return None
             self._set_cursor(cursor.with_channel_state(channel_id, pts=initial_pts))
-        if POSSIBLE_GAP_GRACE_SECONDS > 0:
-            await asyncio.sleep(POSSIBLE_GAP_GRACE_SECONDS)
         record_metric("updates.channel_gaps", 1)
         recovered: list[Update] = []
-        for round_index in range(_MAX_CHANNEL_DIFFERENCE_ROUNDS):
+        rounds = 0
+        while True:
+            rounds += 1
             cursor = self._current_cursor().channel_cursor(channel_id)
             difference = await self._invoke(
                 functions.UpdatesGetChannelDifference(
@@ -493,14 +718,12 @@ class UpdateManager:
                     started,
                     outcome="success",
                     channel_id=channel_id,
-                    rounds=round_index + 1,
+                    rounds=rounds,
                     emitted=len(events),
                 )
                 return events
-        _emit_update_event(
-            "updates.recover_channel_gap", started, outcome="error", error_type="NoConvergence", channel_id=channel_id
-        )
-        raise RuntimeError("updates.getChannelDifference did not converge")
+            if self._current_cursor().channel_cursor(channel_id).pts <= cursor.pts:
+                raise RuntimeError("updates.getChannelDifference made no progress")
 
     async def _apply_difference(self, difference: object) -> list[Update]:
         """Apply a global difference response and update cursor/entity state.
@@ -513,11 +736,13 @@ class UpdateManager:
             self._set_cursor(self._current_cursor().with_state(seq=difference.seq, date=difference.date))
             return []
         if isinstance(difference, types.UpdatesDifferenceTooLong):
-            self._set_cursor(self._current_cursor().with_state(pts=difference.pts))
+            await self._fetch_state()
             return []
         if isinstance(difference, types.UpdatesDifference | types.UpdatesDifferenceSlice):
             events: list[Update] = []
             for message in difference.new_messages:
+                events.extend(self._apply_update_unit(RawUpdateUnit(raw=message)))
+            for message in difference.new_encrypted_messages:
                 events.extend(self._apply_update_unit(RawUpdateUnit(raw=message)))
             for update in difference.other_updates:
                 if isinstance(update, types.UpdateChannelTooLong):
@@ -587,6 +812,8 @@ class UpdateManager:
         qts = _optional_int_attr(raw, "qts")
         channel_id = _channel_id_from_update(raw)
         comparison_pts = cursor.channel_cursor(channel_id).pts if channel_id is not None else cursor.pts
+        if channel_id is not None and comparison_pts == 0 and pts is not None:
+            comparison_pts = pts - pts_count
         expected_pts = comparison_pts + pts_count
         if check_gap and ((pts is not None and pts > expected_pts) or (qts is not None and qts > cursor.qts + 1)):
             return []
@@ -594,14 +821,13 @@ class UpdateManager:
             if key is not None:
                 self._duplicates.add(key)
             return []
-        if key is not None and key in self._duplicates:
-            return []
-        events = _public_updates_from_raw(raw, unit.date)
+        duplicate = key is not None and key in self._duplicates
+        events = [] if duplicate or isinstance(raw, _RpcResultPts) else _public_updates_from_raw(raw, unit.date)
         if key is not None:
             self._duplicates.add(key)
-        date = _raw_date(raw, unit.date)
+        date = _raw_date(raw, unit.date) if getattr(raw, "date", None) is not None or unit.date is not None else None
         next_cursor = cursor
-        if pts is not None and channel_id is not None and pts > comparison_pts:
+        if pts is not None and channel_id is not None and pts > cursor.channel_cursor(channel_id).pts:
             next_cursor = next_cursor.with_channel_state(channel_id, pts=pts, date=date)
         elif pts is not None and channel_id is None and pts > next_cursor.pts:
             next_cursor = next_cursor.with_state(pts=pts, date=date)
@@ -673,8 +899,6 @@ class UpdateManager:
                 continue
             expected_pts = expected_by_channel.get(channel_id, self._current_cursor().channel_cursor(channel_id).pts)
             if expected_pts == 0:
-                if pts > pts_count:
-                    gaps.append(channel_id)
                 expected_by_channel[channel_id] = pts
                 continue
             if pts > expected_pts + pts_count:
@@ -692,7 +916,7 @@ class UpdateManager:
         seq = _optional_int_attr(raw_update, "seq")
         if seq is None:
             return False
-        seq_start = _optional_int_attr(raw_update, "seq_start") or seq
+        seq_start = getattr(raw_update, "seq_start", seq)
         cursor = self._current_cursor()
         return seq_start > cursor.seq + 1
 
@@ -718,12 +942,16 @@ class UpdateManager:
         collected = tuple(entities)
         if not collected:
             return
-        record = session_record_from_mapping(await self._storage.load() or {})
+        record = load_session_record(await self._storage.load(), self._config.dc_id)
         current_peers = {(peer.kind, peer.id): peer for peer in record.peers}
-        self._pending_entities.extend((entity, current_peers.get((entity.kind, entity.id))) for entity in collected)
+        for entity in collected:
+            baseline = current_peers.get((entity.kind, entity.id))
+            if baseline is None and entity.kind in {"user", "self"}:
+                baseline = current_peers.get(("self" if entity.kind == "user" else "user", entity.id))
+            self._pending_entities.append((entity, baseline))
         self._set_cursor(self._current_cursor().with_entities(collected))
 
-    def _offer_queue(self, queue: asyncio.Queue[Any], item: Any) -> bool:
+    async def _offer_queue(self, queue: asyncio.Queue[Any], item: Any) -> bool:
         """Put an item according to the configured bounded-queue overflow policy.
 
         Returns:
@@ -742,6 +970,9 @@ class UpdateManager:
             return True
         except asyncio.QueueFull:
             policy = self._config.update_queue_overflow
+            if policy == "wait":
+                await queue.put(item)
+                return True
             if policy == "drop_newest":
                 record_metric(
                     "updates.queue_dropped", 1, attributes={"policy": policy, "item_type": type(item).__name__}
@@ -766,9 +997,15 @@ class UpdateManager:
         for update_type, handlers in self._handlers.items():
             if isinstance(update, update_type):
                 for handler in handlers:
-                    result = handler(update)
-                    if result is not None:
-                        await result
+                    try:
+                        result = handler(update)
+                        if result is not None:
+                            await result
+                    except Exception as exc:
+                        if asyncio.current_task() is not self._task or self._config.update_queue_overflow == "raise":
+                            raise
+                        _LOGGER.error("Update handler failed: %s", type(exc).__name__)
+                        record_metric("updates.handler_errors", 1, attributes={"error_type": type(exc).__name__})
 
     def _current_cursor(self) -> UpdateCursor:
         """Return loaded cursor state or fail when a caller bypasses initialization.
@@ -781,22 +1018,26 @@ class UpdateManager:
         return self._cursor
 
     def _set_cursor(self, cursor: UpdateCursor) -> None:
-        """Set cursor state after replacing its persisted duplicate keys from the tracker.
+        """Replace the working cursor while processing a transaction.
 
         Args:
             cursor: Replacement cursor state before duplicate keys are synchronized.
         """
-        self._cursor = cursor.with_duplicate_keys(self._duplicates.keys())
+        self._cursor = cursor
 
-    def _input_channel_for_channel(self, channel_id: int) -> object | None:
-        """Build an input channel from retained entity data or return ``None`` without an access hash.
+    async def _input_channel_for_channel(self, channel_id: int) -> types.InputChannel | None:
+        """Look up the channel hash in the current envelope and the latest durable peer cache.
 
         Args:
             channel_id: Telegram channel identifier to convert for recovery RPCs.
         """
-        for entity in self._current_cursor().entities:
+        for entity, _ in reversed(self._pending_entities):
             if entity.kind == "channel" and entity.id == channel_id and entity.access_hash is not None:
                 return types.InputChannel(channel_id=channel_id, access_hash=entity.access_hash)
+        record = load_session_record(await self._storage.load(), self._config.dc_id)
+        for peer in record.peers:
+            if peer.kind == "channel" and peer.id == channel_id and peer.access_hash is not None:
+                return types.InputChannel(channel_id=channel_id, access_hash=peer.access_hash)
         return None
 
 
@@ -812,14 +1053,19 @@ def _merge_observed_peers(
     snapshot = {(peer.kind, peer.id): peer for peer in existing}
     merged = dict(snapshot)
     for entity, baseline in observations:
+        if entity.kind == "user" and ("self", entity.id) in merged:
+            entity = replace(entity, kind="self")
         key = (entity.kind, entity.id)
-        current = snapshot.get(key)
+        current = snapshot.get(key) or (snapshot.get(("user", entity.id)) if entity.kind == "self" else None)
         if current != baseline and current is None:
             continue
         incoming = entity.to_peer_cache_entry()
         if not entity.complete:
             incoming = replace(incoming, raw={**(incoming.raw or {}), "_miniproto_complete": False})
-        previous = merged.get(key)
+        previous = merged.get(key) or (merged.get(("user", entity.id)) if entity.kind == "self" else None)
+        if previous is not None and current != baseline and incoming.updated_at < previous.updated_at:
+            # Reconcile fields changed during this transaction against the admission baseline below
+            incoming = replace(incoming, updated_at=previous.updated_at)
         candidate = incoming if previous is None else merge_peer_entry(previous, incoming)
         if current != baseline:
             assert current is not None
@@ -932,11 +1178,15 @@ def _public_updates_from_raw(raw: object, fallback_date: object | None = None) -
     date = _raw_date(raw, fallback_date)
     if isinstance(raw, types.UpdateShortMessage):
         peer = Peer(id=raw.user_id, kind="user")
-        message = Message(id=raw.id, peer=peer, text=raw.message, date=date, raw=raw)
+        message = Message(
+            id=raw.id, peer=peer, text=raw.message, date=date, entities=tuple(raw.entities or ()), raw=raw
+        )
         return [NewMessage(date=date, raw=raw, message=message, metadata=_metadata(raw))]
     if isinstance(raw, types.UpdateShortChatMessage):
         peer = Peer(id=raw.chat_id, kind="chat")
-        message = Message(id=raw.id, peer=peer, text=raw.message, date=date, raw=raw)
+        message = Message(
+            id=raw.id, peer=peer, text=raw.message, date=date, entities=tuple(raw.entities or ()), raw=raw
+        )
         return [NewMessage(date=date, raw=raw, message=message, metadata=_metadata(raw, from_id=raw.from_id))]
     if isinstance(raw, types.UpdateNewMessage | types.UpdateNewChannelMessage):
         return _public_updates_from_message(raw.message, raw)
@@ -956,9 +1206,9 @@ def _public_updates_from_message(raw_message: object, raw_update: object) -> lis
         return [Update(date=_raw_date(raw_update, None), raw=raw_update)]
     date = _raw_date(raw_message, None)
     peer = _peer_from_raw_peer(raw_message.peer_id)
-    message = Message(
-        id=raw_message.id, peer=peer, text=raw_message.message, date=date, media=raw_message.media, raw=raw_message
-    )
+    from miniproto.messages import message_from_raw
+
+    message = message_from_raw(raw_message, fallback_peer=peer)
     return [NewMessage(date=date, raw=raw_update, message=message, metadata=_metadata(raw_update))]
 
 
@@ -1092,6 +1342,17 @@ def _raw_update_key(raw: object) -> str | None:
     Args:
         raw: Raw Telegram update/message from which identity attributes are read.
     """
+    encrypted = raw.message if isinstance(raw, types.UpdateNewEncryptedMessage) else raw
+    if isinstance(encrypted, types.EncryptedMessage | types.EncryptedMessageService):
+        return f"encrypted|{encrypted.chat_id}|{encrypted.random_id}"
+    if isinstance(raw, types.UpdateShortMessage):
+        return f"message|user:{raw.user_id}|{raw.id}"
+    if isinstance(raw, types.UpdateShortChatMessage):
+        return f"message|chat:{raw.chat_id}|{raw.id}"
+    message = raw.message if isinstance(raw, types.UpdateNewMessage | types.UpdateNewChannelMessage) else raw
+    if isinstance(message, types.Message):
+        peer = _peer_from_raw_peer(message.peer_id)
+        return f"message|{peer.kind}:{peer.id}|{message.id}"
     if getattr(raw, "pts", None) is not None and (_optional_int_attr(raw, "pts_count") or 0) == 0:
         # PTS does not identify zero-count events, retain their complete payload identity
         if isinstance(raw, TLObject):

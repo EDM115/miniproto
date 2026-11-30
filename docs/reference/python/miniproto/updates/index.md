@@ -20,7 +20,7 @@ Update-stream management, persistent cursors, duplicate tracking and handler reg
 - [`UpdateHandler`](./manager/updatehandler/) — Public attribute `miniproto.updates.manager.UpdateHandler`.
 - [`UpdateInvoker`](./manager/updateinvoker/) — Public attribute `miniproto.updates.manager.UpdateInvoker`.
 - [`UpdateManager`](./manager/updatemanager/) — Process Telegram updates into public events while persisting recovery state.
-- [`UpdateQueueOverflowPolicy`](./manager/updatequeueoverflowpolicy/) — Public attribute `miniproto.updates.manager.UpdateQueueOverflowPolicy`.
+- [`UpdateQueueOverflowPolicy`](../config/updatequeueoverflowpolicy/) — Public attribute `miniproto.config.UpdateQueueOverflowPolicy`.
 - [`DuplicateTracker`](./state/duplicatetracker/) — Bounded insertion-ordered set for duplicate suppression across persisted update state.
 - [`EntityReference`](./state/entityreference/) — Persistent, normalized peer data learned while processing updates.
 - [`UpdateCursor`](./state/updatecursor/) — Immutable global and per-channel update state persisted in a session record.

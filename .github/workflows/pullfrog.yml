@@ -19,6 +19,7 @@ jobs:
   pullfrog:
     runs-on: ubuntu-latest
     permissions:
+      # Pullfrog authenticates the dispatched job to its GitHub App using OIDC
       id-token: write
       contents: read
     steps:

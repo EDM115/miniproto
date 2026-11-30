@@ -9,10 +9,9 @@ qualified_name: "400:INVITE_HASH_EXPIRED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
+layer: 234
 schema_source: "tdlib"
 ---
-
-# `INVITE_HASH_EXPIRED`
 
 The invite link has expired.
 
@@ -20,7 +19,7 @@ The invite link has expired.
 
 - code: 400
 - parameterized: no
-- mapped methods: `channels.exportInvite` (not in selected Layer 234 schema), [`channels.joinChannel`](/reference/telegram/functions/channels/join-channel/), [`invokeWithLayer`](/reference/telegram/functions/base/invoke-with-layer/), [`messages.checkChatInvite`](/reference/telegram/functions/messages/check-chat-invite/), [`messages.deleteExportedChatInvite`](/reference/telegram/functions/messages/delete-exported-chat-invite/), [`messages.editExportedChatInvite`](/reference/telegram/functions/messages/edit-exported-chat-invite/), [`messages.getChatInviteImporters`](/reference/telegram/functions/messages/get-chat-invite-importers/), [`messages.getExportedChatInvite`](/reference/telegram/functions/messages/get-exported-chat-invite/), [`messages.hideAllChatJoinRequests`](/reference/telegram/functions/messages/hide-all-chat-join-requests/), [`messages.importChatInvite`](/reference/telegram/functions/messages/import-chat-invite/)
+- mapped methods: `channels.exportInvite` (unavailable in this API snapshot), [`channels.joinChannel`](/reference/telegram/functions/channels/join-channel/), [`invokeWithLayer`](/reference/telegram/functions/base/invoke-with-layer/), [`messages.checkChatInvite`](/reference/telegram/functions/messages/check-chat-invite/), [`messages.deleteExportedChatInvite`](/reference/telegram/functions/messages/delete-exported-chat-invite/), [`messages.editExportedChatInvite`](/reference/telegram/functions/messages/edit-exported-chat-invite/), [`messages.getChatInviteImporters`](/reference/telegram/functions/messages/get-chat-invite-importers/), [`messages.getExportedChatInvite`](/reference/telegram/functions/messages/get-exported-chat-invite/), [`messages.hideAllChatJoinRequests`](/reference/telegram/functions/messages/hide-all-chat-join-requests/), [`messages.importChatInvite`](/reference/telegram/functions/messages/import-chat-invite/)
 
 ## Python error class
 
@@ -30,14 +29,4 @@ from miniproto.errors import InviteHashExpired
 
 Public access: `miniproto.errors.InviteHashExpired`.
 
-## Provenance
-
-- structural source: `tdlib`
-- RPC error source: https://core.telegram.org/api/errors
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

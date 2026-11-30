@@ -1,6 +1,6 @@
 ---
 title: "wallet.existingBalance"
-description: "No description provided by the pinned schema."
+description: "Telegram type wallet.existingBalance returning wallet.ExistingBalance."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "wallet.existingBalance"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xbde90a8d"
 ---
-
-# `wallet.existingBalance`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,9 +28,9 @@ wallet.existingBalance#bde90a8d flags:# has_balance:flags.0?true url:string = wa
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| has_balance | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| url | string | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| has_balance | flags.0?true | flags.0 | — |  |
+| url | string | — | — |  |
 
 ## Flags
 
@@ -49,15 +46,6 @@ from miniproto.raw.types import WalletExistingBalance
 
 Public access: `miniproto.raw.types.WalletExistingBalance`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import WalletExistingBalance
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = WalletExistingBalance
-```
-
 ## Result family
 
 [`wallet.ExistingBalance`](/reference/telegram/types/results/wallet-existing-balance/)
@@ -67,14 +55,4 @@ constructor_type = WalletExistingBalance
 - Result family: [`wallet.ExistingBalance`](/reference/telegram/types/results/wallet-existing-balance/)
 - Returned by: [`wallet.getExistingWaltBalance`](/reference/telegram/functions/wallet/get-existing-walt-balance/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

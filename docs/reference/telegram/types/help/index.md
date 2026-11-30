@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: help"
-description: "Layer 234 index of 32 canonical Telegram types in the help namespace from tdlib."
+description: "Telegram types in the help namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.help"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 help types
-
-Selected canonical types in this namespace: 32.
 
 ## Declarations
 

@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.sign_in_phone"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L629"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L522"
 aliases: ["miniproto.Client.sign_in_phone"]
 module: "miniproto.client"
 ---
@@ -22,13 +22,13 @@ Authorize a user account with a phone code and optional two-step password callba
 
 **Parameters:**
 
-- **phone** (<code>[str](#str)</code>) – Phone number accepted by Telegram.
-- **code_callback** (<code>[Callable](#collections.abc.Callable)[[], [Awaitable](#collections.abc.Awaitable)[[str](#str)] | [str](#str)]</code>) – Callable returning or awaiting the verification code.
-- **password_callback** (<code>[Callable](#collections.abc.Callable)[[], [Awaitable](#collections.abc.Awaitable)[[str](#str)] | [str](#str)] | None</code>) – Optional callable returning or awaiting the two-step verification password.
+- **phone** (<code>str</code>) – Phone number accepted by Telegram.
+- **code_callback** (<code>Callable[[], Awaitable[str] | str]</code>) – Callable returning or awaiting the verification code.
+- **password_callback** (<code>Callable[[], Awaitable[str] | str] | None</code>) – Optional callable returning or awaiting the two-step verification password.
 
 **Returns:**
 
-- <code>[object](#object)</code> – Telegram's authorization result.
+- <code>object</code> – Telegram's authorization result.
 
 <details class="security" open markdown="1">
 <summary>Security</summary>

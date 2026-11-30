@@ -1,6 +1,6 @@
 ---
 title: "channels.getAdminLog"
-description: "No description provided by the pinned schema."
+description: "Telegram function channels.getAdminLog returning channels.AdminLogResults."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "channels.getAdminLog"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "channels"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x33ddf480"
 ---
-
-# `channels.getAdminLog`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,14 +28,14 @@ channels.getAdminLog#33ddf480 flags:# channel:InputChannel q:string events_filte
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| channel | InputChannel | — | — | No description provided by the pinned schema. |
-| q | string | — | — | No description provided by the pinned schema. |
-| events_filter | flags.0?ChannelAdminLogEventsFilter | flags.0 | — | No description provided by the pinned schema. |
-| admins | flags.1?Vector<InputUser> | flags.1 | — | No description provided by the pinned schema. |
-| max_id | long | — | — | No description provided by the pinned schema. |
-| min_id | long | — | — | No description provided by the pinned schema. |
-| limit | int | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| channel | InputChannel | — | — |  |
+| q | string | — | — |  |
+| events_filter | flags.0?ChannelAdminLogEventsFilter | flags.0 | — |  |
+| admins | flags.1?Vector<InputUser> | flags.1 | — |  |
+| max_id | long | — | — |  |
+| min_id | long | — | — |  |
+| limit | int | — | — |  |
 
 ## Flags
 
@@ -54,15 +51,6 @@ from miniproto.raw.functions import ChannelsGetAdminLog
 ```
 
 Public access: `miniproto.raw.functions.ChannelsGetAdminLog`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import ChannelsGetAdminLog
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = ChannelsGetAdminLog
-```
 
 ## Result family
 
@@ -100,14 +88,4 @@ Known selected constructors: [`channels.adminLogResults`](/reference/telegram/ty
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

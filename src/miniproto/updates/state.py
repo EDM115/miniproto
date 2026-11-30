@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 
 from miniproto.session.models import PeerCacheEntry, SessionRecord, UpdateState
-from miniproto.session.peer_merge import merge_peer_entries
+from miniproto.session.peer_merge import merge_peer_entries, merge_peer_entry
 from miniproto.types import PeerKind
 
 UPDATE_METADATA_KEY = "updates"
@@ -382,10 +382,21 @@ def merge_entity_references(
         existing: Current normalized entity references.
         incoming: Newly observed entity references.
     """
-    peers = merge_peer_entries(
-        (entity.to_peer_cache_entry() for entity in existing), (entity.to_peer_cache_entry() for entity in incoming)
-    )
-    return {(peer.kind, peer.id): entity_reference_from_peer(peer) for peer in peers}
+    result = {(entity.kind, entity.id): entity for entity in existing}
+    for entity in incoming:
+        if entity.kind == "user" and ("self", entity.id) in result:
+            entity = replace(entity, kind="self")
+        promoted = result.pop(("user", entity.id), None) if entity.kind == "self" else None
+        key = (entity.kind, entity.id)
+        current = result.get(key) or promoted
+        result[key] = (
+            entity
+            if current is None
+            else entity_reference_from_peer(
+                merge_peer_entry(current.to_peer_cache_entry(), entity.to_peer_cache_entry())
+            )
+        )
+    return result
 
 
 def merge_peer_cache_entries(

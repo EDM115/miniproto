@@ -18,12 +18,12 @@ module: "miniproto.tl.codec"
 encode_int(value: int) -> bytes
 ```
 
-Encode a signed TL ``int``.
+Encode a signed TL `int`.
 
 **Parameters:**
 
-- **value** (<code>[int](#int)</code>) – Integer to encode.
+- **value** (<code>int</code>) – Integer to encode.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – Four little-endian TL bytes.
+- <code>bytes</code> – Four little-endian TL bytes.

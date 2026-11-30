@@ -42,6 +42,8 @@ class FakeSender:
         request_timeout: float | None = None,
     ) -> object:
         del content_related, retry_safe, request_timeout
+        if isinstance(inner_request(body), functions.UpdatesGetState):
+            return types.UpdatesState(pts=1, qts=0, date=100, seq=0, unread_count=0)
         self.requests.append(body)
         if not self.responses:
             raise AssertionError("fake sender has no queued response")
@@ -255,11 +257,22 @@ def test_edit_message_sends_generated_edit_request_and_normalizes_result() -> No
         client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=storage))
         client._sender = sender
         await client.connect()
-        message = await client.edit_message("@alice", 77, "edited **bold**", parse_mode="md")
+        message = await client.edit_message(
+            "@alice",
+            77,
+            "edited **bold**",
+            parse_mode="md",
+            no_webpage=True,
+            invert_media=True,
+            schedule_date=1_700_000_100,
+            quick_reply_shortcut_id=9,
+        )
         request = inner_request(sender.requests[0])
         assert isinstance(request, functions.MessagesEditMessage)
         assert request.id == 77
         assert request.message == "edited bold"
+        assert request.no_webpage and request.invert_media
+        assert request.schedule_date == 1_700_000_100 and request.quick_reply_shortcut_id == 9
         assert request.entities == (types.MessageEntityBold(offset=7, length=4),)
         assert message.id == 77
         assert message.text == "edited bold"
@@ -377,11 +390,67 @@ def test_unmatched_delimiters_and_trailing_escape_remain_in_offsets() -> None:
     assert parsed.entities == (types.MessageEntityItalic(offset=7, length=1),)
 
 
-def test_unmatched_triple_backticks_retain_single_character_fallback() -> None:
+def test_unmatched_triple_backticks_remain_literal() -> None:
     parsed = messages.parse_message_text("```open", "md")
 
-    assert parsed.text == "`open"
+    assert parsed.text == "```open"
     assert parsed.entities == ()
+
+
+def test_unsupported_triple_asterisks_remain_literal() -> None:
+    parsed = messages.parse_message_text("***bold*** and __ok__", "md")
+    assert parsed.text == "***bold*** and ok"
+    assert parsed.entities == (types.MessageEntityItalic(offset=15, length=2),)
+
+
+@pytest.mark.parametrize("with_message", [False, True])
+def test_scheduled_send_correlates_random_id_and_message_box(with_message: bool) -> None:
+    async def scenario() -> None:
+        peer = Peer(id=7, kind="user", access_hash=77)
+        scheduled = types.Message(id=12, peer_id=types.PeerUser(user_id=7), message="scheduled", date=200)
+        updates: list[object] = [
+            types.UpdateMessageID(id=11, random_id=8),
+            types.UpdateMessageID(id=12, random_id=9),
+            types.UpdateNewMessage(
+                message=types.Message(id=11, peer_id=types.PeerUser(user_id=7), message="unrelated", date=100),
+                pts=1,
+                pts_count=1,
+            ),
+            types.UpdateNewScheduledMessage(
+                message=types.Message(id=12, peer_id=types.PeerChannel(channel_id=7), message="other box", date=100)
+            ),
+        ]
+        if with_message:
+            updates.append(types.UpdateNewScheduledMessage(message=scheduled))
+        sender = FakeSender([types.Updates(updates=tuple(updates), chats=(), users=(), date=100, seq=0)])
+        client = Client(ClientConfig(api_id=1, api_hash="offline", session_storage=storage_with_auth()))
+        client._sender = sender
+        async with client:
+            result = await client.send_message(peer, "from request", random_id=9, schedule_date=200)
+        assert result.id == 12 and result.peer == peer
+        assert result.text == ("scheduled" if with_message else "from request")
+
+    run(scenario())
+
+
+def test_delete_messages_rejects_empty_selection_before_peer_lookup() -> None:
+    client = Client(ClientConfig(api_id=1, api_hash="offline", session_storage=InMemorySessionStorage()))
+    with pytest.raises(ValueError):
+        run(client.delete_messages("@unresolved", []))
+
+
+@pytest.mark.parametrize("channel", [False, True])
+def test_history_slices_preserve_returned_message_order(channel: bool) -> None:
+    peer = Peer(id=7, kind="channel" if channel else "user", access_hash=99)
+    raw_peer = types.PeerChannel(channel_id=7) if channel else types.PeerUser(user_id=7)
+    items = tuple(types.Message(id=i, peer_id=raw_peer, message=str(i), date=i) for i in (14, 12))
+    history = (
+        types.MessagesChannelMessages(pts=7, count=9, messages=items, topics=(), chats=(), users=())
+        if channel
+        else types.MessagesMessagesSlice(count=9, messages=items, topics=(), chats=(), users=())
+    )
+    result = messages.messages_from_history_result(history, fallback_peer=peer)
+    assert [(message.id, message.peer) for message in result] == [(14, peer), (12, peer)]
 
 
 @pytest.mark.parametrize("text", ["\ud800", "**x**\ud800", "\\\ud800"])

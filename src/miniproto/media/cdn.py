@@ -14,6 +14,8 @@ from miniproto.observability import record_metric
 from miniproto.raw import functions, types
 
 CDN_HASH_BLOCK_SIZE = 128 * 1024
+_MAX_REUPLOADS = 3
+_MAX_CACHED_HASHES = 65536
 
 
 class CdnError(RuntimeError):
@@ -41,6 +43,7 @@ class CdnRedirect:
         encryption_iv: Expected 16-byte IV, validated at decryption. Its first 12 bytes form the counter prefix, the file block offset replaces its final four bytes. Retained without zeroization.
         file_hashes: Hash metadata supplied with the redirect.
         raw: Original raw Telegram redirect object.
+        _hashes: Transfer-scoped index of file hashes provided by the origin.
     """
 
     dc_id: int
@@ -49,6 +52,11 @@ class CdnRedirect:
     encryption_iv: bytes = field(repr=False)
     file_hashes: tuple[object, ...]
     raw: types.UploadFileCdnRedirect = field(repr=False)
+    _hashes: dict[int, types.FileHash] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        """Index origin-provided metadata once for all ranges of the transfer."""
+        object.__setattr__(self, "_hashes", _file_hash_map(self.file_hashes))
 
 
 async def get_cdn_file_part(
@@ -82,7 +90,11 @@ async def get_cdn_file_part(
     if offset < 0 or limit <= 0:
         raise ValueError("CDN offset must be non-negative and limit must be positive")
     requested_end = offset + limit
-    hashes = _file_hash_map(redirect.file_hashes)
+    hashes = redirect._hashes
+    plaintext = b""
+    wire_offset = 0
+    wire_end = 0
+    short_read_end = None
     cursor = offset
     chunks: list[bytes] = []
     while cursor < requested_end:
@@ -94,36 +106,33 @@ async def get_cdn_file_part(
                 retry=True,
             )
             record_metric("media.cdn.hash_fetches", 1)
-            for item in _iter_file_hashes(fetched):
-                hashes.setdefault(int(item.offset), item)
+            _remember_hashes(hashes, fetched)
             file_hash = _covering_file_hash(hashes, cursor)
         if file_hash is None:
+            if cursor and any(h.offset + h.limit == cursor for h in hashes.values()):
+                # At an exact part boundary an unknown-size file needs one last empty read
+                aligned = cursor - cursor % 4096
+                probe = await _cdn_ciphertext(origin_invoke, cdn_invoke, redirect, aligned, 4096, request_timeout)
+                if len(probe) == cursor - aligned:
+                    break
             raise CdnIntegrityError(f"no CDN file hash covers offset {cursor}")
         hash_offset = int(file_hash.offset)
         hash_limit = int(file_hash.limit)
         if hash_limit <= 0:
             raise CdnIntegrityError(f"invalid CDN file hash limit at offset {hash_offset}")
-        wire_offset, wire_limit = _cdn_wire_range(hash_offset, hash_limit)
-        while True:
-            result = await cdn_invoke(
-                functions.UploadGetCdnFile(file_token=redirect.file_token, offset=wire_offset, limit=wire_limit),
-                request_timeout=request_timeout,
-                dc_id=redirect.dc_id,
+        if not (wire_offset <= hash_offset and hash_offset + hash_limit <= wire_end):
+            wire_offset, minimum = _cdn_wire_range(hash_offset, hash_limit)
+            room = 1048576 - (wire_offset % 1048576)
+            desired = min(max(minimum, requested_end - wire_offset), room)
+            wire_limit = min(1 << (desired - 1).bit_length(), 1 << (room.bit_length() - 1))
+            ciphertext = await _cdn_ciphertext(
+                origin_invoke, cdn_invoke, redirect, wire_offset, wire_limit, request_timeout
             )
-            if isinstance(result, types.UploadCdnFileReuploadNeeded):
-                await origin_invoke(
-                    functions.UploadReuploadCdnFile(file_token=redirect.file_token, request_token=result.request_token),
-                    request_timeout=request_timeout,
-                    retry=True,
-                )
-                continue
-            if not isinstance(result, types.UploadCdnFile):
-                raise CdnError(f"unsupported CDN file response: {type(result).__name__}")
             plaintext = decrypt_cdn_chunk(
-                result.bytes, key=redirect.encryption_key, iv=redirect.encryption_iv, offset=wire_offset
+                ciphertext, key=redirect.encryption_key, iv=redirect.encryption_iv, offset=wire_offset
             )
-            short_read_end = wire_offset + len(plaintext) if len(result.bytes) < wire_limit else None
-            break
+            wire_end = wire_offset + len(plaintext)
+            short_read_end = wire_end if len(plaintext) < wire_limit else None
         block_start = hash_offset - wire_offset
         block = plaintext[block_start : block_start + hash_limit]
         if len(block) != hash_limit:
@@ -141,6 +150,47 @@ async def get_cdn_file_part(
         if short_read_end is not None and cursor >= short_read_end:
             break
     return b"".join(chunks)
+
+
+async def _cdn_ciphertext(
+    origin_invoke: RawInvoker,
+    cdn_invoke: RawInvoker,
+    redirect: CdnRedirect,
+    wire_offset: int,
+    wire_limit: int,
+    request_timeout: float | None,
+) -> bytes:
+    """Retrieve one aligned ciphertext range and authorize bounded reuploads at the origin.
+
+    Args:
+        origin_invoke: Invoker for reupload authorizations.
+        cdn_invoke: CDN-only data request invoker.
+        redirect: Transfer credentials and shared origin hash metadata.
+        wire_offset: Aligned offset for the ciphertext request.
+        wire_limit: Legal ciphertext request size.
+        request_timeout: Optional per-request timeout in seconds.
+    """
+    for attempt in range(_MAX_REUPLOADS + 1):
+        result = await cdn_invoke(
+            functions.UploadGetCdnFile(file_token=redirect.file_token, offset=wire_offset, limit=wire_limit),
+            request_timeout=request_timeout,
+            dc_id=redirect.dc_id,
+        )
+        if not isinstance(result, types.UploadCdnFileReuploadNeeded):
+            break
+        if attempt == _MAX_REUPLOADS:
+            raise CdnError("CDN reupload retry limit exceeded")
+        updated = await origin_invoke(
+            functions.UploadReuploadCdnFile(file_token=redirect.file_token, request_token=result.request_token),
+            request_timeout=request_timeout,
+            retry=True,
+        )
+        _remember_hashes(redirect._hashes, updated)
+    if not isinstance(result, types.UploadCdnFile):
+        raise CdnError(f"unsupported CDN file response: {type(result).__name__}")
+    if len(result.bytes) > wire_limit:
+        raise CdnIntegrityError("oversized CDN response")
+    return result.bytes
 
 
 async def verify_cdn_part(
@@ -182,8 +232,7 @@ async def verify_cdn_part(
                 retry=True,
             )
             record_metric("media.cdn.hash_fetches", 1)
-            for item in _iter_file_hashes(fetched):
-                hashes.setdefault(int(item.offset), item)
+            _remember_hashes(hashes, fetched)
             file_hash = hashes.get(block_offset)
         if file_hash is None:
             raise CdnIntegrityError(f"no CDN file hash covers offset {block_offset}")
@@ -245,7 +294,7 @@ def decrypt_cdn_chunk(data: bytes, *, key: bytes, iv: bytes, offset: int = 0) ->
     if offset < 0:
         raise ValueError("CDN offset must not be negative")
     block_offset, byte_offset = divmod(offset, 16)
-    if block_offset > 0xFFFFFFFF:
+    if block_offset > 0xFFFFFFFF or offset + len(data) > 16 * (1 << 32):
         raise ValueError("CDN offset exceeds the 32-bit counter range")
     counter_iv = iv[:12] + block_offset.to_bytes(4, "big")
     if byte_offset:
@@ -257,12 +306,30 @@ def _file_hash_map(file_hashes: tuple[object, ...]) -> dict[int, types.FileHash]
     """Index raw ``FileHash`` objects by starting offset, retaining the first duplicate.
 
     Args:
-        file_hashes: Redirect-provided candidates, filtered by type without validating interval bounds or digests.
+        file_hashes: Origin-provided candidates with a positive length, non-negative offset and SHA-256 digest.
     """
     hashes: dict[int, types.FileHash] = {}
-    for item in _iter_file_hashes(file_hashes):
-        hashes.setdefault(int(item.offset), item)
+    _remember_hashes(hashes, file_hashes)
     return hashes
+
+
+def _remember_hashes(hashes: dict[int, types.FileHash], received: object) -> None:
+    """Retain bounded, consistent hash metadata supplied by the authorized origin.
+
+    Args:
+        hashes: Transfer-scoped metadata indexed by starting offset.
+        received: Raw hash response, reupload result or redirect metadata.
+    """
+    for item in _iter_file_hashes(received):
+        if item.offset < 0 or item.limit <= 0 or len(item.hash) != 32:
+            raise CdnIntegrityError(f"invalid CDN file hash at offset {item.offset}")
+        previous = hashes.get(item.offset)
+        if previous is None:
+            if len(hashes) >= _MAX_CACHED_HASHES:
+                raise CdnIntegrityError("CDN hash metadata limit exceeded")
+            hashes[item.offset] = item
+        elif previous.limit != item.limit or previous.hash != item.hash:
+            raise CdnIntegrityError(f"contradictory CDN file hashes at offset {item.offset}")
 
 
 def _covering_file_hash(hashes: dict[int, types.FileHash], offset: int) -> types.FileHash | None:
@@ -272,6 +339,8 @@ def _covering_file_hash(hashes: dict[int, types.FileHash], offset: int) -> types
         hashes: Known file hashes indexed by their starting offsets.
         offset: File position that must be covered.
     """
+    if offset in hashes:
+        return hashes[offset]
     for start in sorted(hashes, reverse=True):
         item = hashes[start]
         if start <= offset < start + int(item.limit):
@@ -306,6 +375,8 @@ def _iter_file_hashes(value: object) -> tuple[types.FileHash, ...]:
     if isinstance(value, types.FileHash):
         return (value,)
     if isinstance(value, tuple | list):
+        if len(value) > _MAX_CACHED_HASHES:
+            raise CdnIntegrityError("CDN hash metadata limit exceeded")
         return tuple(item for item in value if isinstance(item, types.FileHash))
     return ()
 

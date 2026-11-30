@@ -14,6 +14,6 @@ module: "miniproto.auth.key_exchange"
 
 ## `miniproto.auth.key_exchange.AuthKeyTransport`
 
-Bases: <code>[Protocol](#typing.Protocol)</code>
+Bases: <code>Protocol</code>
 
 Transport capability required for Telegram's unencrypted handshake.

@@ -23,10 +23,10 @@ An existing key is retained without contacting Telegram to check its validity. W
 
 **Parameters:**
 
-- **config** (<code>[ClientConfig](#miniproto.config.ClientConfig)</code>) – Client configuration, including target DC and test-mode selection.
-- **storage** (<code>[SessionStorage](#miniproto.session.storage.SessionStorage)</code>) – Mutable session store to inspect and update.
+- **config** (<code>[ClientConfig](/reference/python/miniproto/config/clientconfig/)</code>) – Client configuration, including target DC and test-mode selection.
+- **storage** (<code>[SessionStorage](/reference/python/miniproto/session/storage/sessionstorage/)</code>) – Mutable session store to inspect and update.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If the configured DC or Telegram key-exchange response is invalid.
-- <code>[ConnectionError](#ConnectionError)</code> – If the unencrypted exchange receives an unexpected quick ACK.
+- <code>ValueError</code> – If the configured DC or Telegram key-exchange response is invalid.
+- <code>ConnectionError</code> – If the unencrypted exchange receives an unexpected quick ACK.

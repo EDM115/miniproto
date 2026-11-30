@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -348,8 +340,7 @@ class MessageActionPaidMessagesRefunded(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.count))
-        output.extend(encode_long(self.stars))
+        output.extend(pack("<iq", self.count, self.stars))
         return bytes(output)
 
     @classmethod
@@ -616,11 +607,9 @@ class UpdateBotCallbackQuery(TLConstructor):
         if self.game_short_name is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.query_id))
-        output.extend(encode_long(self.user_id))
+        output.extend(pack("<qq", self.query_id, self.user_id))
         output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_long(self.chat_instance))
+        output.extend(pack("<iq", self.msg_id, self.chat_instance))
         if self.data is not None:
             output.extend(encode_bytes(self.data))
         if self.game_short_name is not None:
@@ -1091,8 +1080,7 @@ class MessageEntityHashtag(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -1155,8 +1143,7 @@ class MessageEntityTonAddress(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -1563,9 +1550,7 @@ class ChannelAdminLogEvent(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.user_id))
+        output.extend(pack("<qiq", self.id, self.date, self.user_id))
         output.extend(encode_value("ChannelAdminLogEventAction", self.action))
         return bytes(output)
 

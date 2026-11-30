@@ -10,10 +10,11 @@ import os
 import sys
 import time
 import tracemalloc
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
+from functools import cache
 from typing import Literal, Protocol, TextIO
 
 from miniproto.security.redaction import redact_mapping, redact_text
@@ -21,6 +22,7 @@ from miniproto.security.redaction import redact_mapping, redact_text
 LogFormat = Literal["text", "json"]
 
 _LOGGER_NAME = "miniproto"
+logging.getLogger(_LOGGER_NAME).addHandler(logging.NullHandler())
 _METRICS_SINK: MetricsSink | None = None
 
 
@@ -369,6 +371,12 @@ def process_rss_bytes() -> int | None:
 
 def _windows_rss_bytes() -> int | None:
     """Read the current Windows process working set through ``psapi``."""
+    return _windows_working_set_reader()()
+
+
+@cache
+def _windows_working_set_reader() -> Callable[[], int | None]:
+    """Bind the Windows counters layout and DLL functions once per process."""
     from ctypes import wintypes
 
     class ProcessMemoryCounters(ctypes.Structure):
@@ -387,21 +395,25 @@ def _windows_rss_bytes() -> int | None:
             ("PeakPagefileUsage", ctypes.c_size_t),
         ]
 
-    counters = ProcessMemoryCounters()
-    counters.cb = ctypes.sizeof(counters)
     win_dll = getattr(ctypes, "WinDLL", None)
     if win_dll is None:
-        return None
+        return lambda: None
     kernel32 = win_dll("kernel32", use_last_error=True)
     psapi = win_dll("psapi", use_last_error=True)
     kernel32.GetCurrentProcess.restype = wintypes.HANDLE
     psapi.GetProcessMemoryInfo.argtypes = (wintypes.HANDLE, ctypes.POINTER(ProcessMemoryCounters), wintypes.DWORD)
     psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
     handle = kernel32.GetCurrentProcess()
-    ok = psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb)
-    if not ok:
+
+    def read() -> int | None:
+        """Sample the process working set into a call-local buffer."""
+        counters = ProcessMemoryCounters()
+        counters.cb = ctypes.sizeof(counters)
+        if psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb):
+            return int(counters.WorkingSetSize)
         return None
-    return int(counters.WorkingSetSize)
+
+    return read
 
 
 def _snapshot_peak_key(snapshot: ResourceSnapshot) -> int:

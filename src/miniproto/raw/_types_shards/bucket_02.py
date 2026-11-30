@@ -3,31 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_double as decode_double
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_double as encode_double
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -209,8 +203,7 @@ class MessageActionGiftPremium(TLConstructor):
             flags |= 2
         output.extend(encode_int(flags))
         output.extend(encode_string(self.currency))
-        output.extend(encode_long(self.amount))
-        output.extend(encode_int(self.days))
+        output.extend(pack("<qi", self.amount, self.days))
         if self.crypto_currency is not None:
             output.extend(encode_string(self.crypto_currency))
         if self.crypto_amount is not None:
@@ -1210,8 +1203,7 @@ class MessageEntityEmail(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -1901,8 +1893,7 @@ class MessageReplies(TLConstructor):
         if self.read_max_id is not None:
             flags |= 8
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.replies))
-        output.extend(encode_int(self.replies_pts))
+        output.extend(pack("<ii", self.replies, self.replies_pts))
         if self.recent_repliers is not None:
             output.extend(encode_vector(self.recent_repliers, "Peer"))
         if self.channel_id is not None:
@@ -2168,11 +2159,7 @@ class MediaAreaCoordinates(TLConstructor):
         if self.radius is not None:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_double(self.x))
-        output.extend(encode_double(self.y))
-        output.extend(encode_double(self.w))
-        output.extend(encode_double(self.h))
-        output.extend(encode_double(self.rotation))
+        output.extend(pack("<ddddd", self.x, self.y, self.w, self.h, self.rotation))
         if self.radius is not None:
             output.extend(encode_double(self.radius))
         return bytes(output)

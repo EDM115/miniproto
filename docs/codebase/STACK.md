@@ -5,8 +5,6 @@ slug: /project/codebase/stack/
 generated: false
 ---
 
-# Technology stack
-
 ## Runtime summary
 
 | Area                       | Value                                                                                                                        | Evidence                                               |
@@ -20,7 +18,7 @@ generated: false
 | Documentation Node runtime | The current Node.js 26 release with strict Astro TypeScript configuration                                                    | `docs-site/.node-version`, `docs-site/tsconfig.json`   |
 | Documentation container    | `node:26-alpine` source build, `alpine:3` artifact check and `nginxinc/nginx-unprivileged:stable-alpine` runtime. Source builds use manifest-selected pnpm `12.23.0` | `docs-site/Dockerfile`, `docs-site/package.json`, `docs-site/nginx.conf` |
 
-The Python API is the supported product surface. The Rust crate is packaged primarily as the private `miniproto._native` acceleration module; its `0.1.x` public Rust API is not separately stability-promised. Nightly Rust is used only to generate rustdoc JSON and does not replace stable Rust for builds, tests, wheels or releases.
+The Python API is the supported product surface. The Rust crate is packaged primarily as the private `miniproto._native` acceleration module; its Rust API is not separately stability-promised. Nightly Rust is used only to generate rustdoc JSON and does not replace stable Rust for builds, tests, wheels or releases.
 
 ## Production frameworks and dependencies
 
@@ -53,7 +51,7 @@ There is no application web framework, ORM, remote database client, telemetry ex
 ## Key commands
 
 ```pwsh
-uv sync --extra dev,docs --frozen
+uv sync --group docs --frozen
 uv run ruff format --check .
 uv run ruff check .
 uv run ty check
@@ -64,12 +62,12 @@ pnpm --dir docs-site check
 cargo fmt --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features
-uv run miniproto-docs --check --build --skip-install
-uv run miniproto-release-artifacts --help
-uv run miniproto-release-check --offline --artifacts-dir .tmp/release-offline
+uv run poe docs --check --build --skip-install
+uv run poe release-artifacts --help
+uv run poe release-check --offline --artifacts-dir .tmp/release-offline
 ```
 
-Every executable Python tool is registered under `[project.scripts]` and must expose side-effect-free `--help`. Use the focused commands in the [development guide](../development.md) when an aggregate stage fails.
+Contributor tasks are declared under `[tool.poe.tasks]` in `pyproject.toml`. Use the focused commands in the [development guide](../project/development.md) when an aggregate stage fails.
 
 ## Environment and configuration
 

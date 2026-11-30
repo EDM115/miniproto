@@ -23,15 +23,14 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def _coerce_datetime(value: datetime | str | None, *, default: datetime | None = None) -> datetime | None:
+def _coerce_datetime(value: datetime | str | None) -> datetime | None:
     """Preserve aware timestamps and assume UTC only for naive values.
 
     Args:
         value: Datetime or ISO-8601 string to coerce or ``None``.
-        default: Value returned unchanged when ``value`` is ``None``.
     """
     if value is None:
-        return default
+        return None
     if isinstance(value, datetime):
         return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
     parsed = datetime.fromisoformat(value)
@@ -66,7 +65,7 @@ class AuthKey:
         if not self.key:
             raise ValueError("auth key bytes must not be empty")
         object.__setattr__(self, "key", bytes(self.key))
-        object.__setattr__(self, "created_at", _coerce_datetime(self.created_at, default=_utc_now()))
+        object.__setattr__(self, "created_at", _coerce_datetime(self.created_at) or _utc_now())
         object.__setattr__(self, "expires_at", _coerce_datetime(self.expires_at))
 
 
@@ -170,7 +169,7 @@ class UpdateState:
         """Reject negative counters and preserve aware timestamps while assuming UTC for naive input."""
         if self.pts < 0 or self.qts < 0 or self.seq < 0:
             raise ValueError("update state counters must not be negative")
-        object.__setattr__(self, "date", _coerce_datetime(self.date, default=_utc_now()))
+        object.__setattr__(self, "date", _coerce_datetime(self.date) or _utc_now())
 
 
 @dataclass(slots=True, frozen=True)
@@ -208,7 +207,7 @@ class PeerCacheEntry:
         """Require a positive ID and shallow-copy raw data from callers."""
         if self.id <= 0:
             raise ValueError("peer cache entry id must be positive")
-        object.__setattr__(self, "updated_at", _coerce_datetime(self.updated_at, default=_utc_now()))
+        object.__setattr__(self, "updated_at", _coerce_datetime(self.updated_at) or _utc_now())
         if self.raw is not None:
             object.__setattr__(self, "raw", dict(self.raw))
         aliases = peer_usernames(self.username, self.raw)
@@ -217,7 +216,7 @@ class PeerCacheEntry:
         else:
             observed = {}
             for username, observed_at in self.username_observed_at.items():
-                normalized = normalize_username(username)
+                normalized = username if username in aliases else normalize_username(username)
                 timestamp = _coerce_datetime(observed_at)
                 if normalized is not None and normalized in aliases and timestamp is not None:
                     observed[normalized] = timestamp
@@ -401,8 +400,8 @@ def _auth_key_from_mapping(data: object) -> AuthKey | None:
         dc_id=int(mapping["dc_id"]),
         key=_require_bytes(mapping["key"], "auth_key.key"),
         key_id=_optional_int(mapping.get("key_id")),
-        created_at=_coerce_datetime(mapping.get("created_at"), default=_utc_now()) or _utc_now(),
-        expires_at=_coerce_datetime(mapping.get("expires_at")),
+        created_at=_coerce_datetime(mapping.get("created_at")) or _utc_now(),
+        expires_at=mapping.get("expires_at"),
     )
 
 
@@ -459,7 +458,7 @@ def _update_state_from_mapping(data: object) -> UpdateState:
         pts=int(mapping.get("pts", 0)),
         qts=int(mapping.get("qts", 0)),
         seq=int(mapping.get("seq", 0)),
-        date=_coerce_datetime(mapping.get("date"), default=_utc_now()) or _utc_now(),
+        date=_coerce_datetime(mapping.get("date")) or _utc_now(),
     )
 
 
@@ -495,7 +494,7 @@ def _peer_cache_entry_from_mapping(data: object) -> PeerCacheEntry:
         access_hash=_optional_int(mapping.get("access_hash")),
         username=_optional_str(mapping.get("username")),
         phone=_optional_str(mapping.get("phone")),
-        updated_at=_coerce_datetime(mapping.get("updated_at"), default=_utc_now()) or _utc_now(),
+        updated_at=_coerce_datetime(mapping.get("updated_at")) or _utc_now(),
         raw=None if mapping.get("raw") is None else _require_mapping(mapping["raw"], "peer.raw"),
         username_observed_at=_mapping_or_empty(mapping.get("username_observed_at")),
     )

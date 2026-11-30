@@ -25,7 +25,7 @@ def compute_check_password(
     Raises:
         ValueError: If Telegram supplies unsupported, incomplete or cryptographically invalid SRP parameters.
     """
-    if not getattr(password_state, "has_password", False) or password_state.current_algo is None:
+    if not password_state.has_password:
         return types.InputCheckPasswordEmpty()
     algo = password_state.current_algo
     if not isinstance(algo, types.PasswordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow):

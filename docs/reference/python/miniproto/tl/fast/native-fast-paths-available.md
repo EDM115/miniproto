@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.fast.native_fast_paths_available"
 source_path: "src/miniproto/tl/fast.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/fast.py#L82"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/fast.py#L87"
 module: "miniproto.tl.fast"
 ---
 

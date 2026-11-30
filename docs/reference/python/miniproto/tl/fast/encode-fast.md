@@ -21,10 +21,10 @@ Attempt native serialization for a generated TL constructor.
 
 **Parameters:**
 
-- **constructor_id** (<code>[int](#int)</code>) – Unsigned 32-bit TL constructor identifier.
-- **values** (<code>[tuple](#tuple)[[object](#object), ...]</code>) – Constructor field values in generated-field order.
-- **boxed** (<code>[bool](#bool)</code>) – Whether the wire value includes its constructor identifier.
+- **constructor_id** (<code>int</code>) – Unsigned 32-bit TL constructor identifier.
+- **values** (<code>tuple[object, ...]</code>) – Constructor field values in generated-field order.
+- **boxed** (<code>bool</code>) – Whether the wire value includes its constructor identifier.
 
 **Returns:**
 
-- <code>[bytes](#bytes) | None</code> – Encoded bytes when the native fast path accepts the constructor, otherwise ``None``.
+- <code>bytes | None</code> – Encoded bytes when the native fast path accepts the constructor, otherwise `None`.

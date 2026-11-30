@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions"
-description: "Layer 234 index of 883 canonical Telegram functions from tdlib."
+description: "Browse Telegram functions by declaration name."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.functions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "functions"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 functions
-
-Selected canonical functions: 883.
 
 ## Canonical source
 

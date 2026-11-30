@@ -7,7 +7,7 @@ language: "python"
 kind: "attribute"
 qualified_name: "miniproto.media.upload.DEFAULT_UPLOAD_FLOOD_SLEEP_THRESHOLD"
 source_path: "src/miniproto/media/upload.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/upload.py#L29"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/upload.py#L30"
 module: "miniproto.media.upload"
 ---
 

@@ -22,4 +22,4 @@ Return the channel cursor or a zero-PTS cursor when this channel is not known.
 
 **Parameters:**
 
-- **channel_id** (<code>[int](#int)</code>) – Telegram channel identifier to look up.
+- **channel_id** (<code>int</code>) – Telegram channel identifier to look up.

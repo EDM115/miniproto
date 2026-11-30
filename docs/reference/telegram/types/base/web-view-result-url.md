@@ -1,6 +1,6 @@
 ---
 title: "webViewResultUrl"
-description: "No description provided by the pinned schema."
+description: "Telegram type webViewResultUrl returning WebViewResult."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "webViewResultUrl"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x4d22ff98"
 ---
-
-# `webViewResultUrl`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,12 +28,12 @@ webViewResultUrl#4d22ff98 flags:# fullsize:flags.1?true fullscreen:flags.2?true 
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| fullsize | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| fullscreen | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| same_origin | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| query_id | flags.0?long | flags.0 | — | No description provided by the pinned schema. |
-| url | string | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| fullsize | flags.1?true | flags.1 | — |  |
+| fullscreen | flags.2?true | flags.2 | — |  |
+| same_origin | flags.3?true | flags.3 | — |  |
+| query_id | flags.0?long | flags.0 | — |  |
+| url | string | — | — |  |
 
 ## Flags
 
@@ -55,15 +52,6 @@ from miniproto.raw.types import WebViewResultUrl
 
 Public access: `miniproto.raw.types.WebViewResultUrl`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import WebViewResultUrl
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = WebViewResultUrl
-```
-
 ## Result family
 
 [`WebViewResult`](/reference/telegram/types/results/web-view-result/)
@@ -73,14 +61,4 @@ constructor_type = WebViewResultUrl
 - Result family: [`WebViewResult`](/reference/telegram/types/results/web-view-result/)
 - Returned by: [`messages.requestAppWebView`](/reference/telegram/functions/messages/request-app-web-view/), [`messages.requestChatJoinWebView`](/reference/telegram/functions/messages/request-chat-join-web-view/), [`messages.requestMainWebView`](/reference/telegram/functions/messages/request-main-web-view/), [`messages.requestSimpleWebView`](/reference/telegram/functions/messages/request-simple-web-view/), [`messages.requestWebView`](/reference/telegram/functions/messages/request-web-view/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

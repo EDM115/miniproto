@@ -18,12 +18,12 @@ module: "miniproto.auth.key_exchange"
 deserialize(data: bytes | memoryview) -> Self
 ```
 
-Decode a complete ``server_DH_inner_data`` payload.
+Decode a complete `server_DH_inner_data` payload.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [memoryview](#memoryview)</code>) – Constructor-prefixed TL bytes for the inner DH payload.
+- **data** (<code>bytes | memoryview</code>) – Constructor-prefixed TL bytes for the inner DH payload.
 
 **Raises:**
 
-- <code>[TLCodecError](#miniproto.tl.codec.TLCodecError)</code> – If the constructor is unexpected or bytes remain after decoding.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the constructor is unexpected or bytes remain after decoding.

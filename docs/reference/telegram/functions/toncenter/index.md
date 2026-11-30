@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: toncenter"
-description: "Layer 234 index of 2 canonical Telegram functions in the toncenter namespace from tdlib."
+description: "Telegram functions in the toncenter namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.functions.toncenter"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "toncenter"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 toncenter functions
-
-Selected canonical functions in this namespace: 2.
 
 ## Declarations
 

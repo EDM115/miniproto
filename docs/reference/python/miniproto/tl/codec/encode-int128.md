@@ -22,8 +22,8 @@ Encode an unsigned 128-bit TL integer.
 
 **Parameters:**
 
-- **value** (<code>[int](#int)</code>) – Integer in the inclusive range ``0`` through ``2**128 - 1``.
+- **value** (<code>int</code>) – Integer in the inclusive range `0` through `2**128 - 1`.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – Sixteen little-endian bytes.
+- <code>bytes</code> – Sixteen little-endian bytes.

@@ -4,9 +4,9 @@ ENV PNPM_HOME=/pnpm
 ENV PATH="${PNPM_HOME}:${PNPM_HOME}/bin:/workspace/docs-site/node_modules/.bin:${PATH}"
 WORKDIR /workspace
 
-RUN wget -qO- https://get.pnpm.io/install.sh | ENV="$HOME/.shrc" SHELL="$(which sh)" sh -
-
 COPY docs-site/package.json docs-site/pnpm-lock.yaml docs-site/pnpm-workspace.yaml ./docs-site/
+RUN npm install --global "$(node -p 'require("./docs-site/package.json").packageManager')"
+
 RUN --mount=type=cache,id=miniproto-docs-pnpm,target=/pnpm/store pnpm config set store-dir /pnpm/store && pnpm --dir docs-site install --frozen-lockfile
 
 FROM dependencies AS builder
@@ -14,7 +14,8 @@ FROM dependencies AS builder
 ARG MINIPROTO_DOCS_SITE=http://localhost
 ENV MINIPROTO_DOCS_SITE=${MINIPROTO_DOCS_SITE}
 ENV MINIPROTO_DOCS_BASE=/
-ENV NODE_OPTIONS=--max-old-space-size=1536
+ARG NODE_OPTIONS
+ENV NODE_OPTIONS=${NODE_OPTIONS}
 ENV ASTRO_TELEMETRY_DISABLED=1
 
 COPY docs/ ./docs/

@@ -56,26 +56,31 @@ def decode_fast(
     return tuple(values), int(cursor)
 
 
-def materialize_empty_object(constructor_id: object) -> object:
+def materialize_empty_object(constructor_id: object, expected_type: str | None = None) -> object:
     """Resolve a native empty-object token to its generated TL instance.
 
     Args:
         constructor_id: Integer TL constructor identifier returned by native code.
+        expected_type: Optional schema result type of the field.
 
     Returns:
         A newly constructed generated object with no TL fields.
 
     Raises:
-        TypeError: If the token is not an integer or resolves to a non-empty constructor.
-        KeyError: If no generated constructor has the identifier.
+        TLCodecError: If the token is unknown, has fields or returns the wrong schema type.
     """
     from miniproto.raw import types
+    from miniproto.tl.codec import TLCodecError
 
     if not isinstance(constructor_id, int):
-        raise TypeError("native TL empty-object token must be an integer constructor ID")
-    cls = types.CONSTRUCTOR_ID_MAP[constructor_id & 0xFFFFFFFF]
+        raise TLCodecError("native TL empty-object token must be an integer constructor ID")
+    cls = types.CONSTRUCTOR_ID_MAP.get(constructor_id & 0xFFFFFFFF)
+    if cls is None:
+        raise TLCodecError(f"unknown TL constructor 0x{constructor_id & 0xFFFFFFFF:08x}")
+    if expected_type is not None and expected_type != cls.RESULT_TYPE:
+        raise TLCodecError(f"expected {expected_type}, got {cls.RESULT_TYPE}")
     if cls.TL_FIELDS:
-        raise TypeError(f"native TL empty-object token resolved to non-empty {cls.QUALNAME}")
+        raise TLCodecError(f"native TL empty-object token resolved to non-empty {cls.QUALNAME}")
     return cls()
 
 

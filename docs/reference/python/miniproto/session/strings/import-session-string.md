@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.strings.import_session_string"
 source_path: "src/miniproto/session/strings.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/strings.py#L122"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/strings.py#L123"
 aliases: ["miniproto.import_session_string","miniproto.session.import_session_string"]
 module: "miniproto.session.strings"
 ---
@@ -22,16 +22,16 @@ Import a native, Telethon v1 or Pyrogram string into a validated record.
 
 **Parameters:**
 
-- **value** (<code>[str](#str)</code>) – Bearer session string; it is parsed without stripping characters.
-- **format** (<code>[SessionStringFormat](#miniproto.session.strings.SessionStringFormat)</code>) – Explicit format or ``auto`` detection from strict wire shapes.
-- **passphrase** (<code>[str](#str) | [bytes](#bytes) | None</code>) – Required only for protected native miniproto strings.
+- **value** (<code>str</code>) – Bearer session string; it is parsed without stripping characters.
+- **format** (<code>[SessionStringFormat](/reference/python/miniproto/session/strings/sessionstringformat/)</code>) – Explicit format or `auto` detection from strict wire shapes.
+- **passphrase** (<code>str | bytes | None</code>) – Required only for protected native miniproto strings.
 
 **Returns:**
 
-- <code>[SessionRecord](#miniproto.session.models.SessionRecord)</code> – A normalized session record. Foreign formats set bootstrap metadata.
+- <code>[SessionRecord](/reference/python/miniproto/session/models/sessionrecord/)</code> – A normalized session record. Foreign formats set bootstrap metadata.
 
 **Raises:**
 
-- <code>[SessionEnvelopeError](#miniproto.errors.SessionEnvelopeError)</code> – If the string, envelope, protected-native authentication or format is invalid.
-- <code>[TypeError](#TypeError)</code> – If ``value`` is not a string.
-- <code>[ValueError](#ValueError)</code> – If a native payload's datetime marker contains an invalid ISO timestamp.
+- <code>[SessionEnvelopeError](/reference/python/miniproto/errors/sessionenvelopeerror/)</code> – If the string, envelope, protected-native authentication or format is invalid.
+- <code>TypeError</code> – If `value` is not a string.
+- <code>ValueError</code> – If a native payload's datetime marker contains an invalid ISO timestamp.

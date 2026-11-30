@@ -18,13 +18,13 @@ module: "miniproto.tl.codec"
 decode_long(data: bytes | memoryview, offset: int = 0) -> tuple[int, int]
 ```
 
-Decode a signed TL ``long``.
+Decode a signed TL `long`.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [memoryview](#memoryview)</code>) – TL wire bytes.
-- **offset** (<code>[int](#int)</code>) – Starting byte offset, defaulting to ``0``.
+- **data** (<code>bytes | memoryview</code>) – TL wire bytes.
+- **offset** (<code>int</code>) – Starting byte offset, defaulting to `0`.
 
 **Returns:**
 
-- <code>[tuple](#tuple)[[int](#int), [int](#int)]</code> – Decoded integer and first unread offset.
+- <code>tuple[int, int]</code> – Decoded integer and first unread offset.

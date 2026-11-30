@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.messages.messages_from_history_result"
 source_path: "src/miniproto/messages.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/messages.py#L137"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/messages.py#L163"
 module: "miniproto.messages"
 ---
 
@@ -21,5 +21,5 @@ Convert only concrete raw messages from a history result in source order.
 
 **Parameters:**
 
-- **result** (<code>[object](#object)</code>) – Raw history response with an optional ``messages`` sequence.
-- **fallback_peer** (<code>[Peer](#miniproto.types.Peer)</code>) – Peer used for unknown raw peer representations.
+- **result** (<code>object</code>) – Raw history response with an optional `messages` sequence.
+- **fallback_peer** (<code>[Peer](/reference/python/miniproto/types/peer/)</code>) – Peer used for unknown raw peer representations.

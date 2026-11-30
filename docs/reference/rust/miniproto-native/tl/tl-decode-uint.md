@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::tl::tl_decode_uint"
 source_path: "rust/miniproto/src/tl.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L531"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L559"
 aliases: ["miniproto._native.tl_decode_uint"]
 python_visible: true
 ---
@@ -15,13 +15,13 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L531)
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L559)
 - Python exposure: `miniproto._native.tl_decode_uint` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
 
 ```rust
-fn tl_decode_uint(data: &[u8], offset: usize) -> _
+fn tl_decode_uint(data: &[u8], offset: i128) -> _
 ```
 
 ## Arguments
@@ -29,19 +29,17 @@ fn tl_decode_uint(data: &[u8], offset: usize) -> _
 - `data`: TL bytes containing a four-byte unsigned integer.
 - `offset`: Byte offset at which the integer starts.
 
-## cargo-docs-md rendering
-
 ### `tl_decode_uint`
 
 ```rust
-fn tl_decode_uint(data: &[u8], offset: usize) -> PyResult<(u32, usize)>
+fn tl_decode_uint(data: &[u8], offset: i128) -> PyResult<(u32, usize)>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:531-534`*
+*Defined in `rust/miniproto/src/tl.rs:559-563`*
 
 Decodes Python `tl_decode_uint(data, offset)` and returns `(value, next_offset)` or `ValueError`.
 
-# Arguments
+#### Arguments
 
 - `data`: TL bytes containing a four-byte unsigned integer.
 - `offset`: Byte offset at which the integer starts.

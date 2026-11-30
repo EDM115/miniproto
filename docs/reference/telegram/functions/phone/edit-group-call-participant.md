@@ -1,6 +1,6 @@
 ---
 title: "phone.editGroupCallParticipant"
-description: "No description provided by the pinned schema."
+description: "Telegram function phone.editGroupCallParticipant returning Updates."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "phone.editGroupCallParticipant"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xa5273abf"
 ---
-
-# `phone.editGroupCallParticipant`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,15 +28,15 @@ phone.editGroupCallParticipant#a5273abf flags:# call:InputGroupCall participant:
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| call | InputGroupCall | — | — | No description provided by the pinned schema. |
-| participant | InputPeer | — | — | No description provided by the pinned schema. |
-| muted | flags.0?Bool | flags.0 | — | No description provided by the pinned schema. |
-| volume | flags.1?int | flags.1 | — | No description provided by the pinned schema. |
-| raise_hand | flags.2?Bool | flags.2 | — | No description provided by the pinned schema. |
-| video_stopped | flags.3?Bool | flags.3 | — | No description provided by the pinned schema. |
-| video_paused | flags.4?Bool | flags.4 | — | No description provided by the pinned schema. |
-| presentation_paused | flags.5?Bool | flags.5 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| call | InputGroupCall | — | — |  |
+| participant | InputPeer | — | — |  |
+| muted | flags.0?Bool | flags.0 | — |  |
+| volume | flags.1?int | flags.1 | — |  |
+| raise_hand | flags.2?Bool | flags.2 | — |  |
+| video_stopped | flags.3?Bool | flags.3 | — |  |
+| video_paused | flags.4?Bool | flags.4 | — |  |
+| presentation_paused | flags.5?Bool | flags.5 | — |  |
 
 ## Flags
 
@@ -59,15 +56,6 @@ from miniproto.raw.functions import PhoneEditGroupCallParticipant
 ```
 
 Public access: `miniproto.raw.functions.PhoneEditGroupCallParticipant`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import PhoneEditGroupCallParticipant
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = PhoneEditGroupCallParticipant
-```
 
 ## Result family
 
@@ -107,14 +95,4 @@ Known selected constructors: [`updateShort`](/reference/telegram/types/base/upda
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

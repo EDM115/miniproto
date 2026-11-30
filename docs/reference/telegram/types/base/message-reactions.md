@@ -1,6 +1,6 @@
 ---
 title: "messageReactions"
-description: "No description provided by the pinned schema."
+description: "Telegram type messageReactions returning MessageReactions."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "messageReactions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x0a339f0b"
 ---
-
-# `messageReactions`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,13 +28,13 @@ messageReactions#0a339f0b flags:# min:flags.0?true can_see_list:flags.2?true rea
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| min | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| can_see_list | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| reactions_as_tags | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| results | Vector<ReactionCount> | — | — | No description provided by the pinned schema. |
-| recent_reactions | flags.1?Vector<MessagePeerReaction> | flags.1 | — | No description provided by the pinned schema. |
-| top_reactors | flags.4?Vector<MessageReactor> | flags.4 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| min | flags.0?true | flags.0 | — |  |
+| can_see_list | flags.2?true | flags.2 | — |  |
+| reactions_as_tags | flags.3?true | flags.3 | — |  |
+| results | Vector<ReactionCount> | — | — |  |
+| recent_reactions | flags.1?Vector<MessagePeerReaction> | flags.1 | — |  |
+| top_reactors | flags.4?Vector<MessageReactor> | flags.4 | — |  |
 
 ## Flags
 
@@ -57,15 +54,6 @@ from miniproto.raw.types import MessageReactions
 
 Public access: `miniproto.raw.types.MessageReactions`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import MessageReactions
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = MessageReactions
-```
-
 ## Result family
 
 [`MessageReactions`](/reference/telegram/types/results/message-reactions/)
@@ -75,14 +63,4 @@ constructor_type = MessageReactions
 - Result family: [`MessageReactions`](/reference/telegram/types/results/message-reactions/)
 - Accepted by: [`message`](/reference/telegram/types/base/message/), [`messageService`](/reference/telegram/types/base/message-service/), [`updateMessageReactions`](/reference/telegram/types/base/update-message-reactions/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

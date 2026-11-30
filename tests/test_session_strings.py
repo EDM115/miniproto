@@ -115,6 +115,7 @@ def test_native_plain_and_protected_vectors_are_stable_and_import_in_fresh_proce
         bytes.fromhex(native_fixture["protected"]["nonce"]),
     ]
     monkeypatch.setattr(session_strings.os, "urandom", lambda _size: random_values.pop(0))
+    monkeypatch.setattr(session_strings, "_SCRYPT_N", 2**14)
     protected = export_session_string(rich_record(), passphrase=native_fixture["protected"]["passphrase"])
     assert len(protected) == native_fixture["protected"]["length"]
     assert hashlib.sha256(protected.encode()).hexdigest() == native_fixture["protected"]["sha256"]
@@ -155,6 +156,7 @@ def test_legacy_native_vectors_preserve_credentials_and_require_alias_reverifica
     native_fixture = FIXTURES["miniproto"]
     passphrase = native_fixture["protected"]["passphrase"] if protected else None
     if protected:
+        monkeypatch.setattr(session_strings, "_SCRYPT_N", 2**14)
         random_values = [
             bytes.fromhex(native_fixture["protected"]["salt"]),
             bytes.fromhex(native_fixture["protected"]["nonce"]),
@@ -282,7 +284,7 @@ def test_client_session_string_conveniences_refuse_connected_or_implicit_overwri
         target = Client(ClientConfig(api_id=12345, api_hash="hash", session_storage=target_storage))
         imported = await target.import_session_string(exported, passphrase=PORTABLE_PASSPHRASE)
         assert imported == rich_record()
-        assert target_storage._data is not None
+        assert await target_storage.load() is not None
 
         with pytest.raises(ValueError, match="not empty"):
             await target.import_session_string(exported, passphrase=PORTABLE_PASSPHRASE)

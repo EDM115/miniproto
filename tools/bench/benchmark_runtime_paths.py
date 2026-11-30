@@ -1,6 +1,6 @@
 """Run deterministic, in-process benchmarks for representative miniproto runtime paths.
 
-Synthetic payloads, in-memory storage, fake invokers and a never-connected sender isolate local runtime costs. Standard cases report the best and median ``perf_counter`` time over ten complete runs. Peer-cache sub-benchmarks also report lookup time in nanoseconds and apply local speed, memory and load-count gates. These measurements cover neither live Telegram sessions nor network or filesystem transfers.
+Synthetic payloads, in-memory storage, fake invokers and a never-connected sender isolate local runtime costs. Standard cases report best and median times across ten runs. Replay-window and peer-cache cases report nanoseconds per operation. Pass ``--check`` to enforce their host-relative timing targets.
 """
 
 from __future__ import annotations
@@ -181,22 +181,31 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Parse command-line arguments, print event-loop metadata and run all synthetic cases.
 
     Args:
-        argv: Optional argument sequence; only standard argparse help is accepted.
+        argv: Optional CLI arguments, including ``--check`` for local timing targets.
 
     Returns:
         Zero after every benchmark and speed gate completes.
     """
     parser = argparse.ArgumentParser(description="Benchmark representative miniproto runtime paths")
-    parser.parse_args(argv)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="enforce relative replay-window and peer lookup latency targets on this host",
+    )
+    args = parser.parse_args(argv)
     print(
         f"preferred_event_loop_backend={event_loop.backend_name()} "
         f"legacy_policy_installed={event_loop.installed()} version={event_loop.backend_version()}"
     )
-    return event_loop.run(_main())
+    return event_loop.run(_main(check_timings=args.check))
 
 
-async def _main() -> int:
-    """Run fixed-size synthetic workloads and print their measured units and gates."""
+async def _main(*, check_timings: bool = False) -> int:
+    """Run fixed-size synthetic workloads and print their results.
+
+    Args:
+        check_timings: Enforce the local relative latency targets.
+    """
     loop = asyncio.get_running_loop()
     print(f"benchmark_event_loop={type(loop).__module__}.{type(loop).__name__}")
     payload = bytes((index * 17) % 256 for index in range(8 * 1024 * 1024))
@@ -210,6 +219,12 @@ async def _main() -> int:
     for case in cases:
         result = await _run(case.name, case.func)
         print(f"{result.name}: best={result.best_ms:.3f}ms median={result.median_ms:.3f}ms runs={result.runs}")
+    replay_costs = {}
+    for retained in (0, 4096, 8192):
+        replay_costs[retained] = _replay_window_ns(retained)
+        print(f"replay_window_{retained}: median_ns_per_message={replay_costs[retained]:.1f}")
+    if check_timings and replay_costs[8192] > 8 * replay_costs[0]:
+        raise RuntimeError("full replay window costs more than 8x the initially empty window")
     sender = _benchmark_sender(max_pending_rpcs=100_001)
     noop = await _run("pending_slot_noop_100k", lambda: _bench_pending_slot_noop(100_000))
     slots = await _run("pending_slot_reserve_release_100k", lambda: _bench_pending_slot_pairs(sender, 100_000))
@@ -236,8 +251,34 @@ async def _main() -> int:
         f"best_overhead_pct={(contended.best_ms / scheduling.best_ms - 1) * 100:.1f}% "
         f"median_overhead_pct={(contended.median_ms / scheduling.median_ms - 1) * 100:.1f}%"
     )
-    await _bench_peer_cache_10k()
+    await _bench_peer_cache_10k(check_timings=check_timings)
     return 0
+
+
+def _replay_window_ns(retained: int, *, messages: int = 128, runs: int = 7) -> float:
+    """Return median nanoseconds to validate and commit one fresh server message.
+
+    Args:
+        retained: Number of retained message IDs before each timed batch.
+        messages: Number of fresh messages processed within each batch.
+        runs: Number of independently seeded batches to sample.
+    """
+    samples = []
+    now = 1_700_000_000
+    first_id = (now << 32) | 1
+    for _ in range(runs):
+        state = MTProtoState(auth_key=bytes(256), session_id=1)
+        for i in range(retained):
+            state.commit_incoming(first_id + 4 * i, content_related=False, now=now)
+        start = time.perf_counter_ns()
+        for i in range(retained, retained + messages):
+            msg_id = first_id + 4 * i
+            window = state._incoming_replay_window()
+            state.validate_incoming(msg_id, session_id=1, now=now, provisional_seen_msg_ids=window)
+            window.add(msg_id)
+            state.commit_incoming(msg_id, content_related=False, now=now)
+        samples.append((time.perf_counter_ns() - start) / messages)
+    return statistics.median(samples)
 
 
 async def _run(name: str, func: Callable[[], Awaitable[object]], runs: int = 10) -> BenchmarkResult:
@@ -415,10 +456,13 @@ async def _bench_pending_slot_held_burst(sender: MTProtoSender, count: int) -> i
     return count
 
 
-async def _bench_peer_cache_10k() -> None:
+async def _bench_peer_cache_10k(*, check_timings: bool = False) -> None:
     """Benchmark a 10,000-entry peer cache against canonical scans and enforce local gates.
 
-    Reports cold construction, warm lookup medians in nanoseconds, estimated incremental index heap and a one-entity incremental reconciliation. It asserts fixed local speed/memory/load-count thresholds; these gates intentionally depend on the executing environment.
+    Reports cold construction, warm lookup medians in nanoseconds, estimated incremental index heap and a one-entity incremental reconciliation. Set ``check_timings`` to enforce the local lookup speed target.
+
+    Args:
+        check_timings: Require each indexed lookup to meet the configured local speed target.
     """
     entries = _peer_entries_10k()
     record = SessionRecord(user=UserIdentity(id=50_000, access_hash=500_000, phone="+12025559999"), peers=entries)
@@ -473,7 +517,7 @@ async def _bench_peer_cache_10k() -> None:
             "warm peer lookups reloaded the cached wrapper/backend, rebuilt or visited the canonical tuple"
         )
     ratios = {name: baseline_ns[name] / indexed_ns[name] for name in indexed_ns}
-    if any(ratio < 20.0 for ratio in ratios.values()):
+    if check_timings and any(ratio < 20.0 for ratio in ratios.values()):
         raise AssertionError(f"peer cache warm lookup speed gate failed: {ratios}")
     combined_ratio = sum(baseline_ns.values()) / sum(indexed_ns.values())
     canonical_seen: set[int] = set()

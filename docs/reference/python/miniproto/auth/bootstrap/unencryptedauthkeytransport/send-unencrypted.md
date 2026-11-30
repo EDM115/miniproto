@@ -21,12 +21,12 @@ Send one unencrypted MTProto body and return its response body.
 
 **Parameters:**
 
-- **body** (<code>[bytes](#bytes)</code>) – Serialized MTProto authorization request.
+- **body** (<code>bytes</code>) – Serialized MTProto authorization request.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – The decoded unencrypted response body.
+- <code>bytes</code> – The decoded unencrypted response body.
 
 **Raises:**
 
-- <code>[ConnectionError](#ConnectionError)</code> – If the server sends a quick ACK instead of a response packet.
+- <code>ConnectionError</code> – If the server sends a quick ACK instead of a response packet.

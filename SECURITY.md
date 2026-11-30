@@ -2,12 +2,7 @@
 
 ## Supported versions
 
-`miniproto` is in Alpha development. Security fixes target the active `0.1.x` line and the current development branch until a newer supported line is announced.
-
-| Version                                  | Supported |
-| ---------------------------------------- | --------- |
-| `0.1.x` Alpha                            | Yes       |
-| `0.0.x` reservation/development packages | No        |
+`miniproto` is in Alpha development. Security fixes target the latest published alpha line and the current development branch. Older alpha lines and the original reservation packages are unsupported.
 
 Alpha support does not promise API stability. A security fix can require a breaking change when preserving the old behavior would retain an unsafe default or protocol boundary.
 

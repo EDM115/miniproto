@@ -1,6 +1,6 @@
 ---
 title: "miniproto.tl.codec.encode_vector"
-description: "Encode a boxed TL vector whose elements consume wire bytes."
+description: "Encode a TL vector whose elements consume wire bytes."
 generated: true
 editUrl: false
 language: "python"
@@ -15,20 +15,21 @@ module: "miniproto.tl.codec"
 ## `miniproto.tl.codec.encode_vector`
 
 ```python
-encode_vector(values: Iterable[Any], item_type: str) -> bytes
+encode_vector(values: Iterable[Any], item_type: str, *, boxed: bool = True) -> bytes
 ```
 
-Encode a boxed TL vector whose elements consume wire bytes.
+Encode a TL vector whose elements consume wire bytes.
 
 **Parameters:**
 
-- **values** (<code>[Iterable](#collections.abc.Iterable)[[Any](#typing.Any)]</code>) – Items to serialize.
-- **item_type** (<code>[str](#str)</code>) – Schema type of each item.
+- **values** (<code>Iterable[Any]</code>) – Items to serialize.
+- **item_type** (<code>str</code>) – Schema type of each item.
+- **boxed** (<code>bool</code>) – Whether the vector includes its constructor ID.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – Vector constructor, item count and encoded items.
+- <code>bytes</code> – Vector constructor, item count and encoded items.
 
 **Raises:**
 
-- <code>[TLCodecError](#miniproto.tl.codec.TLCodecError)</code> – If the element type is zero-width ``true``, including an empty vector.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the element type is zero-width `true`, including an empty vector.

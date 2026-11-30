@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: WebDocument"
-description: "Layer 234 result-family index for 2 canonical constructors returning WebDocument from tdlib."
+description: "Telegram constructors returning WebDocument."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.WebDocument"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `WebDocument`
-
-Selected canonical constructors in this family: 2.
 
 ## Constructors
 

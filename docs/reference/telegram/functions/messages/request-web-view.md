@@ -1,6 +1,6 @@
 ---
 title: "messages.requestWebView"
-description: "No description provided by the pinned schema."
+description: "Telegram function messages.requestWebView returning WebViewResult."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "messages.requestWebView"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x269dc2c1"
 ---
-
-# `messages.requestWebView`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,19 +28,19 @@ messages.requestWebView#269dc2c1 flags:# from_bot_menu:flags.4?true silent:flags
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| from_bot_menu | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| silent | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| compact | flags.7?true | flags.7 | — | No description provided by the pinned schema. |
-| fullscreen | flags.8?true | flags.8 | — | No description provided by the pinned schema. |
-| peer | InputPeer | — | — | No description provided by the pinned schema. |
-| bot | InputUser | — | — | No description provided by the pinned schema. |
-| url | flags.1?string | flags.1 | — | No description provided by the pinned schema. |
-| start_param | flags.3?string | flags.3 | — | No description provided by the pinned schema. |
-| theme_params | flags.2?DataJSON | flags.2 | — | No description provided by the pinned schema. |
-| platform | string | — | — | No description provided by the pinned schema. |
-| reply_to | flags.0?InputReplyTo | flags.0 | — | No description provided by the pinned schema. |
-| send_as | flags.13?InputPeer | flags.13 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| from_bot_menu | flags.4?true | flags.4 | — |  |
+| silent | flags.5?true | flags.5 | — |  |
+| compact | flags.7?true | flags.7 | — |  |
+| fullscreen | flags.8?true | flags.8 | — |  |
+| peer | InputPeer | — | — |  |
+| bot | InputUser | — | — |  |
+| url | flags.1?string | flags.1 | — |  |
+| start_param | flags.3?string | flags.3 | — |  |
+| theme_params | flags.2?DataJSON | flags.2 | — |  |
+| platform | string | — | — |  |
+| reply_to | flags.0?InputReplyTo | flags.0 | — |  |
+| send_as | flags.13?InputPeer | flags.13 | — |  |
 
 ## Flags
 
@@ -66,15 +63,6 @@ from miniproto.raw.functions import MessagesRequestWebView
 ```
 
 Public access: `miniproto.raw.functions.MessagesRequestWebView`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import MessagesRequestWebView
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = MessagesRequestWebView
-```
 
 ## Result family
 
@@ -116,14 +104,4 @@ Known selected constructors: [`webViewResultUrl`](/reference/telegram/types/base
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

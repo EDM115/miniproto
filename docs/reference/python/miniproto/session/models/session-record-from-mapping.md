@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.models.session_record_from_mapping"
 source_path: "src/miniproto/session/models.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/models.py#L288"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/models.py#L287"
 aliases: ["miniproto.session.session_record_from_mapping"]
 module: "miniproto.session.models"
 ---
@@ -22,10 +22,10 @@ Construct a validated record from a decoded canonical mapping.
 
 **Parameters:**
 
-- **data** (<code>[Mapping](#collections.abc.Mapping)[[str](#str), [Any](#typing.Any)]</code>) – Canonical session mapping decoded from storage.
+- **data** (<code>Mapping[str, Any]</code>) – Canonical session mapping decoded from storage.
 
 **Raises:**
 
-- <code>[KeyError](#KeyError)</code> – If required nested fields are missing.
-- <code>[TypeError](#TypeError)</code> – If nested mappings or byte fields have invalid shapes.
-- <code>[ValueError](#ValueError)</code> – If model validation or peer-kind conversion fails.
+- <code>KeyError</code> – If required nested fields are missing.
+- <code>TypeError</code> – If nested mappings or byte fields have invalid shapes.
+- <code>ValueError</code> – If model validation or peer-kind conversion fails.

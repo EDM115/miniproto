@@ -1,6 +1,6 @@
 ---
 title: "codeSettings"
-description: "No description provided by the pinned schema."
+description: "Telegram type codeSettings returning CodeSettings."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "codeSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xad253d78"
 ---
-
-# `codeSettings`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,16 +28,16 @@ codeSettings#ad253d78 flags:# allow_flashcall:flags.0?true current_number:flags.
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| allow_flashcall | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| current_number | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| allow_app_hash | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| allow_missed_call | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| allow_firebase | flags.7?true | flags.7 | — | No description provided by the pinned schema. |
-| unknown_number | flags.9?true | flags.9 | — | No description provided by the pinned schema. |
-| logout_tokens | flags.6?Vector<bytes> | flags.6 | — | No description provided by the pinned schema. |
-| token | flags.8?string | flags.8 | — | No description provided by the pinned schema. |
-| app_sandbox | flags.8?Bool | flags.8 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| allow_flashcall | flags.0?true | flags.0 | — |  |
+| current_number | flags.1?true | flags.1 | — |  |
+| allow_app_hash | flags.4?true | flags.4 | — |  |
+| allow_missed_call | flags.5?true | flags.5 | — |  |
+| allow_firebase | flags.7?true | flags.7 | — |  |
+| unknown_number | flags.9?true | flags.9 | — |  |
+| logout_tokens | flags.6?Vector<bytes> | flags.6 | — |  |
+| token | flags.8?string | flags.8 | — |  |
+| app_sandbox | flags.8?Bool | flags.8 | — |  |
 
 ## Flags
 
@@ -64,15 +61,6 @@ from miniproto.raw.types import CodeSettings
 
 Public access: `miniproto.raw.types.CodeSettings`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import CodeSettings
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = CodeSettings
-```
-
 ## Result family
 
 [`CodeSettings`](/reference/telegram/types/results/code-settings/)
@@ -82,14 +70,4 @@ constructor_type = CodeSettings
 - Result family: [`CodeSettings`](/reference/telegram/types/results/code-settings/)
 - Accepted by: [`account.sendChangePhoneCode`](/reference/telegram/functions/account/send-change-phone-code/), [`account.sendConfirmPhoneCode`](/reference/telegram/functions/account/send-confirm-phone-code/), [`account.sendVerifyPhoneCode`](/reference/telegram/functions/account/send-verify-phone-code/), [`auth.sendCode`](/reference/telegram/functions/auth/send-code/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

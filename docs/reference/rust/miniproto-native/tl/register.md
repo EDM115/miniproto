@@ -27,8 +27,6 @@ fn register(m: &_) -> _
 
 - `m`: The Python extension module receiving the TL callables.
 
-## cargo-docs-md rendering
-
 ### `register`
 
 ```rust
@@ -41,6 +39,6 @@ Registers the fallback-compatible `tl_*` Python functions on `miniproto._native`
 
 Returns a PyO3 error if any function cannot be exported.
 
-# Arguments
+#### Arguments
 
 - `m`: The Python extension module receiving the TL callables.

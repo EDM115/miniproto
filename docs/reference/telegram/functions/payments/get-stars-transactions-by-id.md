@@ -1,6 +1,6 @@
 ---
 title: "payments.getStarsTransactionsByID"
-description: "No description provided by the pinned schema."
+description: "Telegram function payments.getStarsTransactionsByID returning payments.StarsStatus."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "payments.getStarsTransactionsByID"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x2dca16b8"
 ---
-
-# `payments.getStarsTransactionsByID`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,10 +28,10 @@ payments.getStarsTransactionsByID#2dca16b8 flags:# ton:flags.0?true peer:InputPe
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| ton | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| peer | InputPeer | — | — | No description provided by the pinned schema. |
-| id | Vector<InputStarsTransaction> | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| ton | flags.0?true | flags.0 | — |  |
+| peer | InputPeer | — | — |  |
+| id | Vector<InputStarsTransaction> | — | — |  |
 
 ## Flags
 
@@ -49,15 +46,6 @@ from miniproto.raw.functions import PaymentsGetStarsTransactionsByID
 ```
 
 Public access: `miniproto.raw.functions.PaymentsGetStarsTransactionsByID`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import PaymentsGetStarsTransactionsByID
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = PaymentsGetStarsTransactionsByID
-```
 
 ## Result family
 
@@ -90,14 +78,4 @@ Known selected constructors: [`payments.starsStatus`](/reference/telegram/types/
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

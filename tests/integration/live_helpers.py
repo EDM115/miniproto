@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from tools.bench.secret_prompt import prompt_secret
 
-from miniproto import Client, ClientConfig, EncryptedSQLiteSessionStorage
+from miniproto import Client, ClientConfig, EncryptedSQLiteSessionStorage, InMemorySessionStorage
 from miniproto.invoke import load_session_record
 from miniproto.session.models import UserIdentity
 
@@ -36,13 +36,14 @@ def require_live() -> None:
     load_dotenv()
     if _env("MINIPROTO_INTEGRATION") != "1":
         pytest.skip("set MINIPROTO_INTEGRATION=1 to run live Telegram integration tests")
-    _require("MINIPROTO_API_ID", "MINIPROTO_API_HASH", "MINIPROTO_SESSION_KEY")
+    _require("MINIPROTO_API_ID", "MINIPROTO_API_HASH")
 
 
 def require_real_live() -> None:
     require_live()
     if _env("MINIPROTO_REAL_INTEGRATION") != "1":
         pytest.skip("set MINIPROTO_REAL_INTEGRATION=1 to run production Telegram live tests")
+    _require("MINIPROTO_SESSION_KEY")
 
 
 def require_bot_token() -> str:
@@ -53,6 +54,24 @@ def require_bot_token() -> str:
 def require_real_phone() -> str:
     require_real_live()
     return _require("MINIPROTO_REAL_PHONE")["MINIPROTO_REAL_PHONE"]
+
+
+def require_test_dc_account(monkeypatch: pytest.MonkeyPatch) -> tuple[str, str, str | None]:
+    require_live()
+    dc_id = _env("MINIPROTO_TEST_DC_ID") or "2"
+    endpoint = f"MINIPROTO_TEST_DC{dc_id}"
+    values = _require(endpoint, "MINIPROTO_TEST_PHONE")
+    phone = values["MINIPROTO_TEST_PHONE"].removeprefix("+")
+    if (
+        len(phone) != 10
+        or not phone.isascii()
+        or not phone.isdecimal()
+        or not phone.startswith("99966")
+        or phone[5] not in "123"
+    ):
+        pytest.fail("MINIPROTO_TEST_PHONE must identify a reserved Telegram test account")
+    monkeypatch.setenv(endpoint, values[endpoint])
+    return phone, _env("MINIPROTO_TEST_CODE") or phone[5] * 5, _env("MINIPROTO_TEST_PASSWORD")
 
 
 def test_text() -> str:
@@ -106,22 +125,21 @@ def live_client(name: str, *, real: bool = True) -> Client:
     if real:
         require_real_live()
         dc_id = int(_env("MINIPROTO_REAL_DC_ID") or "2")
-        test_mode = False
+        Path(".tmp").mkdir(exist_ok=True)
+        storage = EncryptedSQLiteSessionStorage(
+            Path(".tmp") / f"miniproto-{name}.sqlite", key=_env_required("MINIPROTO_SESSION_KEY")
+        )
     else:
         require_live()
         dc_id = int(_env("MINIPROTO_TEST_DC_ID") or "2")
-        test_mode = True
-    Path(".tmp").mkdir(exist_ok=True)
-    storage = EncryptedSQLiteSessionStorage(
-        Path(".tmp") / f"miniproto-{name}.sqlite", key=_env_required("MINIPROTO_SESSION_KEY")
-    )
+        storage = InMemorySessionStorage()
     return Client(
         ClientConfig(
             api_id=int(_env_required("MINIPROTO_API_ID")),
             api_hash=_env_required("MINIPROTO_API_HASH"),
             session_storage=storage,
             dc_id=dc_id,
-            test_mode=test_mode,
+            test_mode=not real,
             request_timeout=45.0,
             max_request_retries=3,
         )

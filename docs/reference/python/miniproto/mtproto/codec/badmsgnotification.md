@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.mtproto.codec.BadMsgNotification"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L256"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L262"
 aliases: ["miniproto.mtproto.BadMsgNotification"]
 module: "miniproto.mtproto.codec"
 ---
@@ -22,6 +22,6 @@ MTProto notice that a message ID, sequence number or other field was invalid.
 
 **Attributes:**
 
-- [**bad_msg_id**](#miniproto.mtproto.codec.BadMsgNotification.bad_msg_id) (<code>[int](#int)</code>) – Rejected message ID.
-- [**bad_msg_seq_no**](#miniproto.mtproto.codec.BadMsgNotification.bad_msg_seq_no) (<code>[int](#int)</code>) – Rejected sequence number.
-- [**error_code**](#miniproto.mtproto.codec.BadMsgNotification.error_code) (<code>[int](#int)</code>) – MTProto validation error code.
+- **bad_msg_id** (<code>int</code>) – Rejected message ID.
+- **bad_msg_seq_no** (<code>int</code>) – Rejected sequence number.
+- **error_code** (<code>int</code>) – MTProto validation error code.

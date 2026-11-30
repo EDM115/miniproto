@@ -7,13 +7,13 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.media.download.MediaDownloadError"
 source_path: "src/miniproto/media/download.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L34"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L38"
 aliases: ["miniproto.media.MediaDownloadError"]
 module: "miniproto.media.download"
 ---
 
 ## `miniproto.media.download.MediaDownloadError`
 
-Bases: <code>[RuntimeError](#RuntimeError)</code>
+Bases: <code>RuntimeError</code>
 
 Raised when a requested media range cannot be downloaded or materialized.

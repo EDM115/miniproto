@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.observability.set_metrics_sink"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L301"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L303"
 aliases: ["miniproto.set_metrics_sink"]
 module: "miniproto.observability"
 ---
@@ -22,4 +22,4 @@ Set the process-global metrics destination or disable metric recording.
 
 **Parameters:**
 
-- **sink** (<code>[MetricsSink](#miniproto.observability.MetricsSink) | None</code>) – Metrics sink to use; ``None`` disables the global sink.
+- **sink** (<code>[MetricsSink](/reference/python/miniproto/observability/metricssink/) | None</code>) – Metrics sink to use; `None` disables the global sink.

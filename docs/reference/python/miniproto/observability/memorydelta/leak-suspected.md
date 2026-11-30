@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.observability.MemoryDelta.leak_suspected"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L137"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L139"
 aliases: ["miniproto.MemoryDelta.leak_suspected"]
 module: "miniproto.observability"
 ---
@@ -22,9 +22,9 @@ Report whether reported RSS/peak-RSS growth exceeds the configured threshold.
 
 **Parameters:**
 
-- **rss_threshold_bytes** (<code>[int](#int)</code>) – Strict reported-RSS growth threshold; defaults to 64 MiB.
+- **rss_threshold_bytes** (<code>int</code>) – Strict reported-RSS growth threshold; defaults to 64 MiB.
 
 **Returns:**
 
-- <code>[bool](#bool)</code> – ``True`` only when both RSS snapshots exist and reported growth exceeds the threshold.
-- <code>[bool](#bool)</code> – On Unix this evaluates lifetime-peak RSS growth, not a leak diagnosis from current RSS.
+- <code>bool</code> – `True` only when both RSS snapshots exist and reported growth exceeds the threshold.
+- <code>bool</code> – On Unix this evaluates lifetime-peak RSS growth, not a leak diagnosis from current RSS.

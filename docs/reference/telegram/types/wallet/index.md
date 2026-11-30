@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: wallet"
-description: "Layer 234 index of 15 canonical Telegram types in the wallet namespace from tdlib."
+description: "Telegram types in the wallet namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.wallet"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 wallet types
-
-Selected canonical types in this namespace: 15.
 
 ## Declarations
 

@@ -1,6 +1,6 @@
 ---
 title: "urlAuthResultRequest"
-description: "No description provided by the pinned schema."
+description: "Telegram type urlAuthResultRequest returning UrlAuthResult."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "urlAuthResultRequest"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xbdca6167"
 ---
-
-# `urlAuthResultRequest`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,23 +28,23 @@ urlAuthResultRequest#bdca6167 flags:# request_write_access:flags.0?true request_
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| request_write_access | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| request_phone_number | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| match_codes_first | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| is_app | flags.6?true | flags.6 | — | No description provided by the pinned schema. |
-| request_wallet | flags.8?true | flags.8 | — | No description provided by the pinned schema. |
-| bot | User | — | — | No description provided by the pinned schema. |
-| domain | string | — | — | No description provided by the pinned schema. |
-| browser | flags.2?string | flags.2 | — | No description provided by the pinned schema. |
-| platform | flags.2?string | flags.2 | — | No description provided by the pinned schema. |
-| ip | flags.2?string | flags.2 | — | No description provided by the pinned schema. |
-| region | flags.2?string | flags.2 | — | No description provided by the pinned schema. |
-| match_codes | flags.3?Vector<string> | flags.3 | — | No description provided by the pinned schema. |
-| user_id_hint | flags.4?long | flags.4 | — | No description provided by the pinned schema. |
-| verified_app_name | flags.7?string | flags.7 | — | No description provided by the pinned schema. |
-| tc_session_id | flags.9?long | flags.9 | — | No description provided by the pinned schema. |
-| tc_client_id | flags.10?string | flags.10 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| request_write_access | flags.0?true | flags.0 | — |  |
+| request_phone_number | flags.1?true | flags.1 | — |  |
+| match_codes_first | flags.5?true | flags.5 | — |  |
+| is_app | flags.6?true | flags.6 | — |  |
+| request_wallet | flags.8?true | flags.8 | — |  |
+| bot | User | — | — |  |
+| domain | string | — | — |  |
+| browser | flags.2?string | flags.2 | — |  |
+| platform | flags.2?string | flags.2 | — |  |
+| ip | flags.2?string | flags.2 | — |  |
+| region | flags.2?string | flags.2 | — |  |
+| match_codes | flags.3?Vector<string> | flags.3 | — |  |
+| user_id_hint | flags.4?long | flags.4 | — |  |
+| verified_app_name | flags.7?string | flags.7 | — |  |
+| tc_session_id | flags.9?long | flags.9 | — |  |
+| tc_client_id | flags.10?string | flags.10 | — |  |
 
 ## Flags
 
@@ -76,15 +73,6 @@ from miniproto.raw.types import UrlAuthResultRequest
 
 Public access: `miniproto.raw.types.UrlAuthResultRequest`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import UrlAuthResultRequest
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = UrlAuthResultRequest
-```
-
 ## Result family
 
 [`UrlAuthResult`](/reference/telegram/types/results/url-auth-result/)
@@ -95,14 +83,4 @@ constructor_type = UrlAuthResultRequest
 - Related constructors: [`urlAuthResultAccepted`](/reference/telegram/types/base/url-auth-result-accepted/), [`urlAuthResultDefault`](/reference/telegram/types/base/url-auth-result-default/)
 - Returned by: [`messages.acceptUrlAuth`](/reference/telegram/functions/messages/accept-url-auth/), [`messages.requestUrlAuth`](/reference/telegram/functions/messages/request-url-auth/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

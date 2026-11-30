@@ -1,6 +1,6 @@
 ---
 title: "groupCallParticipant"
-description: "No description provided by the pinned schema."
+description: "Telegram type groupCallParticipant returning GroupCallParticipant."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "groupCallParticipant"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x2a3dc7ac"
 ---
-
-# `groupCallParticipant`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,27 +28,27 @@ groupCallParticipant#2a3dc7ac flags:# muted:flags.0?true left:flags.1?true can_s
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| muted | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| left | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| can_self_unmute | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| just_joined | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| versioned | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| min | flags.8?true | flags.8 | — | No description provided by the pinned schema. |
-| muted_by_you | flags.9?true | flags.9 | — | No description provided by the pinned schema. |
-| volume_by_admin | flags.10?true | flags.10 | — | No description provided by the pinned schema. |
-| self | flags.12?true | flags.12 | — | No description provided by the pinned schema. |
-| video_joined | flags.15?true | flags.15 | — | No description provided by the pinned schema. |
-| peer | Peer | — | — | No description provided by the pinned schema. |
-| date | int | — | — | No description provided by the pinned schema. |
-| active_date | flags.3?int | flags.3 | — | No description provided by the pinned schema. |
-| source | int | — | — | No description provided by the pinned schema. |
-| volume | flags.7?int | flags.7 | — | No description provided by the pinned schema. |
-| about | flags.11?string | flags.11 | — | No description provided by the pinned schema. |
-| raise_hand_rating | flags.13?long | flags.13 | — | No description provided by the pinned schema. |
-| video | flags.6?GroupCallParticipantVideo | flags.6 | — | No description provided by the pinned schema. |
-| presentation | flags.14?GroupCallParticipantVideo | flags.14 | — | No description provided by the pinned schema. |
-| paid_stars_total | flags.16?long | flags.16 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| muted | flags.0?true | flags.0 | — |  |
+| left | flags.1?true | flags.1 | — |  |
+| can_self_unmute | flags.2?true | flags.2 | — |  |
+| just_joined | flags.4?true | flags.4 | — |  |
+| versioned | flags.5?true | flags.5 | — |  |
+| min | flags.8?true | flags.8 | — |  |
+| muted_by_you | flags.9?true | flags.9 | — |  |
+| volume_by_admin | flags.10?true | flags.10 | — |  |
+| self | flags.12?true | flags.12 | — |  |
+| video_joined | flags.15?true | flags.15 | — |  |
+| peer | Peer | — | — |  |
+| date | int | — | — |  |
+| active_date | flags.3?int | flags.3 | — |  |
+| source | int | — | — |  |
+| volume | flags.7?int | flags.7 | — |  |
+| about | flags.11?string | flags.11 | — |  |
+| raise_hand_rating | flags.13?long | flags.13 | — |  |
+| video | flags.6?GroupCallParticipantVideo | flags.6 | — |  |
+| presentation | flags.14?GroupCallParticipantVideo | flags.14 | — |  |
+| paid_stars_total | flags.16?long | flags.16 | — |  |
 
 ## Flags
 
@@ -83,15 +80,6 @@ from miniproto.raw.types import GroupCallParticipant
 
 Public access: `miniproto.raw.types.GroupCallParticipant`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import GroupCallParticipant
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = GroupCallParticipant
-```
-
 ## Result family
 
 [`GroupCallParticipant`](/reference/telegram/types/results/group-call-participant/)
@@ -101,14 +89,4 @@ constructor_type = GroupCallParticipant
 - Result family: [`GroupCallParticipant`](/reference/telegram/types/results/group-call-participant/)
 - Accepted by: [`channelAdminLogEventActionParticipantMute`](/reference/telegram/types/base/channel-admin-log-event-action-participant-mute/), [`channelAdminLogEventActionParticipantUnmute`](/reference/telegram/types/base/channel-admin-log-event-action-participant-unmute/), [`channelAdminLogEventActionParticipantVolume`](/reference/telegram/types/base/channel-admin-log-event-action-participant-volume/), [`phone.groupCall`](/reference/telegram/types/phone/group-call/), [`phone.groupParticipants`](/reference/telegram/types/phone/group-participants/), [`updateGroupCallParticipants`](/reference/telegram/types/base/update-group-call-participants/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

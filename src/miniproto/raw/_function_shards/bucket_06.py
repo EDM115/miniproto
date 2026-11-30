@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLField, TLFlagGroup, TLRequest
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
-    decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
-    encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -635,8 +627,7 @@ class MessagesSendInlineBotResult(TLRequest):
         output.extend(encode_value("InputPeer", self.peer))
         if self.reply_to is not None:
             output.extend(encode_value("InputReplyTo", self.reply_to))
-        output.extend(encode_long(self.random_id))
-        output.extend(encode_long(self.query_id))
+        output.extend(pack("<qq", self.random_id, self.query_id))
         output.extend(encode_string(self.id))
         if self.schedule_date is not None:
             output.extend(encode_int(self.schedule_date))
@@ -1605,9 +1596,7 @@ class PhoneGetGroupCallChainBlocks(TLRequest):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("InputGroupCall", self.call))
-        output.extend(encode_int(self.sub_chain_id))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.limit))
+        output.extend(pack("<iii", self.sub_chain_id, self.offset, self.limit))
         return bytes(output)
 
     @classmethod

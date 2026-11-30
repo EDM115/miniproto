@@ -1,6 +1,6 @@
 ---
 title: "storage.fileGif"
-description: "No description provided by the pinned schema."
+description: "Telegram type storage.fileGif returning storage.FileType."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "storage.fileGif"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "storage"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xcae1aadf"
 ---
-
-# `storage.fileGif`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -41,15 +38,6 @@ from miniproto.raw.types import StorageFileGif
 
 Public access: `miniproto.raw.types.StorageFileGif`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import StorageFileGif
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = StorageFileGif
-```
-
 ## Result family
 
 [`storage.FileType`](/reference/telegram/types/results/storage-file-type/)
@@ -60,14 +48,4 @@ constructor_type = StorageFileGif
 - Related constructors: [`storage.fileJpeg`](/reference/telegram/types/storage/file-jpeg/), [`storage.fileMov`](/reference/telegram/types/storage/file-mov/), [`storage.fileMp3`](/reference/telegram/types/storage/file-mp3/), [`storage.fileMp4`](/reference/telegram/types/storage/file-mp4/), [`storage.filePartial`](/reference/telegram/types/storage/file-partial/), [`storage.filePdf`](/reference/telegram/types/storage/file-pdf/), [`storage.filePng`](/reference/telegram/types/storage/file-png/), [`storage.fileUnknown`](/reference/telegram/types/storage/file-unknown/), [`storage.fileWebp`](/reference/telegram/types/storage/file-webp/)
 - Accepted by: [`upload.file`](/reference/telegram/types/upload/file/), [`upload.webFile`](/reference/telegram/types/upload/web-file/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

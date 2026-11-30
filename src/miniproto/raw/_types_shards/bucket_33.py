@@ -3,36 +3,28 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from struct import pack
 from typing import Any, ClassVar, Self, cast
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
 )
-from miniproto.tl.fast import decode_fast, encode_fast, materialize_empty_object
+from miniproto.tl.fast import decode_fast, encode_fast
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -104,9 +96,7 @@ class InputFileLocation(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.volume_id))
-        output.extend(encode_int(self.local_id))
-        output.extend(encode_long(self.secret))
+        output.extend(pack("<qiq", self.volume_id, self.local_id, self.secret))
         output.extend(encode_bytes(self.file_reference))
         return bytes(output)
 
@@ -442,9 +432,7 @@ class MessageMediaGiveawayResults(TLConstructor):
         output.extend(encode_long(self.channel_id))
         if self.additional_peers_count is not None:
             output.extend(encode_int(self.additional_peers_count))
-        output.extend(encode_int(self.launch_msg_id))
-        output.extend(encode_int(self.winners_count))
-        output.extend(encode_int(self.unclaimed_count))
+        output.extend(pack("<iii", self.launch_msg_id, self.winners_count, self.unclaimed_count))
         output.extend(encode_vector(self.winners, "long"))
         if self.months is not None:
             output.extend(encode_int(self.months))
@@ -675,8 +663,7 @@ class MessageActionGiftStars(TLConstructor):
             flags |= 2
         output.extend(encode_int(flags))
         output.extend(encode_string(self.currency))
-        output.extend(encode_long(self.amount))
-        output.extend(encode_long(self.stars))
+        output.extend(pack("<qq", self.amount, self.stars))
         if self.crypto_currency is not None:
             output.extend(encode_string(self.crypto_currency))
         if self.crypto_amount is not None:
@@ -867,8 +854,7 @@ class InputEncryptedChat(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.chat_id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<iq", self.chat_id, self.access_hash))
         return bytes(output)
 
     @classmethod

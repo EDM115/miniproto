@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: account"
-description: "Layer 234 index of 40 canonical Telegram types in the account namespace from tdlib."
+description: "Telegram types in the account namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.account"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 account types
-
-Selected canonical types in this namespace: 40.
 
 ## Declarations
 

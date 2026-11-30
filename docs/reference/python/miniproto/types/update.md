@@ -22,5 +22,5 @@ Base normalized update with a UTC creation timestamp and optional raw payload.
 
 **Attributes:**
 
-- [**date**](#miniproto.types.Update.date) (<code>[datetime](#datetime.datetime)</code>) – Time associated with the update, generated as current UTC time when omitted.
-- [**raw**](#miniproto.types.Update.raw) (<code>[object](#object) | None</code>) – Optional original Telegram TL object retained for low-level inspection.
+- **date** (<code>datetime</code>) – Time associated with the update, generated as current UTC time when omitted.
+- **raw** (<code>object | None</code>) – Optional original Telegram TL object retained for low-level inspection.

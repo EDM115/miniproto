@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import itertools
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 
@@ -222,3 +224,27 @@ def test_native_frame_codec_matches_python_for_quick_ack(mode: str, encoded: byt
     assert NativeFrameCodec(mode, max_payload_size=1024).feed_data(encoded) == PythonFrameCodec(
         mode, max_payload_size=1024
     ).feed_data(encoded)
+
+
+def test_native_codec_allows_simultaneous_encoding_and_receiving() -> None:
+    native = pytest.importorskip("miniproto._native")
+    payload = bytes(range(64)) * 512
+    codec = native.TransportCodec("tcp_intermediate", len(payload))
+    frame = len(payload).to_bytes(4, "little") + payload
+    start = Barrier(2)
+
+    def encode() -> None:
+        start.wait()
+        for _ in range(256):
+            assert codec.encode_packet(payload) == frame
+
+    def receive() -> None:
+        start.wait()
+        for _ in range(256):
+            assert codec.feed_transport_data(frame) == [payload]
+
+    with ThreadPoolExecutor(2) as workers:
+        writer = workers.submit(encode)
+        reader = workers.submit(receive)
+        writer.result(timeout=10)
+        reader.result(timeout=10)

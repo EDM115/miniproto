@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: fragment"
-description: "Layer 234 index of 1 canonical Telegram types in the fragment namespace from tdlib."
+description: "Telegram types in the fragment namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.fragment"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "fragment"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 fragment types
-
-Selected canonical types in this namespace: 1.
 
 ## Declarations
 

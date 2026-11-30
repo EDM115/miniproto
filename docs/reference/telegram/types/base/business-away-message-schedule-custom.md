@@ -1,6 +1,6 @@
 ---
 title: "businessAwayMessageScheduleCustom"
-description: "No description provided by the pinned schema."
+description: "Telegram type businessAwayMessageScheduleCustom returning BusinessAwayMessageSchedule."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "businessAwayMessageScheduleCustom"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xcc4d9ecc"
 ---
-
-# `businessAwayMessageScheduleCustom`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,8 +28,8 @@ businessAwayMessageScheduleCustom#cc4d9ecc start_date:int end_date:int = Busines
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| start_date | int | — | — | No description provided by the pinned schema. |
-| end_date | int | — | — | No description provided by the pinned schema. |
+| start_date | int | — | — |  |
+| end_date | int | — | — |  |
 
 ## Python binding
 
@@ -41,15 +38,6 @@ from miniproto.raw.types import BusinessAwayMessageScheduleCustom
 ```
 
 Public access: `miniproto.raw.types.BusinessAwayMessageScheduleCustom`.
-
-## Class reference
-
-```python
-from miniproto.raw.types import BusinessAwayMessageScheduleCustom
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = BusinessAwayMessageScheduleCustom
-```
 
 ## Result family
 
@@ -61,14 +49,4 @@ constructor_type = BusinessAwayMessageScheduleCustom
 - Related constructors: [`businessAwayMessageScheduleAlways`](/reference/telegram/types/base/business-away-message-schedule-always/), [`businessAwayMessageScheduleOutsideWorkHours`](/reference/telegram/types/base/business-away-message-schedule-outside-work-hours/)
 - Accepted by: [`businessAwayMessage`](/reference/telegram/types/base/business-away-message/), [`inputBusinessAwayMessage`](/reference/telegram/types/base/input-business-away-message/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

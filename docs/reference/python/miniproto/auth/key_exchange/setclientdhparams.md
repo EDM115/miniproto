@@ -18,10 +18,10 @@ module: "miniproto.auth.key_exchange"
 SetClientDHParams(nonce: int, server_nonce: int, encrypted_data: bytes) -> None
 ```
 
-Serialized ``set_client_DH_params`` request carrying AES-IGE ciphertext.
+Serialized `set_client_DH_params` request carrying AES-IGE ciphertext.
 
 **Parameters:**
 
-- **nonce** (<code>[int](#int)</code>) – Client nonce for the active exchange.
-- **server_nonce** (<code>[int](#int)</code>) – Server nonce for the active exchange.
-- **encrypted_data** (<code>[bytes](#bytes)</code>) – Temporary-AES-IGE encrypted client DH inner payload.
+- **nonce** (<code>int</code>) – Client nonce for the active exchange.
+- **server_nonce** (<code>int</code>) – Server nonce for the active exchange.
+- **encrypted_data** (<code>bytes</code>) – Temporary-AES-IGE encrypted client DH inner payload.

@@ -1,6 +1,6 @@
 ---
 title: "photos.uploadContactProfilePhoto"
-description: "No description provided by the pinned schema."
+description: "Telegram function photos.uploadContactProfilePhoto returning photos.Photo."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "photos.uploadContactProfilePhoto"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "photos"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xe14c4a71"
 ---
-
-# `photos.uploadContactProfilePhoto`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,14 +28,14 @@ photos.uploadContactProfilePhoto#e14c4a71 flags:# suggest:flags.3?true save:flag
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| suggest | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| save | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| user_id | InputUser | — | — | No description provided by the pinned schema. |
-| file | flags.0?InputFile | flags.0 | — | No description provided by the pinned schema. |
-| video | flags.1?InputFile | flags.1 | — | No description provided by the pinned schema. |
-| video_start_ts | flags.2?double | flags.2 | — | No description provided by the pinned schema. |
-| video_emoji_markup | flags.5?VideoSize | flags.5 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| suggest | flags.3?true | flags.3 | — |  |
+| save | flags.4?true | flags.4 | — |  |
+| user_id | InputUser | — | — |  |
+| file | flags.0?InputFile | flags.0 | — |  |
+| video | flags.1?InputFile | flags.1 | — |  |
+| video_start_ts | flags.2?double | flags.2 | — |  |
+| video_emoji_markup | flags.5?VideoSize | flags.5 | — |  |
 
 ## Flags
 
@@ -58,15 +55,6 @@ from miniproto.raw.functions import PhotosUploadContactProfilePhoto
 ```
 
 Public access: `miniproto.raw.functions.PhotosUploadContactProfilePhoto`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import PhotosUploadContactProfilePhoto
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = PhotosUploadContactProfilePhoto
-```
 
 ## Result family
 
@@ -100,14 +88,4 @@ Known selected constructors: [`photos.photo`](/reference/telegram/types/photos/p
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

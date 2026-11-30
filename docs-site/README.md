@@ -29,7 +29,7 @@ docker build --file docs-site/Dockerfile --tag miniproto-docs .
 docker run --rm --publish 6743:6743 miniproto-docs
 ```
 
-To build the site and package it in one Docker invocation, use the `source-runtime` target. It uses `node:26-alpine` and the pnpm version declared by `package.json` (`pnpm@12.23.0`). The Dockerfile caps Node's old-space heap at 1536 MiB with `NODE_OPTIONS=--max-old-space-size=1536`; the builder needs additional memory for Node's other allocations and build overhead. Build the static artifact first and use the default target when that headroom is unavailable.
+To build the site and package it in one Docker invocation, use the `source-runtime` target. It uses `node:26-alpine` and the pnpm version declared by `package.json` (`pnpm@12.23.0`). The source build uses Node’s default heap limit. To override it, pass `--build-arg NODE_OPTIONS=--max-old-space-size=4096` to Docker. Build the static artifact first and use the default target when that headroom is unavailable.
 
 ```zsh
 docker build --file docs-site/Dockerfile --target source-runtime --build-arg MINIPROTO_DOCS_SITE=https://miniproto.edm115.dev --tag miniproto-docs .
@@ -42,14 +42,14 @@ From the repository root, install the Python documentation group and run the sin
 ```zsh
 rustup toolchain install nightly
 cargo install cargo-docs-md --locked
-uv sync --extra dev,docs
-uv run miniproto-docs
-uv run miniproto-docs --check
-uv run miniproto-docs --check --build
+uv sync --group docs
+uv run poe docs
+uv run poe docs --check
+uv run poe docs --check --build
 ```
 
 The default command generates and reconciles only `docs/reference/`. `--check` generates into an isolated task-owned tree and fails on committed drift without modifying the reference. `--build` additionally performs the frozen pnpm install, Astro content/type check, static Pagefind build, browser acceptance and route/link/search/artifact validation. Generated Python, Telegram and Rust Markdown stays committed, only dependency caches, intermediate extractors and static build output are ignored.
 
 ## GitHub Pages publication
 
-Pull-request documentation automation starts only after the required draft pull request is marked ready for review, then reruns on later pushes. A trusted `master` push publishes the already validated `docs-site/dist/` bytes at the root of `gh-pages` while preserving the branch's deployment history. The static output remains ignored on `master`.
+The documentation workflow builds on pushes to `master` and on manual dispatch. Only runs from `master` publish the validated `docs-site/dist/` artifact at the root of `gh-pages`, preserving that branch's deployment history. The static output stays ignored on `master`.

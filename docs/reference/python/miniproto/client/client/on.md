@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.on"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L2002"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L1946"
 aliases: ["miniproto.Client.on"]
 module: "miniproto.client"
 ---
@@ -20,13 +20,13 @@ on(update_type: type[UpdateT], handler: UpdateHandler[UpdateT] | None = None) ->
 
 Register an update handler directly or return a decorator for that handler type.
 
-Handlers match with ``isinstance`` and run sequentially. Callback-only delivery retains no iterator copies. With an active iterator, public-queue admission precedes handlers and ``drop_newest`` overflow skips their delivery. A background handler failure stops processing and propagates through ``wait_for_updates``, subsequent raw intake and disconnect.
+Handlers match with `isinstance` and run sequentially. Callback-only delivery retains no iterator copies. With an active iterator, public-queue admission precedes handlers and `drop_newest` overflow skips their delivery. Background handler failures are logged. With explicit `"raise"` policy they stop processing and propagate through `wait_for_updates`, subsequent raw intake and disconnect.
 
 **Parameters:**
 
-- **update_type** (<code>[type](#type)[[UpdateT](#miniproto.client.UpdateT)]</code>) – Normalized update subclass accepted by the handler.
-- **handler** (<code>[UpdateHandler](#miniproto.updates.manager.UpdateHandler)[[UpdateT](#miniproto.client.UpdateT)] | None</code>) – Optional handler. When omitted, the returned callable decorates one.
+- **update_type** (<code>type[[UpdateT](/reference/python/miniproto/client/updatet/)]</code>) – Normalized update subclass accepted by the handler.
+- **handler** (<code>[UpdateHandler](/reference/python/miniproto/updates/manager/updatehandler/)[[UpdateT](/reference/python/miniproto/client/updatet/)] | None</code>) – Optional handler. When omitted, the returned callable decorates one.
 
 **Returns:**
 
-- <code>[UpdateHandler](#miniproto.updates.manager.UpdateHandler)[[UpdateT](#miniproto.client.UpdateT)] | [Callable](#collections.abc.Callable)[[[UpdateHandler](#miniproto.updates.manager.UpdateHandler)[[UpdateT](#miniproto.client.UpdateT)]], [UpdateHandler](#miniproto.updates.manager.UpdateHandler)[[UpdateT](#miniproto.client.UpdateT)]]</code> – The registered handler or a decorator that registers it.
+- <code>[UpdateHandler](/reference/python/miniproto/updates/manager/updatehandler/)[[UpdateT](/reference/python/miniproto/client/updatet/)] | Callable[[[UpdateHandler](/reference/python/miniproto/updates/manager/updatehandler/)[[UpdateT](/reference/python/miniproto/client/updatet/)]], [UpdateHandler](/reference/python/miniproto/updates/manager/updatehandler/)[[UpdateT](/reference/python/miniproto/client/updatet/)]]</code> – The registered handler or a decorator that registers it.

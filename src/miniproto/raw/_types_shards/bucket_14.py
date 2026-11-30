@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -146,8 +138,7 @@ class InputMediaWidget(TLConstructor):
         if self.chat_data is not None:
             flags |= 8
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.width))
-        output.extend(encode_int(self.height))
+        output.extend(pack("<ii", self.width, self.height))
         output.extend(encode_string(self.html))
         if self.public_data is not None:
             output.extend(encode_string(self.public_data))
@@ -388,8 +379,7 @@ class MessagesChannelMessages(TLConstructor):
         if self.offset_id_offset is not None:
             flags |= 4
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.count))
+        output.extend(pack("<ii", self.pts, self.count))
         if self.offset_id_offset is not None:
             output.extend(encode_int(self.offset_id_offset))
         output.extend(encode_vector(self.messages, "Message"))
@@ -667,8 +657,7 @@ class UpdateBotMessageReaction(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<ii", self.msg_id, self.date))
         output.extend(encode_value("Peer", self.actor))
         output.extend(encode_vector(self.old_reactions, "Reaction"))
         output.extend(encode_vector(self.new_reactions, "Reaction"))
@@ -1861,9 +1850,7 @@ class WalletOnchainGiftActionOfferCreate(TLConstructor):
         output.extend(encode_string(self.offer_address))
         if self.counterparty_address is not None:
             output.extend(encode_string(self.counterparty_address))
-        output.extend(encode_long(self.price))
-        output.extend(encode_long(self.amount))
-        output.extend(encode_long(self.service_fee))
+        output.extend(pack("<qqq", self.price, self.amount, self.service_fee))
         if self.expires_at is not None:
             output.extend(encode_int(self.expires_at))
         return bytes(output)

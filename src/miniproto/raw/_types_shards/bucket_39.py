@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -242,8 +234,7 @@ class UpdateBusinessBotCallbackQuery(TLConstructor):
         if self.data is not None:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.query_id))
-        output.extend(encode_long(self.user_id))
+        output.extend(pack("<qq", self.query_id, self.user_id))
         output.extend(encode_string(self.connection_id))
         output.extend(encode_value("Message", self.message))
         if self.reply_to_message is not None:
@@ -396,8 +387,7 @@ class MessageEntityTextUrl(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         output.extend(encode_string(self.url))
         return bytes(output)
 
@@ -474,8 +464,7 @@ class MessageEntityDiffReplace(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         output.extend(encode_string(self.old_text))
         return bytes(output)
 
@@ -1481,9 +1470,7 @@ class SearchResultPosition(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.offset))
+        output.extend(pack("<iii", self.msg_id, self.date, self.offset))
         return bytes(output)
 
     @classmethod
@@ -1571,10 +1558,7 @@ class PostInteractionCountersStory(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.story_id))
-        output.extend(encode_int(self.views))
-        output.extend(encode_int(self.forwards))
-        output.extend(encode_int(self.reactions))
+        output.extend(pack("<iiii", self.story_id, self.views, self.forwards, self.reactions))
         return bytes(output)
 
     @classmethod
@@ -1736,11 +1720,16 @@ class MonoForumDialog(TLConstructor):
             flags |= 2
         output.extend(encode_int(flags))
         output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_int(self.top_message))
-        output.extend(encode_int(self.read_inbox_max_id))
-        output.extend(encode_int(self.read_outbox_max_id))
-        output.extend(encode_int(self.unread_count))
-        output.extend(encode_int(self.unread_reactions_count))
+        output.extend(
+            pack(
+                "<iiiii",
+                self.top_message,
+                self.read_inbox_max_id,
+                self.read_outbox_max_id,
+                self.unread_count,
+                self.unread_reactions_count,
+            )
+        )
         if self.draft is not None:
             output.extend(encode_value("DraftMessage", self.draft))
         return bytes(output)

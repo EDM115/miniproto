@@ -21,5 +21,5 @@ Rendered message text and UTF-16-indexed MTProto entities.
 
 **Attributes:**
 
-- [**text**](#miniproto.messages.ParsedMessageText.text) (<code>[str](#str)</code>) – Rendered text after supported delimiters and escapes are removed.
-- [**entities**](#miniproto.messages.ParsedMessageText.entities) (<code>[tuple](#tuple)[[object](#object), ...]</code>) – Immutable entities whose offsets and lengths are UTF-16 code units.
+- **text** (<code>str</code>) – Rendered text after supported delimiters and escapes are removed.
+- **entities** (<code>tuple[object, ...]</code>) – Immutable entities whose offsets and lengths are UTF-16 code units.

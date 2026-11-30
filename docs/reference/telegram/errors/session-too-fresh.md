@@ -9,10 +9,9 @@ qualified_name: "400:SESSION_TOO_FRESH_%d"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
+layer: 234
 schema_source: "tdlib"
 ---
-
-# `SESSION_TOO_FRESH_%d`
 
 This session was created less than 24 hours ago, try again in %d seconds.
 
@@ -20,7 +19,7 @@ This session was created less than 24 hours ago, try again in %d seconds.
 
 - code: 400
 - parameterized: yes
-- mapped methods: `channels.editCreator` (not in selected Layer 234 schema), [`messages.editChatCreator`](/reference/telegram/functions/messages/edit-chat-creator/), [`payments.getStarGiftWithdrawalUrl`](/reference/telegram/functions/payments/get-star-gift-withdrawal-url/), [`payments.getStarsRevenueWithdrawalUrl`](/reference/telegram/functions/payments/get-stars-revenue-withdrawal-url/), `stats.getBroadcastRevenueWithdrawalUrl` (not in selected Layer 234 schema)
+- mapped methods: `channels.editCreator` (unavailable in this API snapshot), [`messages.editChatCreator`](/reference/telegram/functions/messages/edit-chat-creator/), [`payments.getStarGiftWithdrawalUrl`](/reference/telegram/functions/payments/get-star-gift-withdrawal-url/), [`payments.getStarsRevenueWithdrawalUrl`](/reference/telegram/functions/payments/get-stars-revenue-withdrawal-url/), `stats.getBroadcastRevenueWithdrawalUrl` (unavailable in this API snapshot)
 
 ## Python error class
 
@@ -30,14 +29,4 @@ from miniproto.errors import SessionTooFresh
 
 Public access: `miniproto.errors.SessionTooFresh`.
 
-## Provenance
-
-- structural source: `tdlib`
-- RPC error source: https://core.telegram.org/api/errors
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

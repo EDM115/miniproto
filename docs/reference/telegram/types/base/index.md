@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: base"
-description: "Layer 234 index of 1400 canonical Telegram types in the base namespace from tdlib."
+description: "Telegram types in the base namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.base"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 base types
-
-Selected canonical types in this namespace: 1400.
 
 ## Declarations
 

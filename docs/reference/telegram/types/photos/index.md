@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: photos"
-description: "Layer 234 index of 3 canonical Telegram types in the photos namespace from tdlib."
+description: "Telegram types in the photos namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.photos"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "photos"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 photos types
-
-Selected canonical types in this namespace: 3.
 
 ## Declarations
 

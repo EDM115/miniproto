@@ -5,8 +5,6 @@ slug: /guides/proxies-and-datacenters
 generated: false
 ---
 
-# Proxies and datacenters
-
 Set a proxy on `TransportConfig` and pass that transport configuration into `ClientConfig`. The current transport accepts HTTP(S), SOCKS and SOCKS5 URLs, including optional user information when the selected scheme supports it.
 
 ```python
@@ -29,4 +27,4 @@ Migration keeps the source active while exporting authorization, preparing the t
 
 Media lanes are deliberately separate. Cross-DC media uses per-DC authentication/import state and a file migration resolves the media pool for the indicated DC without moving the primary session's DC or authorization key. This separation prevents a media transfer from silently changing where ordinary RPCs are sent. It also means main-session migration behavior does not imply that a media lane will reuse main-session credentials or retry an arbitrary transfer identically.
 
-For upload/download controls, CDN integrity behavior and resource schedulers, use [the media guide](../media.md). If a connection issue appears only through a proxy, first preserve the failure type and target DC in a redacted log, then reproduce with the smallest permitted configuration; avoid treating a proxy transport failure as proof that account authorization or session migration is wrong.
+For upload/download controls, CDN integrity behavior and resource schedulers, use [the media guide](./media.md). If a connection issue appears only through a proxy, first preserve the failure type and target DC in a redacted log, then reproduce with the smallest permitted configuration; avoid treating a proxy transport failure as proof that account authorization or session migration is wrong.

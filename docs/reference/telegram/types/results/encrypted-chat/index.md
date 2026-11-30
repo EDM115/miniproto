@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: EncryptedChat"
-description: "Layer 234 result-family index for 5 canonical constructors returning EncryptedChat from tdlib."
+description: "Telegram constructors returning EncryptedChat."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.EncryptedChat"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `EncryptedChat`
-
-Selected canonical constructors in this family: 5.
 
 ## Constructors
 

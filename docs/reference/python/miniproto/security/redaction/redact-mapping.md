@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.security.redaction.redact_mapping"
 source_path: "src/miniproto/security/redaction.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L85"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L93"
 aliases: ["miniproto.security.redact_mapping"]
 module: "miniproto.security.redaction"
 ---
@@ -22,8 +22,8 @@ Return a recursively sanitized copy of a mapping.
 
 **Parameters:**
 
-- **data** (<code>[Mapping](#collections.abc.Mapping)[[Any](#typing.Any), [Any](#typing.Any)]</code>) – Mapping whose keys and nested values may contain credentials.
+- **data** (<code>Mapping[Any, Any]</code>) – Mapping whose keys and nested values may contain credentials.
 
 **Returns:**
 
-- <code>[dict](#dict)[[str](#str), [Any](#typing.Any)]</code> – A string-keyed mapping with recognized sensitive values replaced.
+- <code>dict[str, Any]</code> – A string-keyed mapping with recognized sensitive values replaced.

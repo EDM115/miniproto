@@ -590,22 +590,26 @@ def _python_bindings(
         if binding is not None:
             direct[item_id] = binding
     bindings = dict(direct)
-    unresolved = set(local_ids)
-    while unresolved:
-        progressed = False
-        for item_id in tuple(unresolved):
-            parent_id = parent_ids.get(item_id)
-            if parent_id is not None and parent_id in bindings and _item_kind(index[item_id]) == "function":
-                bindings[item_id] = _python_method_binding(
-                    index[item_id],
-                    source_root=source_root,
-                    parent_binding=bindings[parent_id],
-                    fallback_name=str(index[item_id].get("name") or qualified_names[item_id]),
-                )
-                progressed = True
-            unresolved.remove(item_id)
-        if not progressed:
-            break
+    for item_id in local_ids:
+        parent_id = parent_ids.get(item_id)
+        if parent_id is None or parent_id not in direct or _item_kind(index[item_id]) != "function":
+            continue
+        item = index[item_id]
+        source_path = _source_path(item)
+        line = _source_line(item)
+        if not source_path or not line:
+            continue
+        prefix = "\n".join((source_root / source_path).read_text(encoding="utf-8").splitlines()[:line])
+        # Ordinary inherent impls on a pyclass are private to Rust
+        impls = list(re.finditer(r"(?m)^((?:[ \t]*#\[[^\n]*\]\s*\n)*)[ \t]*impl(?:\s|<)", prefix))
+        if not impls or not re.search(r"#\[(?:pyo3::)?pymethods\b", impls[-1][1]):
+            continue
+        bindings[item_id] = _python_method_binding(
+            item,
+            source_root=source_root,
+            parent_binding=direct[parent_id],
+            fallback_name=str(item.get("name") or qualified_names[item_id]),
+        )
     return bindings
 
 
@@ -880,7 +884,11 @@ def _module_body(
         Normalized module body retaining converter-rendered prose while collapsing links to deliberately unpublished modules.
     """
     published_child_slugs = {_slug(qualified_names[child].rsplit("::", 1)[-1]) for child in children}
-    filtered_markdown = _filter_unpublished_module_links(rendered_markdown, published_child_slugs=published_child_slugs)
+    # The standalone renderer links its tables of contents to its own heading IDs
+    markdown = re.sub(
+        r"^## (?:Contents|Quick Reference)\n.*?(?=^##? |\Z)", "", rendered_markdown, flags=re.MULTILINE | re.DOTALL
+    )
+    filtered_markdown = _filter_unpublished_module_links(markdown, published_child_slugs=published_child_slugs)
     item_links = "\n".join(
         f"- [`{qualified_names[child]}`](./{_slug(qualified_names[child].rsplit('::', 1)[-1])}/)" for child in children
     )
@@ -890,9 +898,25 @@ def _module_body(
         (
             _provenance_body(item=item, source_path=source_path, source_url=source_url, python_binding=None),
             "## Documented items\n\n" + item_links,
-            "## cargo-docs-md rendering\n\n" + filtered_markdown.strip(),
+            _normalize_cargo_headings(filtered_markdown),
         )
     )
+
+
+def _normalize_cargo_headings(markdown: str) -> str:
+    """Fit renderer headings inside a Starlight page while preserving code examples.
+
+    Args:
+        markdown: A module or item fragment emitted by cargo-docs-md.
+
+    Returns:
+        Markdown whose title comes from frontmatter and whose Rustdoc sections sit below item headings.
+    """
+    sections = markdown.strip().split("```")
+    for index in range(0, len(sections), 2):
+        prose = re.sub(r"(?m)^# (?:Module|Crate) `[^`]+`\s*\n", "", sections[index])
+        sections[index] = re.sub(r"(?m)^# ", "#### ", prose)
+    return "```".join(sections).strip()
 
 
 def _filter_unpublished_module_links(markdown: str, *, published_child_slugs: set[str]) -> str:
@@ -955,7 +979,7 @@ def _item_body(
         if arguments:
             argument_lines = "\n".join(f"- `{name}`: {descriptions[name]}" for name in arguments)
             sections.append("## Arguments\n\n" + argument_lines)
-    sections.append("## cargo-docs-md rendering\n\n" + rendered_markdown.strip())
+    sections.append(_normalize_cargo_headings(rendered_markdown))
     return "\n\n".join(sections)
 
 

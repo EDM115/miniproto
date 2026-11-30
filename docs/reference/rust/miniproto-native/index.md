@@ -24,24 +24,9 @@ python_visible: false
 - [`miniproto_native::tl`](./tl/)
 - [`miniproto_native::transport`](./transport/)
 
-## cargo-docs-md rendering
-
-# Crate `miniproto_native`
-
 Bundled PyO3 acceleration module for [`miniproto`](https://pypi.org/project/miniproto/).
 
 Python imports this crate as `miniproto._native` for cryptography, encrypted MTProto envelopes, selected TL codecs and TCP framing. Python wrappers select these functions or their fallbacks per operation.
-
-## Quick Reference
-
-| Item | Kind | Description |
-|------|------|-------------|
-| [`crypto`](#crypto) | mod | Registers cryptographic Python callables. |
-| [`generated_tl`](#generated-tl) | mod | Generated TL constructor metadata and field specifications. |
-| [`mtproto`](#mtproto) | mod | Registers encrypted MTProto message-envelope callables. |
-| [`tl`](#tl) | mod | Registers primitive and generated fast-path TL codec callables. |
-| [`transport`](#transport) | mod | Registers TCP transport framing callables and the stateful codec class. |
-| [`_native`](#native) | fn | Initializes Python module `miniproto._native`. |
 
 ## Modules
 
@@ -65,6 +50,6 @@ Initializes Python module `miniproto._native`.
 
 `gil_used = false` declares support for free-threaded Python. Python-object access still requires an attached thread, which holds the GIL on GIL-enabled builds. Selected exports detach for native work. Registration errors propagate as Python exceptions.
 
-# Arguments
+#### Arguments
 
 - `m`: The newly-created `miniproto._native` Python module receiving the registered exports.

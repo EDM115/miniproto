@@ -1,6 +1,6 @@
 ---
 title: "bots.getPreviewInfo"
-description: "No description provided by the pinned schema."
+description: "Telegram function bots.getPreviewInfo returning bots.PreviewInfo."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "bots.getPreviewInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "bots"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x423ab3ad"
 ---
-
-# `bots.getPreviewInfo`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,8 +28,8 @@ bots.getPreviewInfo#423ab3ad bot:InputUser lang_code:string = bots.PreviewInfo;
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| bot | InputUser | — | — | No description provided by the pinned schema. |
-| lang_code | string | — | — | No description provided by the pinned schema. |
+| bot | InputUser | — | — |  |
+| lang_code | string | — | — |  |
 
 ## Python binding
 
@@ -41,15 +38,6 @@ from miniproto.raw.functions import BotsGetPreviewInfo
 ```
 
 Public access: `miniproto.raw.functions.BotsGetPreviewInfo`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import BotsGetPreviewInfo
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = BotsGetPreviewInfo
-```
 
 ## Result family
 
@@ -81,14 +69,4 @@ Known selected constructors: [`bots.previewInfo`](/reference/telegram/types/bots
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

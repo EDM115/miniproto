@@ -1,6 +1,6 @@
 ---
 title: "Telegram RPC errors by name"
-description: "Layer 234 index of 818 pinned Telegram RPC errors sorted by symbolic name."
+description: "Telegram RPC errors sorted by name."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,6 +9,7 @@ qualified_name: "telegram.errors.by_name"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
+layer: 234
 schema_source: "tdlib"
 ---
 

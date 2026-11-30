@@ -9,12 +9,10 @@ The committed reference covers the maintained Python API, native Rust crate and 
 
 ## Reference families
 
-- [Python API](./reference/python/miniproto/index.md) documents maintained modules, classes, methods, functions, attributes and type aliases from static Griffe analysis. Explicitly exported aliases point back to their canonical pages.
-- [Rust API](./reference/rust/miniproto-native/index.md) documents the maintained native crate from nightly rustdoc JSON and `cargo-docs-md`, including PyO3 binding names where applicable.
-- [Telegram raw API](./reference/telegram/index.md) documents generated functions, types, RPC errors, result families and constructor relationships from the pinned layer inputs without importing generated Python modules.
+- [Python API](reference/python/miniproto/index.md) documents maintained modules, classes, methods, functions, attributes and type aliases from static Griffe analysis. Explicitly exported aliases point back to their canonical pages.
+- [Rust API](reference/rust/miniproto-native/index.md) documents the maintained native crate from nightly rustdoc JSON and `cargo-docs-md`, including PyO3 binding names where applicable.
+- [Telegram raw API](reference/telegram/index.md) documents generated functions, types, RPC errors, result families and constructor relationships from the pinned layer inputs without importing generated Python modules.
 
-## Reading generated pages
+## Source and provenance
 
-Every generated page identifies its language, reference kind, qualified name and source provenance in frontmatter and searchable metadata. Python and Rust parameter descriptions come from maintained docstrings or doc comments. Telegram parameter and result descriptions come from the pinned schema and project-owned relationship manifest; they do not invent behavioral guarantees absent from Telegram's definitions.
-
-The checked-in [reference manifest](https://github.com/EDM115/miniproto/blob/master/docs/reference/manifest.json) records page counts, routes, source paths and content hashes. Run `miniproto-docs --check` to compare generated pages with their current sources and pinned schema inputs.
+Every reference page links to its source. The [reference manifest](https://github.com/EDM115/miniproto/blob/master/docs/reference/manifest.json) lists generated routes and content hashes. To check the committed tree from a checkout, run `uv run poe docs --check`.

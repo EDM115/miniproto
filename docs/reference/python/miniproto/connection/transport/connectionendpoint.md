@@ -22,9 +22,9 @@ Validated TCP destination for an MTProto transport.
 
 **Parameters:**
 
-- **host** (<code>[str](#str)</code>) – DNS name or IP address to connect to; it must not be empty.
-- **port** (<code>[int](#int)</code>) – TCP port in the inclusive range 1 through 65535.
+- **host** (<code>str</code>) – DNS name or IP address to connect to; it must not be empty.
+- **port** (<code>int</code>) – TCP port in the inclusive range 1 through 65535.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If either endpoint component is invalid.
+- <code>ValueError</code> – If either endpoint component is invalid.

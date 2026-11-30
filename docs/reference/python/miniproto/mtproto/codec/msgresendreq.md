@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.mtproto.codec.MsgResendReq"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L134"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L140"
 aliases: ["miniproto.mtproto.MsgResendReq"]
 module: "miniproto.mtproto.codec"
 ---
@@ -18,8 +18,8 @@ module: "miniproto.mtproto.codec"
 MsgResendReq(msg_ids: tuple[int, ...]) -> None
 ```
 
-MTProto ``msg_resend_req`` body requesting retransmission of message IDs.
+MTProto `msg_resend_req` body requesting retransmission of message IDs.
 
 **Attributes:**
 
-- [**msg_ids**](#miniproto.mtproto.codec.MsgResendReq.msg_ids) (<code>[tuple](#tuple)[[int](#int), ...]</code>) – Message IDs requested for retransmission.
+- **msg_ids** (<code>tuple[int, ...]</code>) – Message IDs requested for retransmission.

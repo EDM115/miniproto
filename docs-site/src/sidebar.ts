@@ -14,15 +14,13 @@ type SidebarGroup = {
 
 type SidebarItem = SidebarPage | SidebarGroup;
 
-type SectionSource = readonly [label: string, directory: string, rootFiles: readonly string[]];
-
 const SECTION_SOURCES = [
-  ["Start", "start", []],
-  ["Guides", "guides", ["media.md", "session-security.md"]],
-  ["Concepts", "concepts", ["raw-api.md"]],
-  ["Recipes", "recipes", []],
-  ["FAQ", "faq", []],
-] as const satisfies readonly SectionSource[];
+  ["Start", "start"],
+  ["Guides", "guides"],
+  ["Concepts", "concepts"],
+  ["Recipes", "recipes"],
+  ["FAQ", "faq"],
+] as const;
 
 const START_ORDER = new Map<string, number>(
   [
@@ -32,26 +30,19 @@ const START_ORDER = new Map<string, number>(
     "/start/authentication/",
     "/start/high-level-operation/",
     "/start/raw-api/",
-    "/start/examples/",
   ].map((route, index) => [route, index]),
 );
 
 /** Build complete handwritten navigation plus compact raw-reference entry points. */
 export function buildDocumentationSidebar({ docsRoot }: { docsRoot: string }): SidebarItem[] {
   const root = path.resolve(docsRoot);
-  const sections = SECTION_SOURCES.map(([label, directory, rootFiles]) => ({
+  const sections = SECTION_SOURCES.map(([label, directory]) => ({
     label,
-    items: [
-      ...pagesIn(path.join(root, directory)),
-      ...rootFiles.map((fileName) => pageFrom(path.join(root, fileName))),
-    ].toSorted((left, right) => comparePages(left, right, directory)),
-  }));
-  const projectPages = [
-    ...pagesIn(path.join(root, "project")),
-    ...["development.md", "faked-methods.md"].map((fileName) =>
-      pageFrom(path.join(root, fileName)),
+    items: pagesIn(path.join(root, directory)).toSorted((left, right) =>
+      comparePages(left, right, directory),
     ),
-  ];
+  }));
+  const projectPages = pagesIn(path.join(root, "project"));
   const codebasePages = pagesIn(path.join(root, "codebase"));
 
   return [

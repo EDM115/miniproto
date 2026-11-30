@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: users"
-description: "Layer 234 index of 7 canonical Telegram functions in the users namespace from tdlib."
+description: "Telegram functions in the users namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.functions.users"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "users"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 users functions
-
-Selected canonical functions in this namespace: 7.
 
 ## Declarations
 

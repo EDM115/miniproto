@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: InlineButtonType"
-description: "Layer 234 result-family index for 12 canonical constructors returning InlineButtonType from tdlib."
+description: "Telegram constructors returning InlineButtonType."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.InlineButtonType"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `InlineButtonType`
-
-Selected canonical constructors in this family: 12.
 
 ## Constructors
 

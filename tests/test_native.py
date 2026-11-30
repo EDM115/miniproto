@@ -9,7 +9,7 @@ import pytest
 
 import miniproto._native_fallback as fallback
 import miniproto.crypto.native as native_module
-from miniproto.crypto import native_available, xor_bytes
+from miniproto.crypto import xor_bytes
 
 _MT_PROTO_AUTH_KEY = bytes(range(256))
 
@@ -35,10 +35,6 @@ def test_xor_bytes_matches_expected_result() -> None:
 def test_xor_bytes_rejects_length_mismatch() -> None:
     with pytest.raises(ValueError, match="same length"):
         xor_bytes(b"a", b"bb")
-
-
-def test_native_available_returns_bool() -> None:
-    assert isinstance(native_available(), bool)
 
 
 @pytest.mark.parametrize("backend", ["fallback", "native"])

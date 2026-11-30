@@ -1,6 +1,6 @@
 ---
 title: "channelParticipantBanned"
-description: "No description provided by the pinned schema."
+description: "Telegram type channelParticipantBanned returning ChannelParticipant."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "channelParticipantBanned"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xd5f0ad91"
 ---
-
-# `channelParticipantBanned`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,13 +28,13 @@ channelParticipantBanned#d5f0ad91 flags:# left:flags.0?true peer:Peer kicked_by:
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| left | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| peer | Peer | — | — | No description provided by the pinned schema. |
-| kicked_by | long | — | — | No description provided by the pinned schema. |
-| date | int | — | — | No description provided by the pinned schema. |
-| banned_rights | ChatBannedRights | — | — | No description provided by the pinned schema. |
-| rank | flags.2?string | flags.2 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| left | flags.0?true | flags.0 | — |  |
+| peer | Peer | — | — |  |
+| kicked_by | long | — | — |  |
+| date | int | — | — |  |
+| banned_rights | ChatBannedRights | — | — |  |
+| rank | flags.2?string | flags.2 | — |  |
 
 ## Flags
 
@@ -54,15 +51,6 @@ from miniproto.raw.types import ChannelParticipantBanned
 
 Public access: `miniproto.raw.types.ChannelParticipantBanned`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import ChannelParticipantBanned
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = ChannelParticipantBanned
-```
-
 ## Result family
 
 [`ChannelParticipant`](/reference/telegram/types/results/channel-participant/)
@@ -73,14 +61,4 @@ constructor_type = ChannelParticipantBanned
 - Related constructors: [`channelParticipant`](/reference/telegram/types/base/channel-participant/), [`channelParticipantAdmin`](/reference/telegram/types/base/channel-participant-admin/), [`channelParticipantCreator`](/reference/telegram/types/base/channel-participant-creator/), [`channelParticipantLeft`](/reference/telegram/types/base/channel-participant-left/), [`channelParticipantSelf`](/reference/telegram/types/base/channel-participant-self/)
 - Accepted by: [`channelAdminLogEventActionParticipantInvite`](/reference/telegram/types/base/channel-admin-log-event-action-participant-invite/), [`channelAdminLogEventActionParticipantSubExtend`](/reference/telegram/types/base/channel-admin-log-event-action-participant-sub-extend/), [`channelAdminLogEventActionParticipantToggleAdmin`](/reference/telegram/types/base/channel-admin-log-event-action-participant-toggle-admin/), [`channelAdminLogEventActionParticipantToggleBan`](/reference/telegram/types/base/channel-admin-log-event-action-participant-toggle-ban/), [`channels.channelParticipant`](/reference/telegram/types/channels/channel-participant/), [`channels.channelParticipants`](/reference/telegram/types/channels/channel-participants/), [`updateChannelParticipant`](/reference/telegram/types/base/update-channel-participant/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.decrypt_server_dh_answer"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L797"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L800"
 aliases: ["miniproto.auth.decrypt_server_dh_answer"]
 module: "miniproto.auth.key_exchange"
 ---
@@ -22,11 +22,11 @@ Decrypt, integrity-check and decode Telegram's encrypted DH inner payload.
 
 **Parameters:**
 
-- **encrypted_answer** (<code>[bytes](#bytes)</code>) – AES-IGE ciphertext returned in ``server_DH_params_ok``.
-- **new_nonce** (<code>[int](#int)</code>) – Fresh client nonce used to derive the temporary cipher key.
-- **server_nonce** (<code>[int](#int)</code>) – Server nonce used to derive the temporary cipher key.
+- **encrypted_answer** (<code>bytes</code>) – AES-IGE ciphertext returned in `server_DH_params_ok`.
+- **new_nonce** (<code>int</code>) – Fresh client nonce used to derive the temporary cipher key.
+- **server_nonce** (<code>int</code>) – Server nonce used to derive the temporary cipher key.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If ciphertext is too short or no SHA-1-prefixed payload validates.
-- <code>[TLCodecError](#miniproto.tl.codec.TLCodecError)</code> – If the validated payload does not decode as server DH inner data.
+- <code>ValueError</code> – If ciphertext is too short or no SHA-1-prefixed payload validates.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the validated payload does not decode as server DH inner data.

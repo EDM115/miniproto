@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.manager.UpdateManager.sync_state"
 source_path: "src/miniproto/updates/manager.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L296"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L439"
 aliases: ["miniproto.updates.UpdateManager.sync_state"]
 module: "miniproto.updates.manager"
 ---
@@ -22,9 +22,9 @@ Fetch Telegram's current global update state and persist it atomically.
 
 **Returns:**
 
-- <code>[UpdateCursor](#miniproto.updates.state.UpdateCursor)</code> – The loaded cursor after replacing its global PTS, QTS, sequence and date fields.
+- <code>[UpdateCursor](/reference/python/miniproto/updates/state/updatecursor/)</code> – The loaded cursor after replacing its global PTS, QTS, sequence and date fields.
 
 **Raises:**
 
-- <code>[TypeError](#TypeError)</code> – If ``updates.getState`` does not return ``updates.State``.
-- <code>[Exception](#Exception)</code> – Propagates RPC and session-storage failures.
+- <code>TypeError</code> – If `updates.getState` does not return `updates.State`.
+- <code>Exception</code> – Propagates RPC and session-storage failures.

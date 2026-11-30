@@ -22,8 +22,8 @@ Convert raw Telegram DC options to immutable session-model options.
 
 **Parameters:**
 
-- **raw_options** (<code>[Iterable](#collections.abc.Iterable)[[RawDCOption](#miniproto.auth.dc.RawDCOption)]</code>) – Decoded Telegram configuration options.
+- **raw_options** (<code>Iterable[RawDCOption]</code>) – Decoded Telegram configuration options.
 
 **Returns:**
 
-- <code>[tuple](#tuple)[[DCOption](#miniproto.session.models.DCOption), ...]</code> – Equivalent session options with optional raw flags normalized to booleans.
+- <code>tuple[[DCOption](/reference/python/miniproto/session/models/dcoption/), ...]</code> – Equivalent session options with optional raw flags normalized to booleans.

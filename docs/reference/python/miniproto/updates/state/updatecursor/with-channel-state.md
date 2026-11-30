@@ -22,6 +22,6 @@ Return a cursor with one channel's PTS state replaced or added.
 
 **Parameters:**
 
-- **channel_id** (<code>[int](#int)</code>) – Telegram channel identifier whose cursor is updated.
-- **pts** (<code>[int](#int)</code>) – Replacement channel persistent timestamp.
-- **date** (<code>[datetime](#datetime.datetime) | [int](#int) | [float](#float) | [str](#str) | None</code>) – Optional channel datetime/string/Unix timestamp; aware values retain their timezone.
+- **channel_id** (<code>int</code>) – Telegram channel identifier whose cursor is updated.
+- **pts** (<code>int</code>) – Replacement channel persistent timestamp.
+- **date** (<code>datetime | int | float | str | None</code>) – Optional channel datetime/string/Unix timestamp; aware values retain their timezone.

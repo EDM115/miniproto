@@ -557,11 +557,14 @@ class AuthKeyExchange:
         if server_params.nonce != nonce or server_params.server_nonce != res_pq.server_nonce:
             raise ValueError("server_DH_params nonces do not match")
         if isinstance(server_params, ServerDHParamsFail):
+            expected_hash = int.from_bytes(sha1_digest(_int_to_le(new_nonce, 32))[-16:], "little")
+            if server_params.new_nonce_hash != expected_hash:
+                raise ValueError("server_DH_params_fail new_nonce_hash verification failed")
             raise ValueError("server rejected req_DH_params")
         server_inner = decrypt_server_dh_answer(
             server_params.encrypted_answer, new_nonce=new_nonce, server_nonce=res_pq.server_nonce
         )
-        _validate_dh_inner(server_inner, nonce=nonce, server_nonce=res_pq.server_nonce)
+        await asyncio.to_thread(_validate_dh_inner, server_inner, nonce=nonce, server_nonce=res_pq.server_nonce)
         dh_prime = int.from_bytes(server_inner.dh_prime, "big", signed=False)
         g_a = int.from_bytes(server_inner.g_a, "big", signed=False)
         retry_id = 0

@@ -22,13 +22,13 @@ Build the request payload required to verify an account password.
 
 **Parameters:**
 
-- **password** (<code>[str](#str)</code>) – Plain-text password supplied by the caller; it is only used to derive the proof.
-- **password_state** (<code>[AccountPassword](#miniproto.raw.types.AccountPassword)</code>) – Current Telegram password configuration and SRP parameters.
+- **password** (<code>str</code>) – Plain-text password supplied by the caller; it is only used to derive the proof.
+- **password_state** (<code>AccountPassword</code>) – Current Telegram password configuration and SRP parameters.
 
 **Returns:**
 
-- <code>[InputCheckPasswordEmpty](#miniproto.raw.types.InputCheckPasswordEmpty) | [InputCheckPasswordSRP](#miniproto.raw.types.InputCheckPasswordSRP)</code> – An empty password check when no password is configured, otherwise a freshly randomized SRP proof.
+- <code>InputCheckPasswordEmpty | InputCheckPasswordSRP</code> – An empty password check when no password is configured, otherwise a freshly randomized SRP proof.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If Telegram supplies unsupported, incomplete or cryptographically invalid SRP parameters.
+- <code>ValueError</code> – If Telegram supplies unsupported, incomplete or cryptographically invalid SRP parameters.

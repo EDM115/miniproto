@@ -1,6 +1,6 @@
 ---
 title: "channelAdminLogEventsFilter"
-description: "No description provided by the pinned schema."
+description: "Telegram type channelAdminLogEventsFilter returning ChannelAdminLogEventsFilter."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "channelAdminLogEventsFilter"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xea107ae4"
 ---
-
-# `channelAdminLogEventsFilter`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,27 +28,27 @@ channelAdminLogEventsFilter#ea107ae4 flags:# join:flags.0?true leave:flags.1?tru
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| join | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| leave | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| invite | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| ban | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| unban | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| kick | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| unkick | flags.6?true | flags.6 | — | No description provided by the pinned schema. |
-| promote | flags.7?true | flags.7 | — | No description provided by the pinned schema. |
-| demote | flags.8?true | flags.8 | — | No description provided by the pinned schema. |
-| info | flags.9?true | flags.9 | — | No description provided by the pinned schema. |
-| settings | flags.10?true | flags.10 | — | No description provided by the pinned schema. |
-| pinned | flags.11?true | flags.11 | — | No description provided by the pinned schema. |
-| edit | flags.12?true | flags.12 | — | No description provided by the pinned schema. |
-| delete | flags.13?true | flags.13 | — | No description provided by the pinned schema. |
-| group_call | flags.14?true | flags.14 | — | No description provided by the pinned schema. |
-| invites | flags.15?true | flags.15 | — | No description provided by the pinned schema. |
-| send | flags.16?true | flags.16 | — | No description provided by the pinned schema. |
-| forums | flags.17?true | flags.17 | — | No description provided by the pinned schema. |
-| sub_extend | flags.18?true | flags.18 | — | No description provided by the pinned schema. |
-| edit_rank | flags.19?true | flags.19 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| join | flags.0?true | flags.0 | — |  |
+| leave | flags.1?true | flags.1 | — |  |
+| invite | flags.2?true | flags.2 | — |  |
+| ban | flags.3?true | flags.3 | — |  |
+| unban | flags.4?true | flags.4 | — |  |
+| kick | flags.5?true | flags.5 | — |  |
+| unkick | flags.6?true | flags.6 | — |  |
+| promote | flags.7?true | flags.7 | — |  |
+| demote | flags.8?true | flags.8 | — |  |
+| info | flags.9?true | flags.9 | — |  |
+| settings | flags.10?true | flags.10 | — |  |
+| pinned | flags.11?true | flags.11 | — |  |
+| edit | flags.12?true | flags.12 | — |  |
+| delete | flags.13?true | flags.13 | — |  |
+| group_call | flags.14?true | flags.14 | — |  |
+| invites | flags.15?true | flags.15 | — |  |
+| send | flags.16?true | flags.16 | — |  |
+| forums | flags.17?true | flags.17 | — |  |
+| sub_extend | flags.18?true | flags.18 | — |  |
+| edit_rank | flags.19?true | flags.19 | — |  |
 
 ## Flags
 
@@ -86,15 +83,6 @@ from miniproto.raw.types import ChannelAdminLogEventsFilter
 
 Public access: `miniproto.raw.types.ChannelAdminLogEventsFilter`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import ChannelAdminLogEventsFilter
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = ChannelAdminLogEventsFilter
-```
-
 ## Result family
 
 [`ChannelAdminLogEventsFilter`](/reference/telegram/types/results/channel-admin-log-events-filter/)
@@ -104,14 +92,4 @@ constructor_type = ChannelAdminLogEventsFilter
 - Result family: [`ChannelAdminLogEventsFilter`](/reference/telegram/types/results/channel-admin-log-events-filter/)
 - Accepted by: [`channels.getAdminLog`](/reference/telegram/functions/channels/get-admin-log/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

@@ -5,8 +5,6 @@ slug: /project/codebase/architecture/
 generated: false
 ---
 
-# Codebase architecture
-
 ## Architectural style
 
 `miniproto` is a modular asynchronous protocol core organized by domain boundary rather than a controller/service/repository web stack. One public `Client` coordinates explicit components for auth, storage, peer resolution, invocation, sender/transport, updates and media. Telegram schema generation and native acceleration are build-time/runtime adapters around that Python policy layer.
@@ -45,7 +43,7 @@ Media requests use the same invocation/sender machinery through dedicated per-op
 | Transport/framing  | Proxy connection, streams, wire-frame encoding and chunk pumping                    | RPC meaning                                                    | `src/miniproto/connection/transport.py`, `src/miniproto/connection/framing.py` |
 | Session/storage    | Typed state, atomic per-domain encrypted persistence, portable formats              | Network authorization operations                               | `src/miniproto/session/`                                                       |
 | Updates/peers      | Gap recovery, cursor/deduplication, queues/handlers, indexed access-hash resolution | Application work queues or exactly-once side effects           | `src/miniproto/updates/`, `src/miniproto/peers.py`                             |
-| Media              | Upload/download/CDN/hash/scheduler/pool primitives                                  | Framework-level albums, thumbnailing or bound message methods | `src/miniproto/media/`, `docs/media.md`                                        |
+| Media              | Upload/download/CDN/hash/scheduler/pool primitives                                  | Framework-level albums, thumbnailing or bound message methods | `src/miniproto/media/`, `docs/guides/media.md`                                        |
 | Schema tooling/raw | Pinned structural truth and deterministic generated bindings                        | Handwritten patches to generated classes                       | `tools/schema/`, `src/miniproto/raw/`                                          |
 | Native adapter     | Capability probes, parity-preserving routing, PyO3 operations                       | Public lifecycle policy                                        | `src/miniproto/crypto/native.py`, `rust/miniproto/src/`                        |
 | Observability      | Opt-in local logs, metrics sinks, resource snapshots, redaction                     | Network telemetry export                                       | `src/miniproto/observability.py`, `src/miniproto/security/redaction.py`        |
@@ -69,7 +67,7 @@ Media requests use the same invocation/sender machinery through dedicated per-op
 ## Known architectural risks
 
 - `src/miniproto/client.py`, `src/miniproto/connection/sender.py` and `src/miniproto/media/download.py` are large, high-churn orchestration files. Cross-cutting lifecycle changes can violate ownership in more than one subsystem; use focused fake-server/cancellation tests before the complete suite.
-- Generated Layer 234 code is large and upstream-driven. Hand edits or a source-precedence mistake can create broad API drift; only the pinned multi-source generator and offline stale check are authoritative.
+- Generated TL code is large and upstream-driven. Hand edits or a source-precedence mistake can create broad API drift; only the pinned multi-source generator and offline stale check are authoritative.
 - Session/peer/update correctness spans async and thread locks plus encrypted SQLite transactions. New read-modify-write paths must use atomic mutations and preserve the established lock order.
 - Native and fallback implementations can diverge by platform or interpreter even when one local benchmark is green. Parity tests and cross-platform benchmark evidence remain mandatory before changing routing.
 
@@ -84,3 +82,11 @@ Media requests use the same invocation/sender machinery through dedicated per-op
 - `src/miniproto/media/scheduler.py`
 - `tools/schema/generate.py`
 - `tools/docs/__main__.py`
+
+## State and concurrency
+
+Keep each session read-modify-write inside `SessionStorage.mutate()`. The transform receives the latest state under the backend lock and returns the new state synchronously. Do network work before entering it. Commit related cursor and duplicate-detection fields together. A failed transform must leave the prior state and domain revisions intact. Treat peer-cache indexes as derived data and invalidate them when the peer revision changes.
+
+A public RPC reserves one pending slot per sender until the caller receives a result, raises or cancels. A replay can assign a second message ID to that request, but both aliases share its slot. Configure the number of slots with `ClientConfig.max_pending_rpcs`. See the [raw API guide](../concepts/raw-api.md#bound-concurrent-calls) for caller-side concurrency control.
+
+Callers own tasks they start to consume updates or process media. The client owns its sender, scheduler registrations and auxiliary connections. A setup path must clean up resources it owns until it transfers them to the client.

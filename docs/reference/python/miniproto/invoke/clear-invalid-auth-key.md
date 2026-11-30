@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.clear_invalid_auth_key"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L578"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L633"
 module: "miniproto.invoke"
 ---
 
@@ -21,6 +21,6 @@ Atomically clear rejected origin credentials, preserving replacements and unrela
 
 **Parameters:**
 
-- **storage** (<code>[SessionStorage](#miniproto.session.storage.SessionStorage)</code>) – Session storage to mutate.
-- **config** (<code>[ClientConfig](#miniproto.config.ClientConfig)</code>) – Supplies the fallback DC when parsing a legacy session mapping.
-- **expected_auth_key** (<code>[AuthKey](#miniproto.session.models.AuthKey) | None</code>) – Rejected key and owning DC to compare atomically. Omission explicitly clears the current primary key and user without comparing provenance.
+- **storage** (<code>[SessionStorage](/reference/python/miniproto/session/storage/sessionstorage/)</code>) – Session storage to mutate.
+- **config** (<code>[ClientConfig](/reference/python/miniproto/config/clientconfig/)</code>) – Supplies the fallback DC when parsing a legacy session mapping.
+- **expected_auth_key** (<code>[AuthKey](/reference/python/miniproto/session/models/authkey/) | None</code>) – Rejected key and owning DC to compare atomically. Omission explicitly clears the current primary key and user without comparing provenance.

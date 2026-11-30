@@ -980,16 +980,6 @@ def _extract_tl_schema_from_html(schema_html: str) -> str | None:
     return None
 
 
-def _extract_schema_layer(schema_html: str) -> int | None:
-    """Return the highest layer marker found in core schema HTML.
-
-    Args:
-        schema_html: Core schema documentation HTML.
-    """
-    layers = _extract_layers(schema_html)
-    return max(layers) if layers else None
-
-
 def _extract_changelog_latest_layer(layers_html: str) -> int | None:
     """Return the highest layer marker found in changelog HTML.
 

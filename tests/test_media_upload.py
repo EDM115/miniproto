@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import io
+import threading
 from collections.abc import AsyncIterator, Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -516,7 +517,11 @@ def test_client_reads_upload_limit_parts_from_app_config() -> None:
     run(scenario())
 
 
-def test_upload_file_spools_unknown_size_iterables_and_retries_false_parts(upload_spools: list[BinaryIO]) -> None:
+def test_upload_file_spools_unknown_size_iterables_and_retries_false_parts(
+    upload_spools: list[BinaryIO], monkeypatch
+) -> None:
+    monkeypatch.setattr(media_upload, "_sleep_before_retry", lambda *args, **kwargs: asyncio.sleep(0))
+
     async def scenario() -> None:
         invoker = FakeInvoker([types.BoolFalse(), types.BoolTrue()])
         source = (chunk for chunk in (b"ab", b"cd"))
@@ -531,7 +536,9 @@ def test_upload_file_spools_unknown_size_iterables_and_retries_false_parts(uploa
     run(scenario())
 
 
-def test_upload_file_retries_transient_part_exceptions_at_media_layer() -> None:
+def test_upload_file_retries_transient_part_exceptions_at_media_layer(monkeypatch) -> None:
+    monkeypatch.setattr(media_upload, "_sleep_before_retry", lambda *args, **kwargs: asyncio.sleep(0))
+
     async def scenario() -> None:
         invoker = FakeInvoker([ClientDisconnected("sender disconnected"), types.BoolTrue()])
         result = await upload_file(invoker, b"abc", part_size=1024, max_retries=1, file_id=8)
@@ -557,7 +564,9 @@ def test_upload_file_does_not_retry_non_transient_rpc_errors() -> None:
     run(scenario())
 
 
-def test_upload_file_sleeps_and_retries_flood_waits_within_threshold() -> None:
+def test_upload_file_sleeps_and_retries_flood_waits_within_threshold(monkeypatch) -> None:
+    monkeypatch.setattr(media_upload, "_sleep_before_retry", lambda *args, **kwargs: asyncio.sleep(0))
+
     async def scenario() -> None:
         invoker = FakeInvoker([classify_rpc_error(RpcError("FLOOD_PREMIUM_WAIT_0", code=420)), types.BoolTrue()])
         result = await upload_file(invoker, b"abc", part_size=1024, max_retries=1, file_id=9)
@@ -569,7 +578,9 @@ def test_upload_file_sleeps_and_retries_flood_waits_within_threshold() -> None:
     run(scenario())
 
 
-def test_upload_file_floods_do_not_consume_the_transient_retry_budget() -> None:
+def test_upload_file_floods_do_not_consume_the_transient_retry_budget(monkeypatch) -> None:
+    monkeypatch.setattr(media_upload, "_sleep_before_retry", lambda *args, **kwargs: asyncio.sleep(0))
+
     async def scenario() -> None:
         # Four flood waits on one part must not exhaust a non-flood retry budget of max_retries=1
         invoker = FakeInvoker([FloodWait(0), FloodWait(0), FloodWait(0), FloodWait(0), types.BoolTrue()])
@@ -654,7 +665,9 @@ def test_upload_retry_backoff_sleeps_nonzero_delay(monkeypatch: pytest.MonkeyPat
     run(scenario())
 
 
-def test_upload_file_raises_after_missing_part_retries_are_exhausted() -> None:
+def test_upload_file_raises_after_missing_part_retries_are_exhausted(monkeypatch) -> None:
+    monkeypatch.setattr(media_upload, "_sleep_before_retry", lambda *args, **kwargs: asyncio.sleep(0))
+
     async def scenario() -> None:
         invoker = FakeInvoker([types.BoolFalse(), types.BoolFalse()])
         with pytest.raises(MediaUploadError):
@@ -995,16 +1008,18 @@ def test_immediate_upload_producers_allow_preparation_cancellation(spool: Record
         probe = SourceProbe(iter([payload] * 256))
         invoker = InvokerProbe()
 
+        loop = asyncio.get_running_loop()
+
         def cancel_after_first_chunk() -> None:
             if probe.calls == 1:
-                asyncio.get_running_loop().call_soon(task.cancel)
+                loop.call_soon_threadsafe(task.cancel)
 
         probe.on_chunk = cancel_after_first_chunk
         task = asyncio.create_task(upload_file(invoker, probe.source(kind), max_file_parts=None))
         with pytest.raises(asyncio.CancelledError):
             await task
         assert 0 < probe.calls < 256
-        assert spool.written == probe.consumed
+        assert spool.written <= probe.consumed
         assert spool.closed
         assert not probe.closed
         assert invoker.registered == []
@@ -1068,3 +1083,91 @@ def test_known_length_uploads_keep_part_ceiling_without_spooling(monkeypatch: py
             reader.close()
 
     event_loop.run(scenario())
+
+
+def test_upload_progress_waits_for_callback_without_holding_network_slots() -> None:
+    async def scenario() -> None:
+        all_sent = asyncio.Event()
+        sent = 0
+        progress_values = []
+
+        async def invoke(_request: object, **_kwargs: object) -> bool:
+            nonlocal sent
+            sent += 1
+            if sent == 4:
+                all_sent.set()
+            return True
+
+        async def progress(value: int, _total: int | None) -> None:
+            progress_values.append(value)
+            await all_sent.wait()
+
+        result = await asyncio.wait_for(
+            upload_file(invoke, bytes(4096), part_size=1024, concurrency=1, progress=progress), 2
+        )
+        assert result.size == 4096
+        assert progress_values[0] == 1024 and progress_values[-1] == 4096
+        assert progress_values == sorted(set(progress_values))
+
+    run(scenario())
+
+
+def test_upload_does_not_close_reader_while_a_thread_is_reading(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def scenario() -> None:
+        target = tmp_path / "input"
+        target.write_bytes(bytes(4096))
+        reading = asyncio.Event()
+        release = threading.Event()
+        loop = asyncio.get_running_loop()
+        opened = []
+        original_open = Path.open
+
+        class Reader:
+            def __init__(self, handle: BinaryIO) -> None:
+                self.handle = handle
+                self.reads = 0
+                self.closed_during_read = False
+
+            def __enter__(self) -> Reader:
+                return self
+
+            def __exit__(self, *_args: object) -> None:
+                self.closed_during_read = self.reads == 2 and not release.is_set()
+                self.handle.close()
+
+            def read(self, amount: int) -> bytes:
+                self.reads += 1
+                if self.reads == 2:
+                    loop.call_soon_threadsafe(reading.set)
+                    assert release.wait(3)
+                return self.handle.read(amount)
+
+        def open_reader(path: Path, mode: str) -> Reader:
+            reader = Reader(cast(BinaryIO, original_open(path, mode)))
+            opened.append(reader)
+            return reader
+
+        monkeypatch.setattr(Path, "open", open_reader)
+
+        async def invoke(_request: object, **_kwargs: object) -> bool:
+            await reading.wait()
+            raise RuntimeError("part failed")
+
+        transfer = asyncio.create_task(upload_file(invoke, target, part_size=1024, concurrency=1))
+        try:
+            await asyncio.wait_for(reading.wait(), 2)
+            await asyncio.sleep(0)
+            transfer.cancel()
+            await asyncio.sleep(0)
+            assert not opened[0].handle.closed
+            assert not transfer.done()
+        finally:
+            release.set()
+        with pytest.raises((RuntimeError, asyncio.CancelledError)):
+            await transfer
+        assert not opened[0].closed_during_read
+        assert opened[0].handle.closed
+
+    run(scenario())

@@ -21,11 +21,11 @@ Attempt native deserialization for a generated TL constructor.
 
 **Parameters:**
 
-- **constructor_id** (<code>[int](#int)</code>) – Unsigned 32-bit TL constructor identifier.
-- **data** (<code>[bytes](#bytes) | [memoryview](#memoryview)</code>) – Wire bytes; memoryviews deliberately use the Python path.
-- **offset** (<code>[int](#int)</code>) – Initial byte offset, defaulting to ``0``.
-- **boxed** (<code>[bool](#bool)</code>) – Whether the input includes a constructor identifier.
+- **constructor_id** (<code>int</code>) – Unsigned 32-bit TL constructor identifier.
+- **data** (<code>bytes | memoryview</code>) – Wire bytes; memoryviews deliberately use the Python path.
+- **offset** (<code>int</code>) – Initial byte offset, defaulting to `0`.
+- **boxed** (<code>bool</code>) – Whether the input includes a constructor identifier.
 
 **Returns:**
 
-- <code>[tuple](#tuple)[[tuple](#tuple)[[object](#object), ...], [int](#int)] | None</code> – Decoded field values and next offset or ``None`` when no fast path applies.
+- <code>tuple[tuple[object, ...], int] | None</code> – Decoded field values and next offset or `None` when no fast path applies.

@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from struct import pack
 from typing import Any, ClassVar, Self, cast
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -114,8 +106,7 @@ class InputEncryptedFileLocation(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         return bytes(output)
 
     @classmethod
@@ -259,8 +250,7 @@ class ChannelForbidden(TLConstructor):
         if self.until_date is not None:
             flags |= 65536
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         output.extend(encode_string(self.title))
         if self.until_date is not None:
             output.extend(encode_int(self.until_date))
@@ -362,8 +352,7 @@ class MessageActionGiveawayResults(TLConstructor):
         if self.stars:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.winners_count))
-        output.extend(encode_int(self.unclaimed_count))
+        output.extend(pack("<ii", self.winners_count, self.unclaimed_count))
         return bytes(output)
 
     @classmethod
@@ -456,8 +445,7 @@ class PhotoSizeProgressive(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_string(self.type))
-        output.extend(encode_int(self.w))
-        output.extend(encode_int(self.h))
+        output.extend(pack("<ii", self.w, self.h))
         output.extend(encode_vector(self.sizes, "int"))
         return bytes(output)
 
@@ -614,7 +602,9 @@ class UploadFile(TLConstructor):
         if native is not None:
             values, cursor = native
             return cls(
-                type=materialize_empty_object(values[0]), mtime=cast(int, values[1]), bytes=cast(bytes, values[2])
+                type=materialize_empty_object(values[0], "storage.FileType"),
+                mtime=cast(int, values[1]),
+                bytes=cast(bytes, values[2]),
             ), cursor
         cursor = offset
         if boxed:
@@ -739,8 +729,7 @@ class MessageEntityUnknown(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -1560,20 +1549,24 @@ class ForumTopic(TLConstructor):
         if self.draft is not None:
             flags |= 16
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<ii", self.id, self.date))
         output.extend(encode_value("Peer", self.peer))
         output.extend(encode_string(self.title))
         output.extend(encode_int(self.icon_color))
         if self.icon_emoji_id is not None:
             output.extend(encode_long(self.icon_emoji_id))
-        output.extend(encode_int(self.top_message))
-        output.extend(encode_int(self.read_inbox_max_id))
-        output.extend(encode_int(self.read_outbox_max_id))
-        output.extend(encode_int(self.unread_count))
-        output.extend(encode_int(self.unread_mentions_count))
-        output.extend(encode_int(self.unread_reactions_count))
-        output.extend(encode_int(self.unread_poll_votes_count))
+        output.extend(
+            pack(
+                "<iiiiiii",
+                self.top_message,
+                self.read_inbox_max_id,
+                self.read_outbox_max_id,
+                self.unread_count,
+                self.unread_mentions_count,
+                self.unread_reactions_count,
+                self.unread_poll_votes_count,
+            )
+        )
         output.extend(encode_value("Peer", self.from_id))
         output.extend(encode_value("PeerNotifySettings", self.notify_settings))
         if self.draft is not None:
@@ -2359,12 +2352,17 @@ class InputMessageReadMetric(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_long(self.view_id))
-        output.extend(encode_int(self.time_in_view_ms))
-        output.extend(encode_int(self.active_time_in_view_ms))
-        output.extend(encode_int(self.height_to_viewport_ratio_permille))
-        output.extend(encode_int(self.seen_range_ratio_permille))
+        output.extend(
+            pack(
+                "<iqiiii",
+                self.msg_id,
+                self.view_id,
+                self.time_in_view_ms,
+                self.active_time_in_view_ms,
+                self.height_to_viewport_ratio_permille,
+                self.seen_range_ratio_permille,
+            )
+        )
         return bytes(output)
 
     @classmethod
@@ -2545,8 +2543,7 @@ class PaymentsStarGiftOnchainOfferTxMessage(TLConstructor):
             flags |= 1
         output.extend(encode_int(flags))
         output.extend(encode_string(self.destination))
-        output.extend(encode_long(self.value))
-        output.extend(encode_int(self.mode))
+        output.extend(pack("<qi", self.value, self.mode))
         output.extend(encode_bytes(self.body))
         if self.init_state is not None:
             output.extend(encode_value("payments.StarGiftOnchainOfferTxInitState", self.init_state))

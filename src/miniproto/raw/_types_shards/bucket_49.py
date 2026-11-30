@@ -3,31 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -232,8 +226,7 @@ class MessageEntityCode(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -1089,13 +1082,10 @@ class ConnectedBotStarRef(TLConstructor):
             flags |= 1
         output.extend(encode_int(flags))
         output.extend(encode_string(self.url))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.bot_id))
-        output.extend(encode_int(self.commission_permille))
+        output.extend(pack("<iqi", self.date, self.bot_id, self.commission_permille))
         if self.duration_months is not None:
             output.extend(encode_int(self.duration_months))
-        output.extend(encode_long(self.participants))
-        output.extend(encode_long(self.revenue))
+        output.extend(pack("<qq", self.participants, self.revenue))
         return bytes(output)
 
     @classmethod

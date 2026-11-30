@@ -7,7 +7,7 @@ language: "python"
 kind: "attribute"
 qualified_name: "miniproto.media.upload.BIG_FILE_THRESHOLD"
 source_path: "src/miniproto/media/upload.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/upload.py#L28"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/upload.py#L29"
 aliases: ["miniproto.media.BIG_FILE_THRESHOLD"]
 module: "miniproto.media.upload"
 ---

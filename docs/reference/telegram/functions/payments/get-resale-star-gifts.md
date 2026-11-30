@@ -1,6 +1,6 @@
 ---
 title: "payments.getResaleStarGifts"
-description: "No description provided by the pinned schema."
+description: "Telegram function payments.getResaleStarGifts returning payments.ResaleStarGifts."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "payments.getResaleStarGifts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x7a5fa236"
 ---
-
-# `payments.getResaleStarGifts`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,18 +28,18 @@ payments.getResaleStarGifts#7a5fa236 flags:# sort_by_price:flags.1?true sort_by_
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| sort_by_price | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| sort_by_num | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| for_craft | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| stars_only | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| ton_only | flags.6?true | flags.6 | — | No description provided by the pinned schema. |
-| fragment_only | flags.7?true | flags.7 | — | No description provided by the pinned schema. |
-| attributes_hash | flags.0?long | flags.0 | — | No description provided by the pinned schema. |
-| gift_id | long | — | — | No description provided by the pinned schema. |
-| attributes | flags.3?Vector<StarGiftAttributeId> | flags.3 | — | No description provided by the pinned schema. |
-| offset | string | — | — | No description provided by the pinned schema. |
-| limit | int | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| sort_by_price | flags.1?true | flags.1 | — |  |
+| sort_by_num | flags.2?true | flags.2 | — |  |
+| for_craft | flags.4?true | flags.4 | — |  |
+| stars_only | flags.5?true | flags.5 | — |  |
+| ton_only | flags.6?true | flags.6 | — |  |
+| fragment_only | flags.7?true | flags.7 | — |  |
+| attributes_hash | flags.0?long | flags.0 | — |  |
+| gift_id | long | — | — |  |
+| attributes | flags.3?Vector<StarGiftAttributeId> | flags.3 | — |  |
+| offset | string | — | — |  |
+| limit | int | — | — |  |
 
 ## Flags
 
@@ -64,15 +61,6 @@ from miniproto.raw.functions import PaymentsGetResaleStarGifts
 ```
 
 Public access: `miniproto.raw.functions.PaymentsGetResaleStarGifts`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import PaymentsGetResaleStarGifts
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = PaymentsGetResaleStarGifts
-```
 
 ## Result family
 
@@ -101,14 +89,4 @@ Known selected constructors: [`payments.resaleStarGifts`](/reference/telegram/ty
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

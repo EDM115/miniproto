@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.disconnect"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L538"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L426"
 aliases: ["miniproto.Client.disconnect"]
 module: "miniproto.client"
 ---
@@ -24,4 +24,4 @@ Cleanup attempts continue after individual failures, then the first captured err
 
 **Raises:**
 
-- <code>[Exception](#Exception)</code> – The first failure encountered while stopping client resources.
+- <code>Exception</code> – The first failure encountered while stopping client resources.

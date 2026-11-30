@@ -1,6 +1,6 @@
 ---
 title: "auth.loggedOut"
-description: "No description provided by the pinned schema."
+description: "Telegram type auth.loggedOut returning auth.LoggedOut."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "auth.loggedOut"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xc3a2835f"
 ---
-
-# `auth.loggedOut`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,8 +28,8 @@ auth.loggedOut#c3a2835f flags:# future_auth_token:flags.0?bytes = auth.LoggedOut
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| future_auth_token | flags.0?bytes | flags.0 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| future_auth_token | flags.0?bytes | flags.0 | — |  |
 
 ## Flags
 
@@ -48,15 +45,6 @@ from miniproto.raw.types import AuthLoggedOut
 
 Public access: `miniproto.raw.types.AuthLoggedOut`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import AuthLoggedOut
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = AuthLoggedOut
-```
-
 ## Result family
 
 [`auth.LoggedOut`](/reference/telegram/types/results/auth-logged-out/)
@@ -66,14 +54,4 @@ constructor_type = AuthLoggedOut
 - Result family: [`auth.LoggedOut`](/reference/telegram/types/results/auth-logged-out/)
 - Returned by: [`auth.logOut`](/reference/telegram/functions/auth/log-out/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

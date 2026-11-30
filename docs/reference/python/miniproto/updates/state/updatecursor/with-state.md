@@ -20,11 +20,11 @@ with_state(*, pts: int | None = None, qts: int | None = None, seq: int | None = 
 
 Return a cursor with selected global state fields replaced.
 
-``date`` accepts the same representations as ``coerce_update_datetime``; omitted fields retain their current values.
+`date` accepts the same representations as `coerce_update_datetime`; omitted fields retain their current values.
 
 **Parameters:**
 
-- **pts** (<code>[int](#int) | None</code>) – Optional replacement global persistent timestamp.
-- **qts** (<code>[int](#int) | None</code>) – Optional replacement secret-chat timestamp.
-- **seq** (<code>[int](#int) | None</code>) – Optional replacement global sequence number.
-- **date** (<code>[datetime](#datetime.datetime) | [int](#int) | [float](#float) | [str](#str) | None</code>) – Optional datetime/string/Unix timestamp; aware values retain their timezone.
+- **pts** (<code>int | None</code>) – Optional replacement global persistent timestamp.
+- **qts** (<code>int | None</code>) – Optional replacement secret-chat timestamp.
+- **seq** (<code>int | None</code>) – Optional replacement global sequence number.
+- **date** (<code>datetime | int | float | str | None</code>) – Optional datetime/string/Unix timestamp; aware values retain their timezone.

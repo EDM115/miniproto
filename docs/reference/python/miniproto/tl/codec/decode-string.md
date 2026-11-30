@@ -22,9 +22,9 @@ Decode a UTF-8 TL string.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [memoryview](#memoryview)</code>) – TL wire bytes.
-- **offset** (<code>[int](#int)</code>) – Starting byte offset, defaulting to ``0``.
+- **data** (<code>bytes | memoryview</code>) – TL wire bytes.
+- **offset** (<code>int</code>) – Starting byte offset, defaulting to `0`.
 
 **Returns:**
 
-- <code>[tuple](#tuple)[[str](#str), [int](#int)]</code> – Decoded text and first unread offset.
+- <code>tuple[str, int]</code> – Decoded text and first unread offset.

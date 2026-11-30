@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: storage"
-description: "Layer 234 index of 10 canonical Telegram types in the storage namespace from tdlib."
+description: "Telegram types in the storage namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.storage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "storage"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 storage types
-
-Selected canonical types in this namespace: 10.
 
 ## Declarations
 

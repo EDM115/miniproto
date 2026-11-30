@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.errors.ClientDisconnected"
 source_path: "src/miniproto/errors.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/errors.py#L125"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/errors.py#L144"
 aliases: ["miniproto.ClientDisconnected"]
 module: "miniproto.errors"
 ---
@@ -18,7 +18,7 @@ module: "miniproto.errors"
 ClientDisconnected(message: str = 'client disconnected', *, request: object | None = None, context: Mapping[str, Any] | None = None) -> None
 ```
 
-Bases: <code>[InvokeError](#miniproto.errors.InvokeError)</code>
+Bases: <code>[InvokeError](/reference/python/miniproto/errors/invokeerror/)</code>
 
 Raised when invocation cannot continue because the client disconnected.
 
@@ -26,6 +26,6 @@ Create a disconnect failure with optional request diagnostics.
 
 **Parameters:**
 
-- **message** (<code>[str](#str)</code>) – Disconnect explanation, redacted by the base exception.
-- **request** (<code>[object](#object) | None</code>) – Optional request interrupted by the client lifecycle change.
-- **context** (<code>[Mapping](#collections.abc.Mapping)[[str](#str), [Any](#typing.Any)] | None</code>) – Optional secret-safe diagnostic metadata.
+- **message** (<code>str</code>) – Disconnect explanation, redacted by the base exception.
+- **request** (<code>object | None</code>) – Optional request interrupted by the client lifecycle change.
+- **context** (<code>Mapping[str, Any] | None</code>) – Optional secret-safe diagnostic metadata.

@@ -7,36 +7,28 @@ generated: false
 
 miniproto separates unprivileged artifact construction from privileged publication. One manual build run creates the complete release candidate and one separately dispatched publish run verifies that exact run ID before any registry or GitHub release is changed.
 
-The `0.1.x` Cargo package records source provenance for the bundled PyO3 accelerator and stays version-aligned with Python. It does not yet provide a supported standalone Rust library API. Direct Rust use is deferred until the crate exposes an `rlib`, documents a Rust-facing stability policy and passes external-consumer tests.
+The Cargo package records source provenance for the bundled PyO3 accelerator and stays version-aligned with Python. It does not yet provide a supported standalone Rust library API. Direct Rust use is deferred until the crate exposes an `rlib`, documents a Rust-facing stability policy and passes external-consumer tests.
 
-## Version metadata and historical evidence
-
-`pyproject.toml` and `rust/miniproto/Cargo.toml` declare version `0.1.1`. The [changelog](https://github.com/EDM115/miniproto/blob/master/CHANGELOG.md) describes that Alpha's API and compatibility boundary.
-
-Historical hosted [CI](https://github.com/EDM115/miniproto/actions/runs/32228452630), [documentation](https://github.com/EDM115/miniproto/actions/runs/32228472756) and [24 wheel lanes](https://github.com/EDM115/miniproto/actions/runs/32228463727) passed on 2026-08-19 at commit `c81533922ba63c89337f3959b881109c3b7e5dec`. Those results apply to that commit; later source or dependency changes need fresh validation.
-
-Historical [2026-08-19 run notes](https://github.com/EDM115/miniproto/blob/8ed6b99eb0909f87a90f604026d956c0ad16adaa/PROGRESS.md) cite local reports under `.tmp/wave6-20260819-final2/` and `.tmp/wave7-20260819-final/`. The reports are absent from this checkout, and the notes cover an earlier source and dependency set. For each release candidate, use a successful build run tied to that candidate's exact source commit.
-
-The steps below describe a reusable release procedure. They do not report the current status of any GitHub release or registry entry; verify those remote surfaces directly before announcing publication.
+Use `X.Y.Z` or `X.Y.Z-{alpha,beta,rc}.N` for the Cargo version and tag (for example, `v0.2.0-rc.1`). Python uses the corresponding PEP 440 form (`0.2.0rc1`). Set the Python and Cargo versions for the same release and record compatibility changes in the [changelog](https://github.com/EDM115/miniproto/blob/master/CHANGELOG.md).
 
 ## Release topology
 
 `.github/workflows/build-wheels.yml`, named **Build release artifacts**, runs only through `workflow_dispatch`. One successful run produces:
 
-- 40 native wheels for standard CPython 3.13, 3.14 and 3.15 and free-threaded CPython 3.14t and 3.15t across Linux glibc/musl, Windows and macOS on x86-64 and ARM64.
+- Native wheels for standard CPython 3.13, 3.14 and 3.15 and free-threaded CPython 3.14t and 3.15t across Linux glibc/musl, Windows and macOS on x86-64 and ARM64.
 - One Python source distribution, `miniproto-<version>.tar.gz`.
 - One platform-independent Cargo source package, `miniproto-<version>.crate`.
-- `SHA256SUMS` and `release-manifest.json`, generated only after all 42 distributions pass filename, embedded metadata, count, ABI and platform-coverage validation.
+- `SHA256SUMS` and `release-manifest.json`, generated only after the distributions pass filename, embedded metadata, count, ABI and platform-coverage validation.
 
 Every distribution and both sidecars receive a GitHub artifact attestation in the build workflow. The Cargo package is built once in an isolated `CARGO_TARGET_DIR`; the wheel matrix already compiles and exercises the native extension on all eight platform targets, so the release workflow does not perform a redundant standalone Cargo target matrix.
 
-`.github/workflows/publish-release.yml`, named **Publish release**, accepts an exact build run ID and version. Its verification job requires a successful `workflow_dispatch` run of the expected build workflow in `EDM115/miniproto`, checks that the source commit is reachable from `master`, checks Python/Cargo/archive versions, validates all checksums and expected files and verifies every GitHub attestation against the expected signer workflow and source commit. Only then do isolated jobs create a populated draft GitHub release, publish the Cargo package through crates.io Trusted Publishing, compare the downloaded registry crate byte-for-byte with the attested candidate, publish the 41 Python distributions through PyPI Trusted Publishing and optionally make the already-populated GitHub release public.  
-The GitHub release title comes from the first `##` heading in the verified source commit's `CHANGELOG.md`, with inline Markdown formatting removed. For example, ``## `v0.1.0` - First Alpha release`` becomes `v0.1.0 - First Alpha release`. The notes contain everything below that heading until the next `##` heading or EOF, preserving Markdown and ignoring heading-like text inside fenced code blocks. The release tag still comes from the exact `version` input, independently of the changelog title.
+`.github/workflows/publish-release.yml`, named **Publish release**, accepts an exact build run ID and version. Its verification job requires a successful `workflow_dispatch` run of the expected build workflow in `EDM115/miniproto`, checks that the source commit is reachable from `master`, checks Python/Cargo/archive versions, validates all checksums and expected files and verifies every GitHub attestation against the expected signer workflow and source commit. Only then do isolated jobs create a populated draft GitHub release, publish the Cargo package through crates.io Trusted Publishing, compare the downloaded registry crate byte-for-byte with the attested candidate, publish the Python distributions through PyPI Trusted Publishing and optionally make the already-populated GitHub release public.  
+The GitHub release title comes from the first `##` heading in the verified source commit's `CHANGELOG.md`, with inline Markdown formatting removed. The notes contain everything below that heading until the next `##` heading or EOF, preserving Markdown and ignoring heading-like text inside fenced code blocks. The release tag still comes from the exact `version` input, independently of the changelog title.
 
 There is no transaction spanning all three services. The chosen order keeps the GitHub release as a draft until both registries succeed:
 
 1. Verify the complete candidate.
-2. Create the draft release and attach all 28 immutable assets.
+2. Create the draft release and attach every distribution and both verification sidecars.
 3. Publish the Cargo source package to crates.io and verify its bytes.
 4. Publish all wheels and the Python sdist to PyPI.
 5. Publish the GitHub draft as the immutable latest release or prerelease, unless `keep_draft` is enabled.
@@ -62,10 +54,10 @@ git diff --stat
 git diff --name-only
 ```
 
-Verify that `pyproject.toml` and `rust/miniproto/Cargo.toml` contain the same exact version and run the release gate locally before requesting artifacts:
+Verify that `pyproject.toml` and `rust/miniproto/Cargo.toml` identify the same release and run the release gate locally before requesting artifacts:
 
 ```pwsh
-uv run miniproto-release-check --offline --artifacts-dir .tmp/release-offline
+uv run poe release-check --offline --artifacts-dir .tmp/release-offline
 ```
 
 Dispatch the build from the exact `master` commit intended for release:
@@ -131,10 +123,11 @@ foreach ($file in Get-ChildItem $downloadRoot -Recurse -File) {
 Validate the exact set, embedded package metadata, manifest provenance and hashes with the same stdlib-only tool used in Actions:
 
 ```pwsh
-$version = "0.1.1"
+$version = (Select-String -Path rust/miniproto/Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+$pythonVersion = (Select-String -Path pyproject.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
 $runAttempt = gh api "repos/$repository/actions/runs/$runId" --jq .run_attempt
 
-uv run miniproto-release-artifacts verify `
+uv run poe release-artifacts verify `
   --artifacts-dir $candidate `
   --manifest "$candidate/release-manifest.json" `
   --checksums "$candidate/SHA256SUMS" `
@@ -203,7 +196,7 @@ Select the 40 wheels and Python sdist for the non-mutating upload check:
 ```pwsh
 $pypiArtifacts = @(
     Get-ChildItem $candidate -File |
-        Where-Object { $_.Extension -eq ".whl" -or $_.Name -eq "miniproto-$version.tar.gz" }
+        Where-Object { $_.Extension -eq ".whl" -or $_.Name -eq "miniproto-$pythonVersion.tar.gz" }
 )
 
 if ($pypiArtifacts.Count -ne 41) {
@@ -283,11 +276,12 @@ Never use `--allow-dirty` or `--no-verify` for a release. A crates.io version ca
 
 ## Post-publication verification
 
-After the protected workflow reports success, verify all three public surfaces without rebuilding or mutating the release. Set `$version` to the candidate; the example uses `0.1.1`.
+After the protected workflow reports success, verify all three public surfaces without rebuilding or mutating the release. Set `$version` to the candidate; read both version spellings from the release checkout.
 
 ```pwsh
 $repository = "EDM115/miniproto"
-$version = "0.1.1"
+$version = (Select-String -Path rust/miniproto/Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+$pythonVersion = (Select-String -Path pyproject.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
 $tag = "v$version"
 
 gh release view $tag `
@@ -297,20 +291,20 @@ gh release view $tag `
 $postRelease = ".tmp/post-release-$version"
 uv venv --python 3.15 $postRelease
 $python = Join-Path $postRelease "Scripts/python.exe"
-uv pip install --python $python "miniproto==$version"
-& $python -I -c 'import importlib.metadata as m; import miniproto; from miniproto import _native; assert m.version("miniproto") == "0.1.1"; assert _native.native_available(); print(m.version("miniproto"))'
+uv pip install --python $python "miniproto==$pythonVersion"
+& $python -I -c 'import importlib.metadata as m; import sys; from miniproto import _native; assert m.version("miniproto") == sys.argv[1]; assert _native.native_available(); print(m.version("miniproto"))' $pythonVersion
 
 cargo info "miniproto@$version"
 ```
 
-On Linux or macOS, use `$postRelease/bin/python` for the clean PyPI import. Download the GitHub assets into a new directory, using authenticated access for a retained draft, verify `SHA256SUMS` and `release-manifest.json` with `miniproto-release-artifacts verify`, then run `gh attestation verify` with `.github/workflows/build-wheels.yml` as the signer.
+On Linux or macOS, use `$postRelease/bin/python` for the clean PyPI import. Download the GitHub assets into a new directory, using authenticated access for a retained draft, verify `SHA256SUMS` and `release-manifest.json` with `uv run poe release-artifacts verify`, then run `gh attestation verify` with `.github/workflows/build-wheels.yml` as the signer.
 
-Confirm that PyPI lists exactly 40 wheels and one sdist. Confirm that crates.io serves the `.crate` bytes already checked by the publisher. Confirm that the GitHub release state matches the dispatch inputs: `keep_draft=true` leaves a draft, `prerelease=true` marks a prerelease without Latest, and both defaults produce a public Latest release. Its tag must target the verified build SHA and it must contain all 44 assets. Package versions and immutable release assets cannot be overwritten, so investigate any mismatch before announcing the release.
+Confirm that PyPI lists every wheel and the sdist in the build manifest. Confirm that crates.io serves the `.crate` bytes already checked by the publisher. Confirm that the GitHub release state matches the dispatch inputs: `keep_draft=true` leaves a draft, `prerelease=true` marks a prerelease without Latest, and both defaults produce a public Latest release. Its tag must target the verified build SHA and it must contain the attested distributions and both verification sidecars. Package versions and immutable release assets cannot be overwritten, so investigate any mismatch before announcing the release.
 
 ## Continuous versus authoritative artifacts
 
 Ordinary `.github/workflows/ci.yml` keeps its Python sdist job because source-distribution construction belongs in continuous package validation. That CI artifact is evidence, not a release input. The authoritative sdist, Cargo package, wheels, checksums and manifest all come from the same manual **Build release artifacts** run.
 
-`miniproto-release-check` remains the canonical non-mutating aggregate diagnostic. It streams checks, preserves failures and writes evidence such as environment details, benchmark reports, distribution hashes and clean-import results under a caller-owned directory. It never formats, fixes, publishes, creates tags or consumes release credentials.
+`uv run poe release-check` remains the canonical non-mutating aggregate diagnostic. It streams checks, preserves failures and writes evidence such as environment details, benchmark reports, distribution hashes and clean-import results under a caller-owned directory. It never formats, fixes, publishes, creates tags or consumes release credentials.
 
 Credentialed Telegram acceptance remains separately guarded and is not part of routine pull-request CI. When the required account, runner or Telegram conditions are unavailable, record that live acceptance was not run; do not reinterpret missing live evidence as a passing gate.

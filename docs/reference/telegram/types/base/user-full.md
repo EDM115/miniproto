@@ -1,6 +1,6 @@
 ---
 title: "userFull"
-description: "No description provided by the pinned schema."
+description: "Telegram type userFull returning UserFull."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "userFull"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xb90c2afd"
 ---
-
-# `userFull`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,68 +28,68 @@ userFull#b90c2afd flags:# blocked:flags.0?true phone_calls_available:flags.4?tru
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| blocked | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| phone_calls_available | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| phone_calls_private | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| can_pin_message | flags.7?true | flags.7 | — | No description provided by the pinned schema. |
-| has_scheduled | flags.12?true | flags.12 | — | No description provided by the pinned schema. |
-| video_calls_available | flags.13?true | flags.13 | — | No description provided by the pinned schema. |
-| voice_messages_forbidden | flags.20?true | flags.20 | — | No description provided by the pinned schema. |
-| translations_disabled | flags.23?true | flags.23 | — | No description provided by the pinned schema. |
-| stories_pinned_available | flags.26?true | flags.26 | — | No description provided by the pinned schema. |
-| blocked_my_stories_from | flags.27?true | flags.27 | — | No description provided by the pinned schema. |
-| wallpaper_overridden | flags.28?true | flags.28 | — | No description provided by the pinned schema. |
-| contact_require_premium | flags.29?true | flags.29 | — | No description provided by the pinned schema. |
-| read_dates_private | flags.30?true | flags.30 | — | No description provided by the pinned schema. |
-| flags2 | # | flag word | — | No description provided by the pinned schema. |
-| sponsored_enabled | flags2.7?true | flags2.7 | — | No description provided by the pinned schema. |
-| can_view_revenue | flags2.9?true | flags2.9 | — | No description provided by the pinned schema. |
-| bot_can_manage_emoji_status | flags2.10?true | flags2.10 | — | No description provided by the pinned schema. |
-| display_gifts_button | flags2.16?true | flags2.16 | — | No description provided by the pinned schema. |
-| noforwards_my_enabled | flags2.23?true | flags2.23 | — | No description provided by the pinned schema. |
-| noforwards_peer_enabled | flags2.24?true | flags2.24 | — | No description provided by the pinned schema. |
-| unofficial_security_risk | flags2.26?true | flags2.26 | — | No description provided by the pinned schema. |
-| id | long | — | — | No description provided by the pinned schema. |
-| about | flags.1?string | flags.1 | — | No description provided by the pinned schema. |
-| settings | PeerSettings | — | — | No description provided by the pinned schema. |
-| personal_photo | flags.21?Photo | flags.21 | — | No description provided by the pinned schema. |
-| profile_photo | flags.2?Photo | flags.2 | — | No description provided by the pinned schema. |
-| fallback_photo | flags.22?Photo | flags.22 | — | No description provided by the pinned schema. |
-| notify_settings | PeerNotifySettings | — | — | No description provided by the pinned schema. |
-| bot_info | flags.3?BotInfo | flags.3 | — | No description provided by the pinned schema. |
-| pinned_msg_id | flags.6?int | flags.6 | — | No description provided by the pinned schema. |
-| common_chats_count | int | — | — | No description provided by the pinned schema. |
-| folder_id | flags.11?int | flags.11 | — | No description provided by the pinned schema. |
-| ttl_period | flags.14?int | flags.14 | — | No description provided by the pinned schema. |
-| theme | flags.15?ChatTheme | flags.15 | — | No description provided by the pinned schema. |
-| private_forward_name | flags.16?string | flags.16 | — | No description provided by the pinned schema. |
-| bot_group_admin_rights | flags.17?ChatAdminRights | flags.17 | — | No description provided by the pinned schema. |
-| bot_broadcast_admin_rights | flags.18?ChatAdminRights | flags.18 | — | No description provided by the pinned schema. |
-| wallpaper | flags.24?WallPaper | flags.24 | — | No description provided by the pinned schema. |
-| stories | flags.25?PeerStories | flags.25 | — | No description provided by the pinned schema. |
-| business_work_hours | flags2.0?BusinessWorkHours | flags2.0 | — | No description provided by the pinned schema. |
-| business_location | flags2.1?BusinessLocation | flags2.1 | — | No description provided by the pinned schema. |
-| business_greeting_message | flags2.2?BusinessGreetingMessage | flags2.2 | — | No description provided by the pinned schema. |
-| business_away_message | flags2.3?BusinessAwayMessage | flags2.3 | — | No description provided by the pinned schema. |
-| business_intro | flags2.4?BusinessIntro | flags2.4 | — | No description provided by the pinned schema. |
-| birthday | flags2.5?Birthday | flags2.5 | — | No description provided by the pinned schema. |
-| personal_channel_id | flags2.6?long | flags2.6 | — | No description provided by the pinned schema. |
-| personal_channel_message | flags2.6?int | flags2.6 | — | No description provided by the pinned schema. |
-| stargifts_count | flags2.8?int | flags2.8 | — | No description provided by the pinned schema. |
-| starref_program | flags2.11?StarRefProgram | flags2.11 | — | No description provided by the pinned schema. |
-| bot_verification | flags2.12?BotVerification | flags2.12 | — | No description provided by the pinned schema. |
-| send_paid_messages_stars | flags2.14?long | flags2.14 | — | No description provided by the pinned schema. |
-| disallowed_gifts | flags2.15?DisallowedGiftsSettings | flags2.15 | — | No description provided by the pinned schema. |
-| stars_rating | flags2.17?StarsRating | flags2.17 | — | No description provided by the pinned schema. |
-| stars_my_pending_rating | flags2.18?StarsRating | flags2.18 | — | No description provided by the pinned schema. |
-| stars_my_pending_rating_date | flags2.18?int | flags2.18 | — | No description provided by the pinned schema. |
-| main_tab | flags2.20?ProfileTab | flags2.20 | — | No description provided by the pinned schema. |
-| saved_music | flags2.21?Document | flags2.21 | — | No description provided by the pinned schema. |
-| note | flags2.22?TextWithEntities | flags2.22 | — | No description provided by the pinned schema. |
-| bot_manager_id | flags2.25?long | flags2.25 | — | No description provided by the pinned schema. |
-| wallet_card | flags2.19?wallet.Card | flags2.19 | — | No description provided by the pinned schema. |
-| share_theme | flags2.27?ShareTheme | flags2.27 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| blocked | flags.0?true | flags.0 | — |  |
+| phone_calls_available | flags.4?true | flags.4 | — |  |
+| phone_calls_private | flags.5?true | flags.5 | — |  |
+| can_pin_message | flags.7?true | flags.7 | — |  |
+| has_scheduled | flags.12?true | flags.12 | — |  |
+| video_calls_available | flags.13?true | flags.13 | — |  |
+| voice_messages_forbidden | flags.20?true | flags.20 | — |  |
+| translations_disabled | flags.23?true | flags.23 | — |  |
+| stories_pinned_available | flags.26?true | flags.26 | — |  |
+| blocked_my_stories_from | flags.27?true | flags.27 | — |  |
+| wallpaper_overridden | flags.28?true | flags.28 | — |  |
+| contact_require_premium | flags.29?true | flags.29 | — |  |
+| read_dates_private | flags.30?true | flags.30 | — |  |
+| flags2 | # | flag word | — |  |
+| sponsored_enabled | flags2.7?true | flags2.7 | — |  |
+| can_view_revenue | flags2.9?true | flags2.9 | — |  |
+| bot_can_manage_emoji_status | flags2.10?true | flags2.10 | — |  |
+| display_gifts_button | flags2.16?true | flags2.16 | — |  |
+| noforwards_my_enabled | flags2.23?true | flags2.23 | — |  |
+| noforwards_peer_enabled | flags2.24?true | flags2.24 | — |  |
+| unofficial_security_risk | flags2.26?true | flags2.26 | — |  |
+| id | long | — | — |  |
+| about | flags.1?string | flags.1 | — |  |
+| settings | PeerSettings | — | — |  |
+| personal_photo | flags.21?Photo | flags.21 | — |  |
+| profile_photo | flags.2?Photo | flags.2 | — |  |
+| fallback_photo | flags.22?Photo | flags.22 | — |  |
+| notify_settings | PeerNotifySettings | — | — |  |
+| bot_info | flags.3?BotInfo | flags.3 | — |  |
+| pinned_msg_id | flags.6?int | flags.6 | — |  |
+| common_chats_count | int | — | — |  |
+| folder_id | flags.11?int | flags.11 | — |  |
+| ttl_period | flags.14?int | flags.14 | — |  |
+| theme | flags.15?ChatTheme | flags.15 | — |  |
+| private_forward_name | flags.16?string | flags.16 | — |  |
+| bot_group_admin_rights | flags.17?ChatAdminRights | flags.17 | — |  |
+| bot_broadcast_admin_rights | flags.18?ChatAdminRights | flags.18 | — |  |
+| wallpaper | flags.24?WallPaper | flags.24 | — |  |
+| stories | flags.25?PeerStories | flags.25 | — |  |
+| business_work_hours | flags2.0?BusinessWorkHours | flags2.0 | — |  |
+| business_location | flags2.1?BusinessLocation | flags2.1 | — |  |
+| business_greeting_message | flags2.2?BusinessGreetingMessage | flags2.2 | — |  |
+| business_away_message | flags2.3?BusinessAwayMessage | flags2.3 | — |  |
+| business_intro | flags2.4?BusinessIntro | flags2.4 | — |  |
+| birthday | flags2.5?Birthday | flags2.5 | — |  |
+| personal_channel_id | flags2.6?long | flags2.6 | — |  |
+| personal_channel_message | flags2.6?int | flags2.6 | — |  |
+| stargifts_count | flags2.8?int | flags2.8 | — |  |
+| starref_program | flags2.11?StarRefProgram | flags2.11 | — |  |
+| bot_verification | flags2.12?BotVerification | flags2.12 | — |  |
+| send_paid_messages_stars | flags2.14?long | flags2.14 | — |  |
+| disallowed_gifts | flags2.15?DisallowedGiftsSettings | flags2.15 | — |  |
+| stars_rating | flags2.17?StarsRating | flags2.17 | — |  |
+| stars_my_pending_rating | flags2.18?StarsRating | flags2.18 | — |  |
+| stars_my_pending_rating_date | flags2.18?int | flags2.18 | — |  |
+| main_tab | flags2.20?ProfileTab | flags2.20 | — |  |
+| saved_music | flags2.21?Document | flags2.21 | — |  |
+| note | flags2.22?TextWithEntities | flags2.22 | — |  |
+| bot_manager_id | flags2.25?long | flags2.25 | — |  |
+| wallet_card | flags2.19?wallet.Card | flags2.19 | — |  |
+| share_theme | flags2.27?ShareTheme | flags2.27 | — |  |
 
 ## Flags
 
@@ -163,15 +160,6 @@ from miniproto.raw.types import UserFull
 
 Public access: `miniproto.raw.types.UserFull`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import UserFull
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = UserFull
-```
-
 ## Result family
 
 [`UserFull`](/reference/telegram/types/results/user-full/)
@@ -181,14 +169,4 @@ constructor_type = UserFull
 - Result family: [`UserFull`](/reference/telegram/types/results/user-full/)
 - Accepted by: [`users.userFull`](/reference/telegram/types/users/user-full/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

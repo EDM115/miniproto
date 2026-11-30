@@ -22,5 +22,5 @@ Decode fields following an already-consumed success constructor ID.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [memoryview](#memoryview)</code>) – Complete TL payload containing the response.
-- **offset** (<code>[int](#int)</code>) – Byte offset immediately following the success constructor ID.
+- **data** (<code>bytes | memoryview</code>) – Complete TL payload containing the response.
+- **offset** (<code>int</code>) – Byte offset immediately following the success constructor ID.

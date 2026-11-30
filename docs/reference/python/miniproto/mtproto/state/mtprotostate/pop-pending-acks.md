@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.pop_pending_acks"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L318"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L342"
 aliases: ["miniproto.mtproto.MTProtoState.pop_pending_acks"]
 module: "miniproto.mtproto.state"
 ---
@@ -22,8 +22,8 @@ Remove the oldest queued acknowledgement IDs.
 
 **Parameters:**
 
-- **limit** (<code>[int](#int) | None</code>) – Maximum IDs to remove; ``None`` (default) removes all queued IDs.
+- **limit** (<code>int | None</code>) – Maximum IDs to remove; `None` (default) removes all queued IDs.
 
 **Returns:**
 
-- <code>[tuple](#tuple)[[int](#int), ...]</code> – Removed IDs in acknowledgement order.
+- <code>tuple[int, ...]</code> – Removed IDs in acknowledgement order.

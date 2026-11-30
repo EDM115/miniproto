@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.security.redaction.redact_value"
 source_path: "src/miniproto/security/redaction.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L73"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L81"
 aliases: ["miniproto.security.redact_value"]
 module: "miniproto.security.redaction"
 ---
@@ -22,8 +22,8 @@ Replace a value with the fixed redaction marker.
 
 **Parameters:**
 
-- **value** (<code>[object](#object)</code>) – Value deliberately ignored so secrets never reach output.
+- **value** (<code>object</code>) – Value deliberately ignored so secrets never reach output.
 
 **Returns:**
 
-- <code>[str](#str)</code> – The constant ``"[redacted]"`` marker.
+- <code>str</code> – The constant `"[redacted]"` marker.

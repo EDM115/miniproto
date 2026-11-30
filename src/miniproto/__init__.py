@@ -1,79 +1,201 @@
 """Public API for miniproto."""
 
-from miniproto import event_loop
-from miniproto.auth import AuthKeyExchange, AuthKeyExchangeResult, AuthService
-from miniproto.client import Client
-from miniproto.config import ClientConfig, DeviceInfo, TransportConfig, UpdateQueueOverflowPolicy
-from miniproto.connection.sender import QuickAckReceipt
-from miniproto.errors import (
-    AmbiguousRpcResult,
-    AuthError,
-    AuthKeyNotFound,
-    AuthKeyRegenerationRequired,
-    BadRequest,
-    ClientDisconnected,
-    DatacenterMigration,
-    FloodWait,
-    Forbidden,
-    InternalServerError,
-    InvalidCode,
-    InvalidDatacenter,
-    InvokeError,
-    NotFound,
-    PasswordInvalid,
-    PasswordRequired,
-    PendingRpcLimitExceeded,
-    RequestTimeout,
-    ResultTypeMismatch,
-    RpcError,
-    RpcTimeout,
-    SessionEnvelopeError,
-    SessionStorageError,
-    SignUpRequired,
-    TransportFlood,
-    Unauthorized,
+from importlib import import_module
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from miniproto import event_loop
+    from miniproto.auth import AuthKeyExchange, AuthKeyExchangeResult, AuthService
+    from miniproto.client import Client
+    from miniproto.config import ClientConfig, DeviceInfo, TransportConfig, UpdateQueueOverflowPolicy
+    from miniproto.connection.sender import QuickAckReceipt
+    from miniproto.errors import (
+        AmbiguousRpcResult,
+        AuthError,
+        AuthKeyNotFound,
+        AuthKeyRegenerationRequired,
+        BadRequest,
+        ClientDisconnected,
+        DatacenterMigration,
+        FloodWait,
+        Forbidden,
+        InternalServerError,
+        InvalidCode,
+        InvalidDatacenter,
+        InvokeError,
+        NotFound,
+        PasswordInvalid,
+        PasswordRequired,
+        PendingRpcLimitExceeded,
+        RequestTimeout,
+        ResultTypeMismatch,
+        RpcError,
+        RpcTimeout,
+        SessionEnvelopeError,
+        SessionStorageError,
+        SignUpRequired,
+        TransportFlood,
+        Unauthorized,
+    )
+    from miniproto.file_id import (
+        FILE_ID_PREFIX,
+        DecodedFileId,
+        decode_file_id,
+        encode_file_id,
+        input_media_from_file_id,
+        is_file_id,
+        media_from_file_id,
+        try_encode_file_id,
+    )
+    from miniproto.media import (
+        CdnIntegrityError,
+        MediaDownloadResult,
+        MediaIntegrityError,
+        MediaUploadResult,
+        iter_download,
+    )
+    from miniproto.observability import (
+        InMemoryMetrics,
+        LogFormat,
+        MemoryDelta,
+        MemoryMonitor,
+        MetricEvent,
+        MetricsSink,
+        ResourceSnapshot,
+        StructuredFormatter,
+        configure_logging,
+        current_process_id,
+        emit_event,
+        get_logger,
+        get_metrics_sink,
+        process_rss_bytes,
+        record_metric,
+        resource_snapshot,
+        set_metrics_sink,
+        to_jsonable,
+    )
+    from miniproto.session.models import AuthKey, DCOption, PeerCacheEntry, SessionRecord, UpdateState, UserIdentity
+    from miniproto.session.storage import EncryptedSQLiteSessionStorage, InMemorySessionStorage, SessionStorage
+    from miniproto.session.strings import (
+        SessionString,
+        SessionStringFormat,
+        export_session_string,
+        import_session_string,
+    )
+    from miniproto.types import Media, Message, NewMessage, Peer, Update, User
+
+_MODULES = {
+    "AmbiguousRpcResult": "miniproto.errors",
+    "AuthError": "miniproto.errors",
+    "AuthKey": "miniproto.session.models",
+    "AuthKeyExchange": "miniproto.auth",
+    "AuthKeyExchangeResult": "miniproto.auth",
+    "AuthKeyNotFound": "miniproto.errors",
+    "AuthKeyRegenerationRequired": "miniproto.errors",
+    "AuthService": "miniproto.auth",
+    "BadRequest": "miniproto.errors",
+    "CdnIntegrityError": "miniproto.media",
+    "Client": "miniproto.client",
+    "ClientConfig": "miniproto.config",
+    "ClientDisconnected": "miniproto.errors",
+    "DCOption": "miniproto.session.models",
+    "DatacenterMigration": "miniproto.errors",
+    "DecodedFileId": "miniproto.file_id",
+    "DeviceInfo": "miniproto.config",
+    "EncryptedSQLiteSessionStorage": "miniproto.session.storage",
+    "FILE_ID_PREFIX": "miniproto.file_id",
+    "FloodWait": "miniproto.errors",
+    "Forbidden": "miniproto.errors",
+    "InMemoryMetrics": "miniproto.observability",
+    "InMemorySessionStorage": "miniproto.session.storage",
+    "InternalServerError": "miniproto.errors",
+    "InvalidCode": "miniproto.errors",
+    "InvalidDatacenter": "miniproto.errors",
+    "InvokeError": "miniproto.errors",
+    "LogFormat": "miniproto.observability",
+    "Media": "miniproto.types",
+    "MediaDownloadResult": "miniproto.media",
+    "MediaIntegrityError": "miniproto.media",
+    "MediaUploadResult": "miniproto.media",
+    "MemoryDelta": "miniproto.observability",
+    "MemoryMonitor": "miniproto.observability",
+    "Message": "miniproto.types",
+    "MetricEvent": "miniproto.observability",
+    "MetricsSink": "miniproto.observability",
+    "NewMessage": "miniproto.types",
+    "NotFound": "miniproto.errors",
+    "PasswordInvalid": "miniproto.errors",
+    "PasswordRequired": "miniproto.errors",
+    "Peer": "miniproto.types",
+    "PeerCacheEntry": "miniproto.session.models",
+    "PendingRpcLimitExceeded": "miniproto.errors",
+    "QuickAckReceipt": "miniproto.connection.sender",
+    "RequestTimeout": "miniproto.errors",
+    "ResourceSnapshot": "miniproto.observability",
+    "ResultTypeMismatch": "miniproto.errors",
+    "RpcError": "miniproto.errors",
+    "RpcTimeout": "miniproto.errors",
+    "SessionEnvelopeError": "miniproto.errors",
+    "SessionRecord": "miniproto.session.models",
+    "SessionStorage": "miniproto.session.storage",
+    "SessionStorageError": "miniproto.errors",
+    "SessionString": "miniproto.session.strings",
+    "SessionStringFormat": "miniproto.session.strings",
+    "SignUpRequired": "miniproto.errors",
+    "StructuredFormatter": "miniproto.observability",
+    "TransportConfig": "miniproto.config",
+    "TransportFlood": "miniproto.errors",
+    "Unauthorized": "miniproto.errors",
+    "Update": "miniproto.types",
+    "UpdateQueueOverflowPolicy": "miniproto.config",
+    "UpdateState": "miniproto.session.models",
+    "User": "miniproto.types",
+    "UserIdentity": "miniproto.session.models",
+    "configure_logging": "miniproto.observability",
+    "current_process_id": "miniproto.observability",
+    "decode_file_id": "miniproto.file_id",
+    "emit_event": "miniproto.observability",
+    "encode_file_id": "miniproto.file_id",
+    "export_session_string": "miniproto.session.strings",
+    "get_logger": "miniproto.observability",
+    "get_metrics_sink": "miniproto.observability",
+    "import_session_string": "miniproto.session.strings",
+    "input_media_from_file_id": "miniproto.file_id",
+    "is_file_id": "miniproto.file_id",
+    "iter_download": "miniproto.media",
+    "media_from_file_id": "miniproto.file_id",
+    "process_rss_bytes": "miniproto.observability",
+    "record_metric": "miniproto.observability",
+    "resource_snapshot": "miniproto.observability",
+    "set_metrics_sink": "miniproto.observability",
+    "to_jsonable": "miniproto.observability",
+    "try_encode_file_id": "miniproto.file_id",
+}
+
+_SUBMODULES = frozenset(
+    {
+        "auth",
+        "client",
+        "config",
+        "connection",
+        "crypto",
+        "errors",
+        "event_loop",
+        "file_id",
+        "invoke",
+        "media",
+        "messages",
+        "mtproto",
+        "observability",
+        "peers",
+        "raw",
+        "security",
+        "session",
+        "tl",
+        "types",
+        "updates",
+    }
 )
-from miniproto.file_id import (
-    FILE_ID_PREFIX,
-    DecodedFileId,
-    decode_file_id,
-    encode_file_id,
-    input_media_from_file_id,
-    is_file_id,
-    media_from_file_id,
-    try_encode_file_id,
-)
-from miniproto.media import (
-    CdnIntegrityError,
-    MediaDownloadResult,
-    MediaIntegrityError,
-    MediaUploadResult,
-    iter_download,
-)
-from miniproto.observability import (
-    InMemoryMetrics,
-    LogFormat,
-    MemoryDelta,
-    MemoryMonitor,
-    MetricEvent,
-    MetricsSink,
-    ResourceSnapshot,
-    StructuredFormatter,
-    configure_logging,
-    current_process_id,
-    emit_event,
-    get_logger,
-    get_metrics_sink,
-    process_rss_bytes,
-    record_metric,
-    resource_snapshot,
-    set_metrics_sink,
-    to_jsonable,
-)
-from miniproto.session.models import AuthKey, DCOption, PeerCacheEntry, SessionRecord, UpdateState, UserIdentity
-from miniproto.session.storage import EncryptedSQLiteSessionStorage, InMemorySessionStorage, SessionStorage
-from miniproto.session.strings import SessionString, SessionStringFormat, export_session_string, import_session_string
-from miniproto.types import Media, Message, NewMessage, Peer, Update, User
 
 __all__ = [
     "FILE_ID_PREFIX",
@@ -163,3 +285,23 @@ __all__ = [
     "to_jsonable",
     "try_encode_file_id",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    """Load the module owning a public attribute on first access.
+
+    Args:
+        name: Requested attribute of the root package.
+    """
+    if name in _SUBMODULES:
+        return import_module(f"miniproto.{name}")
+    if name in _MODULES:
+        value = getattr(import_module(_MODULES[name]), name)
+        globals()[name] = value
+        return value
+    raise AttributeError(name)
+
+
+def __dir__() -> list[str]:
+    """Include public names before their owning modules are loaded."""
+    return sorted(set(globals()) | set(__all__) | _SUBMODULES)

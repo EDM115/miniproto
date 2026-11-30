@@ -18,10 +18,10 @@ module: "miniproto.auth.key_exchange"
 ServerDHParamsFail(nonce: int, server_nonce: int, new_nonce_hash: int) -> None
 ```
 
-Decoded ``server_DH_params_fail`` response reporting a rejected request.
+Decoded `server_DH_params_fail` response reporting a rejected request.
 
 **Parameters:**
 
-- **nonce** (<code>[int](#int)</code>) – Client nonce echoed by Telegram.
-- **server_nonce** (<code>[int](#int)</code>) – Server nonce echoed by Telegram.
-- **new_nonce_hash** (<code>[int](#int)</code>) – Telegram confirmation hash for the rejected exchange.
+- **nonce** (<code>int</code>) – Client nonce echoed by Telegram.
+- **server_nonce** (<code>int</code>) – Server nonce echoed by Telegram.
+- **new_nonce_hash** (<code>int</code>) – Telegram confirmation hash for the rejected exchange.

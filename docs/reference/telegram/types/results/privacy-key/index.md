@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: PrivacyKey"
-description: "Layer 234 result-family index for 14 canonical constructors returning PrivacyKey from tdlib."
+description: "Telegram constructors returning PrivacyKey."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.PrivacyKey"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `PrivacyKey`
-
-Selected canonical constructors in this family: 14.
 
 ## Constructors
 

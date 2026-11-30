@@ -2,6 +2,8 @@
 //!
 //! Each `#[pyfunction]` is exported under its Rust name in `miniproto._native`. Selected wrappers detach for large workloads, while `*_raw` functions operate without Python objects. PyO3 conversion errors propagate unchanged, and algorithm or byte-shape validation returns `ValueError`. Python wrappers may select a fallback even when these native exports are available.
 
+use std::borrow::Cow;
+
 use aes::Aes256;
 use aes_gcm::aead::consts::U12;
 use aes_gcm::aead::{Aead, KeyInit, Payload};
@@ -102,7 +104,7 @@ fn native_available() -> bool {
 /// - `py`: The acquired GIL token used to detach a large hash operation.
 /// - `data`: Bytes to hash.
 #[pyfunction]
-fn sha1_digest(py: Python<'_>, data: Vec<u8>) -> Vec<u8> {
+fn sha1_digest(py: Python<'_>, data: Cow<'_, [u8]>) -> Vec<u8> {
     detach_if_large(py, data.len(), || sha1_digest_raw(&data))
 }
 
@@ -115,7 +117,7 @@ fn sha1_digest(py: Python<'_>, data: Vec<u8>) -> Vec<u8> {
 /// - `py`: The acquired GIL token used to detach a large hash operation.
 /// - `data`: Bytes to hash.
 #[pyfunction]
-fn sha256_digest(py: Python<'_>, data: Vec<u8>) -> Vec<u8> {
+fn sha256_digest(py: Python<'_>, data: Cow<'_, [u8]>) -> Vec<u8> {
     detach_if_large(py, data.len(), || sha256_digest_raw(&data))
 }
 
@@ -145,8 +147,8 @@ fn mtproto_auth_key_id(auth_key: &[u8]) -> PyResult<Vec<u8>> {
 #[pyfunction]
 fn mtproto_message_key(
     py: Python<'_>,
-    auth_key: Vec<u8>,
-    plaintext_with_padding: Vec<u8>,
+    auth_key: Cow<'_, [u8]>,
+    plaintext_with_padding: Cow<'_, [u8]>,
     client_to_server: bool,
 ) -> PyResult<Vec<u8>> {
     let work_bytes = auth_key.len() + plaintext_with_padding.len();
@@ -173,8 +175,8 @@ fn mtproto_message_key(
 #[pyfunction]
 fn mtproto_derive_aes_key_iv(
     py: Python<'_>,
-    auth_key: Vec<u8>,
-    msg_key: Vec<u8>,
+    auth_key: Cow<'_, [u8]>,
+    msg_key: Cow<'_, [u8]>,
     client_to_server: bool,
 ) -> PyResult<(Vec<u8>, Vec<u8>)> {
     let work_bytes = auth_key.len() + msg_key.len();
@@ -203,8 +205,8 @@ fn mtproto_derive_aes_key_iv(
 #[pyfunction]
 fn mtproto_encrypt_payload(
     py: Python<'_>,
-    auth_key: Vec<u8>,
-    plaintext_with_padding: Vec<u8>,
+    auth_key: Cow<'_, [u8]>,
+    plaintext_with_padding: Cow<'_, [u8]>,
     client_to_server: bool,
 ) -> PyResult<(Vec<u8>, Vec<u8>, Vec<u8>)> {
     let work_bytes = auth_key.len() + plaintext_with_padding.len();
@@ -228,9 +230,9 @@ fn mtproto_encrypt_payload(
 #[pyfunction]
 fn mtproto_decrypt_payload(
     py: Python<'_>,
-    auth_key: Vec<u8>,
-    msg_key: Vec<u8>,
-    ciphertext: Vec<u8>,
+    auth_key: Cow<'_, [u8]>,
+    msg_key: Cow<'_, [u8]>,
+    ciphertext: Cow<'_, [u8]>,
     client_to_server: bool,
 ) -> PyResult<Vec<u8>> {
     let work_bytes = auth_key.len() + msg_key.len() + ciphertext.len();
@@ -266,9 +268,9 @@ fn xor_bytes(left: &[u8], right: &[u8]) -> PyResult<Vec<u8>> {
 #[pyfunction]
 fn aes_256_ige_encrypt(
     py: Python<'_>,
-    plaintext: Vec<u8>,
-    key: Vec<u8>,
-    iv: Vec<u8>,
+    plaintext: Cow<'_, [u8]>,
+    key: Cow<'_, [u8]>,
+    iv: Cow<'_, [u8]>,
 ) -> PyResult<Vec<u8>> {
     let work_bytes = plaintext.len();
     detach_if_large(py, work_bytes, move || {
@@ -290,9 +292,9 @@ fn aes_256_ige_encrypt(
 #[pyfunction]
 fn aes_256_ige_decrypt(
     py: Python<'_>,
-    ciphertext: Vec<u8>,
-    key: Vec<u8>,
-    iv: Vec<u8>,
+    ciphertext: Cow<'_, [u8]>,
+    key: Cow<'_, [u8]>,
+    iv: Cow<'_, [u8]>,
 ) -> PyResult<Vec<u8>> {
     let work_bytes = ciphertext.len();
     detach_if_large(py, work_bytes, move || {
@@ -314,9 +316,9 @@ fn aes_256_ige_decrypt(
 #[pyfunction]
 fn aes_256_cbc_encrypt(
     py: Python<'_>,
-    plaintext: Vec<u8>,
-    key: Vec<u8>,
-    iv: Vec<u8>,
+    plaintext: Cow<'_, [u8]>,
+    key: Cow<'_, [u8]>,
+    iv: Cow<'_, [u8]>,
 ) -> PyResult<Vec<u8>> {
     let work_bytes = plaintext.len();
     detach_if_large(py, work_bytes, move || {
@@ -338,9 +340,9 @@ fn aes_256_cbc_encrypt(
 #[pyfunction]
 fn aes_256_cbc_decrypt(
     py: Python<'_>,
-    ciphertext: Vec<u8>,
-    key: Vec<u8>,
-    iv: Vec<u8>,
+    ciphertext: Cow<'_, [u8]>,
+    key: Cow<'_, [u8]>,
+    iv: Cow<'_, [u8]>,
 ) -> PyResult<Vec<u8>> {
     let work_bytes = ciphertext.len();
     detach_if_large(py, work_bytes, move || {
@@ -362,9 +364,9 @@ fn aes_256_cbc_decrypt(
 #[pyfunction]
 fn aes_256_ctr_crypt(
     py: Python<'_>,
-    data: Vec<u8>,
-    key: Vec<u8>,
-    iv: Vec<u8>,
+    data: Cow<'_, [u8]>,
+    key: Cow<'_, [u8]>,
+    iv: Cow<'_, [u8]>,
 ) -> PyResult<Vec<u8>> {
     let work_bytes = data.len();
     detach_if_large(py, work_bytes, move || {
@@ -387,10 +389,10 @@ fn aes_256_ctr_crypt(
 #[pyfunction]
 fn aes_256_gcm_encrypt(
     py: Python<'_>,
-    plaintext: Vec<u8>,
-    key: Vec<u8>,
-    nonce: Vec<u8>,
-    associated_data: Vec<u8>,
+    plaintext: Cow<'_, [u8]>,
+    key: Cow<'_, [u8]>,
+    nonce: Cow<'_, [u8]>,
+    associated_data: Cow<'_, [u8]>,
 ) -> PyResult<Vec<u8>> {
     let work_bytes = plaintext.len() + associated_data.len();
     detach_if_large(py, work_bytes, move || {
@@ -413,10 +415,10 @@ fn aes_256_gcm_encrypt(
 #[pyfunction]
 fn aes_256_gcm_decrypt(
     py: Python<'_>,
-    ciphertext_and_tag: Vec<u8>,
-    key: Vec<u8>,
-    nonce: Vec<u8>,
-    associated_data: Vec<u8>,
+    ciphertext_and_tag: Cow<'_, [u8]>,
+    key: Cow<'_, [u8]>,
+    nonce: Cow<'_, [u8]>,
+    associated_data: Cow<'_, [u8]>,
 ) -> PyResult<Vec<u8>> {
     let work_bytes = ciphertext_and_tag.len() + associated_data.len();
     detach_if_large(py, work_bytes, move || {
@@ -442,8 +444,8 @@ fn aes_256_gcm_decrypt(
 #[pyfunction]
 fn scrypt_derive(
     py: Python<'_>,
-    password: Vec<u8>,
-    salt: Vec<u8>,
+    password: Cow<'_, [u8]>,
+    salt: Cow<'_, [u8]>,
     n: u32,
     r: u32,
     p: u32,
@@ -519,12 +521,27 @@ pub(crate) fn mtproto_message_key_raw(
     plaintext_with_padding: &[u8],
     client_to_server: bool,
 ) -> Vec<u8> {
+    mtproto_message_key_large_raw(auth_key, plaintext_with_padding, client_to_server)[8..24]
+        .to_vec()
+}
+
+/// Computes the directional digest shared by the message key and quick acknowledgement.
+///
+/// # Arguments
+///
+/// - `auth_key`: Previously validated 256-byte authorization key.
+/// - `plaintext_with_padding`: Entire unencrypted MTProto body including padding.
+/// - `client_to_server`: Selects the sender's key offset.
+pub(crate) fn mtproto_message_key_large_raw(
+    auth_key: &[u8],
+    plaintext_with_padding: &[u8],
+    client_to_server: bool,
+) -> [u8; 32] {
     let x = direction_offset(client_to_server);
     let mut hasher = Sha256::new();
     hasher.update(&auth_key[88 + x..120 + x]);
     hasher.update(plaintext_with_padding);
-    let digest = hasher.finalize();
-    digest[8..24].to_vec()
+    hasher.finalize().into()
 }
 
 /// Derives the MTProto 2.0 AES-IGE key and IV from validated fixed-width key material.
@@ -647,9 +664,22 @@ pub(crate) fn aes_256_ige_encrypt_raw(
     key: &[u8],
     iv: &[u8],
 ) -> PyResult<Vec<u8>> {
+    let mut output = plaintext.to_vec();
+    aes_256_ige_encrypt_in_place(&mut output, key, iv)?;
+    Ok(output)
+}
+
+/// Encrypts the padded payload in its final MTProto packet buffer.
+///
+/// # Arguments
+///
+/// - `data`: Block-aligned payload replaced in place with ciphertext.
+/// - `key`: The 32-byte AES-256 key.
+/// - `iv`: The 32-byte IGE initialization vector.
+pub(crate) fn aes_256_ige_encrypt_in_place(data: &mut [u8], key: &[u8], iv: &[u8]) -> PyResult<()> {
     validate_aes_key(key)?;
     validate_ige_iv(iv)?;
-    validate_block_multiple(plaintext)?;
+    validate_block_multiple(data)?;
     let cipher = Aes256::new_from_slice(key)
         .map_err(|_| PyValueError::new_err("AES-256 key must be 32 bytes"))?;
     let mut previous_cipher: [u8; AES_BLOCK_SIZE] = iv[..AES_BLOCK_SIZE]
@@ -658,16 +688,16 @@ pub(crate) fn aes_256_ige_encrypt_raw(
     let mut previous_plain: [u8; AES_BLOCK_SIZE] = iv[AES_BLOCK_SIZE..]
         .try_into()
         .expect("validated IV length");
-    let mut output = Vec::with_capacity(plaintext.len());
-    for &plain_block in plaintext.as_chunks::<AES_BLOCK_SIZE>().0 {
+    for block in data.as_chunks_mut::<AES_BLOCK_SIZE>().0 {
+        let plain_block = *block;
         let mut mixed = xor_block(&plain_block, &previous_cipher);
         cipher.encrypt_block((&mut mixed).into());
         let cipher_block = xor_block(&mixed, &previous_plain);
-        output.extend_from_slice(&cipher_block);
+        *block = cipher_block;
         previous_cipher = cipher_block;
         previous_plain = plain_block;
     }
-    Ok(output)
+    Ok(())
 }
 
 /// Decrypts a block-aligned AES-256 IGE ciphertext for Rust callers.
@@ -758,12 +788,18 @@ pub(crate) fn aes_256_cbc_decrypt_raw(
         .map_err(|_| PyValueError::new_err("AES-256 key must be 32 bytes"))?;
     let mut previous: [u8; AES_BLOCK_SIZE] = iv.try_into().expect("validated IV length");
     let mut output = Vec::with_capacity(ciphertext.len());
-    for &cipher_block in ciphertext.as_chunks::<AES_BLOCK_SIZE>().0 {
-        let mut plain_block = cipher_block;
-        cipher.decrypt_block((&mut plain_block).into());
-        plain_block = xor_block(&plain_block, &previous);
-        output.extend_from_slice(&plain_block);
-        previous = cipher_block;
+    for chunk in ciphertext.chunks(8 * AES_BLOCK_SIZE) {
+        let inputs = chunk.as_chunks::<AES_BLOCK_SIZE>().0;
+        let mut batch = [cipher::Block::<Aes256>::default(); 8];
+        let blocks = &mut batch[..inputs.len()];
+        for (block, input) in blocks.iter_mut().zip(inputs) {
+            *block = (*input).into();
+        }
+        cipher.decrypt_blocks(blocks);
+        for (block, input) in blocks.iter().zip(inputs) {
+            output.extend_from_slice(&xor_block(block.as_ref(), &previous));
+            previous = *input;
+        }
     }
     Ok(output)
 }
@@ -782,13 +818,21 @@ pub(crate) fn aes_256_ctr_crypt_raw(data: &[u8], key: &[u8], iv: &[u8]) -> PyRes
     validate_cbc_ctr_iv(iv)?;
     let cipher = Aes256::new_from_slice(key)
         .map_err(|_| PyValueError::new_err("AES-256 key must be 32 bytes"))?;
-    let mut counter: [u8; AES_BLOCK_SIZE] = iv.try_into().expect("validated IV length");
-    let mut output = Vec::with_capacity(data.len());
-    for block in data.chunks(AES_BLOCK_SIZE) {
-        let mut stream_block = counter;
-        cipher.encrypt_block((&mut stream_block).into());
-        output.extend(block.iter().zip(stream_block.iter()).map(|(a, b)| a ^ b));
-        increment_counter(&mut counter);
+    let mut counter = u128::from_be_bytes(iv.try_into().expect("validated IV length"));
+    let mut output = data.to_vec();
+    for chunk in output.chunks_mut(8 * AES_BLOCK_SIZE) {
+        let mut stream = [cipher::Block::<Aes256>::default(); 8];
+        let blocks = &mut stream[..chunk.len().div_ceil(AES_BLOCK_SIZE)];
+        for block in blocks.iter_mut() {
+            *block = counter.to_be_bytes().into();
+            counter = counter.wrapping_add(1);
+        }
+        cipher.encrypt_blocks(blocks);
+        for (part, block) in chunk.chunks_mut(AES_BLOCK_SIZE).zip(blocks) {
+            for (byte, mask) in part.iter_mut().zip(block.iter()) {
+                *byte ^= mask;
+            }
+        }
     }
     Ok(output)
 }
@@ -1047,21 +1091,6 @@ fn xor_block(left: &[u8; AES_BLOCK_SIZE], right: &[u8; AES_BLOCK_SIZE]) -> [u8; 
         output[index] = left[index] ^ right[index];
     }
     output
-}
-
-/// Advances a big-endian AES-CTR counter in place, wrapping at the full block width.
-///
-/// # Arguments
-///
-/// - `counter`: Mutable AES-sized counter block to increment.
-fn increment_counter(counter: &mut [u8; AES_BLOCK_SIZE]) {
-    for byte in counter.iter_mut().rev() {
-        let (next, carry) = byte.overflowing_add(1);
-        *byte = next;
-        if !carry {
-            break;
-        }
-    }
 }
 
 /// Computes the greatest common divisor used by Pollard-rho factorization.

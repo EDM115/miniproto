@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: upload"
-description: "Layer 234 index of 8 canonical Telegram functions in the upload namespace from tdlib."
+description: "Telegram functions in the upload namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.functions.upload"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "upload"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 upload functions
-
-Selected canonical functions in this namespace: 8.
 
 ## Declarations
 

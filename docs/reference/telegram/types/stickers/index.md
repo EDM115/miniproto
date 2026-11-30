@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: stickers"
-description: "Layer 234 index of 1 canonical Telegram types in the stickers namespace from tdlib."
+description: "Telegram types in the stickers namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.stickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stickers"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 stickers types
-
-Selected canonical types in this namespace: 1.
 
 ## Declarations
 

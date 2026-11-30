@@ -35,4 +35,4 @@ Applications embedded in another async runtime retain their event-loop ownership
 
 ## What this diagram shows
 
-This diagram shows local control flow. Telegram can still reject a request, the network can fail, and update delivery does not guarantee exactly-once application effects. See [transport reliability](./transport-reliability.md) and [session and update state](./session-update-state.md) for those details.
+This diagram shows local control flow. Telegram can still reject a request, the network can fail, and update delivery does not guarantee exactly-once application effects. See [transport reliability](./transport-reliability.md) and [session and update state](../guides/updates.md) for those details.

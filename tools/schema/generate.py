@@ -56,6 +56,7 @@ _MANIFEST = (
     "src/miniproto/raw/_types_shards/*.py",
     "src/miniproto/raw/_function_shards/*.py",
     "src/miniproto/raw/errors.py",
+    "src/miniproto/raw/_error_index.py",
     "tools/schema/telegram-bindings.json",
     "src/miniproto/tl/fast_metadata.py",
     "rust/miniproto/src/generated_tl.rs",
@@ -210,6 +211,7 @@ def render_outputs(
         raw_dir / "functions.pyi": _render_stub(schema.functions, module_kind="functions"),
         raw_dir / "_registry.py": _render_registry(schema),
         raw_dir / "errors.py": _render_errors(rpc_error_database),
+        raw_dir / "_error_index.py": _render_error_index(rpc_error_database),
         binding_manifest_path: _render_telegram_bindings(
             schema, rpc_error_database, layer=int(metadata["schema_layer"])
         ),
@@ -511,8 +513,8 @@ def _render_registry(schema: TLSchema) -> str:
         "from importlib import import_module",
         "from typing import Any",
         "",
-        f"TYPE_SPECS = {_registry_specs(schema.constructors, 'types', _TYPE_BUCKET_COUNT)!r}",
-        f"FUNCTION_SPECS = {_registry_specs(schema.functions, 'functions', _FUNCTION_BUCKET_COUNT)!r}",
+        f"TYPE_SPECS = {_registry_specs(schema.constructors, _TYPE_BUCKET_COUNT)!r}",
+        f"FUNCTION_SPECS = {_registry_specs(schema.functions, _FUNCTION_BUCKET_COUNT)!r}",
         f"TYPE_CONSTRUCTORS = {_constructor_names(schema.constructors)!r}",
         f"FUNCTION_CONSTRUCTORS = {_constructor_names(schema.functions)!r}",
         f"TYPE_QUALNAMES = {_qualname_names(schema.constructors)!r}",
@@ -536,10 +538,11 @@ def _kind_tables(kind: str):
 def resolve_class(kind: str, name: str) -> type[Any]:
     specs, _constructors, _qualnames, _namespaces = _kind_tables(kind)
     try:
-        shard_module, attribute_name = specs[name]
+        bucket = specs[name]
     except KeyError:
         raise AttributeError(name) from None
-    cls = getattr(import_module(shard_module), attribute_name)
+    package = "_types_shards" if kind == "types" else "_function_shards"
+    cls = getattr(import_module(f"miniproto.raw.{package}.bucket_{bucket:02d}"), name)
     facade_name = f"miniproto.raw.{kind}"
     cls.__module__ = facade_name
     facade = sys.modules.get(facade_name)
@@ -645,20 +648,15 @@ CONSTRUCTORS = LazyConstructorMap()
     return "\n".join(lines)
 
 
-def _registry_specs(entries: Sequence[Any], module_kind: str, bucket_count: int) -> dict[str, tuple[str, str]]:
+def _registry_specs(entries: Sequence[Any], bucket_count: int) -> dict[str, int]:
     """Build deterministic public-name to lazy-shard lookup specifications.
 
     Args:
         entries: Schema entries to place in lookup shards.
-        module_kind: Raw surface kind used to select the shard package.
         bucket_count: Positive power-of-two shard count.
     """
-    shard_package = "_types_shards" if module_kind == "types" else "_function_shards"
     return {
-        entry.python_class_name: (
-            f"miniproto.raw.{shard_package}.bucket_{_bucket_for_constructor_id(entry.constructor_id, bucket_count):02d}",
-            entry.python_class_name,
-        )
+        entry.python_class_name: _bucket_for_constructor_id(entry.constructor_id, bucket_count)
         for entry in sorted(entries, key=lambda item: item.python_class_name)
     }
 
@@ -669,8 +667,10 @@ def _constructor_names(entries: Sequence[Any]) -> dict[int, str]:
     Args:
         entries: Schema entries to index.
     """
+    # Prefix aliases share the wire ID with a full request that also carries the query
     return {
-        entry.constructor_id: entry.python_class_name for entry in sorted(entries, key=lambda item: item.constructor_id)
+        entry.constructor_id: entry.python_class_name
+        for entry in sorted(entries, key=lambda item: (item.constructor_id, not item.name.endswith("Prefix")))
     }
 
 
@@ -857,6 +857,7 @@ class TLFlagGroup:
 
 
 class TLObject:
+    __slots__ = ("__weakref__",)
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
@@ -882,11 +883,11 @@ class TLObject:
 
 
 class TLConstructor(TLObject):
-    pass
+    __slots__ = ()
 
 
 class TLRequest(TLObject):
-    pass
+    __slots__ = ()
 
 
 def constructor_id_map(entries: tuple[type[TLObject], ...]) -> Mapping[int, type[TLObject]]:
@@ -906,51 +907,7 @@ def _render_entries_module(
         fast_directions: Reviewed native fast-path directions by constructor ID.
     """
     base_class = "TLConstructor" if module_kind == "types" else "TLRequest"
-    base_import = (
-        "TLConstructor, TLField, TLFlagGroup"
-        if base_class == "TLConstructor"
-        else f"TLField, TLFlagGroup, {base_class}"
-    )
-    lines: list[str] = [
-        _HEADER.rstrip(),
-        "from __future__ import annotations",
-        "",
-        "from dataclasses import dataclass",
-        "from typing import Any, ClassVar, Self, cast",
-        "",
-        f"from miniproto.raw.base import {base_import}",
-        "from miniproto.tl.codec import (",
-        "    TLCodecError,",
-        "    decode_bool,",
-        "    decode_bytes,",
-        "    decode_constructor_id,",
-        "    decode_double,",
-        "    decode_int,",
-        "    decode_int128,",
-        "    decode_int256,",
-        "    decode_long,",
-        "    decode_object,",
-        "    decode_string,",
-        "    decode_value,",
-        "    decode_vector,",
-        "    encode_bool,",
-        "    encode_bytes,",
-        "    encode_constructor_id,",
-        "    encode_double,",
-        "    encode_int,",
-        "    encode_int128,",
-        "    encode_int256,",
-        "    encode_long,",
-        "    encode_string,",
-        "    encode_value,",
-        "    encode_vector,",
-        ")",
-    ]
-    if any(param.is_optional and param.flag_index == 31 for entry in entries for param in entry.params):
-        lines.append("from miniproto.tl.codec import encode_uint")
-    if any(entry.constructor_id in fast_directions for entry in entries):
-        lines.extend(["from miniproto.tl.fast import decode_fast, encode_fast, materialize_empty_object"])
-    lines.extend(["", ""])
+    lines: list[str] = []
     for entry in entries:
         fields = iter_public_params(entry.params)
         lines.extend(
@@ -992,7 +949,27 @@ def _render_entries_module(
     )
     lines.append(f"__all__ = {tuple(all_names)!r}")
     lines.append("")
-    return "\n".join(lines)
+    body = "\n".join(lines)
+    names = set(re.findall(r"\b(?:encode_\w+|decode_\w+|materialize_empty_object)(?=\()", body))
+    fast_imports = names & {"decode_fast", "encode_fast", "materialize_empty_object"}
+    scalar_types = {"int", "uint", "long", "double", "int128", "int256"}
+    scalars = {name for name in names if name.split("_", 1)[1] in scalar_types}
+    codecs = sorted((names - fast_imports - scalars) | {"TLCodecError"})
+    typing_names = ["ClassVar", "Self"]
+    if "Any" in body:
+        typing_names.insert(0, "Any")
+    if re.search(r"\bcast\(", body):
+        typing_names.append("cast")
+    header = [_HEADER.rstrip(), "from __future__ import annotations", "", "from dataclasses import dataclass"]
+    if "pack(" in body:
+        header.append("from struct import pack")
+    header.extend([f"from typing import {', '.join(typing_names)}", ""])
+    header.extend(f"from miniproto.crypto.native import tl_{name} as {name}" for name in sorted(scalars))
+    header.append(f"from miniproto.raw.base import {', '.join(sorted((base_class, 'TLField', 'TLFlagGroup')))}")
+    header.extend(["from miniproto.tl.codec import (", *(f"    {name}," for name in codecs), ")"])
+    if fast_imports:
+        header.append(f"from miniproto.tl.fast import {', '.join(sorted(fast_imports))}")
+    return "\n".join([*header, "", "", body])
 
 
 def _field_line(field: TLParameter) -> str:
@@ -1161,10 +1138,29 @@ def _codec_methods(
                 ]
             )
     groups_by_index = _flag_groups_by_index(flag_groups)
+    fixed_formats = {"int": "i", "long": "q", "double": "d"}
+    fixed_run: list[TLParameter] = []
+
+    def flush_fixed() -> None:
+        """Emit one packed scalar run before a condition, flag word or variable-length field."""
+        if len(fixed_run) == 1:
+            field = fixed_run[0]
+            lines.append(f"        output.extend({_encode_expr(field, f'self.{field.python_name}')})")
+        elif fixed_run:
+            fmt = "<" + "".join(fixed_formats[field.type] for field in fixed_run)
+            values = ", ".join(f"self.{field.python_name}" for field in fixed_run)
+            lines.append(f"        output.extend(pack({fmt!r}, {values}))")
+        fixed_run.clear()
+
     for index, field in enumerate(fields):
+        if index in groups_by_index or field.is_optional or field.type not in fixed_formats:
+            flush_fixed()
         for name, python_name, _before_field_index in groups_by_index.get(index, ()):
             encoder = "encode_uint" if name in unsigned_flags else "encode_int"
             lines.append(f"        output.extend({encoder}({python_name}))")
+        if not field.is_optional and field.type in fixed_formats:
+            fixed_run.append(field)
+            continue
         if field.is_optional:
             if field.is_true_flag:
                 continue
@@ -1176,6 +1172,7 @@ def _codec_methods(
             )
         else:
             lines.append(f"        output.extend({_encode_expr(field, f'self.{field.python_name}')})")
+    flush_fixed()
     for name, python_name, _before_field_index in groups_by_index.get(len(fields), ()):
         encoder = "encode_uint" if name in unsigned_flags else "encode_int"
         lines.append(f"        output.extend({encoder}({python_name}))")
@@ -1283,7 +1280,7 @@ def _fast_decode_value(field: TLParameter, index: int) -> str:
         index: Position in the native decoded-values tuple.
     """
     if field.type.removeprefix("!") == "storage.FileType":
-        return f"materialize_empty_object(values[{index}])"
+        return f"materialize_empty_object(values[{index}], {field.type!r})"
     return f"cast({_annotation(field)}, values[{index}])"
 
 
@@ -1345,7 +1342,8 @@ def _encode_expr(field: TLParameter, value_expr: str) -> str:
         value_expr: Generated Python expression supplying the value.
     """
     if field.is_vector:
-        return f"encode_vector({value_expr}, {field.vector_item_type!r})"
+        boxed = ", boxed=False" if field.type.lstrip("(").startswith("vector") else ""
+        return f"encode_vector({value_expr}, {field.vector_item_type!r}{boxed})"
     match field.type:
         case "int" | "#":
             return f"encode_int({value_expr})"
@@ -1376,7 +1374,8 @@ def _decode_expr(field: TLParameter) -> str:
         field: Parsed field determining the codec operation.
     """
     if field.is_vector:
-        return f"decode_vector(raw_data, cursor, {field.vector_item_type!r})"
+        boxed = ", boxed=False" if field.type.lstrip("(").startswith("vector") else ""
+        return f"decode_vector(raw_data, cursor, {field.vector_item_type!r}{boxed})"
     match field.type:
         case "int" | "#":
             return "decode_int(raw_data, cursor)"
@@ -1420,6 +1419,40 @@ def _namespace_classes(entries: Sequence[Any]) -> tuple[list[str], list[str]]:
             lines.append(f"    {python_class_name(entry.short_name)} = {entry.python_class_name}")
         lines.extend(["", ""])
     return lines, namespace_names
+
+
+def _error_class_names(database: Mapping[str, Any]) -> dict[tuple[str, int], str]:
+    """Assign a distinct importable Python name to each Telegram error and status.
+
+    Args:
+        database: Pinned Telegram RPC error database.
+    """
+    keys = [(name, int(code)) for code, names in database.get("errors", {}).items() for name in names]
+    names: dict[tuple[str, int], str] = {}
+    assigned: set[str] = set()
+    special = {"PASSWORD_REQUIRED": "PassportPasswordRequired", "FLOOD_WAIT_%d": "FloodWaitError"}
+    for name, code in sorted(keys, key=lambda key: ("%d" in key[0], key[0], key[1])):
+        base = special.get(name) or _telegram_error_class_name(name)
+        if base in assigned and "%d" in name:
+            base += "Value"
+        public_name = f"{base}{code}" if base in assigned else base
+        if public_name in assigned or not public_name.isidentifier():
+            raise ValueError(f"ambiguous Python name for Telegram RPC error {(name, code)!r}: {public_name!r}")
+        assigned.add(public_name)
+        names[name, code] = public_name
+    return names
+
+
+def _render_error_index(database: Mapping[str, Any]) -> str:
+    """Render the small class lookup table used independently of method and description metadata.
+
+    Args:
+        database: Pinned Telegram RPC error database.
+    """
+    entries = _error_class_names(database)
+    lines = [_HEADER.rstrip(), "ERROR_CLASSES: dict[str, tuple[str, int]] = {"]
+    lines.extend(f"    {public!r}: {key!r}," for key, public in entries.items())
+    return "\n".join([*lines, "}", ""])
 
 
 def _render_errors(database: Mapping[str, Any]) -> str:
@@ -1479,23 +1512,20 @@ def _render_errors(database: Mapping[str, Any]) -> str:
             "}",
             "",
             "",
+            "_ERRORS_BY_NAME: dict[str, tuple[RawRPCErrorSpec, ...]] = {}",
+            "for (_name, _code), _spec in RPC_ERROR_MAP.items():",
+            "    _ERRORS_BY_NAME[_name] = (*_ERRORS_BY_NAME.get(_name, ()), _spec)",
+            "",
+            "",
             "def rpc_error_for_name(name: str, code: int | None = None) -> RawRPCErrorSpec | None:",
             "    if code is not None:",
             "        return RPC_ERROR_MAP.get((name, code))",
-            "    matches = sorted(",
-            "        (error for (error_name, _code), error in RPC_ERROR_MAP.items() if error_name == name),",
-            "        key=lambda error: error.code,",
-            "    )",
+            "    matches = rpc_errors_for_name(name)",
             "    return matches[0] if matches else None",
             "",
             "",
             "def rpc_errors_for_name(name: str) -> tuple[RawRPCErrorSpec, ...]:",
-            "    return tuple(",
-            "        sorted(",
-            "            (error for (error_name, _code), error in RPC_ERROR_MAP.items() if error_name == name),",
-            "            key=lambda error: error.code,",
-            "        )",
-            "    )",
+            "    return _ERRORS_BY_NAME.get(name, ())",
             "",
             "",
             "__all__ = (",
@@ -1530,14 +1560,9 @@ def _render_telegram_bindings(schema: TLSchema, database: Mapping[str, Any], *, 
         _telegram_declaration_binding(entry, kind="function", module="miniproto.raw.functions")
         for entry in schema.functions
     )
-    errors = database.get("errors", {})
-    if not isinstance(errors, Mapping):
-        raise TypeError("RPC error database errors must be an object")
     error_bindings = [
-        _telegram_error_binding(name, int(code))
-        for code, named_errors in errors.items()
-        if isinstance(named_errors, Mapping)
-        for name in named_errors
+        _telegram_error_binding(name, code, public_name)
+        for (name, code), public_name in _error_class_names(database).items()
     ]
     return _json_document(
         {
@@ -1574,23 +1599,19 @@ def _telegram_declaration_binding(entry: Any, *, kind: str, module: str) -> dict
     }
 
 
-def _telegram_error_binding(name: object, code: int) -> dict[str, str | int]:
+def _telegram_error_binding(name: str, code: int, python_name: str) -> dict[str, str | int]:
     """Build one exact public dynamically generated RPC-error class binding record.
 
     Args:
         name: Pinned symbolic RPC error template.
         code: Pinned numeric RPC error code.
+        python_name: Unique importable class selected for this name and status.
 
     Returns:
         JSON-ready public ``miniproto.errors`` import record.
 
-    Raises:
-        TypeError: If the pinned error name is not a string.
     """
-    if not isinstance(name, str):
-        raise TypeError("RPC error names must be strings")
     module = "miniproto.errors"
-    python_name = _telegram_error_class_name(name)
     return {
         "code": code,
         "name": name,

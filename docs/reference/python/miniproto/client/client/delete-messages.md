@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.delete_messages"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L981"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L880"
 aliases: ["miniproto.Client.delete_messages"]
 module: "miniproto.client"
 ---
@@ -20,17 +20,17 @@ delete_messages(peer: Peer | str | int, message_ids: int | Iterable[int], *, rev
 
 Delete one or more messages and return Telegram's raw affected-history result.
 
-Channel messages use Telegram's channel deletion method; other peers use the regular method and honor ``revoke``. Empty ``message_ids`` are rejected.
+Channel messages use Telegram's channel deletion method; other peers use the regular method and honor `revoke`. Empty `message_ids` are rejected.
 
 **Parameters:**
 
-- **peer** (<code>[Peer](#miniproto.types.Peer) | [str](#str) | [int](#int)</code>) – Conversation containing the messages.
-- **message_ids** (<code>[int](#int) | [Iterable](#collections.abc.Iterable)[[int](#int)]</code>) – One message ID or an iterable of message IDs to delete.
-- **revoke** (<code>[bool](#bool)</code>) – Whether non-channel deletions should be revoked for other participants, defaulting to ``True``.
-- **request_timeout** (<code>[float](#float) | None</code>) – Optional per-request timeout overriding client configuration.
-- **flood_sleep_threshold** (<code>[int](#int) | None</code>) – Optional maximum flood-wait seconds to sleep automatically.
-- **retry** (<code>[bool](#bool) | None</code>) – Whether to force or suppress retry eligibility.
+- **peer** (<code>[Peer](/reference/python/miniproto/types/peer/) | str | int</code>) – Conversation containing the messages.
+- **message_ids** (<code>int | Iterable[int]</code>) – One message ID or an iterable of message IDs to delete.
+- **revoke** (<code>bool</code>) – Whether non-channel deletions should be revoked for other participants, defaulting to `True`.
+- **request_timeout** (<code>float | None</code>) – Optional per-request timeout overriding client configuration.
+- **flood_sleep_threshold** (<code>int | None</code>) – Optional maximum flood-wait seconds to sleep automatically.
+- **retry** (<code>bool | None</code>) – Whether to force or suppress retry eligibility.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If ``message_ids`` is empty.
+- <code>ValueError</code> – If `message_ids` is empty.

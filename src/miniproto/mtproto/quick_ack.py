@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import cache
 from importlib import import_module
 from typing import cast
 
@@ -23,6 +24,7 @@ def quick_ack_token(auth_key: bytes, encrypted_packet: bytes) -> int:
     return int(_quick_ack_impl()(auth_key, encrypted_packet))
 
 
+@cache
 def _quick_ack_impl() -> Callable[[bytes, bytes], int]:
     """Select the native quick-ACK implementation or its bundled fallback."""
     try:
@@ -30,7 +32,7 @@ def _quick_ack_impl() -> Callable[[bytes, bytes], int]:
     except Exception:
         native = None
     candidate = getattr(native, "quick_ack_token", None) if native is not None else None
-    if callable(candidate):
+    if callable(candidate) and hasattr(native, "mtproto_encode_message_with_ack"):
         return cast(Callable[[bytes, bytes], int], candidate)
     fallback = import_module("miniproto._native_fallback")
     return cast(Callable[[bytes, bytes], int], fallback.quick_ack_token)

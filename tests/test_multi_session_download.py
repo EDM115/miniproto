@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
+import os
+import stat
 import tempfile
 import threading
 from collections.abc import Mapping
@@ -17,7 +19,13 @@ from miniproto import Client, ClientConfig, InMemorySessionStorage
 from miniproto.errors import BadRequest
 from miniproto.media import MediaDownloadError, MediaDownloadResult
 from miniproto.media import download as media_download
-from miniproto.media.multi_session import MIB, assemble_download_parts, download_session_count, plan_download_ranges
+from miniproto.media.multi_session import (
+    MIB,
+    assemble_download_parts,
+    download_session_count,
+    finish_staged_download,
+    plan_download_ranges,
+)
 from miniproto.raw import functions, types
 
 
@@ -84,6 +92,30 @@ def test_assemble_download_parts_writes_destination_path(tmp_path) -> None:
     assert target.read_bytes() == b"abcdef"
 
 
+def test_staged_download_flushes_borrowed_buffer_at_current_position(tmp_path: Path) -> None:
+    stage = tmp_path / "download.part"
+    stage.write_bytes(b"payload")
+    raw = io.BytesIO()
+    with io.BufferedWriter(raw) as output:
+        output.write(b"prefix:")
+        destination, data = finish_staged_download(stage, output, expected_size=7)
+        assert destination is output
+        assert data is None
+        assert raw.getvalue() == b"prefix:payload"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_staged_path_replacement_keeps_download_private(tmp_path: Path) -> None:
+    from miniproto.media.multi_session import prepare_staging_directory
+
+    target = tmp_path / "private.bin"
+    with prepare_staging_directory(tmp_path) as directory:
+        stage = Path(directory) / "download.part"
+        stage.write_bytes(b"private payload")
+        finish_staged_download(stage, target, expected_size=15)
+    assert stat.S_IMODE(target.stat().st_mode) & 0o077 == 0
+
+
 def test_assemble_download_parts_preserves_existing_path_on_size_mismatch(tmp_path) -> None:
     first = tmp_path / "part-0.bin"
     second = tmp_path / "part-1.bin"
@@ -148,9 +180,9 @@ def test_multi_session_failure_settles_workers_before_releasing_resources(tmp_pa
             task = asyncio.current_task()
             assert task is not None
             workers.append(task)
-            assert isinstance(destination, Path)
-            paths.append(destination)
-            destination.write_bytes(b"partial")
+            assert isinstance(destination, io.BufferedRandom)
+            paths.append(Path(destination.name))
+            destination.write(b"partial")
             if worker is auxiliary:
                 auxiliary_started.set()
                 try:
@@ -158,7 +190,7 @@ def test_multi_session_failure_settles_workers_before_releasing_resources(tmp_pa
                 finally:
                     cleanup_started.set()
                     await allow_cleanup.wait()
-                    cleanup_observations.append((destination.exists(), auxiliary.is_connected))
+                    cleanup_observations.append((not destination.closed, auxiliary.is_connected))
                     if secondary_failure:
                         raise ValueError("secondary worker cleanup failure")
             await auxiliary_started.wait()
@@ -259,8 +291,8 @@ def test_multi_session_failure_skips_progress_from_real_worker_cleanup(tmp_path:
             task = asyncio.current_task()
             assert task is not None
             workers.append(task)
-            assert isinstance(destination, Path)
-            worker_paths.append(destination)
+            assert isinstance(destination, io.BufferedRandom)
+            worker_paths.append(Path(destination.name))
             if worker is primary:
                 await second_request.wait()
                 if failure_source == "worker":
@@ -319,8 +351,8 @@ def test_multi_session_cancellation_consumes_worker_group_errors(tmp_path: Path,
             task = asyncio.current_task()
             assert task is not None
             workers.append(task)
-            assert isinstance(destination, Path)
-            destination.write_bytes(b"partial")
+            assert isinstance(destination, io.BufferedRandom)
+            destination.write(b"partial")
             started[worker].set()
             try:
                 await asyncio.Future()
@@ -378,8 +410,8 @@ def test_multi_session_cancellation_waits_for_auxiliary_disconnect(tmp_path: Pat
         client_module._LOGGER.addHandler(failing_log)
 
         async def single(_worker: Client, _media: object, destination: object, options: Mapping[str, Any]) -> MediaDownloadResult:  # fmt: skip
-            assert isinstance(destination, Path)
-            destination.write_bytes(b"x" * options["limit"])
+            assert isinstance(destination, io.BufferedRandom)
+            destination.write(b"x" * options["limit"])
             return MediaDownloadResult(bytes_downloaded=options["limit"], offset=options["offset"], destination=destination, raw_location=_media)  # fmt: skip
 
         async def disconnect() -> None:
@@ -427,14 +459,14 @@ def test_multi_session_success_assembles_range_order_after_reverse_completion(tm
         original_disconnect = auxiliary.disconnect
 
         async def single(worker: Client, _media: object, destination: object, options: Mapping[str, Any]) -> MediaDownloadResult:  # fmt: skip
-            assert isinstance(destination, Path)
+            assert isinstance(destination, io.BufferedRandom)
             if worker is primary:
                 await auxiliary_finished.wait()
             offset = options["offset"]
             size = options["limit"]
-            destination.write_bytes((b"a" if worker is primary else b"z") * size)
+            destination.write((b"a" if worker is primary else b"z") * size)
             await options["progress"](size, size)
-            paths.append(destination)
+            paths.append(Path(destination.name))
             completion_order.append(offset)
             if worker is auxiliary:
                 auxiliary_finished.set()
@@ -458,6 +490,7 @@ def test_multi_session_success_assembles_range_order_after_reverse_completion(tm
             assert result.destination == target
             assert result.bytes_downloaded == 2 * MIB + 3
             assert target.read_bytes() == b"a" * MIB + b"z" * (MIB + 3)
+            assert len(set(paths)) == 1
             assert progress_updates == [(MIB + 3, 2 * MIB + 3), (2 * MIB + 3, 2 * MIB + 3)]
             assert all(not path.parent.exists() for path in paths)
             assert not auxiliary.is_connected
@@ -489,8 +522,8 @@ def test_multi_session_temporary_cleanup_preserves_the_first_error(tmp_path: Pat
         client_module._LOGGER.addHandler(failing_log)
 
         async def single(_worker: Client, _media: object, destination: object, options: Mapping[str, Any]) -> MediaDownloadResult:  # fmt: skip
-            assert isinstance(destination, Path)
-            destination.write_bytes(b"x" * options["limit"])
+            assert isinstance(destination, io.BufferedRandom)
+            destination.write(b"x" * options["limit"])
             if worker_failure:
                 raise primary_error
             return MediaDownloadResult(bytes_downloaded=options["limit"], offset=options["offset"], destination=destination, raw_location=_media)  # fmt: skip
@@ -526,18 +559,18 @@ def test_multi_session_cancellation_joins_assembly_before_removing_parts(tmp_pat
         original_disconnect = auxiliary.disconnect
 
         async def single(_worker: Client, _media: object, destination: object, options: Mapping[str, Any]) -> MediaDownloadResult:  # fmt: skip
-            assert isinstance(destination, Path)
-            destination.write_bytes(b"x" * options["limit"])
+            assert isinstance(destination, io.BufferedRandom)
+            destination.write(b"x" * options["limit"])
             return MediaDownloadResult(bytes_downloaded=options["limit"], offset=options["offset"], destination=destination, raw_location=_media)  # fmt: skip
 
-        def assemble(parts: tuple[Path, ...], destination: Path, *, expected_size: int) -> tuple[Path | BinaryIO | None, bytes | None]:  # fmt: skip
+        def assemble(stage: Path, destination: Path, *, expected_size: int) -> tuple[Path | BinaryIO | None, bytes | None]:  # fmt: skip
             loop.call_soon_threadsafe(assembly_started.set)
             try:
                 assert allow_assembly.wait(timeout=5)
-                source_observations.append(all(part.exists() for part in parts))
+                source_observations.append(stage.exists())
                 if assembly_failure:
                     raise OSError("assembly failed after caller cancellation")
-                return assemble_download_parts(parts, destination, expected_size=expected_size)
+                return finish_staged_download(stage, destination, expected_size=expected_size)
             finally:
                 loop.call_soon_threadsafe(assembly_finished.set)
 
@@ -546,7 +579,7 @@ def test_multi_session_cancellation_joins_assembly_before_removing_parts(tmp_pat
             await original_disconnect()
 
         monkeypatch.setattr(Client, "_download_media_single", single)
-        monkeypatch.setattr(client_module, "assemble_download_parts", assemble)
+        monkeypatch.setattr(client_module, "finish_staged_download", assemble)
         monkeypatch.setattr(auxiliary, "disconnect", disconnect)
         operation = asyncio.create_task(primary._download_media_multi_session(download_location(), tmp_path / "result.bin", {}, total_size=2 * MIB, session_count=2))  # fmt: skip
         try:
@@ -657,9 +690,9 @@ def test_multi_session_assembly_rejects_unbound_worker_result(monkeypatch: pytes
             return (auxiliary,)
 
         async def single(
-            worker: Client, _media: object, destination: Path, options: dict[str, Any]
+            worker: Client, _media: object, destination: BinaryIO, options: dict[str, Any]
         ) -> MediaDownloadResult:
-            await asyncio.to_thread(destination.write_bytes, b"x" * options["limit"])
+            await asyncio.to_thread(destination.write, b"x" * options["limit"])
             location = _refresh_document_location() if worker is primary else reported_location
             return MediaDownloadResult(bytes_downloaded=options["limit"], offset=options["offset"], destination=destination, raw_location=location)  # fmt: skip
 

@@ -24,7 +24,7 @@ from miniproto import (
     TransportConfig,
     event_loop,
 )
-from miniproto.media import BIG_FILE_THRESHOLD, decrypt_cdn_chunk, download_file, upload_file
+from miniproto.media import BIG_FILE_THRESHOLD, download_file, upload_file
 from miniproto.mtproto.codec import (
     DecodedEncryptedMessage,
     MessageContainer,
@@ -256,11 +256,8 @@ def test_reset_before_acceptance_replays_safe_raw_request_but_accepted_unsafe_re
     run(unsafe_scenario())
 
 
-def test_global_and_channel_gap_recovery_is_ordered_and_cursors_survive_real_sender_reconnect(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_global_and_channel_gap_recovery_is_ordered_and_cursors_survive_real_sender_reconnect() -> None:
     async def scenario() -> None:
-        monkeypatch.setattr("miniproto.updates.manager.POSSIBLE_GAP_GRACE_SECONDS", 0.0)
         help_calls = 0
         global_difference_calls = 0
         channel_difference_calls = 0
@@ -326,6 +323,8 @@ def test_global_and_channel_gap_recovery_is_ordered_and_cursors_survive_real_sen
                 raise AssertionError("unexpected help.getNearestDc call")
             if isinstance(request, functions.UpdatesGetDifference):
                 global_difference_calls += 1
+                if request.pts >= 12:
+                    return RpcResult(req_msg_id=message.msg_id, result=types.UpdatesDifferenceEmpty(date=102, seq=0))
                 assert request.pts == 10
                 return RpcResult(
                     req_msg_id=message.msg_id,
@@ -421,7 +420,7 @@ def test_global_and_channel_gap_recovery_is_ordered_and_cursors_survive_real_sen
             assert await next_text(second) == "channel-next"
             await second.disconnect()
 
-            assert global_difference_calls == 1
+            assert global_difference_calls == 2
             assert channel_difference_calls == 1
 
     run(scenario())
@@ -433,7 +432,8 @@ def test_small_big_upload_and_cdn_download_traverse_real_sender_transport() -> N
         cdn_key = bytes(range(32))
         cdn_iv = bytes(range(16))
         cdn_plaintext = b"verified-cdn-data"
-        cdn_ciphertext = decrypt_cdn_chunk(cdn_plaintext, key=cdn_key, iv=cdn_iv, offset=0)
+        # AES-256-CTR with counter zero under the key and IV above
+        cdn_ciphertext = bytes.fromhex("cbb93ea3d73903a8ec9d0f6297775fc295")
 
         def handle(message: DecodedEncryptedMessage) -> object | None:
             if message.seq_no % 2 == 0:

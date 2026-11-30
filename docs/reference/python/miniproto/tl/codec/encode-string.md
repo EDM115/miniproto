@@ -22,8 +22,8 @@ UTF-8 encode a string as a TL byte string.
 
 **Parameters:**
 
-- **value** (<code>[str](#str)</code>) – Text to encode.
+- **value** (<code>str</code>) – Text to encode.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – Length-prefixed, padded TL string bytes.
+- <code>bytes</code> – Length-prefixed, padded TL string bytes.

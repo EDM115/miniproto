@@ -13,7 +13,6 @@ import configparser
 import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +27,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from tools.bench.reporting import collect_environment, write_benchmark_report
+from tools.release_artifacts import published_runtime_dependencies
 
 StageRunner = Callable[["Stage", dict[str, str]], int]
 
@@ -45,8 +45,6 @@ _REQUIRED_CLASSIFIERS = frozenset(
 _REQUIRED_PROJECT_URLS = frozenset(
     {"Homepage", "Documentation", "Source", "Changelog", "Issues", "Funding", "Security"}
 )
-_REQUIRED_DEPENDENCIES = frozenset({"cryptography", "uvloop", "winloop"})
-_REQUIRED_EXTRAS = frozenset({"dev", "docs"})
 _REQUIRED_WHEEL_PAYLOAD = frozenset(
     {
         "miniproto/__init__.py",
@@ -210,7 +208,7 @@ def build_stages(config: ReleaseConfig, *, repo: Path) -> tuple[Stage, ...]:
                         python,
                         "-m",
                         "pytest",
-                        "tests/test_schema_generation.py",
+                        "tests/tooling/test_schema_generation.py",
                         "tests/test_native.py",
                         "tests/test_transport_runtime.py",
                         f"--basetemp={artifacts / 'pytest-tmp'}",
@@ -223,7 +221,7 @@ def build_stages(config: ReleaseConfig, *, repo: Path) -> tuple[Stage, ...]:
         return tuple(stages)
     stages.extend(
         [
-            Stage("pytest", (python, "-m", "pytest", f"--basetemp={artifacts / 'pytest-tmp'}")),
+            Stage("pytest", (python, "-m", "pytest", "tests", f"--basetemp={artifacts / 'pytest-tmp'}")),
             Stage("cargo-fmt", ("cargo", "fmt", "--check")),
             Stage(
                 "cargo-clippy",
@@ -444,15 +442,7 @@ def _inspect_release_metadata(payload: bytes, *, source: str, expected_version: 
             malformed_urls.append(str(value))
             continue
         project_urls[label] = url
-    dependencies: set[str] = set()
-    for value in message.get_all("Requires-Dist", []):
-        requirement, _separator, marker = str(value).partition(";")
-        if "extra ==" in marker.casefold():
-            continue
-        match = re.match(r"[A-Za-z0-9][A-Za-z0-9._-]*", requirement)
-        if match is not None:
-            dependencies.add(match.group(0).casefold().replace("_", "-"))
-    extras = {str(value) for value in message.get_all("Provides-Extra", [])}
+    dependencies = published_runtime_dependencies(message, source)
     keywords = {part.strip().casefold() for part in str(message.get("Keywords", "")).split(",") if part.strip()}
     license_files = [str(value) for value in message.get_all("License-File", [])]
     failures: list[str] = []
@@ -483,12 +473,6 @@ def _inspect_release_metadata(payload: bytes, *, source: str, expected_version: 
         failures.append(f"project URLs are missing: {', '.join(missing_urls)}")
     if malformed_urls:
         failures.append(f"project URLs are malformed: {', '.join(malformed_urls)}")
-    missing_dependencies = sorted(_REQUIRED_DEPENDENCIES - dependencies)
-    if missing_dependencies:
-        failures.append(f"runtime dependencies are missing: {', '.join(missing_dependencies)}")
-    missing_extras = sorted(_REQUIRED_EXTRAS - extras)
-    if missing_extras:
-        failures.append(f"optional dependency groups are missing: {', '.join(missing_extras)}")
     missing_keywords = sorted({"telegram", "mtproto", "asyncio", "pyo3", "rust"} - keywords)
     if missing_keywords:
         failures.append(f"keywords are missing: {', '.join(missing_keywords)}")
@@ -502,8 +486,8 @@ def _inspect_release_metadata(payload: bytes, *, source: str, expected_version: 
         "license_expression": str(message["License-Expression"]),
         "classifiers": sorted(classifiers),
         "project_urls": dict(sorted(project_urls.items())),
-        "runtime_dependencies": sorted(dependencies),
-        "extras": sorted(extras),
+        "runtime_dependencies": dependencies,
+        "extras": [],
     }
 
 
@@ -573,10 +557,12 @@ def inspect_wheel(path: Path) -> dict[str, Any]:
         name.startswith(f"{metadata_directory}/licenses/") and PurePosixPath(name).name == "LICENSE" for name in names
     ):
         failures.append("declared LICENSE file is missing from the wheel")
-    if not console_scripts:
-        failures.append("console scripts are missing")
+    if any(name.startswith("tools/") for name in names):
+        failures.append("repository tools are forbidden in the wheel")
     for script, target in sorted(console_scripts.items()):
         module = target.split(":", 1)[0].strip()
+        if not module.startswith("miniproto."):
+            failures.append(f"console script target {script} must belong to miniproto")
         module_path = module.replace(".", "/")
         if f"{module_path}.py" not in names and f"{module_path}/__init__.py" not in names:
             failures.append(f"console script target {script} -> {module} is missing")

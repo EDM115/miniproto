@@ -21,10 +21,10 @@ Return native-encoded framing, normalizing validation errors.
 
 **Parameters:**
 
-- **payload** (<code>[bytes](#bytes)</code>) – Unframed MTProto packet bytes to encode.
-- **quick_ack** (<code>[bool](#bool)</code>) – Whether to request a mode-supported quick ACK.
+- **payload** (<code>bytes</code>) – Unframed MTProto packet bytes to encode.
+- **quick_ack** (<code>bool</code>) – Whether to request a mode-supported quick ACK.
 
 **Raises:**
 
-- <code>[TransportError](#miniproto.connection.transport.TransportError)</code> – If the backend rejects the same payload/framing
+- <code>[TransportError](/reference/python/miniproto/connection/transport/transporterror/)</code> – If the backend rejects the same payload/framing
 validity rules as the Python codec.

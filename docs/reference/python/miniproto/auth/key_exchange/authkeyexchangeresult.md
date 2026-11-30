@@ -20,13 +20,13 @@ AuthKeyExchangeResult(auth_key: bytes, auth_key_id: bytes, server_salt: int, tim
 
 Authenticated MTProto key material and metadata produced by an exchange.
 
-``auth_key`` is deliberately omitted from the dataclass representation. Callers
+`auth_key` is deliberately omitted from the dataclass representation. Callers
 must store it only in the configured protected session storage.
 
 **Parameters:**
 
-- **auth_key** (<code>[bytes](#bytes)</code>) – Newly derived 256-byte MTProto secret authorization key.
-- **auth_key_id** (<code>[bytes](#bytes)</code>) – Protocol key identifier derived from ``auth_key``.
-- **server_salt** (<code>[int](#int)</code>) – Initial MTProto server salt derived from exchange nonces.
-- **time_offset** (<code>[float](#float)</code>) – Server time minus local wall-clock time, in seconds.
-- **dc_id** (<code>[int](#int)</code>) – Logical Telegram data-center ID authorized by the key.
+- **auth_key** (<code>bytes</code>) – Newly derived 256-byte MTProto secret authorization key.
+- **auth_key_id** (<code>bytes</code>) – Protocol key identifier derived from `auth_key`.
+- **server_salt** (<code>int</code>) – Initial MTProto server salt derived from exchange nonces.
+- **time_offset** (<code>float</code>) – Server time minus local wall-clock time, in seconds.
+- **dc_id** (<code>int</code>) – Logical Telegram data-center ID authorized by the key.

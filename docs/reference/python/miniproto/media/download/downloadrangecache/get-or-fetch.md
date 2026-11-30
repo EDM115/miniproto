@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.download.DownloadRangeCache.get_or_fetch"
 source_path: "src/miniproto/media/download.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L292"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L297"
 aliases: ["miniproto.media.DownloadRangeCache.get_or_fetch"]
 module: "miniproto.media.download"
 ---
@@ -22,10 +22,10 @@ Return a cached range or await one task shared by concurrent callers.
 
 **Parameters:**
 
-- **key** (<code>[str](#str)</code>) – Stable media identity partitioning cache entries.
-- **offset** (<code>[int](#int)</code>) – Exact starting byte offset of the desired range.
-- **limit** (<code>[int](#int)</code>) – Exact wire request length used in the cache key.
-- **fetch** (<code>[Callable](#collections.abc.Callable)[[], [Awaitable](#collections.abc.Awaitable)[[bytes](#bytes)]]</code>) – Async producer called once when no cache entry or pending task exists.
+- **key** (<code>str</code>) – Stable media identity partitioning cache entries.
+- **offset** (<code>int</code>) – Exact starting byte offset of the desired range.
+- **limit** (<code>int</code>) – Exact wire request length used in the cache key.
+- **fetch** (<code>Callable[[], Awaitable[bytes]]</code>) – Async producer called once when no cache entry or pending task exists.
 
 <details class="cancellation-semantics" open markdown="1">
 <summary>Cancellation Semantics</summary>

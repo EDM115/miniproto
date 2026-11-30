@@ -5,19 +5,7 @@ slug: /concepts/security-model/
 generated: false
 ---
 
-## What must be protected
-
-Treat Telegram API hashes, phone numbers, bot tokens, 2FA values, authorization keys, session keys, SQLite session files, proxy credentials and portable session strings as secrets. A portable session string is a bearer credential; a protected representation protects it at rest, not inside a compromised process that has already imported it.
-
-Miniproto omits common secret fields from public model and configuration representations and redacts recognized key names. It cannot protect direct attribute access, serialization, process memory, command-line arguments or values that callers print. Protect application logs, traces, crash reports, backups and access to the host.
-
-## Storage and migration boundaries
-
-The default durable backend requires explicit key material and uses authenticated encrypted SQLite domains. Current envelopes authenticate the logical domain together with the ciphertext, preventing a valid row from being substituted into a different domain; POSIX session files are opened with owner-only permissions. The backend fails closed when key material is absent or an envelope cannot be authenticated or decoded. Store `MINIPROTO_SESSION_KEY` in a deployment secret manager, use a distinct session path per account/deployment and use explicit in-memory storage only for non-durable work.
-
-Session-string import refuses to overwrite a nonempty target unless `replace=True` is explicit and it requires a disconnected client. Compatibility formats preserve less state than a full miniproto record, so imported sessions may need an update-state bootstrap. Review [Session Security](../session-security.md) before moving sessions between tools or environments.  
-Import shares the connection lifecycle lock and drains old primary/media/CDN senders, runtime keys, delayed salt writes and account-derived limits before committing replacement credentials. Salt callbacks from the old generation cannot update the replacement. A failed startup's cursor and queued account events are cleared while handlers and subscriber queue objects remain attached. A successful `disconnect()` closes storage permanently, use a new client afterwards. Import discards the retained runtime bot token, explicitly authorize the replacement bot before provisioning new auxiliary sessions. Caller-owned range caches retain their separate ownership and clearing requirements.  
-DC migration prepares the target key and imports authorization before one atomic activation of target DC, key and salt. Failure before activation preserves the source session. Cancellation after a started storage commit waits for its result and keeps a coherent committed target, then drains the obsolete source sender before propagating cancellation.
+For session keys, backups and account migration, see [Session Security](../guides/session-security.md). Protect each process that can read a session database or handle its decrypted credentials.
 
 ## Protocol and resource boundaries
 
@@ -30,4 +18,4 @@ Native and fallback implementations apply the same validation and secret-handlin
 
 ## Responsible operation and reporting
 
-`miniproto` does not authorize any Telegram activity. You are responsible for Telegram's Terms of Service and API rules, account consent and the lawful handling of user data. Do not place secrets or proof-of-concept exploit details in public issues. For an actual vulnerability, follow the repository's [security and reporting guidance](../project/security.md), which points to the canonical policy rather than duplicating it here.
+`miniproto` does not authorize any Telegram activity. You are responsible for Telegram's Terms of Service and API rules, account consent and the lawful handling of user data. Do not place secrets or proof-of-concept exploit details in public issues. For an actual vulnerability, follow the repository's [security and reporting guidance](https://github.com/EDM115/miniproto/security/policy), which points to the canonical policy rather than duplicating it here.

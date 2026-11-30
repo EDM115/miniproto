@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.connection.sender.QuickAckReceipt"
 source_path: "src/miniproto/connection/sender.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L72"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L76"
 aliases: ["miniproto.QuickAckReceipt","miniproto.connection.QuickAckReceipt"]
 module: "miniproto.connection.sender"
 ---
@@ -24,6 +24,6 @@ A receipt confirms only that Telegram accepted the encrypted transport packet; i
 
 **Parameters:**
 
-- **token** (<code>[int](#int)</code>) – Opaque token supplied by Telegram's quick-ACK frame.
-- **latency_ms** (<code>[float](#float)</code>) – Elapsed monotonic send-to-ACK time in milliseconds.
-- **attempt** (<code>[int](#int)</code>) – One-based encrypted send attempt that requested the ACK.
+- **token** (<code>int</code>) – Opaque token supplied by Telegram's quick-ACK frame.
+- **latency_ms** (<code>float</code>) – Elapsed monotonic send-to-ACK time in milliseconds.
+- **attempt** (<code>int</code>) – One-based encrypted send attempt that requested the ACK.

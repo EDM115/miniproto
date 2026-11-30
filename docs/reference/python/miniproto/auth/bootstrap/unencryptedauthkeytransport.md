@@ -21,12 +21,12 @@ Exchange unencrypted MTProto authorization packets over one transport.
 
 **Parameters:**
 
-- **endpoint** (<code>[ConnectionEndpoint](#miniproto.connection.transport.ConnectionEndpoint)</code>) – Telegram data-center address to contact.
-- **config** (<code>[ClientConfig](#miniproto.config.ClientConfig)</code>) – Client transport configuration used when opening the connection.
+- **endpoint** (<code>[ConnectionEndpoint](/reference/python/miniproto/connection/transport/connectionendpoint/)</code>) – Telegram data-center address to contact.
+- **config** (<code>[ClientConfig](/reference/python/miniproto/config/clientconfig/)</code>) – Client transport configuration used when opening the connection.
 
 Store connection details and defer opening the transport until first use.
 
 **Parameters:**
 
-- **endpoint** (<code>[ConnectionEndpoint](#miniproto.connection.transport.ConnectionEndpoint)</code>) – Telegram data-center address to contact.
-- **config** (<code>[ClientConfig](#miniproto.config.ClientConfig)</code>) – Transport configuration used to open the connection.
+- **endpoint** (<code>[ConnectionEndpoint](/reference/python/miniproto/connection/transport/connectionendpoint/)</code>) – Telegram data-center address to contact.
+- **config** (<code>[ClientConfig](/reference/python/miniproto/config/clientconfig/)</code>) – Transport configuration used to open the connection.

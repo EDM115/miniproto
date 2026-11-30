@@ -1,6 +1,6 @@
 ---
 title: "suggestedPost"
-description: "No description provided by the pinned schema."
+description: "Telegram type suggestedPost returning SuggestedPost."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "suggestedPost"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x0e8e37e5"
 ---
-
-# `suggestedPost`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,11 +28,11 @@ suggestedPost#0e8e37e5 flags:# accepted:flags.1?true rejected:flags.2?true price
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| accepted | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| rejected | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| price | flags.3?StarsAmount | flags.3 | — | No description provided by the pinned schema. |
-| schedule_date | flags.0?int | flags.0 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| accepted | flags.1?true | flags.1 | — |  |
+| rejected | flags.2?true | flags.2 | — |  |
+| price | flags.3?StarsAmount | flags.3 | — |  |
+| schedule_date | flags.0?int | flags.0 | — |  |
 
 ## Flags
 
@@ -54,15 +51,6 @@ from miniproto.raw.types import SuggestedPost
 
 Public access: `miniproto.raw.types.SuggestedPost`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import SuggestedPost
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = SuggestedPost
-```
-
 ## Result family
 
 [`SuggestedPost`](/reference/telegram/types/results/suggested-post/)
@@ -72,14 +60,4 @@ constructor_type = SuggestedPost
 - Result family: [`SuggestedPost`](/reference/telegram/types/results/suggested-post/)
 - Accepted by: [`messages.forwardMessages`](/reference/telegram/functions/messages/forward-messages/), [`messages.saveDraft`](/reference/telegram/functions/messages/save-draft/), [`messages.sendMedia`](/reference/telegram/functions/messages/send-media/), [`messages.sendMessage`](/reference/telegram/functions/messages/send-message/), [`draftMessage`](/reference/telegram/types/base/draft-message/), [`message`](/reference/telegram/types/base/message/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

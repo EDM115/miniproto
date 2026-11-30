@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import inspect
 import threading
 from collections.abc import Awaitable, Callable
@@ -449,12 +450,53 @@ def test_password_srp_rejects_generated_a_at_strong_boundary(monkeypatch: pytest
         compute_check_password("secret", srp_password_state(srp_b=_TELEGRAM_DH_PRIME // 2))
 
 
-def test_password_srp_accepts_official_group(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("miniproto.auth.password.os.urandom", lambda size: b"\x01" * size)
-    result = compute_check_password("secret", srp_password_state(srp_b=_TELEGRAM_DH_PRIME // 2))
+def server_srp_challenge(password: bytes):
+    """Compute the server-side verifier and proof independently from the client."""
+    p = _TELEGRAM_DH_PRIME
+    g = 3
+    salt1, salt2 = b"salt-one", b"salt-two"
+
+    def digest(*parts: bytes) -> bytes:
+        return hashlib.sha256(b"".join(parts)).digest()
+
+    def padded(value: int) -> bytes:
+        return value.to_bytes(256, "big")
+
+    ph1 = digest(salt2, digest(salt1, password, salt1), salt2)
+    x = int.from_bytes(digest(salt2, hashlib.pbkdf2_hmac("sha512", ph1, salt1, 100_000), salt2), "big")
+    verifier = pow(g, x, p)
+    multiplier = int.from_bytes(digest(padded(p), padded(g)), "big")
+    server_secret = int.from_bytes(bytes(range(256)), "big")
+    public_b = padded((multiplier * verifier + pow(g, server_secret, p)) % p)
+
+    def expected_proof(public_a: bytes) -> bytes:
+        u = int.from_bytes(digest(public_a, public_b), "big")
+        session_key = digest(padded(pow(int.from_bytes(public_a, "big") * pow(verifier, u, p), server_secret, p)))
+        group_hash = bytes(a ^ b for a, b in zip(digest(padded(p)), digest(padded(g)), strict=True))
+        return digest(group_hash, digest(salt1), digest(salt2), public_a, public_b, session_key)
+
+    return srp_password_state(srp_b=public_b), expected_proof
+
+
+def test_password_srp_matches_server_proof(monkeypatch: pytest.MonkeyPatch) -> None:
+    private = bytes(range(255, -1, -1))
+    monkeypatch.setattr("miniproto.auth.password.os.urandom", lambda size: private)
+    state, expected_proof = server_srp_challenge(b"test-passphrase")
+    result = compute_check_password("test-passphrase", state)
     assert isinstance(result, types.InputCheckPasswordSRP)
-    assert len(result.A) == 256
-    assert len(result.M1) == 32
+    assert pow(3, int.from_bytes(private, "big"), _TELEGRAM_DH_PRIME).to_bytes(256, "big") == result.A
+    assert expected_proof(result.A) == result.M1
+
+
+def test_password_state_requires_algorithm_for_configured_password():
+    state = types.AccountPassword(
+        has_password=True,
+        new_algo=types.PasswordKdfAlgoUnknown(),
+        new_secure_algo=types.SecurePasswordKdfAlgoUnknown(),
+        secure_random=b"random",
+    )
+    with pytest.raises(ValueError, match="KDF"):
+        compute_check_password("", state)
 
 
 def test_phone_sign_in_uses_generated_requests_and_persists_user_identity() -> None:
@@ -497,6 +539,7 @@ def test_phone_sign_in_uses_password_callback_for_2fa() -> None:
     async def scenario() -> None:
         storage = auth_storage()
         password_values: list[str] = []
+        state, expected_proof = server_srp_challenge(b"secret-password")
 
         def handler(request: object) -> object:
             if isinstance(request, functions.AuthSendCode):
@@ -504,9 +547,10 @@ def test_phone_sign_in_uses_password_callback_for_2fa() -> None:
             if isinstance(request, functions.AuthSignIn):
                 raise RpcError("SESSION_PASSWORD_NEEDED", code=401)
             if isinstance(request, functions.AccountGetPassword):
-                return empty_password_state()
+                return state
             if isinstance(request, functions.AuthCheckPassword):
-                assert isinstance(request.password, types.InputCheckPasswordEmpty)
+                assert isinstance(request.password, types.InputCheckPasswordSRP)
+                assert expected_proof(request.password.A) == request.password.M1
                 return user_authorization(user_id=77)
             if isinstance(request, functions.UpdatesGetState):
                 return types.UpdatesState(pts=11, qts=0, date=1_700_000_002, seq=6, unread_count=0)
@@ -638,7 +682,7 @@ def test_dc_options_env_and_migration_export_authorization() -> None:
             DCOption(id=4, ip_address="149.154.167.91", port=443, ipv6=True),
         )
         assert dc_options_from_env({"MINIPROTO_TEST_DC5": "[2001:db8::5]:443"}) == (
-            DCOption(id=5, ip_address="2001:db8::5", port=443, static=True),
+            DCOption(id=5, ip_address="2001:db8::5", port=443, ipv6=True, static=True),
         )
         result = await service.handle_dc_migration(DatacenterMigration(4, kind="PHONE"))
         assert result == exported
@@ -819,3 +863,147 @@ def test_handshake_factorization_allows_loop_progress_and_cancellation(monkeypat
                 await asyncio.gather(task, return_exceptions=True)
 
     asyncio.run(scenario())
+
+
+def test_rsa_pad_decrypts_with_real_private_key():
+    rsa = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.rsa")
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+    private = rsa.generate_private_key(public_exponent=65537, key_size=2048).private_numbers()
+    public = RSAKey(private.public_numbers.n, private.public_numbers.e)
+    payload = b"MTProto RSA_PAD test payload"
+    encrypted = rsa_pad(payload, public)
+    padded = pow(int.from_bytes(encrypted, "big"), private.d, public.modulus).to_bytes(256, "big")
+    key_mask, ciphertext = padded[:32], padded[32:]
+
+    def xor_bytes(a, b):
+        return bytes(i ^ j for i, j in zip(a, b, strict=True))
+
+    key = xor_bytes(key_mask, hashlib.sha256(ciphertext).digest())
+    decrypt = Cipher(algorithms.AES(key), modes.ECB()).decryptor()  # noqa: S305 - individual AES blocks for the IGE test oracle
+    previous_plain = previous_cipher = bytes(16)
+    plain = bytearray()
+    for offset in range(0, len(ciphertext), 16):
+        cipher = ciphertext[offset : offset + 16]
+        block = xor_bytes(decrypt.update(xor_bytes(cipher, previous_plain)), previous_cipher)
+        plain.extend(block)
+        previous_cipher, previous_plain = cipher, block
+    padded_input = plain[:192][::-1]
+    assert padded_input.startswith(payload)
+    assert plain[192:] == hashlib.sha256(key + padded_input).digest()
+
+
+@pytest.mark.parametrize("stage", ["params_fail", "wrong_nonce", "dh_gen_fail"])
+def test_auth_exchange_handles_authenticated_rejections(stage):
+    nonce = int.from_bytes(bytes([1]) * 16, "little")
+    new_nonce = int.from_bytes(bytes([1]) * 32, "little")
+    g_a = pow(3, int.from_bytes(bytes([7]) * 256, "little"), _TELEGRAM_DH_PRIME)
+    inner = ServerDHInnerData(nonce, 9, 3, _TELEGRAM_DH_PRIME_BYTES, g_a.to_bytes(256, "big"), 1_700_000_000)
+    key = RSAKey(modulus=(1 << 2048) - 159, exponent=1)
+
+    class RejectionTransport(FakeDHTransport):
+        async def send_unencrypted(self, body):
+            if self.calls == 1 and stage in ("params_fail", "wrong_nonce"):
+                from miniproto.auth.key_exchange import ServerDHParamsFail
+
+                rejected_nonce = nonce + 1 if stage == "wrong_nonce" else nonce
+                nonce_hash = int.from_bytes(hashlib.sha1(bytes([1]) * 32).digest()[4:20], "little")  # noqa: S324 - Telegram's nonce hash
+                return ServerDHParamsFail(rejected_nonce, 9, nonce_hash).serialize()
+            if self.calls == 2:
+                b = int.from_bytes(bytes([1]) * 256, "little")
+                shared = pow(g_a, b, _TELEGRAM_DH_PRIME).to_bytes(256, "big")
+                aux = hashlib.sha1(shared).digest()[:8]  # noqa: S324 - Telegram's auth key auxiliary hash
+                proof = hashlib.sha1(bytes([1]) * 32 + bytes([3]) + aux).digest()[4:20]  # noqa: S324 - Telegram's nonce hash
+                return encode_constructor_id(0xA69DAE02) + encode_int128(nonce) + encode_int128(9) + proof
+            return await super().send_unencrypted(body)
+
+    transport = RejectionTransport(rsa_key=key, server_inner=inner, new_nonce=new_nonce)
+    exchange = AuthKeyExchange(transport, dc_id=2, rsa_keys=(key,), random_bytes=lambda size: bytes([1]) * size)
+    expected = {
+        "wrong_nonce": "nonces do not match",
+        "params_fail": "rejected req_DH_params",
+        "dh_gen_fail": "rejected auth key generation",
+    }
+    with pytest.raises(ValueError, match=expected[stage]):
+        run(exchange.create_auth_key())
+
+
+def test_future_auth_tokens_survive_rotation_and_old_session_metadata():
+
+    async def scenario():
+        storage = InMemorySessionStorage(SessionRecord(dc_id=2, metadata={"future_auth_token": b"early"}))
+        observed = []
+        tokens = [index.to_bytes(2, "big") for index in range(22)]
+
+        def handler(request):
+            assert isinstance(request, functions.AuthSendCode)
+            observed.append(list(request.settings.logout_tokens))
+            return types.AuthSentCodeSuccess(
+                authorization=types.AuthAuthorization(
+                    user=user_authorization(user_id=42).user, future_auth_token=tokens[len(observed) - 1]
+                )
+            )
+
+        service = AuthService(ClientConfig(api_id=1, api_hash="hash"), storage, handler)
+
+        def unexpected_code():
+            raise AssertionError("a successful auth.sendCode response does not require a code")
+
+        for _ in tokens:
+            await service.sign_in_phone("+9996627777", unexpected_code)
+        assert observed[0] == [b"early"]
+        assert observed[-1] == tokens[-21:-1]
+        record = session_record_from_mapping(await storage.load() or {})
+        assert record.metadata["future_auth_tokens"] == tokens[-20:]
+
+    run(scenario())
+
+
+def test_sent_code_success_reports_signup_required():
+    from miniproto.errors import SignUpRequired
+
+    returned = types.AuthSentCodeSuccess(authorization=types.AuthAuthorizationSignUpRequired())
+    storage = InMemorySessionStorage()
+    service = AuthService(ClientConfig(api_id=1, api_hash="hash"), storage, lambda _: returned)
+    with pytest.raises(SignUpRequired):
+        run(service.sign_in_phone("+9996627777", lambda: "unused"))
+    assert run(storage.load()) is None
+
+
+def test_simultaneous_auth_key_exchange_preserves_committed_key(monkeypatch):
+    from miniproto.auth import bootstrap
+    from miniproto.auth.key_exchange import AuthKeyExchangeResult
+
+    async def scenario():
+        storage = InMemorySessionStorage(SessionRecord(dc_id=2, auth_key=AuthKey(dc_id=3, key=b"old")))
+        config = ClientConfig(dc_id=2, api_id=1, api_hash="hash")
+        waiting = asyncio.Event()
+        release = asyncio.Event()
+        called = 0
+
+        async def exchange(_self):
+            nonlocal called
+            called += 1
+            index = called
+            if index == 1:
+                waiting.set()
+                await release.wait()
+            return AuthKeyExchangeResult(
+                dc_id=2,
+                auth_key=bytes([index]) * 256,
+                auth_key_id=bytes(8),
+                server_salt=index,
+                time_offset=float(index),
+            )
+
+        monkeypatch.setattr(bootstrap.AuthKeyExchange, "create_auth_key", exchange)
+        first = asyncio.create_task(bootstrap.ensure_auth_key(config, storage))
+        await waiting.wait()
+        await bootstrap.ensure_auth_key(config, storage)
+        release.set()
+        await first
+        record = session_record_from_mapping(await storage.load() or {})
+        assert record.auth_key is not None and record.auth_key.key == bytes([2]) * 256
+        assert record.metadata["server_salt"] == 2
+
+    run(scenario())

@@ -4,7 +4,7 @@
 
 ## Current package boundary
 
-The `0.1.x` Cargo package records source provenance for the bundled accelerator and stays version-aligned with the Python distribution. Its library target is named `miniproto_native` and builds only a `cdylib` for the Python extension.
+The Cargo package records source provenance for the bundled accelerator and shares the Python distribution's version. Its library target is named `miniproto_native` and builds a `cdylib` for the Python extension.
 The crate does not yet provide a supported standalone Rust API. Direct Rust use is deferred until it exposes an `rlib`, separates the PyO3 boundary from Rust-facing modules, documents an API stability policy and passes external-consumer tests.
 Install the supported Python package with:
 

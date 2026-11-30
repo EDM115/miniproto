@@ -5,8 +5,6 @@ slug: /project/codebase/integrations/
 generated: false
 ---
 
-# External integrations
-
 ## Integration inventory
 
 | System                                     | Type                          | Purpose                                                                                       | Authentication                                                                           | Criticality                                | Evidence                                                                      |
@@ -27,9 +25,9 @@ generated: false
 
 | Store                                 | Role                                                                       | Access layer                                          | Key risk                                                                                | Evidence                                                             |
 | ------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Encrypted SQLite session              | Durable per-account MTProto/session state split into authenticated domains | `EncryptedSQLiteSessionStorage`                       | Reusing a path/key across unrelated accounts or exposing the database/key               | `src/miniproto/session/storage.py`, `docs/session-security.md`       |
+| Encrypted SQLite session              | Durable per-account MTProto/session state split into authenticated domains | `EncryptedSQLiteSessionStorage`                       | Reusing a path/key across unrelated accounts or exposing the database/key               | `src/miniproto/session/storage.py`, `docs/guides/session-security.md`       |
 | In-memory session                     | Explicit ephemeral tests/throwaway clients                                 | `InMemorySessionStorage`                              | Authorization disappears on process exit and remains readable in process memory         | `src/miniproto/session/storage.py`                                   |
-| Portable session string               | Transfer/backup credential, not a database                                 | `session/strings.py`, client import/export methods    | Bearer credential theft, lossy third-party formats, unsafe overwrite/mismatch overrides | `src/miniproto/session/strings.py`, `docs/guides/string-sessions.md` |
+| Portable session string               | Transfer/backup credential, not a database                                 | `session/strings.py`, client import/export methods    | Bearer credential theft, lossy third-party formats, unsafe overwrite/mismatch overrides | `src/miniproto/session/strings.py`, `docs/guides/session-security.md` |
 | In-memory peer/range/scheduler caches | Process-local performance/state coordination                               | `peers.py`, `media/download.py`, `media/scheduler.py` | No cross-process sharing; bounds and revision reconciliation must remain correct        | respective source files                                              |
 
 ## Secrets and credentials

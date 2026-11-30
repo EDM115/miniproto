@@ -21,10 +21,10 @@ Decode native frame-pump events into the portable event types.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [bytearray](#bytearray) | [memoryview](#memoryview)</code>) – Transport bytes that may contain any number of partial frames.
+- **data** (<code>bytes | bytearray | memoryview</code>) – Transport bytes that may contain any number of partial frames.
 
 **Raises:**
 
-- <code>[ProtocolValidationError](#miniproto.errors.ProtocolValidationError)</code> – If the backend rejects invalid inbound framing under the
+- <code>[ProtocolValidationError](/reference/python/miniproto/errors/protocolvalidationerror/)</code> – If the backend rejects invalid inbound framing under the
 same rules as the Python codec.
-- <code>[RuntimeError](#RuntimeError)</code> – If the backend emits an unknown event kind.
+- <code>RuntimeError</code> – If the backend emits an unknown event kind.

@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.mtproto.codec.UnencryptedMessage"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L86"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L92"
 module: "miniproto.mtproto.codec"
 ---
 
@@ -21,5 +21,5 @@ Unencrypted MTProto envelope carrying a message ID and raw body.
 
 **Attributes:**
 
-- [**msg_id**](#miniproto.mtproto.codec.UnencryptedMessage.msg_id) (<code>[int](#int)</code>) – MTProto message ID.
-- [**body**](#miniproto.mtproto.codec.UnencryptedMessage.body) (<code>[ByteBuffer](#miniproto.mtproto.codec.ByteBuffer)</code>) – Raw unencrypted message-body view.
+- **msg_id** (<code>int</code>) – MTProto message ID.
+- **body** (<code>ByteBuffer</code>) – Raw unencrypted message-body view.

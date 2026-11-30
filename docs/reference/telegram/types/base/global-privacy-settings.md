@@ -1,6 +1,6 @@
 ---
 title: "globalPrivacySettings"
-description: "No description provided by the pinned schema."
+description: "Telegram type globalPrivacySettings returning GlobalPrivacySettings."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "globalPrivacySettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xfe41b34f"
 ---
-
-# `globalPrivacySettings`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,15 +28,15 @@ globalPrivacySettings#fe41b34f flags:# archive_and_mute_new_noncontact_peers:fla
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| archive_and_mute_new_noncontact_peers | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| keep_archived_unmuted | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| keep_archived_folders | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| hide_read_marks | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| new_noncontact_peers_require_premium | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| display_gifts_button | flags.7?true | flags.7 | — | No description provided by the pinned schema. |
-| noncontact_peers_paid_stars | flags.5?long | flags.5 | — | No description provided by the pinned schema. |
-| disallowed_gifts | flags.6?DisallowedGiftsSettings | flags.6 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| archive_and_mute_new_noncontact_peers | flags.0?true | flags.0 | — |  |
+| keep_archived_unmuted | flags.1?true | flags.1 | — |  |
+| keep_archived_folders | flags.2?true | flags.2 | — |  |
+| hide_read_marks | flags.3?true | flags.3 | — |  |
+| new_noncontact_peers_require_premium | flags.4?true | flags.4 | — |  |
+| display_gifts_button | flags.7?true | flags.7 | — |  |
+| noncontact_peers_paid_stars | flags.5?long | flags.5 | — |  |
+| disallowed_gifts | flags.6?DisallowedGiftsSettings | flags.6 | — |  |
 
 ## Flags
 
@@ -62,15 +59,6 @@ from miniproto.raw.types import GlobalPrivacySettings
 
 Public access: `miniproto.raw.types.GlobalPrivacySettings`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import GlobalPrivacySettings
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = GlobalPrivacySettings
-```
-
 ## Result family
 
 [`GlobalPrivacySettings`](/reference/telegram/types/results/global-privacy-settings/)
@@ -81,14 +69,4 @@ constructor_type = GlobalPrivacySettings
 - Accepted by: [`account.setGlobalPrivacySettings`](/reference/telegram/functions/account/set-global-privacy-settings/)
 - Returned by: [`account.getGlobalPrivacySettings`](/reference/telegram/functions/account/get-global-privacy-settings/), [`account.setGlobalPrivacySettings`](/reference/telegram/functions/account/set-global-privacy-settings/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

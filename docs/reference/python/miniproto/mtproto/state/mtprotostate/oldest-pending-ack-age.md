@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.oldest_pending_ack_age"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L304"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L328"
 aliases: ["miniproto.mtproto.MTProtoState.oldest_pending_ack_age"]
 module: "miniproto.mtproto.state"
 ---
@@ -22,8 +22,8 @@ Return the age of the oldest queued acknowledgement.
 
 **Parameters:**
 
-- **now** (<code>[float](#float) | None</code>) – Optional monotonic timestamp for deterministic measurement.
+- **now** (<code>float | None</code>) – Optional monotonic timestamp for deterministic measurement.
 
 **Returns:**
 
-- <code>[float](#float)</code> – Nonnegative age in seconds or ``0.0`` when the queue is empty.
+- <code>float</code> – Nonnegative age in seconds or `0.0` when the queue is empty.

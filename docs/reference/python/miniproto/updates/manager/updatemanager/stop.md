@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.manager.UpdateManager.stop"
 source_path: "src/miniproto/updates/manager.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L112"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L147"
 aliases: ["miniproto.updates.UpdateManager.stop"]
 module: "miniproto.updates.manager"
 ---
@@ -24,4 +24,4 @@ Cancellation while a raw item is being processed can interrupt that processing. 
 
 **Raises:**
 
-- <code>[Exception](#Exception)</code> – The completed drainer's exception, if any.
+- <code>Exception</code> – The completed drainer's exception, if any.

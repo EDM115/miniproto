@@ -219,3 +219,16 @@ def _service_object(name: str, variant: int) -> object:
         "rpc_result": RpcResult(req_msg_id=_LONG_VALUES[variant], result=payload),
     }
     return services[name]
+
+
+@pytest.mark.parametrize("buffer", [bytearray(b"part"), memoryview(b"part")])
+def test_generated_upload_accepts_byte_buffers(buffer: bytearray | memoryview) -> None:
+    obj = functions.UploadSaveFilePart(file_id=1, file_part=2, bytes=buffer)
+    assert obj.serialize() == bytes.fromhex("21a604b3 0100000000000000 02000000 0470617274000000")
+
+
+@pytest.mark.parametrize("token", [0xFFFFFFFF, 0x7DA07EC9])
+def test_download_file_rejects_unknown_or_wrong_storage_type(token: int) -> None:
+    payload = types.UploadFile.CONSTRUCTOR_ID.to_bytes(4, "little") + token.to_bytes(4, "little") + bytes(8)
+    with pytest.raises(TLCodecError):
+        types.UploadFile.deserialize(payload)

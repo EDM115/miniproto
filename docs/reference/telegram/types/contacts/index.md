@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: contacts"
-description: "Layer 234 index of 13 canonical Telegram types in the contacts namespace from tdlib."
+description: "Telegram types in the contacts namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.contacts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 contacts types
-
-Selected canonical types in this namespace: 13.
 
 ## Declarations
 

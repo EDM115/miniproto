@@ -22,12 +22,12 @@ Normalized Telegram user returned by peer and authorization helpers.
 
 **Attributes:**
 
-- [**id**](#miniproto.types.User.id) (<code>[int](#int)</code>) – Telegram user identifier.
-- [**access_hash**](#miniproto.types.User.access_hash) (<code>[int](#int) | None</code>) – Optional hash used to address the user.
-- [**is_bot**](#miniproto.types.User.is_bot) (<code>[bool](#bool)</code>) – Whether the account is a bot.
-- [**username**](#miniproto.types.User.username) (<code>[str](#str) | None</code>) – Optional public username.
-- [**phone**](#miniproto.types.User.phone) (<code>[str](#str) | None</code>) – Optional phone number supplied by Telegram.
-- [**first_name**](#miniproto.types.User.first_name) (<code>[str](#str) | None</code>) – Optional first name.
-- [**last_name**](#miniproto.types.User.last_name) (<code>[str](#str) | None</code>) – Optional last name.
-- [**is_self**](#miniproto.types.User.is_self) (<code>[bool](#bool)</code>) – Whether this is the authorized account.
-- [**raw**](#miniproto.types.User.raw) (<code>[object](#object) | None</code>) – Optional underlying TL object for low-level inspection.
+- **id** (<code>int</code>) – Telegram user identifier.
+- **access_hash** (<code>int | None</code>) – Optional hash used to address the user.
+- **is_bot** (<code>bool</code>) – Whether the account is a bot.
+- **username** (<code>str | None</code>) – Optional public username.
+- **phone** (<code>str | None</code>) – Optional phone number supplied by Telegram.
+- **first_name** (<code>str | None</code>) – Optional first name.
+- **last_name** (<code>str | None</code>) – Optional last name.
+- **is_self** (<code>bool</code>) – Whether this is the authorized account.
+- **raw** (<code>object | None</code>) – Optional underlying TL object for low-level inspection.

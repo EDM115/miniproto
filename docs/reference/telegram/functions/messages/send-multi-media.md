@@ -1,6 +1,6 @@
 ---
 title: "messages.sendMultiMedia"
-description: "No description provided by the pinned schema."
+description: "Telegram function messages.sendMultiMedia returning Updates."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "messages.sendMultiMedia"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x1bf89d74"
 ---
-
-# `messages.sendMultiMedia`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,22 +28,22 @@ messages.sendMultiMedia#1bf89d74 flags:# silent:flags.5?true background:flags.6?
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| silent | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| background | flags.6?true | flags.6 | — | No description provided by the pinned schema. |
-| clear_draft | flags.7?true | flags.7 | — | No description provided by the pinned schema. |
-| noforwards | flags.14?true | flags.14 | — | No description provided by the pinned schema. |
-| update_stickersets_order | flags.15?true | flags.15 | — | No description provided by the pinned schema. |
-| invert_media | flags.16?true | flags.16 | — | No description provided by the pinned schema. |
-| allow_paid_floodskip | flags.19?true | flags.19 | — | No description provided by the pinned schema. |
-| peer | InputPeer | — | — | No description provided by the pinned schema. |
-| reply_to | flags.0?InputReplyTo | flags.0 | — | No description provided by the pinned schema. |
-| multi_media | Vector<InputSingleMedia> | — | — | No description provided by the pinned schema. |
-| schedule_date | flags.10?int | flags.10 | — | No description provided by the pinned schema. |
-| send_as | flags.13?InputPeer | flags.13 | — | No description provided by the pinned schema. |
-| quick_reply_shortcut | flags.17?InputQuickReplyShortcut | flags.17 | — | No description provided by the pinned schema. |
-| effect | flags.18?long | flags.18 | — | No description provided by the pinned schema. |
-| allow_paid_stars | flags.21?long | flags.21 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| silent | flags.5?true | flags.5 | — |  |
+| background | flags.6?true | flags.6 | — |  |
+| clear_draft | flags.7?true | flags.7 | — |  |
+| noforwards | flags.14?true | flags.14 | — |  |
+| update_stickersets_order | flags.15?true | flags.15 | — |  |
+| invert_media | flags.16?true | flags.16 | — |  |
+| allow_paid_floodskip | flags.19?true | flags.19 | — |  |
+| peer | InputPeer | — | — |  |
+| reply_to | flags.0?InputReplyTo | flags.0 | — |  |
+| multi_media | Vector<InputSingleMedia> | — | — |  |
+| schedule_date | flags.10?int | flags.10 | — |  |
+| send_as | flags.13?InputPeer | flags.13 | — |  |
+| quick_reply_shortcut | flags.17?InputQuickReplyShortcut | flags.17 | — |  |
+| effect | flags.18?long | flags.18 | — |  |
+| allow_paid_stars | flags.21?long | flags.21 | — |  |
 
 ## Flags
 
@@ -73,15 +70,6 @@ from miniproto.raw.functions import MessagesSendMultiMedia
 ```
 
 Public access: `miniproto.raw.functions.MessagesSendMultiMedia`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import MessagesSendMultiMedia
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = MessagesSendMultiMedia
-```
 
 ## Result family
 
@@ -150,14 +138,4 @@ Known selected constructors: [`updateShort`](/reference/telegram/types/base/upda
 
 - business supported
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

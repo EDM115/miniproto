@@ -12,7 +12,7 @@ tags: [architecture, rust, packaging, provenance]
 
 ![Status: On Hold](https://img.shields.io/badge/status-On%20Hold-orange)
 
-This plan defines the deferred work required for Rust projects to depend on the `miniproto` Cargo package and import its library as `use miniproto_native::...`. It is intentionally not active, is not part of Wave 6 and must not change the current `0.1.0` boundary: the Rust crate remains the private PyO3 accelerator for the Python SDK and is published to crates.io for provenance and version parity. Implementation starts only after a separate explicit user instruction.
+This plan defines the deferred work required for Rust projects to depend on the `miniproto` Cargo package and import its library as `use miniproto_native::...`. While this plan is on hold, the Rust crate remains the private PyO3 accelerator for the Python SDK and is published to crates.io for provenance and version parity. Implementation starts only after a separate explicit user instruction.
 
 ## 1. Requirements & Constraints
 
@@ -22,7 +22,7 @@ This plan defines the deferred work required for Rust projects to depend on the 
 - **REQ-004**: Expose only deterministic protocol primitives whose ownership, errors, validation and stability can be supported as a Rust API; Python policy such as retries, sessions, updates, peers and transfer orchestration remains in Python unless separate benchmark-backed work approves a move.
 - **REQ-005**: Keep Python and Cargo package versions synchronized and continue publishing both from the same reviewed source commit.
 - **SEC-001**: Public Rust entry points must reject malformed lengths, offsets, constructor metadata and cryptographic parameters without panicking, leaking secrets through errors or weakening the validation already enforced by the Python/native boundary.
-- **CON-001**: This plan is `On Hold`; no task below is authorized by the current Wave 5-to-6 intermediary work or by Wave 6 itself.
+- **CON-001**: The standalone Rust API is on hold pending a maintainer decision.
 - **CON-002**: The approved release architecture remains unchanged: build the Cargo source package exactly once, attest every wheel plus the Python sdist and `.crate` and publish only after the separate run-ID-driven release workflow verifies source run, commit, version, checksums and attestations.
 - **CON-003**: Do not promise Rust API stability merely because a symbol is currently `pub` or used by a PyO3 wrapper; the first consumer-facing surface requires an explicit semver review.
 - **GUD-001**: Prefer small public modules and Rust-native result types over mirroring Python function signatures or exposing PyO3 types.
@@ -89,8 +89,8 @@ This plan defines the deferred work required for Rust projects to depend on the 
 
 ## 8. Related Specifications / Further Reading
 
-- [Package boundary and ecosystem intent](2026-06-26-package-boundary-and-ecosystem-intent.md)
-- [v0.1.0 Alpha completion plan](2026-08-12-v0.1.0-alpha-completion-plan.md)
+- [Python client and Cargo package scope](../README.md)
+- [Release procedure](../docs/project/release.md)
 - [Cargo library targets](https://doc.rust-lang.org/cargo/reference/cargo-targets.html#library)
 - [Cargo features](https://doc.rust-lang.org/cargo/reference/features.html)
 - [PyO3 building and distribution](https://pyo3.rs/latest/building-and-distribution.html)

@@ -1,6 +1,6 @@
 ---
 title: "businessBotRights"
-description: "No description provided by the pinned schema."
+description: "Telegram type businessBotRights returning BusinessBotRights."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "businessBotRights"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xa0624cf7"
 ---
-
-# `businessBotRights`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,21 +28,21 @@ businessBotRights#a0624cf7 flags:# reply:flags.0?true read_messages:flags.1?true
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| reply | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| read_messages | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| delete_sent_messages | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| delete_received_messages | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| edit_name | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| edit_bio | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| edit_profile_photo | flags.6?true | flags.6 | — | No description provided by the pinned schema. |
-| edit_username | flags.7?true | flags.7 | — | No description provided by the pinned schema. |
-| view_gifts | flags.8?true | flags.8 | — | No description provided by the pinned schema. |
-| sell_gifts | flags.9?true | flags.9 | — | No description provided by the pinned schema. |
-| change_gift_settings | flags.10?true | flags.10 | — | No description provided by the pinned schema. |
-| transfer_and_upgrade_gifts | flags.11?true | flags.11 | — | No description provided by the pinned schema. |
-| transfer_stars | flags.12?true | flags.12 | — | No description provided by the pinned schema. |
-| manage_stories | flags.13?true | flags.13 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| reply | flags.0?true | flags.0 | — |  |
+| read_messages | flags.1?true | flags.1 | — |  |
+| delete_sent_messages | flags.2?true | flags.2 | — |  |
+| delete_received_messages | flags.3?true | flags.3 | — |  |
+| edit_name | flags.4?true | flags.4 | — |  |
+| edit_bio | flags.5?true | flags.5 | — |  |
+| edit_profile_photo | flags.6?true | flags.6 | — |  |
+| edit_username | flags.7?true | flags.7 | — |  |
+| view_gifts | flags.8?true | flags.8 | — |  |
+| sell_gifts | flags.9?true | flags.9 | — |  |
+| change_gift_settings | flags.10?true | flags.10 | — |  |
+| transfer_and_upgrade_gifts | flags.11?true | flags.11 | — |  |
+| transfer_stars | flags.12?true | flags.12 | — |  |
+| manage_stories | flags.13?true | flags.13 | — |  |
 
 ## Flags
 
@@ -74,15 +71,6 @@ from miniproto.raw.types import BusinessBotRights
 
 Public access: `miniproto.raw.types.BusinessBotRights`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import BusinessBotRights
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = BusinessBotRights
-```
-
 ## Result family
 
 [`BusinessBotRights`](/reference/telegram/types/results/business-bot-rights/)
@@ -92,14 +80,4 @@ constructor_type = BusinessBotRights
 - Result family: [`BusinessBotRights`](/reference/telegram/types/results/business-bot-rights/)
 - Accepted by: [`account.updateConnectedBot`](/reference/telegram/functions/account/update-connected-bot/), [`botBusinessConnection`](/reference/telegram/types/base/bot-business-connection/), [`connectedBot`](/reference/telegram/types/base/connected-bot/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -169,8 +161,7 @@ class UpdateReadMessagesContents(TLConstructor):
             flags |= 1
         output.extend(encode_int(flags))
         output.extend(encode_vector(self.messages, "int"))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<ii", self.pts, self.pts_count))
         if self.date is not None:
             output.extend(encode_int(self.date))
         return bytes(output)
@@ -576,10 +567,7 @@ class UpdateShortSentMessage(TLConstructor):
         if self.ttl_period is not None:
             flags |= 33554432
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.id))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<iiii", self.id, self.pts, self.pts_count, self.date))
         if self.media is not None:
             output.extend(encode_value("MessageMedia", self.media))
         if self.entities is not None:

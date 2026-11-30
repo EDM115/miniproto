@@ -21,17 +21,17 @@ Return one complete framed packet.
 
 **Parameters:**
 
-- **payload** (<code>[bytes](#bytes)</code>) – Unframed MTProto packet bytes, bounded by the configured
+- **payload** (<code>bytes</code>) – Unframed MTProto packet bytes, bounded by the configured
 maximum.
-- **quick_ack** (<code>[bool](#bool)</code>) – Set the protocol quick-ACK-request bit where the chosen
+- **quick_ack** (<code>bool</code>) – Set the protocol quick-ACK-request bit where the chosen
 transport mode permits it.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – Wire-ready framing bytes. Padded intermediate frames include zero to
-- <code>[bytes](#bytes)</code> – fifteen random transport-padding bytes.
+- <code>bytes</code> – Wire-ready framing bytes. Padded intermediate frames include zero to
+- <code>bytes</code> – fifteen random transport-padding bytes.
 
 **Raises:**
 
-- <code>[TransportError](#miniproto.connection.transport.TransportError)</code> – If the payload is oversized or violates the mode's
+- <code>[TransportError](/reference/python/miniproto/connection/transport/transporterror/)</code> – If the payload is oversized or violates the mode's
 alignment or encoding limits.

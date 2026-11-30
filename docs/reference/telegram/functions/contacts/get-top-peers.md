@@ -1,6 +1,6 @@
 ---
 title: "contacts.getTopPeers"
-description: "No description provided by the pinned schema."
+description: "Telegram function contacts.getTopPeers returning contacts.TopPeers."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "contacts.getTopPeers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x973478b6"
 ---
-
-# `contacts.getTopPeers`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,20 +28,20 @@ contacts.getTopPeers#973478b6 flags:# correspondents:flags.0?true bots_pm:flags.
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| correspondents | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| bots_pm | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| bots_inline | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| phone_calls | flags.3?true | flags.3 | — | No description provided by the pinned schema. |
-| forward_users | flags.4?true | flags.4 | — | No description provided by the pinned schema. |
-| forward_chats | flags.5?true | flags.5 | — | No description provided by the pinned schema. |
-| groups | flags.10?true | flags.10 | — | No description provided by the pinned schema. |
-| channels | flags.15?true | flags.15 | — | No description provided by the pinned schema. |
-| bots_app | flags.16?true | flags.16 | — | No description provided by the pinned schema. |
-| bots_guestchat | flags.17?true | flags.17 | — | No description provided by the pinned schema. |
-| offset | int | — | — | No description provided by the pinned schema. |
-| limit | int | — | — | No description provided by the pinned schema. |
-| hash | long | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| correspondents | flags.0?true | flags.0 | — |  |
+| bots_pm | flags.1?true | flags.1 | — |  |
+| bots_inline | flags.2?true | flags.2 | — |  |
+| phone_calls | flags.3?true | flags.3 | — |  |
+| forward_users | flags.4?true | flags.4 | — |  |
+| forward_chats | flags.5?true | flags.5 | — |  |
+| groups | flags.10?true | flags.10 | — |  |
+| channels | flags.15?true | flags.15 | — |  |
+| bots_app | flags.16?true | flags.16 | — |  |
+| bots_guestchat | flags.17?true | flags.17 | — |  |
+| offset | int | — | — |  |
+| limit | int | — | — |  |
+| hash | long | — | — |  |
 
 ## Flags
 
@@ -68,15 +65,6 @@ from miniproto.raw.functions import ContactsGetTopPeers
 ```
 
 Public access: `miniproto.raw.functions.ContactsGetTopPeers`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import ContactsGetTopPeers
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = ContactsGetTopPeers
-```
 
 ## Result family
 
@@ -104,14 +92,4 @@ Known selected constructors: [`contacts.topPeers`](/reference/telegram/types/con
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

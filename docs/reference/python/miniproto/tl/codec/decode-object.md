@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.decode_object"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L405"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L410"
 aliases: ["miniproto.tl.decode_object"]
 module: "miniproto.tl.codec"
 ---
@@ -22,14 +22,14 @@ Decode a primitive or generated TL object selected by its constructor.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [memoryview](#memoryview)</code>) – TL wire bytes.
-- **offset** (<code>[int](#int)</code>) – Starting byte offset, defaulting to ``0``.
-- **expected_type** (<code>[str](#str) | None</code>) – Optional schema type used for primitive dispatch.
+- **data** (<code>bytes | memoryview</code>) – TL wire bytes.
+- **offset** (<code>int</code>) – Starting byte offset, defaulting to `0`.
+- **expected_type** (<code>str | None</code>) – Optional schema type used for primitive dispatch.
 
 **Returns:**
 
-- <code>[tuple](#tuple)[[Any](#typing.Any), [int](#int)]</code> – Decoded value and first unread offset.
+- <code>tuple[Any, int]</code> – Decoded value and first unread offset.
 
 **Raises:**
 
-- <code>[TLCodecError](#miniproto.tl.codec.TLCodecError)</code> – If the constructor is unknown.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the constructor is unknown.

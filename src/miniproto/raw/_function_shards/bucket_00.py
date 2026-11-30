@@ -3,31 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLField, TLFlagGroup, TLRequest
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -528,8 +522,7 @@ class ContactsGetBlocked(TLRequest):
         if self.my_stories_from:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.limit))
+        output.extend(pack("<ii", self.offset, self.limit))
         return bytes(output)
 
     @classmethod
@@ -928,8 +921,7 @@ class MessagesGetRecentLocations(TLRequest):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("InputPeer", self.peer))
-        output.extend(encode_int(self.limit))
-        output.extend(encode_long(self.hash))
+        output.extend(pack("<iq", self.limit, self.hash))
         return bytes(output)
 
     @classmethod
@@ -1483,9 +1475,7 @@ class ChannelsGetAdminLog(TLRequest):
             output.extend(encode_value("ChannelAdminLogEventsFilter", self.events_filter))
         if self.admins is not None:
             output.extend(encode_vector(self.admins, "InputUser"))
-        output.extend(encode_long(self.max_id))
-        output.extend(encode_long(self.min_id))
-        output.extend(encode_int(self.limit))
+        output.extend(pack("<qqi", self.max_id, self.min_id, self.limit))
         return bytes(output)
 
     @classmethod

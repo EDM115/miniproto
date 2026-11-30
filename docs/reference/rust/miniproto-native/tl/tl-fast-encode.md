@@ -30,8 +30,6 @@ fn tl_fast_encode(constructor_id: u32, values: &_, boxed: bool) -> _
 - `values`: Python tuple whose exact arity and value types must match that descriptor.
 - `boxed`: Whether to serialize the constructor id before its fields.
 
-## cargo-docs-md rendering
-
 ### `tl_fast_encode`
 
 ```rust
@@ -48,7 +46,7 @@ success or a Python exception for incompatible values or generated metadata. PyO
 failures from tuple lookup/extraction propagate as `TypeError`, `OverflowError` or the source
 Python exception; algorithm and descriptor validation failures intentionally use `ValueError`.
 
-# Arguments
+#### Arguments
 
 - `constructor_id`: Generated TL constructor id selecting a trusted fast-path descriptor.
 - `values`: Python tuple whose exact arity and value types must match that descriptor.

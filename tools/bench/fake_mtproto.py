@@ -10,6 +10,8 @@ invariants only and are not live-service acceptance evidence.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import struct
 import time
 from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass, field
@@ -43,7 +45,6 @@ from miniproto.mtproto.codec import (
     encode_message_body,
     encode_unencrypted_message,
 )
-from miniproto.mtproto.quick_ack import quick_ack_token
 from miniproto.mtproto.state import MTProtoState
 from miniproto.tl.codec import decode_bytes, decode_constructor_id, decode_int128, decode_long
 
@@ -175,8 +176,24 @@ class FakeMTProtoServer:
             while True:
                 frame = await transport.read_frame()
                 packet = frame.payload
-                token = quick_ack_token(self.auth_key, packet) if frame.quick_ack_requested else None
-                if token is not None:
+                incoming = decode_encrypted_message(self.auth_key, packet, client_to_server=True)
+                token = None
+                if frame.quick_ack_requested:
+                    # Compute the server receipt independently of the outgoing encoder
+                    digest = hashlib.sha256(self.auth_key[88:120])
+                    digest.update(
+                        struct.pack(
+                            "<QQqii",
+                            incoming.server_salt,
+                            incoming.session_id,
+                            incoming.msg_id,
+                            incoming.seq_no,
+                            len(incoming.body),
+                        )
+                    )
+                    digest.update(incoming.body)
+                    digest.update(incoming.padding)
+                    token = int.from_bytes(digest.digest()[:4], "little") | 0x80000000
                     self.quick_ack_requests.append(token)
                 if self.drop_connections_after_packet > 0:
                     self.drop_connections_after_packet -= 1
@@ -184,7 +201,6 @@ class FakeMTProtoServer:
                 if token is not None and self.quick_ack_enabled and not self.quick_ack_after_response:
                     await transport.send_quick_ack(token)
                     self.quick_acks_sent.append(token)
-                incoming = decode_encrypted_message(self.auth_key, packet, client_to_server=True)
                 for leaf in self._leaves(incoming):
                     response = self.handler(leaf)
                     if asyncio.iscoroutine(response):

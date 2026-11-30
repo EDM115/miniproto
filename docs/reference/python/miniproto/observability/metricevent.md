@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.observability.MetricEvent"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L43"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L45"
 aliases: ["miniproto.MetricEvent"]
 module: "miniproto.observability"
 ---
@@ -22,8 +22,8 @@ Immutable metric event recorded with a unit, attributes and wall-clock timestamp
 
 **Attributes:**
 
-- [**name**](#miniproto.observability.MetricEvent.name) (<code>[str](#str)</code>) – Metric name.
-- [**value**](#miniproto.observability.MetricEvent.value) (<code>[float](#float)</code>) – Numeric measurement.
-- [**unit**](#miniproto.observability.MetricEvent.unit) (<code>[str](#str)</code>) – Unit label, defaulting to ``"count"``.
-- [**attributes**](#miniproto.observability.MetricEvent.attributes) (<code>[Mapping](#collections.abc.Mapping)[[str](#str), [object](#object)]</code>) – Metric dimensions, shallow-copied by ``InMemoryMetrics.record_metric``. Constructing ``MetricEvent`` directly retains the supplied mapping.
-- [**timestamp**](#miniproto.observability.MetricEvent.timestamp) (<code>[float](#float)</code>) – Wall-clock record time in seconds since the epoch.
+- **name** (<code>str</code>) – Metric name.
+- **value** (<code>float</code>) – Numeric measurement.
+- **unit** (<code>str</code>) – Unit label, defaulting to `"count"`.
+- **attributes** (<code>Mapping[str, object]</code>) – Metric dimensions, shallow-copied by `InMemoryMetrics.record_metric`. Constructing `MetricEvent` directly retains the supplied mapping.
+- **timestamp** (<code>float</code>) – Wall-clock record time in seconds since the epoch.

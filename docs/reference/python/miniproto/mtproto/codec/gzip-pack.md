@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.codec.gzip_pack"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L702"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L843"
 aliases: ["miniproto.mtproto.gzip_pack"]
 module: "miniproto.mtproto.codec"
 ---
@@ -18,12 +18,12 @@ module: "miniproto.mtproto.codec"
 gzip_pack(body: ByteBuffer | object) -> GzipPacked
 ```
 
-Compress an encodable MTProto body into a ``gzip_packed`` service object.
+Compress an encodable MTProto body into a `gzip_packed` service object.
 
 **Parameters:**
 
-- **body** (<code>[ByteBuffer](#miniproto.mtproto.codec.ByteBuffer) | [object](#object)</code>) – Raw or supported encodable body.
+- **body** (<code>ByteBuffer | object</code>) – Raw or supported encodable body.
 
 **Returns:**
 
-- <code>[GzipPacked](#miniproto.mtproto.codec.GzipPacked)</code> – Service object containing gzip-compressed body bytes.
+- <code>[GzipPacked](/reference/python/miniproto/mtproto/codec/gzippacked/)</code> – Service object containing gzip-compressed body bytes.

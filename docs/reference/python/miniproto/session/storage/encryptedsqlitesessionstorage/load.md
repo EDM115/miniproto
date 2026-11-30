@@ -22,5 +22,5 @@ Load and authenticate a detached session snapshot on a worker thread.
 
 **Raises:**
 
-- <code>[SessionEnvelopeError](#miniproto.errors.SessionEnvelopeError)</code> – If encrypted content cannot be authenticated or decoded.
-- <code>[SessionStorageError](#miniproto.errors.SessionStorageError)</code> – If SQLite loading fails or storage is closed.
+- <code>[SessionEnvelopeError](/reference/python/miniproto/errors/sessionenvelopeerror/)</code> – If encrypted content cannot be authenticated or decoded.
+- <code>[SessionStorageError](/reference/python/miniproto/errors/sessionstorageerror/)</code> – If SQLite loading fails or storage is closed.

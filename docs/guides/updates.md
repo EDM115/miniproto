@@ -5,9 +5,7 @@ slug: /guides/updates
 generated: false
 ---
 
-# Updates and recovery
-
-`Client.connect()` starts the update manager when updates are enabled. The manager restores its persisted cursor before it accepts new raw updates; `async with Client(...)` connects before the body and disconnects after it. The manager commits cursor state before it exposes an update to `iter_updates()` or a handler. A crash after that commit but before handler delivery can leave the cursor ahead of application work, and miniproto may not deliver that update again. Idempotency helps when an update repeats, but it cannot recover missed work. Applications that cannot accept missed effects need a separate reconciliation strategy. Miniproto does not promise exactly-once or at-least-once delivery to application code.
+`Client.connect()` restores the update cursor. Signed-in sessions with a saved PTS fetch updates received while offline. Sessions without a cursor first fetch Telegram’s current state. The manager commits cursor state before it exposes an update to `iter_updates()` or a handler. A crash after that commit but before handler delivery can leave the cursor ahead of application work, and miniproto may not deliver that update again. Idempotency helps when an update repeats, but it cannot recover missed work. Applications that cannot accept missed effects need a separate reconciliation strategy. Miniproto does not promise exactly-once or at-least-once delivery to application code.
 
 ```python
 from miniproto import Client, ClientConfig, Update
@@ -29,11 +27,12 @@ The stream is deliberately open-ended: stopping the update manager does not clos
 
 ## Queue pressure is a policy choice
 
-`ClientConfig.update_queue_size` defaults to `1000`; both the raw intake queue and the public normalized-update queue use that bound. `ClientConfig.update_queue_overflow` defaults to `"raise"`:
+`ClientConfig.update_queue_size` defaults to `1000`. Both the raw intake queue and the public normalized-update queue use that bound. `ClientConfig.update_queue_overflow` defaults to `"drop_oldest"`.
 
 - `"raise"` raises `asyncio.QueueFull` when a full queue receives another item. Treat it as backpressure or a capacity incident rather than silently losing state.
 - `"drop_newest"` discards the incoming item.
-- `"drop_oldest"` removes the oldest queued item before accepting the incoming item.
+- `"drop_oldest"` removes the oldest queued item before accepting the incoming item. A client that never starts an iterator retains its most recent updates.
+- `"wait"` waits for capacity. Use this when an active iterator or callback regularly drains the queue. An idle iterator can keep the producer waiting until shutdown.
 
 When handlers are registered and no iterator is active, updates go directly to handlers without filling an unused iterator queue. A later iterator does not receive that callback-only history. With no registered handlers, the bounded pre-iteration backlog remains available. When callbacks and an active iterator share delivery, queue admission still precedes callbacks: either dropping policy also skips handlers for the rejected event. Raising a queue size or choosing a loss policy does not create delivery guarantees, it changes which overload failure your application must handle.
 
@@ -41,14 +40,14 @@ Measure handler latency and queue pressure before increasing the bound. Handlers
 
 ## Gaps and recovery
 
-The manager detects gaps in global PTS, QTS or update-container sequence state and uses `updates.getDifference` to restore global cursor state. It uses `updates.getChannelDifference` for a channel PTS gap when it has that channel's cached access hash. Both recovery loops stop after ten non-final rounds. Events in a difference response are processed by date; this does not order independent network inputs or application workers.
+The manager detects gaps in global PTS, QTS or update-container sequence state and uses `updates.getDifference` to restore global cursor state. It uses `updates.getChannelDifference` for a channel PTS gap when it has that channel's cached access hash. Recovery follows Telegram’s intermediate responses while the cursor advances. A first message from an unseen channel seeds its independent PTS. RPC replies carrying update counters advance their corresponding common or channel cursor. Events in a difference response are processed by date; this does not order independent network inputs or application workers.
 
-The raw drainer is a cancellable background task. Call `await client.wait_for_updates()` after connection to observe its current run: processing failures propagate promptly and normal shutdown completes the wait. Cancelling the waiter leaves the drainer running. A restarted manager needs a new wait, and this method does not supervise the separate network receive-dispatch task. Later raw intake also raises an already-failed drainer's error. During `stop()`, cancellation can interrupt raw processing, shutdown re-raises an existing failure. Plan a supervised task boundary around the client and log the failure context without logging session credentials. The [production-operation guide](./production-operation.md) covers the wider shutdown order and [observability guide](./observability.md) covers the structured logging hooks.
+By default, a background handler error is logged and the remaining handlers and subsequent updates continue. Background RPC or persistence failures are logged and the last committed cursor remains available for recovery. Applications that select `"raise"` get fail-fast processing. In that mode `await client.wait_for_updates()`, later raw intake and disconnect surface a failed drainer. Cancelling the waiter leaves the drainer running. The [observability guide](./observability.md) describes the logging hooks.
 
 ## Practical checklist
 
 - Make externally visible effects idempotent or deduplicate them with application-owned durable state.
 - Choose `"raise"` when loss must surface and catch `asyncio.QueueFull` at the ownership boundary.
 - Choose a dropping policy only when the discarded update class is acceptable for the application.
-- Cancel the iterator task during shutdown; waiting for an end-of-stream signal will wait indefinitely.
-- Run recovery tests through a fake or controlled invoker before enabling a live account. Credentialed integration runs are opt-in and must not be treated as ordinary unit tests; see [development notes](../development.md).
+- Cancel the iterator task during shutdown. Waiting for an end-of-stream signal will wait indefinitely.
+- Run recovery tests through a fake or controlled invoker before enabling a live account. Credentialed integration runs are opt-in. See [development notes](../project/development.md).

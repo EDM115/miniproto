@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: InputUser"
-description: "Layer 234 result-family index for 4 canonical constructors returning InputUser from tdlib."
+description: "Telegram constructors returning InputUser."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.InputUser"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `InputUser`
-
-Selected canonical constructors in this family: 4.
 
 ## Constructors
 

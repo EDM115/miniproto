@@ -7,7 +7,7 @@ language: "python"
 kind: "attribute"
 qualified_name: "miniproto.config.TransportMode"
 source_path: "src/miniproto/config.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/config.py#L11"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/config.py#L12"
 module: "miniproto.config"
 ---
 

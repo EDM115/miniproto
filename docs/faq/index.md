@@ -7,11 +7,11 @@ generated: false
 
 ## Is miniproto stable enough for production?
 
-The `0.1.x` series is Alpha, and the [release notes](https://github.com/EDM115/miniproto/blob/master/CHANGELOG.md) advise against production use. The public API and operational defaults may change, including through breaking changes. The repository includes deterministic unit and fake-server tests, source/native checks and benchmark smoke runs. Passing offline checks does not establish behavior for a particular account, data center, network, permission or Telegram response.
+miniproto is in Alpha, and the [release notes](https://github.com/EDM115/miniproto/blob/master/CHANGELOG.md) advise against production use. The public API and operational defaults may change, including through breaking changes.
 
 ## Which Python versions and platforms are covered?
 
-Package metadata requires Python 3.13 or newer. Repository automation covers standard CPython 3.13, 3.14 and 3.15, plus free-threaded CPython 3.14t and 3.15t with the GIL disabled. CPython 3.13t is outside the supported line. The wheel workflow lists target architectures, but does not prove that a wheel is published or installed in your environment. See [Development Commands](../development.md) for current native and wheel checks.
+Package metadata requires Python 3.13 or newer. Repository automation covers standard CPython 3.13, 3.14 and 3.15, plus free-threaded CPython 3.14t and 3.15t with the GIL disabled. CPython 3.13t is outside the supported line. Check the [PyPI distribution files](https://pypi.org/project/miniproto/#files) for your interpreter and platform. See [Development Commands](../project/development.md) for current native and wheel checks.
 
 ## What happens when the Rust native layer is unavailable?
 
@@ -27,11 +27,11 @@ Telegram controls peer permissions, rate limits, file limits and flood waits. `C
 
 ## Are session strings portable and secure?
 
-Treat session strings as credentials. Protected native strings use a passphrase-derived key and authenticated encryption. Plain native, Telethon and Pyrogram strings are bearer encodings, and each format preserves different fields. Import requires a disconnected client and refuses non-empty storage unless you set `replace=True`. Store the string and passphrase separately, never log them, and read [Session Security](../session-security.md) before migration or backup work.
+Treat session strings as credentials. Protected native strings use a passphrase-derived key and authenticated encryption. Plain native, Telethon and Pyrogram strings are bearer encodings, and each format preserves different fields. Import requires a disconnected client and refuses non-empty storage unless you set `replace=True`. Store the string and passphrase separately, never log them, and read [Session Security](../guides/session-security.md) before migration or backup work.
 
 ## What performance should I expect?
 
-Throughput depends on native support, fallback selection, transfer size, disk and memory pressure, account type, data center, Telegram throttling and network conditions. Use the deterministic smoke commands in [Run Deterministic Benchmarks](../recipes/benchmarks.md) to compare local changes. Treat credentialed Telegram benchmarks as observations and record the environment for each run.
+Throughput depends on native support, fallback selection, transfer size, disk and memory pressure, account type, data center, Telegram throttling and network conditions. Use the deterministic smoke commands in [Run Deterministic Benchmarks](../guides/performance-and-benchmarks.md) to compare local changes. Treat credentialed Telegram benchmarks as observations and record the environment for each run.
 
 ## Is miniproto a replacement for mpgram?
 

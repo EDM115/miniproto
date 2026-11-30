@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.errors.PasswordInvalid"
 source_path: "src/miniproto/errors.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/errors.py#L370"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/errors.py#L389"
 aliases: ["miniproto.PasswordInvalid"]
 module: "miniproto.errors"
 ---
@@ -18,7 +18,7 @@ module: "miniproto.errors"
 PasswordInvalid(message: str = 'invalid 2FA password', *, request: object | None = None, context: Mapping[str, Any] | None = None) -> None
 ```
 
-Bases: <code>[AuthError](#miniproto.errors.AuthError)</code>
+Bases: <code>[AuthError](/reference/python/miniproto/errors/autherror/)</code>
 
 Authentication flow received an invalid two-factor password.
 
@@ -26,6 +26,6 @@ Create a password-invalid failure with status code 400.
 
 **Parameters:**
 
-- **message** (<code>[str](#str)</code>) – Two-factor-password failure text.
-- **request** (<code>[object](#object) | None</code>) – Optional password-check request associated with the failure.
-- **context** (<code>[Mapping](#collections.abc.Mapping)[[str](#str), [Any](#typing.Any)] | None</code>) – Optional secret-safe diagnostic metadata.
+- **message** (<code>str</code>) – Two-factor-password failure text.
+- **request** (<code>object | None</code>) – Optional password-check request associated with the failure.
+- **context** (<code>Mapping[str, Any] | None</code>) – Optional secret-safe diagnostic metadata.

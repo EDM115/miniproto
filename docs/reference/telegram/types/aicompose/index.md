@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: aicompose"
-description: "Layer 234 index of 2 canonical Telegram types in the aicompose namespace from tdlib."
+description: "Telegram types in the aicompose namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.aicompose"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "aicompose"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 aicompose types
-
-Selected canonical types in this namespace: 2.
 
 ## Declarations
 

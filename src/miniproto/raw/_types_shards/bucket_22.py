@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -291,9 +283,7 @@ class Chat(TLConstructor):
         output.extend(encode_long(self.id))
         output.extend(encode_string(self.title))
         output.extend(encode_value("ChatPhoto", self.photo))
-        output.extend(encode_int(self.participants_count))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.version))
+        output.extend(pack("<iii", self.participants_count, self.date, self.version))
         if self.migrated_to is not None:
             output.extend(encode_value("InputChannel", self.migrated_to))
         if self.admin_rights is not None:
@@ -725,8 +715,7 @@ class PhotoCachedSize(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_string(self.type))
-        output.extend(encode_int(self.w))
-        output.extend(encode_int(self.h))
+        output.extend(pack("<ii", self.w, self.h))
         output.extend(encode_bytes(self.bytes))
         return bytes(output)
 
@@ -1145,8 +1134,7 @@ class UpdateMessageID(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.id))
-        output.extend(encode_long(self.random_id))
+        output.extend(pack("<iq", self.id, self.random_id))
         return bytes(output)
 
     @classmethod
@@ -1327,8 +1315,7 @@ class UpdateBotPrecheckoutQuery(TLConstructor):
         if self.shipping_option_id is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.query_id))
-        output.extend(encode_long(self.user_id))
+        output.extend(pack("<qq", self.query_id, self.user_id))
         output.extend(encode_bytes(self.payload))
         if self.info is not None:
             output.extend(encode_value("PaymentRequestedInfo", self.info))
@@ -1487,8 +1474,7 @@ class UpdateEphemeralBotCallbackQuery(TLConstructor):
         if self.chat_instance is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.query_id))
-        output.extend(encode_long(self.user_id))
+        output.extend(pack("<qq", self.query_id, self.user_id))
         if self.peer is not None:
             output.extend(encode_value("Peer", self.peer))
         output.extend(encode_int(self.msg_id))
@@ -1750,8 +1736,7 @@ class ChatInviteExported(TLConstructor):
             flags |= 512
         output.extend(encode_int(flags))
         output.extend(encode_string(self.link))
-        output.extend(encode_long(self.admin_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qi", self.admin_id, self.date))
         if self.start_date is not None:
             output.extend(encode_int(self.start_date))
         if self.expire_date is not None:
@@ -1975,8 +1960,7 @@ class MessageEntityDiffInsert(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -2071,8 +2055,7 @@ class ChannelParticipant(TLConstructor):
         if self.rank is not None:
             flags |= 4
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qi", self.user_id, self.date))
         if self.subscription_until_date is not None:
             output.extend(encode_int(self.subscription_until_date))
         if self.rank is not None:
@@ -3023,8 +3006,7 @@ class Theme(TLConstructor):
         if self.installs_count is not None:
             flags |= 16
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         output.extend(encode_string(self.slug))
         output.extend(encode_string(self.title))
         if self.document is not None:
@@ -3630,8 +3612,7 @@ class BotApp(TLConstructor):
         if self.document is not None:
             flags |= 1
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.id))
-        output.extend(encode_long(self.access_hash))
+        output.extend(pack("<qq", self.id, self.access_hash))
         output.extend(encode_string(self.short_name))
         output.extend(encode_string(self.title))
         output.extend(encode_string(self.description))
@@ -4012,8 +3993,7 @@ class Boost(TLConstructor):
             output.extend(encode_long(self.user_id))
         if self.giveaway_msg_id is not None:
             output.extend(encode_int(self.giveaway_msg_id))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.expires))
+        output.extend(pack("<ii", self.date, self.expires))
         if self.used_gift_slug is not None:
             output.extend(encode_string(self.used_gift_slug))
         if self.multiplier is not None:

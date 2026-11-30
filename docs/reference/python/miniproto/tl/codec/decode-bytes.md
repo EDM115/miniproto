@@ -22,9 +22,9 @@ Decode a TL length-prefixed byte string.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes) | [memoryview](#memoryview)</code>) – TL wire bytes.
-- **offset** (<code>[int](#int)</code>) – Starting byte offset, defaulting to ``0``.
+- **data** (<code>bytes | memoryview</code>) – TL wire bytes.
+- **offset** (<code>int</code>) – Starting byte offset, defaulting to `0`.
 
 **Returns:**
 
-- <code>[tuple](#tuple)[[bytes](#bytes), [int](#int)]</code> – Decoded bytes and first unread offset.
+- <code>tuple[bytes, int]</code> – Decoded bytes and first unread offset.

@@ -7,7 +7,7 @@ language: "python"
 kind: "attribute"
 qualified_name: "miniproto.media.upload.DEFAULT_CHUNK_SIZE"
 source_path: "src/miniproto/media/upload.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/upload.py#L27"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/upload.py#L28"
 aliases: ["miniproto.media.DEFAULT_CHUNK_SIZE"]
 module: "miniproto.media.upload"
 ---

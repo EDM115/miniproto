@@ -3,31 +3,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
-    decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
-    encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -801,8 +791,7 @@ class UpdateTranscribedAudio(TLConstructor):
             flags |= 1
         output.extend(encode_int(flags))
         output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_long(self.transcription_id))
+        output.extend(pack("<iq", self.msg_id, self.transcription_id))
         output.extend(encode_string(self.text))
         return bytes(output)
 
@@ -889,9 +878,7 @@ class UpdateManagedBot(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_long(self.bot_id))
-        output.extend(encode_int(self.qts))
+        output.extend(pack("<qqi", self.user_id, self.bot_id, self.qts))
         return bytes(output)
 
     @classmethod
@@ -1151,9 +1138,7 @@ class ChannelParticipantSelf(TLConstructor):
         if self.rank is not None:
             flags |= 4
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_long(self.inviter_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qqi", self.user_id, self.inviter_id, self.date))
         if self.subscription_until_date is not None:
             output.extend(encode_int(self.subscription_until_date))
         if self.rank is not None:
@@ -1521,10 +1506,9 @@ class PeerColorCollectible(TLConstructor):
         if self.dark_colors is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.collectible_id))
-        output.extend(encode_long(self.gift_emoji_id))
-        output.extend(encode_long(self.background_emoji_id))
-        output.extend(encode_int(self.accent_color))
+        output.extend(
+            pack("<qqqi", self.collectible_id, self.gift_emoji_id, self.background_emoji_id, self.accent_color)
+        )
         output.extend(encode_vector(self.colors, "int"))
         if self.dark_accent_color is not None:
             output.extend(encode_int(self.dark_accent_color))

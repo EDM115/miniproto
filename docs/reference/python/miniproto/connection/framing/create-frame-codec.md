@@ -21,17 +21,17 @@ Select the native TCP framing codec when available, otherwise the Python codec.
 
 **Parameters:**
 
-- **mode** (<code>[TransportMode](#miniproto.config.TransportMode) | [str](#str)</code>) – Requested TCP transport mode.
-- **max_payload_size** (<code>[int](#int)</code>) – Maximum permitted unframed MTProto payload size.
-- **server_side** (<code>[bool](#bool)</code>) – Whether decoding models traffic received by a server.
+- **mode** (<code>[TransportMode](/reference/python/miniproto/config/transportmode/) | str</code>) – Requested TCP transport mode.
+- **max_payload_size** (<code>int</code>) – Maximum permitted unframed MTProto payload size.
+- **server_side** (<code>bool</code>) – Whether decoding models traffic received by a server.
 
 **Returns:**
 
-- <code>[TransportFrameCodec](#miniproto.connection.framing.TransportFrameCodec)</code> – The native adapter when its extension is available; otherwise the
-- <code>[TransportFrameCodec](#miniproto.connection.framing.TransportFrameCodec)</code> – behavior-equivalent pure-Python incremental codec.
+- <code>[TransportFrameCodec](/reference/python/miniproto/connection/framing/transportframecodec/)</code> – The native adapter when its extension is available; otherwise the
+- <code>[TransportFrameCodec](/reference/python/miniproto/connection/framing/transportframecodec/)</code> – behavior-equivalent pure-Python incremental codec.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If the selected codec rejects the mode or payload bound.
-- <code>[OverflowError](#OverflowError)</code> – If a native payload bound cannot fit the platform's unsigned size type.
-- <code>[RuntimeError](#RuntimeError)</code> – If the native extension is found but cannot initialize.
+- <code>ValueError</code> – If the selected codec rejects the mode or payload bound.
+- <code>OverflowError</code> – If a native payload bound cannot fit the platform's unsigned size type.
+- <code>RuntimeError</code> – If the native extension is found but cannot initialize.

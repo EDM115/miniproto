@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.connect"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L511"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L397"
 aliases: ["miniproto.Client.connect"]
 module: "miniproto.client"
 ---
@@ -20,8 +20,8 @@ connect() -> None
 
 Mark the client connected and start update handling when enabled.
 
-Repeated calls retain the running update manager. The method serializes with ``disconnect`` and rolls back local connection state if startup fails. Network senders remain lazy unless an imported session requires update-state bootstrap.
+Repeated calls retain the running update manager. The method serializes with `disconnect` and rolls back local connection state if startup fails. Signed-in sessions bootstrap a missing cursor or fetch updates received offline.
 
 **Raises:**
 
-- <code>[Exception](#Exception)</code> – Propagates storage, sender or update-manager startup failures.
+- <code>Exception</code> – Propagates storage, sender or update-manager startup failures.

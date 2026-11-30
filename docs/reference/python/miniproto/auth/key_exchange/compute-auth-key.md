@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.compute_auth_key"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L857"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L860"
 aliases: ["miniproto.auth.compute_auth_key"]
 module: "miniproto.auth.key_exchange"
 ---
@@ -22,10 +22,10 @@ Compute the 256-byte MTProto key from validated DH peer and private values.
 
 **Parameters:**
 
-- **g_a** (<code>[int](#int)</code>) – Server DH public value as an integer.
-- **b** (<code>[int](#int)</code>) – Positive client DH private exponent.
-- **dh_prime** (<code>[int](#int)</code>) – DH modulus used for modular exponentiation.
+- **g_a** (<code>int</code>) – Server DH public value as an integer.
+- **b** (<code>int</code>) – Positive client DH private exponent.
+- **dh_prime** (<code>int</code>) – DH modulus used for modular exponentiation.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If the peer public value or private exponent is out of range.
+- <code>ValueError</code> – If the peer public value or private exponent is out of range.

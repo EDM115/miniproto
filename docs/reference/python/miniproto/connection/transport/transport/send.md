@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.transport.Transport.send"
 source_path: "src/miniproto/connection/transport.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L78"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L80"
 aliases: ["miniproto.connection.Transport.send"]
 module: "miniproto.connection.transport"
 ---
@@ -22,5 +22,5 @@ Frame and send a payload, optionally requesting a quick acknowledgement.
 
 **Parameters:**
 
-- **payload** (<code>[bytes](#bytes)</code>) – Unframed bounded MTProto packet bytes to transmit.
-- **quick_ack** (<code>[bool](#bool)</code>) – Whether to request a transport quick ACK for this packet.
+- **payload** (<code>bytes</code>) – Unframed bounded MTProto packet bytes to transmit.
+- **quick_ack** (<code>bool</code>) – Whether to request a transport quick ACK for this packet.

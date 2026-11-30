@@ -3,31 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -295,8 +287,7 @@ class UpdateMessageWidgetData(TLConstructor):
             output.extend(encode_long(self.public_data_hash))
         if self.chat_data is not None:
             output.extend(encode_string(self.chat_data))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<ii", self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -854,8 +845,7 @@ class Authorization(TLConstructor):
         output.extend(encode_int(self.api_id))
         output.extend(encode_string(self.app_name))
         output.extend(encode_string(self.app_version))
-        output.extend(encode_int(self.date_created))
-        output.extend(encode_int(self.date_active))
+        output.extend(pack("<ii", self.date_created, self.date_active))
         output.extend(encode_string(self.ip))
         output.extend(encode_string(self.country))
         output.extend(encode_string(self.region))
@@ -958,8 +948,7 @@ class MessageEntityMention(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -1035,8 +1024,7 @@ class InputChannelFromMessage(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("InputPeer", self.peer))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_long(self.channel_id))
+        output.extend(pack("<iq", self.msg_id, self.channel_id))
         return bytes(output)
 
     @classmethod
@@ -1485,8 +1473,7 @@ class PeerLocated(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_int(self.expires))
-        output.extend(encode_int(self.distance))
+        output.extend(pack("<ii", self.expires, self.distance))
         return bytes(output)
 
     @classmethod
@@ -1550,8 +1537,7 @@ class StatsGroupTopInviter(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_int(self.invitations))
+        output.extend(pack("<qi", self.user_id, self.invitations))
         return bytes(output)
 
     @classmethod
@@ -2140,8 +2126,7 @@ class StarGiftUpgradePrice(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.upgrade_stars))
+        output.extend(pack("<iq", self.date, self.upgrade_stars))
         return bytes(output)
 
     @classmethod

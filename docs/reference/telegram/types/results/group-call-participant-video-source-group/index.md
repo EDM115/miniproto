@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: GroupCallParticipantVideoSourceGroup"
-description: "Layer 234 result-family index for 1 canonical constructors returning GroupCallParticipantVideoSourceGroup from tdlib."
+description: "Telegram constructors returning GroupCallParticipantVideoSourceGroup."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.GroupCallParticipantVideoSourceGroup"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `GroupCallParticipantVideoSourceGroup`
-
-Selected canonical constructors in this family: 1.
 
 ## Constructors
 

@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: PhoneCall"
-description: "Layer 234 result-family index for 6 canonical constructors returning PhoneCall from tdlib."
+description: "Telegram constructors returning PhoneCall."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.PhoneCall"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `PhoneCall`
-
-Selected canonical constructors in this family: 6.
 
 ## Constructors
 

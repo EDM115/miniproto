@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.observability.resource_snapshot"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L334"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L336"
 aliases: ["miniproto.resource_snapshot"]
 module: "miniproto.observability"
 ---
@@ -22,4 +22,4 @@ Capture the reported RSS counter, active tracemalloc counters and GC object coun
 
 **Returns:**
 
-- <code>[ResourceSnapshot](#miniproto.observability.ResourceSnapshot)</code> – A resource snapshot with current Windows working set or process lifetime peak Unix RSS. RSS may be unavailable on some platforms.
+- <code>[ResourceSnapshot](/reference/python/miniproto/observability/resourcesnapshot/)</code> – A resource snapshot with current Windows working set or process lifetime peak Unix RSS. RSS may be unavailable on some platforms.

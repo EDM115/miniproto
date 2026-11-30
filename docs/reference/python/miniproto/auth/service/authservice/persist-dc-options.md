@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.service.AuthService.persist_dc_options"
 source_path: "src/miniproto/auth/service.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/service.py#L188"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/service.py#L186"
 aliases: ["miniproto.AuthService.persist_dc_options","miniproto.auth.AuthService.persist_dc_options"]
 module: "miniproto.auth.service"
 ---
@@ -18,12 +18,12 @@ module: "miniproto.auth.service"
 persist_dc_options(raw_config: object) -> tuple[DCOption, ...]
 ```
 
-Normalize DC options from ``help.getConfig`` and atomically store them in the session.
+Normalize DC options from `help.getConfig` and atomically store them in the session.
 
 **Parameters:**
 
-- **raw_config** (<code>[object](#object)</code>) – Telegram configuration result exposing ``dc_options`` and optional ``this_dc``.
+- **raw_config** (<code>object</code>) – Telegram configuration result exposing `dc_options` and optional `this_dc`.
 
 **Returns:**
 
-- <code>[tuple](#tuple)[[DCOption](#miniproto.session.models.DCOption), ...]</code> – The normalized, persisted data-center options.
+- <code>tuple[[DCOption](/reference/python/miniproto/session/models/dcoption/), ...]</code> – The normalized, persisted data-center options.

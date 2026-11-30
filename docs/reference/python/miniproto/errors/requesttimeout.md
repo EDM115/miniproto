@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.errors.RequestTimeout"
 source_path: "src/miniproto/errors.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/errors.py#L145"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/errors.py#L164"
 aliases: ["miniproto.RequestTimeout"]
 module: "miniproto.errors"
 ---
@@ -18,7 +18,7 @@ module: "miniproto.errors"
 RequestTimeout(message: str = 'request timed out', *, request: object | None = None, context: Mapping[str, Any] | None = None) -> None
 ```
 
-Bases: <code>[InvokeError](#miniproto.errors.InvokeError)</code>
+Bases: <code>[InvokeError](/reference/python/miniproto/errors/invokeerror/)</code>
 
 Raised when the client-side request deadline expires.
 
@@ -26,6 +26,6 @@ Create a request-timeout failure with optional request diagnostics.
 
 **Parameters:**
 
-- **message** (<code>[str](#str)</code>) – Timeout explanation, redacted by the base exception.
-- **request** (<code>[object](#object) | None</code>) – Optional request that exceeded its local deadline.
-- **context** (<code>[Mapping](#collections.abc.Mapping)[[str](#str), [Any](#typing.Any)] | None</code>) – Optional secret-safe diagnostic metadata.
+- **message** (<code>str</code>) – Timeout explanation, redacted by the base exception.
+- **request** (<code>object | None</code>) – Optional request that exceeded its local deadline.
+- **context** (<code>Mapping[str, Any] | None</code>) – Optional secret-safe diagnostic metadata.

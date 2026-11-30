@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -70,7 +71,9 @@ def live_media_summary(directory: Path, *, label: str, outcome: str) -> str:
     smoke = _read_report(directory / "summary.json")
     if matrix:
         counts = matrix["summary"]
-        lines.append(f"Matrix cells: **{counts['completed']} completed**, **{counts['failed']} failed**, {counts['total']} total.")
+        lines.append(
+            f"Matrix cells: **{counts['completed']} completed**, **{counts['failed']} failed**, {counts['total']} total."
+        )
         comparison = directory / "matrix/comparison.md"
         if counts["completed"] and comparison.is_file():
             table = comparison.read_text(encoding="utf-8").split("\n\n", 1)[-1].strip()
@@ -78,15 +81,19 @@ def live_media_summary(directory: Path, *, label: str, outcome: str) -> str:
         if matrix["failures"]:
             lines.extend(("", "See `matrix/aggregate.json` and the cell logs for failure details."))
     elif smoke:
-        lines.extend((
-            f"Event loop: `{smoke['event_loop_backend']}` · native extension: {'available' if smoke['native_available'] else 'unavailable'}",
-            "",
-        ))
+        lines.extend(
+            (
+                f"Event loop: `{smoke['event_loop_backend']}` · native extension: {'available' if smoke['native_available'] else 'unavailable'}",
+                "",
+            )
+        )
         if results := smoke["results"]:
-            lines.extend((
-                "| Actor | Operation | Repeat | Bytes | Duration (s) | Overall (MiB/s) | Transfer (MiB/s) |",
-                "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
-            ))
+            lines.extend(
+                (
+                    "| Actor | Operation | Repeat | Bytes | Duration (s) | Overall (MiB/s) | Transfer (MiB/s) |",
+                    "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+                )
+            )
             for transfer in results:
                 lines.append(
                     f"| {transfer['actor']} | {transfer['operation']} | {transfer['repeat_index']} | {transfer['bytes']:,} | "
@@ -96,7 +103,9 @@ def live_media_summary(directory: Path, *, label: str, outcome: str) -> str:
             lines.append("No measured transfers were recorded.")
         lag = smoke.get("loop_lag") or {}
         if lag.get("samples"):
-            lines.extend(("", f"Event-loop lag: {_number(lag.get('p95_ms'))} ms p95, {_number(lag.get('max_ms'))} ms max."))
+            lines.extend(
+                ("", f"Event-loop lag: {_number(lag.get('p95_ms'))} ms p95, {_number(lag.get('max_ms'))} ms max.")
+            )
     else:
         lines.append("No benchmark report was produced. See the benchmark step log for details.")
     return "\n".join(lines)
@@ -125,8 +134,19 @@ def benchmark_smoke_summary(directory: Path, *, label: str, outcome: str) -> str
             result = "Report unavailable"
         lines.append(f"| {name} | {result} |")
     if scheduler := _read_report(directory / "media-scheduler.json"):
-        mib_per_second = scheduler["aggregate"]["throughput_bytes_per_second"] / (1024**2)
-        lines.append(f"| Media scheduler | {len(scheduler['failures'])} failure(s) · {_number(mib_per_second)} MiB/s |")
+        aggregate = scheduler["aggregate"]
+        rate = aggregate.get("permits_per_second")
+        if rate is None and aggregate.get("duration_seconds", 0) > 0:
+            workload = scheduler["workload"]
+            rate = workload["transfers"] * workload["parts_per_transfer"] / aggregate["duration_seconds"]
+        lines.append(f"| Media scheduler | {len(scheduler['failures'])} failure(s) · {_number(rate)} permits/s |")
+    runtime_log = directory / "runtime-paths.log"
+    if runtime_log.is_file():
+        for line in runtime_log.read_text(encoding="utf-8").splitlines():
+            if batch := re.fullmatch(r"(\w+): best=[\d.]+ms median=([\d.]+)ms runs=\d+", line):
+                lines.append(f"| `{batch[1]}` | median {batch[2]} ms |")
+            elif replay := re.fullmatch(r"(replay_window_\d+): median_ns_per_message=([\d.]+)", line):
+                lines.append(f"| `{replay[1]}` | median {replay[2]} ns/message |")
     if imports := _read_report(directory / "imports.json"):
         for case, stats in imports["cases"].items():
             lines.append(f"| `{case}` | median {_number(stats['median_seconds'] * 1000)} ms |")
@@ -144,12 +164,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     Args:
         argv: Optional command-line arguments for the selected report.
     """
-    parser = argparse.ArgumentParser(description="Render a GitHub Actions job summary from an existing result artifact.")
+    parser = argparse.ArgumentParser(
+        description="Render a GitHub Actions job summary from an existing result artifact."
+    )
     parser.add_argument("kind", choices=("release", "live-media", "benchmark-smoke"), help="Report format to render")
     parser.add_argument("path", type=Path, help="Release manifest or benchmark report directory")
     parser.add_argument("--label", default="local", help="Runner or platform/ABI label")
     parser.add_argument(
-        "--outcome", default="success", choices=("success", "failure", "cancelled", "skipped"), help="Benchmark step result"
+        "--outcome",
+        default="success",
+        choices=("success", "failure", "cancelled", "skipped"),
+        help="Benchmark step result",
     )
     args = parser.parse_args(argv)
     if args.kind == "release":

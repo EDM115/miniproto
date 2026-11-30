@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.observability.configure_logging"
 source_path: "src/miniproto/observability.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L257"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/observability.py#L259"
 aliases: ["miniproto.configure_logging"]
 module: "miniproto.observability"
 ---
@@ -22,6 +22,6 @@ Install one redacting handler on the miniproto root logger.
 
 **Parameters:**
 
-- **level** (<code>[str](#str) | [int](#int)</code>) – Logging level name or numeric level, defaulting to ``"INFO"``.
-- **format** (<code>[LogFormat](#miniproto.observability.LogFormat)</code>) – Event format, either ``"text"`` (default) or ``"json"``.
-- **stream** (<code>[TextIO](#typing.TextIO) | None</code>) – Optional handler output stream; defaults to standard error.
+- **level** (<code>str | int</code>) – Logging level name or numeric level, defaulting to `"INFO"`.
+- **format** (<code>[LogFormat](/reference/python/miniproto/observability/logformat/)</code>) – Event format, either `"text"` (default) or `"json"`.
+- **stream** (<code>TextIO | None</code>) – Optional handler output stream; defaults to standard error.

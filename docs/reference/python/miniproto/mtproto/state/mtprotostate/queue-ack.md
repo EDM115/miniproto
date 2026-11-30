@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.queue_ack"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L263"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L279"
 aliases: ["miniproto.mtproto.MTProtoState.queue_ack"]
 module: "miniproto.mtproto.state"
 ---
@@ -18,8 +18,8 @@ module: "miniproto.mtproto.state"
 queue_ack(msg_id: int) -> None
 ```
 
-Queue one message ID for a future ``msgs_ack`` body.
+Queue one message ID for a future `msgs_ack` body.
 
 **Parameters:**
 
-- **msg_id** (<code>[int](#int)</code>) – Server message ID to acknowledge.
+- **msg_id** (<code>int</code>) – Server message ID to acknowledge.

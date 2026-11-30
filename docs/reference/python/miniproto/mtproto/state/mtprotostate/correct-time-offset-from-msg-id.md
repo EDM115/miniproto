@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.correct_time_offset_from_msg_id"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L354"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L380"
 aliases: ["miniproto.mtproto.MTProtoState.correct_time_offset_from_msg_id"]
 module: "miniproto.mtproto.state"
 ---
@@ -22,4 +22,4 @@ Refresh the server-time offset and restart client message-ID monotonicity.
 
 **Parameters:**
 
-- **msg_id** (<code>[int](#int)</code>) – Server message ID supplying the authoritative timestamp.
+- **msg_id** (<code>int</code>) – Server message ID supplying the authoritative timestamp.

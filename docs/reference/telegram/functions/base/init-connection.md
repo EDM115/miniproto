@@ -1,6 +1,6 @@
 ---
 title: "initConnection"
-description: "No description provided by the pinned schema."
+description: "Telegram function initConnection returning X."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "initConnection"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xc1cd5ea9"
 ---
-
-# `initConnection`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,17 +28,17 @@ initConnection#c1cd5ea9 flags:# api_id:int device_model:string system_version:st
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| api_id | int | — | — | No description provided by the pinned schema. |
-| device_model | string | — | — | No description provided by the pinned schema. |
-| system_version | string | — | — | No description provided by the pinned schema. |
-| app_version | string | — | — | No description provided by the pinned schema. |
-| system_lang_code | string | — | — | No description provided by the pinned schema. |
-| lang_pack | string | — | — | No description provided by the pinned schema. |
-| lang_code | string | — | — | No description provided by the pinned schema. |
-| proxy | flags.0?InputClientProxy | flags.0 | — | No description provided by the pinned schema. |
-| params | flags.1?JSONValue | flags.1 | — | No description provided by the pinned schema. |
-| query | !X | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| api_id | int | — | — |  |
+| device_model | string | — | — |  |
+| system_version | string | — | — |  |
+| app_version | string | — | — |  |
+| system_lang_code | string | — | — |  |
+| lang_pack | string | — | — |  |
+| lang_code | string | — | — |  |
+| proxy | flags.0?InputClientProxy | flags.0 | — |  |
+| params | flags.1?JSONValue | flags.1 | — |  |
+| query | !X | — | — |  |
 
 ## Flags
 
@@ -57,15 +54,6 @@ from miniproto.raw.functions import InitConnection
 ```
 
 Public access: `miniproto.raw.functions.InitConnection`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import InitConnection
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = InitConnection
-```
 
 ## Result family
 
@@ -95,14 +83,4 @@ Known selected constructors: [`inputClientProxy`](/reference/telegram/types/base
 
 - unauthenticated allowed
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

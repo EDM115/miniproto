@@ -3,31 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -1700,9 +1694,7 @@ class UpdatesCombined(TLConstructor):
         output.extend(encode_vector(self.updates, "Update"))
         output.extend(encode_vector(self.users, "User"))
         output.extend(encode_vector(self.chats, "Chat"))
-        output.extend(encode_int(self.date))
-        output.extend(encode_int(self.seq_start))
-        output.extend(encode_int(self.seq))
+        output.extend(pack("<iii", self.date, self.seq_start, self.seq))
         return bytes(output)
 
     @classmethod
@@ -2136,9 +2128,7 @@ class PaymentsPaymentReceipt(TLConstructor):
         if self.tip_amount is not None:
             flags |= 8
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.date))
-        output.extend(encode_long(self.bot_id))
-        output.extend(encode_long(self.provider_id))
+        output.extend(pack("<iqq", self.date, self.bot_id, self.provider_id))
         output.extend(encode_string(self.title))
         output.extend(encode_string(self.description))
         if self.photo is not None:
@@ -2924,9 +2914,7 @@ class WalletTransaction(TLConstructor):
             flags |= 128
         output.extend(encode_int(flags))
         output.extend(encode_string(self.id))
-        output.extend(encode_long(self.amount))
-        output.extend(encode_long(self.fee))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qqi", self.amount, self.fee, self.date))
         output.extend(encode_value("WalletTransactionPeer", self.peer))
         if self.comment is not None:
             output.extend(encode_string(self.comment))

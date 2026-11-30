@@ -20,14 +20,14 @@ UpdateCursor(pts: int = 0, qts: int = 0, seq: int = 0, date: datetime = utc_now(
 
 Immutable global and per-channel update state persisted in a session record.
 
-``duplicate_keys`` retains a bounded recent-history window for best-effort duplicate suppression. ``entities`` supplies access hashes needed for channel gap recovery.
+`duplicate_keys` retains a bounded recent-history window for best-effort duplicate suppression. `entities` supplies access hashes needed for channel gap recovery.
 
 **Attributes:**
 
-- [**pts**](#miniproto.updates.state.UpdateCursor.pts) (<code>[int](#int)</code>) – Global persistent timestamp.
-- [**qts**](#miniproto.updates.state.UpdateCursor.qts) (<code>[int](#int)</code>) – Secret-chat persistent timestamp.
-- [**seq**](#miniproto.updates.state.UpdateCursor.seq) (<code>[int](#int)</code>) – Global sequence number.
-- [**date**](#miniproto.updates.state.UpdateCursor.date) (<code>[datetime](#datetime.datetime)</code>) – Global-state timestamp. ``with_state`` coerces replacements, direct construction retains the supplied value.
-- [**channel_cursors**](#miniproto.updates.state.UpdateCursor.channel_cursors) (<code>[tuple](#tuple)[[ChannelUpdateCursor](#miniproto.updates.state.ChannelUpdateCursor), ...]</code>) – Independent channel PTS states.
-- [**entities**](#miniproto.updates.state.UpdateCursor.entities) (<code>[tuple](#tuple)[[EntityReference](#miniproto.updates.state.EntityReference), ...]</code>) – Peer references observed while processing updates.
-- [**duplicate_keys**](#miniproto.updates.state.UpdateCursor.duplicate_keys) (<code>[tuple](#tuple)[[str](#str), ...]</code>) – Recent raw-update identity keys.
+- **pts** (<code>int</code>) – Global persistent timestamp.
+- **qts** (<code>int</code>) – Secret-chat persistent timestamp.
+- **seq** (<code>int</code>) – Global sequence number.
+- **date** (<code>datetime</code>) – Global-state timestamp. `with_state` coerces replacements, direct construction retains the supplied value.
+- **channel_cursors** (<code>tuple[ChannelUpdateCursor, ...]</code>) – Independent channel PTS states.
+- **entities** (<code>tuple[[EntityReference](/reference/python/miniproto/updates/state/entityreference/), ...]</code>) – Peer references observed while processing updates.
+- **duplicate_keys** (<code>tuple[str, ...]</code>) – Recent raw-update identity keys.

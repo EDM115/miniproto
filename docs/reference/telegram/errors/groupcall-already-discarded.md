@@ -9,10 +9,9 @@ qualified_name: "400:GROUPCALL_ALREADY_DISCARDED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
+layer: 234
 schema_source: "tdlib"
 ---
-
-# `GROUPCALL_ALREADY_DISCARDED`
 
 The group call was already discarded.
 
@@ -20,7 +19,7 @@ The group call was already discarded.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`phone.createGroupCall`](/reference/telegram/functions/phone/create-group-call/), [`phone.discardGroupCall`](/reference/telegram/functions/phone/discard-group-call/), `phone.discardGroupCallRequest` (not in selected Layer 234 schema)
+- mapped methods: [`phone.createGroupCall`](/reference/telegram/functions/phone/create-group-call/), [`phone.discardGroupCall`](/reference/telegram/functions/phone/discard-group-call/), `phone.discardGroupCallRequest` (unavailable in this API snapshot)
 
 ## Python error class
 
@@ -30,14 +29,4 @@ from miniproto.errors import GroupcallAlreadyDiscarded
 
 Public access: `miniproto.errors.GroupcallAlreadyDiscarded`.
 
-## Provenance
-
-- structural source: `tdlib`
-- RPC error source: https://core.telegram.org/api/errors
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

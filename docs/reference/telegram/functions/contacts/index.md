@@ -1,6 +1,6 @@
 ---
 title: "Telegram functions: contacts"
-description: "Layer 234 index of 30 canonical Telegram functions in the contacts namespace from tdlib."
+description: "Telegram functions in the contacts namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.functions.contacts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 contacts functions
-
-Selected canonical functions in this namespace: 30.
 
 ## Declarations
 

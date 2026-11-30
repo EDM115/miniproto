@@ -7,14 +7,14 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::crypto::register"
 source_path: "rust/miniproto/src/crypto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L67"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L69"
 python_visible: false
 ---
 
 ## Provenance
 
 - Rust visibility: `public`
-- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L67)
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L69)
 - Python exposure: Not evidenced by static PyO3 attributes.
 
 ## Signature
@@ -27,20 +27,18 @@ fn register(m: &_) -> _
 
 - `m`: The Python extension module receiving the crypto callables.
 
-## cargo-docs-md rendering
-
 ### `register`
 
 ```rust
 fn register(m: &Bound<'_, pyo3::types::PyModule>) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:67-87`*
+*Defined in `rust/miniproto/src/crypto.rs:69-89`*
 
 Registers this module's fallback-compatible Python callables on `miniproto._native`.
 
 Returns a PyO3 exception if a callable cannot be added to `m`.
 
-# Arguments
+#### Arguments
 
 - `m`: The Python extension module receiving the crypto callables.

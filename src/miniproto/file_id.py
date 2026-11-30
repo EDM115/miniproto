@@ -10,6 +10,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Literal, TypeGuard
 
+from miniproto._media_metadata import document_file_name, largest_photo_size
 from miniproto.raw import types
 from miniproto.types import Media
 
@@ -124,7 +125,7 @@ def is_file_id(value: object) -> TypeGuard[str]:
 def encode_file_id(media: Media | object) -> str:
     """Encode supported Telegram media or input locations into a local file ID.
 
-    Fields are serialized as supplied. Decoding applies integer-range and size limits, so invalid source fields can produce an ID that ``decode_file_id`` rejects. Encoding makes no Telegram request and does not renew file references.
+    Encoding validates integer ranges and size limits shared with decoding. Encoding makes no Telegram request and does not renew file references.
 
     Args:
         media: A ``Media`` value, supported generated media object or input file location.
@@ -137,6 +138,8 @@ def encode_file_id(media: Media | object) -> str:
         ValueError: If JSON serialization rejects an extracted value.
     """
     decoded = _decoded_from_media(media)
+    if len(decoded.file_reference) > MAX_FILE_REFERENCE_LENGTH:
+        raise ValueError("miniproto file id file reference exceeds the size limit")
     payload: dict[str, object] = {
         "k": "p" if decoded.kind == "photo" else "d",
         "id": decoded.id,
@@ -153,8 +156,15 @@ def encode_file_id(media: Media | object) -> str:
         payload["mt"] = decoded.mime_type
     if decoded.thumb_size:
         payload["ts"] = decoded.thumb_size
+    _required_int(payload, "id", minimum=1, maximum=_SIGNED_INT64_MAX)
+    _required_int(payload, "ah", minimum=_SIGNED_INT64_MIN, maximum=_SIGNED_INT64_MAX)
+    _optional_int(decoded.dc_id, name="dc", minimum=1, maximum=(1 << 31) - 1)
+    _optional_int(decoded.size, name="s", minimum=0, maximum=_SIGNED_INT64_MAX)
     raw = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    return FILE_ID_PREFIX + _b64_encode(raw)
+    encoded = FILE_ID_PREFIX + _b64_encode(raw)
+    if len(encoded) > MAX_FILE_ID_LENGTH:
+        raise ValueError("miniproto file id exceeds the encoded size limit")
+    return encoded
 
 
 def try_encode_file_id(media: Media | object | None) -> str | None:
@@ -164,7 +174,7 @@ def try_encode_file_id(media: Media | object | None) -> str | None:
         media: Candidate media or ``None``.
 
     Returns:
-        The encoded local ID or ``None`` for absent media or a ``TypeError``/``ValueError`` during encoding. A returned ID still needs valid source fields to pass decoding.
+        The encoded local ID or ``None`` for absent media or a ``TypeError``/``ValueError`` during encoding.
     """
     if media is None:
         return None
@@ -265,6 +275,11 @@ def _decoded_from_media(media: Media | object) -> DecodedFileId:
                 media.location, size=media.size, file_name=media.file_name, mime_type=media.mime_type, dc_id=media.dc_id
             )
             return location
+        if media.raw is not None:
+            try:
+                return _decoded_from_media(media.raw)
+            except TypeError:
+                pass
         if media.access_hash is not None and media.file_reference is not None:
             return DecodedFileId(
                 kind="document",
@@ -276,8 +291,8 @@ def _decoded_from_media(media: Media | object) -> DecodedFileId:
                 file_name=media.file_name,
                 mime_type=media.mime_type,
             )
-        if media.raw is not None:
-            return _decoded_from_media(media.raw)
+    if isinstance(media, types.Message):
+        return _decoded_from_media(media.media)
     if isinstance(media, types.MessageMediaDocument) and media.document is not None:
         return _decoded_from_media(media.document)
     if isinstance(media, types.MessageMediaPhoto) and media.photo is not None:
@@ -290,19 +305,20 @@ def _decoded_from_media(media: Media | object) -> DecodedFileId:
             file_reference=media.file_reference,
             dc_id=media.dc_id,
             size=media.size,
-            file_name=_document_file_name(media.attributes),
+            file_name=document_file_name(media.attributes),
             mime_type=media.mime_type,
         )
     if isinstance(media, types.Photo):
+        size, thumb_size = largest_photo_size(media.sizes)
         return DecodedFileId(
             kind="photo",
             id=media.id,
             access_hash=media.access_hash,
             file_reference=media.file_reference,
             dc_id=media.dc_id,
-            size=_largest_photo_size(media.sizes),
+            size=size,
             mime_type="image/jpeg",
-            thumb_size=_largest_photo_thumb_size(media.sizes),
+            thumb_size=thumb_size,
         )
     return _decoded_from_location(media)
 
@@ -382,14 +398,14 @@ def _required_int(payload: dict[str, Any], key: str, *, minimum: int, maximum: i
 
 
 def _required_str(payload: dict[str, Any], key: str) -> str:
-    """Read a non-empty required string JSON payload field.
+    """Read a required string JSON payload field.
 
     Args:
         payload: Decoded file-ID JSON object.
         key: Required compact field name.
     """
     value = payload.get(key)
-    if not isinstance(value, str) or not value:
+    if not isinstance(value, str):
         raise ValueError(f"miniproto file id is missing {key}")
     return value
 
@@ -454,54 +470,6 @@ def _decode_file_reference(encoded: str) -> bytes:
     if len(value) > MAX_FILE_REFERENCE_LENGTH:
         raise ValueError("miniproto file id file reference exceeds the size limit")
     return value
-
-
-def _document_file_name(attributes: tuple[object, ...]) -> str | None:
-    """Find a document filename attribute, when present.
-
-    Args:
-        attributes: Generated document attribute objects.
-    """
-    for attribute in attributes:
-        if isinstance(attribute, types.DocumentAttributeFilename):
-            return attribute.file_name
-    return None
-
-
-def _largest_photo_size(sizes: tuple[object, ...]) -> int | None:
-    """Return the largest integer ``size`` attribute among photo sizes.
-
-    Args:
-        sizes: Generated photo-size objects.
-    """
-    candidates: list[int] = []
-    for size in sizes:
-        value = getattr(size, "size", None)
-        if isinstance(value, int):
-            candidates.append(value)
-    return max(candidates) if candidates else None
-
-
-def _largest_photo_thumb_size(sizes: tuple[object, ...]) -> str:
-    """Return the thumbnail type associated with the largest usable photo size.
-
-    Args:
-        sizes: Generated photo-size objects.
-    """
-    sized: list[tuple[object, int]] = []
-    for size in sizes:
-        value = getattr(size, "size", None)
-        if isinstance(value, int):
-            sized.append((size, value))
-    if sized:
-        selected, _size = max(sized, key=lambda item: item[1])
-        thumb = getattr(selected, "type", "")
-        return thumb if isinstance(thumb, str) else ""
-    for size in reversed(sizes):
-        thumb = getattr(size, "type", "")
-        if isinstance(thumb, str):
-            return thumb
-    return ""
 
 
 __all__ = [

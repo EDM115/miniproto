@@ -3,31 +3,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
-    decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
-    encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -134,8 +124,7 @@ class InputFile(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.id))
-        output.extend(encode_int(self.parts))
+        output.extend(pack("<qi", self.id, self.parts))
         output.extend(encode_string(self.name))
         output.extend(encode_string(self.md5_checksum))
         return bytes(output)
@@ -600,8 +589,7 @@ class MessageActionWalletTonConnectRequest(TLConstructor):
         if self.dapp_name is not None:
             flags |= 16
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.session_id))
-        output.extend(encode_int(self.expires))
+        output.extend(pack("<qi", self.session_id, self.expires))
         if self.topic is not None:
             output.extend(encode_string(self.topic))
         if self.trace_id is not None:
@@ -861,9 +849,7 @@ class UpdateReadHistoryOutbox(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_int(self.max_id))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<iii", self.max_id, self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -978,8 +964,7 @@ class MessageEntityCashtag(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.offset))
-        output.extend(encode_int(self.length))
+        output.extend(pack("<ii", self.offset, self.length))
         return bytes(output)
 
     @classmethod
@@ -1079,9 +1064,7 @@ class InputPageBlockMap(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("InputGeoPoint", self.geo))
-        output.extend(encode_int(self.zoom))
-        output.extend(encode_int(self.w))
-        output.extend(encode_int(self.h))
+        output.extend(pack("<iii", self.zoom, self.w, self.h))
         output.extend(encode_value("PageCaption", self.caption))
         return bytes(output)
 
@@ -2257,10 +2240,7 @@ class PostInteractionCountersMessage(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_int(self.views))
-        output.extend(encode_int(self.forwards))
-        output.extend(encode_int(self.reactions))
+        output.extend(pack("<iiii", self.msg_id, self.views, self.forwards, self.reactions))
         return bytes(output)
 
     @classmethod
@@ -2559,9 +2539,7 @@ class StarGiftAuctionStateFinished(TLConstructor):
         if self.fragment_listed_url is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_int(self.start_date))
-        output.extend(encode_int(self.end_date))
-        output.extend(encode_long(self.average_price))
+        output.extend(pack("<iiq", self.start_date, self.end_date, self.average_price))
         if self.listed_count is not None:
             output.extend(encode_int(self.listed_count))
         if self.fragment_listed_count is not None:

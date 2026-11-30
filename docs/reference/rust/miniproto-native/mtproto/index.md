@@ -21,66 +21,17 @@ python_visible: false
 
 - [`miniproto_native::mtproto::mtproto_decode_message`](./mtproto-decode-message/)
 - [`miniproto_native::mtproto::mtproto_encode_message`](./mtproto-encode-message/)
+- [`miniproto_native::mtproto::mtproto_encode_message_with_ack`](./mtproto-encode-message-with-ack/)
 - [`miniproto_native::mtproto::register`](./register/)
-
-## cargo-docs-md rendering
 
 *miniproto_native / [mtproto](index.md)*
 
 ---
 
-# Module `mtproto`
-
 Registers encrypted MTProto message-envelope callables.
 Native encoding and decoding of encrypted MTProto 2.0 message envelopes.
 
 These exports use the Python fallback's argument and result layout. PyO3 conversion errors propagate unchanged, and protocol validation returns `ValueError`. Large workloads detach from Python, releasing the GIL on GIL-enabled builds.
-
-## Contents
-
-- [Structs](#structs)
-  - [`DecodedEncryptedMessage`](#decodedencryptedmessage)
-  - [`EnvelopeEncodeInput`](#envelopeencodeinput)
-- [Functions](#functions)
-  - [`register`](#register)
-  - [`mtproto_encode_message`](#mtproto-encode-message)
-  - [`__pyfunction_mtproto_encode_message`](#pyfunction-mtproto-encode-message)
-  - [`mtproto_decode_message`](#mtproto-decode-message)
-  - [`__pyfunction_mtproto_decode_message`](#pyfunction-mtproto-decode-message)
-  - [`mtproto_encode_message_raw`](#mtproto-encode-message-raw)
-  - [`mtproto_decode_message_raw`](#mtproto-decode-message-raw)
-  - [`random_padding`](#random-padding)
-  - [`padding_len`](#padding-len)
-  - [`validate_padding`](#validate-padding)
-- [Type Aliases](#type-aliases)
-  - [`PyDecodedEnvelope`](#pydecodedenvelope)
-- [Constants](#constants)
-  - [`ENCRYPTED_PACKET_HEADER_LEN`](#encrypted-packet-header-len)
-  - [`ENVELOPE_HEADER_LEN`](#envelope-header-len)
-  - [`MIN_PADDING_LEN`](#min-padding-len)
-  - [`MAX_PADDING_LEN`](#max-padding-len)
-
-## Quick Reference
-
-| Item | Kind | Description |
-|------|------|-------------|
-| [`DecodedEncryptedMessage`](#decodedencryptedmessage) | struct | Decoded contents of a validated encrypted MTProto packet for Rust-internal callers. |
-| [`EnvelopeEncodeInput`](#envelopeencodeinput) | struct | Borrowed inputs used to build one encrypted MTProto envelope without Python interaction. |
-| [`register`](#register) | fn | Adds the Python-visible MTProto envelope functions to `miniproto._native`. |
-| [`mtproto_encode_message`](#mtproto-encode-message) | fn | Encodes one encrypted MTProto envelope as Python `mtproto_encode_message`. |
-| [`__pyfunction_mtproto_encode_message`](#pyfunction-mtproto-encode-message) | fn |  |
-| [`mtproto_decode_message`](#mtproto-decode-message) | fn | Decodes Python `mtproto_decode_message` packet bytes into its seven-element envelope tuple. |
-| [`__pyfunction_mtproto_decode_message`](#pyfunction-mtproto-decode-message) | fn |  |
-| [`mtproto_encode_message_raw`](#mtproto-encode-message-raw) | fn | Builds and encrypts an MTProto envelope from already borrowed Rust inputs. |
-| [`mtproto_decode_message_raw`](#mtproto-decode-message-raw) | fn | Verifies, decrypts and parses an encrypted MTProto packet for Rust callers. |
-| [`random_padding`](#random-padding) | fn | Generates random MTProto padding that completes `plaintext_len` to an AES block boundary. |
-| [`padding_len`](#padding-len) | fn | Computes the minimum valid padding length for an inner plaintext length. |
-| [`validate_padding`](#validate-padding) | fn | Validates MTProto 2.0 padding bounds and the resulting AES block alignment. |
-| [`PyDecodedEnvelope`](#pydecodedenvelope) | type | Python tuple returned by `mtproto_decode_message` in envelope field order. |
-| [`ENCRYPTED_PACKET_HEADER_LEN`](#encrypted-packet-header-len) | const | Bytes preceding ciphertext in an encrypted MTProto packet: auth-key id plus message key. |
-| [`ENVELOPE_HEADER_LEN`](#envelope-header-len) | const | Bytes in an unencrypted inner envelope before its application body. |
-| [`MIN_PADDING_LEN`](#min-padding-len) | const | Smallest MTProto 2.0 random-padding length, in bytes. |
-| [`MAX_PADDING_LEN`](#max-padding-len) | const | Largest accepted MTProto 2.0 random-padding length, in bytes. |
 
 ## Structs
 
@@ -98,7 +49,7 @@ struct DecodedEncryptedMessage {
 }
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:27-42`*
+*Defined in `rust/miniproto/src/mtproto.rs:29-44`*
 
 Decoded contents of a validated encrypted MTProto packet for Rust-internal callers.
 
@@ -167,7 +118,7 @@ struct EnvelopeEncodeInput<'a> {
 }
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:45-62`*
+*Defined in `rust/miniproto/src/mtproto.rs:47-64`*
 
 Borrowed inputs used to build one encrypted MTProto envelope without Python interaction.
 
@@ -221,29 +172,29 @@ Borrowed inputs used to build one encrypted MTProto envelope without Python inte
 fn register(m: &Bound<'_, pyo3::types::PyModule>) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:74-78`*
+*Defined in `rust/miniproto/src/mtproto.rs:76-81`*
 
 Adds the Python-visible MTProto envelope functions to `miniproto._native`.
 
 Returns a Python exception when PyO3 cannot register either callable.
 
-# Arguments
+#### Arguments
 
 - `m`: The Python extension module to receive the envelope callables.
 
 ### `mtproto_encode_message`
 
 ```rust
-fn mtproto_encode_message(py: Python<'_>, auth_key: Vec<u8>, server_salt: u64, session_id: u64, msg_id: i64, seq_no: i32, body: Vec<u8>, client_to_server: bool, padding: Option<Vec<u8>>) -> PyResult<Vec<u8>>
+fn mtproto_encode_message(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, server_salt: u64, session_id: u64, msg_id: i64, seq_no: i32, body: std::borrow::Cow<'_, [u8]>, client_to_server: bool, padding: Option<std::borrow::Cow<'_, [u8]>>) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:106-130`*
+*Defined in `rust/miniproto/src/mtproto.rs:109-132`*
 
 Encodes one encrypted MTProto envelope as Python `mtproto_encode_message`.
 
 Serializes the salt, session ID, message ID, sequence number, body length, body and padding, then encrypts them with `auth_key`. Returns the auth-key ID, message key and ciphertext in wire order. `client_to_server` selects the key schedule, and explicit `padding` replaces generated randomness. Invalid key, body or padding values raise `ValueError`, while integer conversion errors propagate from PyO3. Large workloads detach from Python.
 
-# Arguments
+#### Arguments
 
 - `py`: The acquired GIL token used only to detach large native work.
 - `auth_key`: The 256-byte authorization key used to encrypt, but not serialize, the envelope.
@@ -261,15 +212,45 @@ Serializes the salt, session ID, message ID, sequence number, body length, body 
 unsafe fn __pyfunction_mtproto_encode_message<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:95-104`*
+*Defined in `rust/miniproto/src/mtproto.rs:98-107`*
+
+### `mtproto_encode_message_with_ack`
+
+```rust
+fn mtproto_encode_message_with_ack(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, server_salt: u64, session_id: u64, msg_id: i64, seq_no: i32, body: std::borrow::Cow<'_, [u8]>, client_to_server: bool, padding: Option<std::borrow::Cow<'_, [u8]>>) -> PyResult<(Vec<u8>, u32)>
+```
+
+*Defined in `rust/miniproto/src/mtproto.rs:158-182`*
+
+Encodes one envelope and returns the receipt token derived with its message key.
+
+#### Arguments
+
+- `py`: Python token for detaching large encryption operations.
+- `auth_key`: 256-byte authorization key for the envelope.
+- `server_salt`: Unsigned 64-bit server salt.
+- `session_id`: Unsigned 64-bit session identifier.
+- `msg_id`: Signed MTProto message identifier.
+- `seq_no`: Message sequence number.
+- `body`: Four-byte-aligned TL body.
+- `client_to_server`: Selects the directional MTProto key schedule.
+- `padding`: Explicit MTProto padding, or None to generate it.
+
+### `__pyfunction_mtproto_encode_message_with_ack`
+
+```rust
+unsafe fn __pyfunction_mtproto_encode_message_with_ack<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
+```
+
+*Defined in `rust/miniproto/src/mtproto.rs:147-156`*
 
 ### `mtproto_decode_message`
 
 ```rust
-fn mtproto_decode_message(py: Python<'_>, auth_key: Vec<u8>, packet: Vec<u8>, client_to_server: bool) -> PyResult<(Vec<u8>, u64, u64, i64, i32, Vec<u8>, Vec<u8>)>
+fn mtproto_decode_message(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, packet: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<(Vec<u8>, u64, u64, i64, i32, Vec<u8>, Vec<u8>)>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:146-165`*
+*Defined in `rust/miniproto/src/mtproto.rs:198-217`*
 
 Decodes Python `mtproto_decode_message` packet bytes into its seven-element envelope tuple.
 
@@ -278,7 +259,7 @@ Decodes Python `mtproto_decode_message` packet bytes into its seven-element enve
 the wire packet, keys, body length, message key or padding is invalid.  Large workloads run
 with the GIL released.
 
-# Arguments
+#### Arguments
 
 - `py`: The acquired GIL token used only to detach large native work.
 - `auth_key`: The 256-byte authorization key used to verify and decrypt `packet`.
@@ -291,25 +272,21 @@ with the GIL released.
 unsafe fn __pyfunction_mtproto_decode_message<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:145`*
+*Defined in `rust/miniproto/src/mtproto.rs:197`*
 
-### `mtproto_encode_message_raw`
+### `encode_with_ack`
 
 ```rust
-fn mtproto_encode_message_raw(input: EnvelopeEncodeInput<'_>) -> PyResult<Vec<u8>>
+fn encode_with_ack(input: EnvelopeEncodeInput<'_>) -> PyResult<(Vec<u8>, u32)>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:176-209`*
+*Defined in `rust/miniproto/src/mtproto.rs:238-275`*
 
-Builds and encrypts an MTProto envelope from already borrowed Rust inputs.
+Build the inner envelope in the final packet buffer and encrypt its payload in place.
 
-Returns the complete encrypted packet or a Python `ValueError` for invalid protocol inputs or
-unavailable operating-system randomness.  Callers must provide a body that is four-byte
-aligned; this function does not interact with the GIL.
+#### Arguments
 
-# Arguments
-
-- `input`: Borrowed authorization key and envelope fields to serialize and encrypt.
+- `input`: Borrowed envelope fields and key material for this packet.
 
 ### `mtproto_decode_message_raw`
 
@@ -317,13 +294,13 @@ aligned; this function does not interact with the GIL.
 fn mtproto_decode_message_raw(auth_key: &[u8], packet: &[u8], client_to_server: bool) -> PyResult<DecodedEncryptedMessage>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:220-278`*
+*Defined in `rust/miniproto/src/mtproto.rs:286-346`*
 
 Verifies, decrypts and parses an encrypted MTProto packet for Rust callers.
 
 Returns envelope fields and padding after checking the key identifiers, message key, body length and padding bounds. Failures return `ValueError`. Callers validate session IDs, message IDs and sequence semantics separately.
 
-# Arguments
+#### Arguments
 
 - `auth_key`: Valid 256-byte authorization key expected by the packet.
 - `packet`: Complete encrypted MTProto packet to authenticate and parse.
@@ -335,13 +312,13 @@ Returns envelope fields and padding after checking the key identifiers, message 
 fn random_padding(plaintext_len: usize) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:288-293`*
+*Defined in `rust/miniproto/src/mtproto.rs:356-361`*
 
 Generates random MTProto padding that completes `plaintext_len` to an AES block boundary.
 
 Returns `ValueError` if the operating-system randomness source fails.
 
-# Arguments
+#### Arguments
 
 - `plaintext_len`: Inner-envelope byte length before random padding; it must be representable
   after adding the selected padding length.
@@ -352,11 +329,11 @@ Returns `ValueError` if the operating-system randomness source fails.
 fn padding_len(plaintext_len: usize) -> usize
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:302-305`*
+*Defined in `rust/miniproto/src/mtproto.rs:370-373`*
 
 Computes the minimum valid padding length for an inner plaintext length.
 
-# Arguments
+#### Arguments
 
 - `plaintext_len`: Inner-envelope byte length before padding; callers must ensure
   `plaintext_len + MIN_PADDING_LEN` cannot overflow `usize`, because this arithmetic helper
@@ -368,7 +345,7 @@ Computes the minimum valid padding length for an inner plaintext length.
 fn validate_padding(plaintext_len: usize, padding: &[u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:317-329`*
+*Defined in `rust/miniproto/src/mtproto.rs:385-397`*
 
 Validates MTProto 2.0 padding bounds and the resulting AES block alignment.
 
@@ -376,7 +353,7 @@ Returns `ValueError` instead of panicking when the padding length is invalid. Ca
 ensure `plaintext_len + padding.len()` is representable; that sum is evaluated directly before
 the modulus check.
 
-# Arguments
+#### Arguments
 
 - `plaintext_len`: Inner-envelope byte length before padding.
 - `padding`: Candidate trailing random padding to validate.
@@ -389,7 +366,7 @@ the modulus check.
 type PyDecodedEnvelope = (Vec<u8>, u64, u64, i64, i32, Vec<u8>, Vec<u8>);
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:65`*
+*Defined in `rust/miniproto/src/mtproto.rs:67`*
 
 Python tuple returned by `mtproto_decode_message` in envelope field order.
 
@@ -400,7 +377,7 @@ Python tuple returned by `mtproto_decode_message` in envelope field order.
 const ENCRYPTED_PACKET_HEADER_LEN: usize = 24usize;
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:17`*
+*Defined in `rust/miniproto/src/mtproto.rs:19`*
 
 Bytes preceding ciphertext in an encrypted MTProto packet: auth-key id plus message key.
 
@@ -409,7 +386,7 @@ Bytes preceding ciphertext in an encrypted MTProto packet: auth-key id plus mess
 const ENVELOPE_HEADER_LEN: usize = 32usize;
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:19`*
+*Defined in `rust/miniproto/src/mtproto.rs:21`*
 
 Bytes in an unencrypted inner envelope before its application body.
 
@@ -418,7 +395,7 @@ Bytes in an unencrypted inner envelope before its application body.
 const MIN_PADDING_LEN: usize = 12usize;
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:21`*
+*Defined in `rust/miniproto/src/mtproto.rs:23`*
 
 Smallest MTProto 2.0 random-padding length, in bytes.
 
@@ -427,6 +404,6 @@ Smallest MTProto 2.0 random-padding length, in bytes.
 const MAX_PADDING_LEN: usize = 1_024usize;
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:23`*
+*Defined in `rust/miniproto/src/mtproto.rs:25`*
 
 Largest accepted MTProto 2.0 random-padding length, in bytes.

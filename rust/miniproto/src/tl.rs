@@ -8,7 +8,7 @@ use std::borrow::Cow;
 use pyo3::IntoPyObjectExt;
 use pyo3::exceptions::{PyMemoryError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::{PyBytes, PyModule, PyTuple};
+use pyo3::types::{PyBytes, PyInt, PyMemoryView, PyModule, PyTuple};
 use pyo3::wrap_pyfunction;
 
 use crate::crypto::detach_if_large;
@@ -205,9 +205,10 @@ fn tl_fast_decode(
     py: Python<'_>,
     constructor_id: u32,
     data: &[u8],
-    offset: usize,
+    offset: i128,
     boxed: bool,
 ) -> PyResult<Option<(Py<PyTuple>, usize)>> {
+    let offset = normalize_offset(offset)?;
     let Some(spec) = fast_constructor(constructor_id).filter(|spec| spec.decode) else {
         return Ok(None);
     };
@@ -278,14 +279,14 @@ fn encode_fast_value(
         FastWireType::Int => output.extend_from_slice(&value.extract::<i32>()?.to_le_bytes()),
         FastWireType::Long => output.extend_from_slice(&value.extract::<i64>()?.to_le_bytes()),
         FastWireType::UInt64 => output.extend_from_slice(&value.extract::<u64>()?.to_le_bytes()),
-        FastWireType::Bytes => append_tl_bytes(output, value.cast::<PyBytes>()?.as_bytes())?,
+        FastWireType::Bytes => append_tl_bytes(output, wire_bytes(value)?.as_bytes())?,
         FastWireType::String => append_tl_bytes(output, value.extract::<String>()?.as_bytes())?,
         FastWireType::VectorLong => {
             let encoded = encode_i64_vector(&value.extract::<Vec<i64>>()?)?;
             output.extend_from_slice(&encoded);
         }
         FastWireType::Object | FastWireType::EmptyObject | FastWireType::Raw => {
-            output.extend_from_slice(value.cast::<PyBytes>()?.as_bytes());
+            output.extend_from_slice(wire_bytes(value)?.as_bytes());
         }
         FastWireType::MessageContainer => {
             let messages = value.extract::<Vec<(i64, i32, Vec<u8>)>>()?;
@@ -449,12 +450,35 @@ fn append_tl_bytes(output: &mut Vec<u8>, value: &[u8]) -> PyResult<()> {
             "TL bytes payload exceeds 24-bit length",
         ));
     }
-    let encoded = encode_tl_bytes(value);
+    let length = value.len();
+    let header = if length <= 253 { 1 } else { 4 };
+    let field_size = (header + length).next_multiple_of(4);
     output
-        .try_reserve(encoded.len())
+        .try_reserve(field_size)
         .map_err(|_| PyMemoryError::new_err("failed to allocate TL fast-path output"))?;
-    output.extend_from_slice(&encoded);
+    if header == 1 {
+        output.push(length as u8);
+    } else {
+        output.push(254);
+        output.extend_from_slice(&(length as u32).to_le_bytes()[..3]);
+    }
+    output.extend_from_slice(value);
+    output.resize(output.len() + field_size - length - header, 0);
     Ok(())
+}
+
+/// Borrows immutable Python bytes or snapshots another buffer in logical byte order.
+///
+/// # Arguments
+///
+/// - `value`: Byte buffer supplied by a scalar or generated TL encoder.
+fn wire_bytes<'py>(value: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyBytes>> {
+    if let Ok(bytes) = value.cast::<PyBytes>() {
+        return Ok(bytes.clone());
+    }
+    Ok(PyMemoryView::from(value)?
+        .call_method0("tobytes")?
+        .cast_into::<PyBytes>()?)
 }
 
 /// Borrows one padded TL bytes payload and returns it with its next aligned offset.
@@ -469,6 +493,9 @@ fn decode_tl_bytes_slice(data: &[u8], offset: usize) -> PyResult<(&[u8], usize)>
     let first = *data
         .get(offset)
         .ok_or_else(|| PyValueError::new_err("TL data ended before bytes length"))?;
+    if first == 255 {
+        return Err(PyValueError::new_err("invalid TL bytes length prefix"));
+    }
     let (length, payload_offset) = if first == 254 {
         let length_bytes = read_slice(data, offset + 1, 3)?;
         (
@@ -481,7 +508,7 @@ fn decode_tl_bytes_slice(data: &[u8], offset: usize) -> PyResult<(&[u8], usize)>
     let payload = read_slice(data, payload_offset, length)?;
     let next_offset = payload_offset
         .checked_add(length)
-        .and_then(|value| value.checked_add((4 - value % 4) % 4))
+        .and_then(|value| value.checked_add((4 - (value - offset) % 4) % 4))
         .ok_or_else(|| PyValueError::new_err("TL bytes payload offset overflow"))?;
     if next_offset > data.len() {
         return Err(PyValueError::new_err("TL data ended before bytes padding"));
@@ -506,7 +533,8 @@ fn tl_encode_int(value: i32) -> Vec<u8> {
 /// - `data`: TL bytes containing a four-byte signed integer.
 /// - `offset`: Byte offset at which the integer starts.
 #[pyfunction]
-fn tl_decode_int(data: &[u8], offset: usize) -> PyResult<(i32, usize)> {
+fn tl_decode_int(data: &[u8], offset: i128) -> PyResult<(i32, usize)> {
+    let offset = normalize_offset(offset)?;
     let bytes = read_fixed::<4>(data, offset)?;
     Ok((i32::from_le_bytes(bytes), offset + 4))
 }
@@ -528,7 +556,8 @@ fn tl_encode_uint(value: u32) -> Vec<u8> {
 /// - `data`: TL bytes containing a four-byte unsigned integer.
 /// - `offset`: Byte offset at which the integer starts.
 #[pyfunction]
-fn tl_decode_uint(data: &[u8], offset: usize) -> PyResult<(u32, usize)> {
+fn tl_decode_uint(data: &[u8], offset: i128) -> PyResult<(u32, usize)> {
+    let offset = normalize_offset(offset)?;
     let bytes = read_fixed::<4>(data, offset)?;
     Ok((u32::from_le_bytes(bytes), offset + 4))
 }
@@ -550,7 +579,8 @@ fn tl_encode_long(value: i64) -> Vec<u8> {
 /// - `data`: TL bytes containing an eight-byte signed integer.
 /// - `offset`: Byte offset at which the integer starts.
 #[pyfunction]
-fn tl_decode_long(data: &[u8], offset: usize) -> PyResult<(i64, usize)> {
+fn tl_decode_long(data: &[u8], offset: i128) -> PyResult<(i64, usize)> {
+    let offset = normalize_offset(offset)?;
     let bytes = read_fixed::<8>(data, offset)?;
     Ok((i64::from_le_bytes(bytes), offset + 8))
 }
@@ -577,8 +607,9 @@ fn tl_encode_int128(value: &Bound<'_, PyAny>) -> PyResult<Vec<u8>> {
 /// - `data`: TL bytes containing a 16-byte integer field.
 /// - `offset`: Byte offset at which the fixed-width field starts.
 #[pyfunction]
-fn tl_decode_int128(py: Python<'_>, data: &[u8], offset: usize) -> PyResult<(Py<PyAny>, usize)> {
-    let value = py_int_from_le_bytes(py, read_slice(data, offset, 16)?)?;
+fn tl_decode_int128(py: Python<'_>, data: &[u8], offset: i128) -> PyResult<(Py<PyAny>, usize)> {
+    let offset = normalize_offset(offset)?;
+    let value = u128::from_le_bytes(read_fixed::<16>(data, offset)?).into_py_any(py)?;
     Ok((value, offset + 16))
 }
 
@@ -604,7 +635,8 @@ fn tl_encode_int256(value: &Bound<'_, PyAny>) -> PyResult<Vec<u8>> {
 /// - `data`: TL bytes containing a 32-byte integer field.
 /// - `offset`: Byte offset at which the fixed-width field starts.
 #[pyfunction]
-fn tl_decode_int256(py: Python<'_>, data: &[u8], offset: usize) -> PyResult<(Py<PyAny>, usize)> {
+fn tl_decode_int256(py: Python<'_>, data: &[u8], offset: i128) -> PyResult<(Py<PyAny>, usize)> {
+    let offset = normalize_offset(offset)?;
     let value = py_int_from_le_bytes(py, read_slice(data, offset, 32)?)?;
     Ok((value, offset + 32))
 }
@@ -626,7 +658,8 @@ fn tl_encode_double(value: f64) -> Vec<u8> {
 /// - `data`: TL bytes containing an eight-byte double.
 /// - `offset`: Byte offset at which the double starts.
 #[pyfunction]
-fn tl_decode_double(data: &[u8], offset: usize) -> PyResult<(f64, usize)> {
+fn tl_decode_double(data: &[u8], offset: i128) -> PyResult<(f64, usize)> {
+    let offset = normalize_offset(offset)?;
     let bytes = read_fixed::<8>(data, offset)?;
     Ok((f64::from_le_bytes(bytes), offset + 8))
 }
@@ -635,10 +668,10 @@ fn tl_decode_double(data: &[u8], offset: usize) -> PyResult<(f64, usize)> {
 ///
 /// # Arguments
 ///
-/// - `value`: Must contain at most `2**24 - 1` bytes. This function does not check the limit.
+/// - `value`: Must contain at most `2**24 - 1` bytes.
 #[pyfunction]
-fn tl_encode_bytes(value: &[u8]) -> Vec<u8> {
-    encode_tl_bytes(value)
+fn tl_encode_bytes(value: &Bound<'_, PyAny>) -> PyResult<Vec<u8>> {
+    encode_tl_bytes(wire_bytes(value)?.as_bytes())
 }
 
 /// Decodes Python `tl_decode_bytes(data, offset)` and returns bytes plus the next aligned offset.
@@ -650,7 +683,8 @@ fn tl_encode_bytes(value: &[u8]) -> Vec<u8> {
 /// - `data`: TL bytes containing one length-prefixed byte field.
 /// - `offset`: Byte offset at which the field starts.
 #[pyfunction]
-fn tl_decode_bytes(data: &[u8], offset: usize) -> PyResult<(Vec<u8>, usize)> {
+fn tl_decode_bytes(data: &[u8], offset: i128) -> PyResult<(Vec<u8>, usize)> {
+    let offset = normalize_offset(offset)?;
     decode_tl_bytes(data, offset)
 }
 
@@ -658,9 +692,9 @@ fn tl_decode_bytes(data: &[u8], offset: usize) -> PyResult<(Vec<u8>, usize)> {
 ///
 /// # Arguments
 ///
-/// - `value`: Its UTF-8 encoding must contain at most `2**24 - 1` bytes. This function does not check the limit.
+/// - `value`: Its UTF-8 encoding must contain at most `2**24 - 1` bytes.
 #[pyfunction]
-fn tl_encode_string(value: &str) -> Vec<u8> {
+fn tl_encode_string(value: &str) -> PyResult<Vec<u8>> {
     encode_tl_bytes(value.as_bytes())
 }
 
@@ -673,7 +707,8 @@ fn tl_encode_string(value: &str) -> Vec<u8> {
 /// - `data`: TL bytes containing one length-prefixed string field.
 /// - `offset`: Byte offset at which the field starts.
 #[pyfunction]
-fn tl_decode_string(data: &[u8], offset: usize) -> PyResult<(String, usize)> {
+fn tl_decode_string(data: &[u8], offset: i128) -> PyResult<(String, usize)> {
+    let offset = normalize_offset(offset)?;
     let (bytes, new_offset) = decode_tl_bytes(data, offset)?;
     String::from_utf8(bytes)
         .map(|value| (value, new_offset))
@@ -709,14 +744,14 @@ fn tl_decode_int_vector(
     py: Python<'_>,
     data: Cow<'_, [u8]>,
     offset: i128,
-) -> PyResult<(Vec<i32>, usize)> {
-    let offset = normalize_vector_offset(offset)?;
+) -> PyResult<(Py<PyTuple>, usize)> {
+    let offset = normalize_offset(offset)?;
     let (_, payload_offset, next_offset) = decode_vector_layout(&data, offset, 4)?;
     let payload = &data[payload_offset..next_offset];
     let values = detach_if_large(py, payload.len(), move || {
         decode_i32_vector_payload(payload)
     })?;
-    Ok((values, next_offset))
+    Ok((PyTuple::new(py, values)?.unbind(), next_offset))
 }
 
 /// Encodes Python `tl_encode_long_vector(values)` as a generic TL vector of 64-bit integers.
@@ -748,14 +783,14 @@ fn tl_decode_long_vector(
     py: Python<'_>,
     data: Cow<'_, [u8]>,
     offset: i128,
-) -> PyResult<(Vec<i64>, usize)> {
-    let offset = normalize_vector_offset(offset)?;
+) -> PyResult<(Py<PyTuple>, usize)> {
+    let offset = normalize_offset(offset)?;
     let (_, payload_offset, next_offset) = decode_vector_layout(&data, offset, 8)?;
     let payload = &data[payload_offset..next_offset];
     let values = detach_if_large(py, payload.len(), move || {
         decode_i64_vector_payload(payload)
     })?;
-    Ok((values, next_offset))
+    Ok((PyTuple::new(py, values)?.unbind(), next_offset))
 }
 
 /// Borrows `length` bytes at `offset` from a TL buffer.
@@ -790,25 +825,15 @@ pub(crate) fn read_fixed<const N: usize>(data: &[u8], offset: usize) -> PyResult
 
 /// Serializes bytes with the TL short/long length prefix and zero alignment padding.
 ///
-/// This internal helper assumes the caller has enforced TL's 24-bit long-length maximum.
+/// Returns a Python value error if the payload exceeds the 24-bit length limit.
 ///
 /// # Arguments
 ///
 /// - `value`: Bytes to length-prefix and pad to a four-byte boundary.
-pub(crate) fn encode_tl_bytes(value: &[u8]) -> Vec<u8> {
-    let length = value.len();
-    let mut output = Vec::with_capacity(length + 8);
-    if length <= 253 {
-        output.push(length as u8);
-    } else {
-        output.push(254);
-        output.extend_from_slice(&(length as u32).to_le_bytes()[..3]);
-    }
-    output.extend_from_slice(value);
-    while output.len() % 4 != 0 {
-        output.push(0);
-    }
-    output
+pub(crate) fn encode_tl_bytes(value: &[u8]) -> PyResult<Vec<u8>> {
+    let mut output = Vec::new();
+    append_tl_bytes(&mut output, value)?;
+    Ok(output)
 }
 
 /// Parses and copies one padded TL bytes value, returning it and its next aligned offset.
@@ -820,26 +845,8 @@ pub(crate) fn encode_tl_bytes(value: &[u8]) -> Vec<u8> {
 /// - `data`: Complete TL input buffer.
 /// - `offset`: Byte offset at which the bytes field starts.
 pub(crate) fn decode_tl_bytes(data: &[u8], offset: usize) -> PyResult<(Vec<u8>, usize)> {
-    let first = *data
-        .get(offset)
-        .ok_or_else(|| PyValueError::new_err("TL data ended before bytes length"))?;
-    let (length, payload_offset) = if first == 254 {
-        let length_bytes = read_slice(data, offset + 1, 3)?;
-        let length =
-            u32::from_le_bytes([length_bytes[0], length_bytes[1], length_bytes[2], 0]) as usize;
-        (length, offset + 4)
-    } else {
-        (first as usize, offset + 1)
-    };
-    let payload = read_slice(data, payload_offset, length)?.to_vec();
-    let mut next_offset = payload_offset + length;
-    while next_offset % 4 != 0 {
-        next_offset += 1;
-    }
-    if next_offset > data.len() {
-        return Err(PyValueError::new_err("TL data ended before bytes padding"));
-    }
-    Ok((payload, next_offset))
+    let (payload, next_offset) = decode_tl_bytes_slice(data, offset)?;
+    Ok((payload.to_vec(), next_offset))
 }
 
 /// Calls Python `int.to_bytes(width, "little")` for fixed-width unsigned TL integer fields.
@@ -869,10 +876,9 @@ fn py_int_to_le_bytes(value: &Bound<'_, PyAny>, width: usize) -> PyResult<Vec<u8
 /// - `py`: The acquired GIL token used to import and invoke Python builtins.
 /// - `bytes`: Little-endian bytes to pass to `int.from_bytes`.
 fn py_int_from_le_bytes(py: Python<'_>, bytes: &[u8]) -> PyResult<Py<PyAny>> {
-    let builtins = PyModule::import(py, "builtins")?;
     let py_bytes = PyBytes::new(py, bytes);
-    let value = builtins
-        .getattr("int")?
+    let value = py
+        .get_type::<PyInt>()
         .call_method1("from_bytes", (py_bytes, "little"))?;
     Ok(value.unbind())
 }
@@ -1045,7 +1051,7 @@ fn decode_vector_layout(
 /// # Arguments
 ///
 /// - `offset`: Python-facing signed byte offset to convert.
-fn normalize_vector_offset(offset: i128) -> PyResult<usize> {
+fn normalize_offset(offset: i128) -> PyResult<usize> {
     usize::try_from(offset).map_err(|_| {
         PyValueError::new_err("TL data ended before the requested value could be decoded")
     })
@@ -1184,14 +1190,14 @@ mod tests {
     #[test]
     /// Checks short TL bytes and strings round-trip with four-byte padding.
     fn bytes_and_string_roundtrip_with_padding() {
-        let encoded = encode_tl_bytes(b"telegram");
+        let encoded = encode_tl_bytes(b"telegram").unwrap();
         assert_eq!(encoded.len() % 4, 0);
         assert_eq!(
             decode_tl_bytes(&encoded, 0).unwrap(),
             (b"telegram".to_vec(), 12)
         );
 
-        let encoded = tl_encode_string("telegram");
+        let encoded = tl_encode_string("telegram").unwrap();
         assert_eq!(
             tl_decode_string(&encoded, 0).unwrap(),
             ("telegram".to_string(), 12)
@@ -1202,7 +1208,7 @@ mod tests {
     /// Checks the three-byte TL long-length header with a payload above 253 bytes.
     fn large_bytes_header_roundtrips() {
         let payload = vec![7; 300];
-        let encoded = encode_tl_bytes(&payload);
+        let encoded = encode_tl_bytes(&payload).unwrap();
         assert_eq!(encoded[0], 254);
         assert_eq!(decode_tl_bytes(&encoded, 0).unwrap(), (payload, 304));
     }
@@ -1360,7 +1366,7 @@ mod tests {
             );
             let truncated = 0x62d6_b459_u32.to_le_bytes();
             assert!(tl_fast_decode(py, 0x62d6_b459, &truncated, 0, true).is_err());
-            assert!(tl_fast_decode(py, 0xf35c_6d01, &[], usize::MAX, false).is_err());
+            assert!(tl_fast_decode(py, 0xf35c_6d01, &[], usize::MAX as i128, false).is_err());
         });
     }
 }

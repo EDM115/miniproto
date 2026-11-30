@@ -22,16 +22,16 @@ Bounded insertion-ordered set for duplicate suppression across persisted update 
 
 **Parameters:**
 
-- **keys** (<code>[Iterable](#collections.abc.Iterable)[[str](#str)]</code>) – Existing keys restored from session metadata.
-- **max_size** (<code>[int](#int)</code>) – Positive maximum number of keys retained, defaulting to 2048.
+- **keys** (<code>Iterable[str]</code>) – Existing keys restored from session metadata.
+- **max_size** (<code>int</code>) – Positive maximum number of keys retained, defaulting to 2048.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If ``max_size`` is not positive.
+- <code>ValueError</code> – If `max_size` is not positive.
 
-Restore optional keys while retaining only the most recent ``max_size`` distinct values.
+Restore optional keys while retaining only the most recent `max_size` distinct values.
 
 **Parameters:**
 
-- **keys** (<code>[Iterable](#collections.abc.Iterable)[[str](#str)]</code>) – Existing persisted duplicate keys to restore.
-- **max_size** (<code>[int](#int)</code>) – Positive maximum count retained in the duplicate window.
+- **keys** (<code>Iterable[str]</code>) – Existing persisted duplicate keys to restore.
+- **max_size** (<code>int</code>) – Positive maximum count retained in the duplicate window.

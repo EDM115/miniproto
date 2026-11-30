@@ -22,8 +22,8 @@ Encode an unsigned 32-bit TL value.
 
 **Parameters:**
 
-- **value** (<code>[int](#int)</code>) – Unsigned integer to encode.
+- **value** (<code>int</code>) – Unsigned integer to encode.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – Four little-endian bytes.
+- <code>bytes</code> – Four little-endian bytes.

@@ -8,9 +8,12 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyModule};
 use pyo3::wrap_pyfunction;
-use sha2::{Digest, Sha256};
+use std::sync::Mutex;
 
-use crate::crypto::detach_if_large;
+use crate::crypto::{
+    detach_if_large, mtproto_auth_key_id_raw, mtproto_decrypt_payload_raw,
+    mtproto_message_key_large_raw,
+};
 
 /// Abridged header byte that introduces its three-byte word-length form.
 const ABRIDGED_LONG_MARKER: u8 = 0x7f;
@@ -47,9 +50,13 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
 ///
 /// - `py`: Acquired Python token used to detach hashing for sufficiently large packets.
 /// - `auth_key`: 256-byte MTProto authorization key used by the quick-ACK hash schedule.
-/// - `encrypted_packet`: Full MTProto packet whose nonempty encrypted suffix is hashed.
+/// - `encrypted_packet`: Complete client-to-server packet whose decrypted and padded payload determines the token.
 #[pyfunction]
-fn quick_ack_token(py: Python<'_>, auth_key: Vec<u8>, encrypted_packet: Vec<u8>) -> PyResult<u32> {
+fn quick_ack_token(
+    py: Python<'_>,
+    auth_key: std::borrow::Cow<'_, [u8]>,
+    encrypted_packet: std::borrow::Cow<'_, [u8]>,
+) -> PyResult<u32> {
     let work_bytes = auth_key.len().saturating_add(encrypted_packet.len());
     detach_if_large(py, work_bytes, move || {
         quick_ack_token_raw(&auth_key, &encrypted_packet)
@@ -61,19 +68,28 @@ fn quick_ack_token(py: Python<'_>, auth_key: Vec<u8>, encrypted_packet: Vec<u8>)
 /// # Arguments
 ///
 /// - `auth_key`: 256-byte MTProto authorization key used by the quick-ACK hash schedule.
-/// - `encrypted_packet`: Full MTProto packet whose nonempty encrypted suffix is hashed.
+/// - `encrypted_packet`: Complete client-to-server packet whose decrypted and padded payload determines the token.
 fn quick_ack_token_raw(auth_key: &[u8], encrypted_packet: &[u8]) -> PyResult<u32> {
     if auth_key.len() != 256 {
         return Err(PyValueError::new_err("MTProto auth_key must be 256 bytes"));
     }
-    let encrypted_portion = encrypted_packet
-        .get(24..)
-        .filter(|portion| !portion.is_empty())
-        .ok_or_else(|| PyValueError::new_err("MTProto packet must contain an encrypted portion"))?;
-    let digest = Sha256::new()
-        .chain_update(&auth_key[88..120])
-        .chain_update(encrypted_portion)
-        .finalize();
+    if encrypted_packet.len() < 72 {
+        return Err(PyValueError::new_err(
+            "MTProto packet must contain an encrypted portion",
+        ));
+    }
+    if encrypted_packet[..8] != mtproto_auth_key_id_raw(auth_key)? {
+        return Err(PyValueError::new_err(
+            "encrypted MTProto auth_key_id does not match auth_key",
+        ));
+    }
+    let plaintext = mtproto_decrypt_payload_raw(
+        auth_key,
+        &encrypted_packet[8..24],
+        &encrypted_packet[24..],
+        true,
+    )?;
+    let digest = mtproto_message_key_large_raw(auth_key, &plaintext, true);
     Ok(u32::from_le_bytes([digest[0], digest[1], digest[2], digest[3]]) | QUICK_ACK_MASK)
 }
 
@@ -129,10 +145,12 @@ enum FrameEvent {
 }
 
 /// Python-visible incremental TCP framing codec, exported as `miniproto._native.TransportCodec`.
-#[pyclass(module = "miniproto._native")]
+#[pyclass(frozen, module = "miniproto._native")]
 struct TransportCodec {
     /// Stateful native parser and encoder backing this Python object.
-    pump: FramePump,
+    decoder: Mutex<FramePump>,
+    /// Immutable outgoing transport framing parameters.
+    encoder: FrameEncoder,
 }
 
 #[pymethods]
@@ -150,8 +168,13 @@ impl TransportCodec {
     ///   being interpreted as quick-ACK response frames.
     #[pyo3(signature = (mode, max_payload_size, server_side=false))]
     fn new(mode: &str, max_payload_size: usize, server_side: bool) -> PyResult<Self> {
+        let mode = TransportMode::parse(mode)?;
         Ok(Self {
-            pump: FramePump::new(TransportMode::parse(mode)?, max_payload_size, server_side)?,
+            decoder: Mutex::new(FramePump::new(mode, max_payload_size, server_side)?),
+            encoder: FrameEncoder {
+                mode,
+                max_payload_size,
+            },
         })
     }
 
@@ -166,7 +189,7 @@ impl TransportCodec {
     /// - `quick_ack`: Whether to set the outbound quick-ACK request bit where the mode supports it.
     #[pyo3(signature = (payload, quick_ack=false))]
     fn encode_packet(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>> {
-        self.pump.encode_packet(payload, quick_ack)
+        self.encoder.encode_packet(payload, quick_ack)
     }
 
     /// Feeds Python `feed_data(data)` and returns tagged native event tuples.
@@ -177,8 +200,8 @@ impl TransportCodec {
     /// # Arguments
     ///
     /// - `data`: Newly received TCP bytes to append to this codec's buffered stream.
-    fn feed_data(&mut self, data: &[u8]) -> PyResult<Vec<PythonFrameEvent>> {
-        self.pump.feed_data(data).map(|events| {
+    fn feed_data(&self, data: &[u8]) -> PyResult<Vec<PythonFrameEvent>> {
+        self.parse(data).map(|events| {
             events
                 .into_iter()
                 .map(|event| match event {
@@ -202,9 +225,8 @@ impl TransportCodec {
     ///
     /// - `py`: The acquired GIL token used to build Python `bytes` and integer events.
     /// - `data`: Newly received TCP bytes to append to this codec's buffered stream.
-    fn feed_transport_data(&mut self, py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyAny>>> {
-        self.pump
-            .feed_data(data)?
+    fn feed_transport_data(&self, py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyAny>>> {
+        self.parse(data)?
             .into_iter()
             .map(|event| match event {
                 FrameEvent::Payload { payload, .. } => {
@@ -217,7 +239,29 @@ impl TransportCodec {
     }
 }
 
-/// Parser/encoder retaining incomplete input without accessing Python objects
+impl TransportCodec {
+    /// Lock the incremental parser only while consuming a receive chunk.
+    ///
+    /// # Arguments
+    ///
+    /// - `data`: Next slice of received framed bytes.
+    fn parse(&self, data: &[u8]) -> PyResult<Vec<FrameEvent>> {
+        self.decoder
+            .lock()
+            .map_err(|_| PyValueError::new_err("transport decoder lock poisoned"))?
+            .feed_data(data)
+    }
+}
+
+/// Immutable inputs used to frame outgoing packets.
+struct FrameEncoder {
+    /// TCP framing mode selected for this connection.
+    mode: TransportMode,
+    /// Upper bound for the unframed payload size.
+    max_payload_size: usize,
+}
+
+/// Parser retaining incomplete input without accessing Python objects
 struct FramePump {
     /// Framing variant used for every operation.
     mode: TransportMode,
@@ -254,6 +298,23 @@ impl FramePump {
         })
     }
 
+    /// Encode a test fixture frame using the same parameters as the receive pump.
+    ///
+    /// # Arguments
+    ///
+    /// - `payload`: Application bytes to frame.
+    /// - `quick_ack`: Whether this frame should request a receipt.
+    #[cfg(test)]
+    fn encode_packet(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>> {
+        FrameEncoder {
+            mode: self.mode,
+            max_payload_size: self.max_payload_size,
+        }
+        .encode_packet(payload, quick_ack)
+    }
+}
+
+impl FrameEncoder {
     /// Encodes one payload using the pump's configured TCP transport mode.
     ///
     /// Returns `ValueError` for size/alignment violations or downstream frame construction errors.
@@ -372,7 +433,9 @@ impl FramePump {
         }
         Ok(output)
     }
+}
 
+impl FramePump {
     /// Buffers `data`, parses every complete frame and retains a partial suffix for later input.
     ///
     /// Returns parsed events or a Python exception for allocation, overflow or invalid framing.
@@ -704,7 +767,7 @@ mod tests {
     use super::*;
 
     /// Four-byte-aligned payload fixture shared by framing tests.
-    const PAYLOAD: [u8; 40] = [7; 40];
+    const PAYLOAD: [u8; 40] = *b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcd";
 
     #[test]
     /// Verifies fragmentation and coalescing behavior in every native TCP framing mode.
@@ -833,18 +896,5 @@ mod tests {
         assert_eq!(events.len(), 1);
         assert!(decoder.buffer.is_empty());
         assert_eq!(decoder.buffer.capacity(), 0);
-    }
-
-    #[test]
-    /// Checks a fixed SHA-256 quick-ACK derivation vector
-    fn quick_ack_token_matches_published_sha256_vector() {
-        let auth_key: Vec<u8> = (0_u8..=255).collect();
-        let mut packet = vec![0x11; 8];
-        packet.extend_from_slice(&[0x22; 16]);
-        packet.extend(0_u8..64);
-        assert_eq!(
-            quick_ack_token_raw(&auth_key, &packet).unwrap(),
-            0xd796_fd18
-        );
     }
 }

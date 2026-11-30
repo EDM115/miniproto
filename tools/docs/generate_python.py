@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from pathlib import Path, PurePosixPath
 from posixpath import relpath
 
@@ -77,7 +78,45 @@ def generate_python_pages(
             repository_url=repository_url,
             dynamic_all_modules=dynamic_all_allowlist,
         )
-    return tuple(sorted(pages.values(), key=lambda page: page.path))
+    routes = {name: page.route for page in pages.values() for name in (page.qualified_name, *page.aliases)}
+    return tuple(
+        replace(page, body=_resolve_annotations(page.body, routes))
+        for page in sorted(pages.values(), key=lambda page: page.path)
+    )
+
+
+def _resolve_annotations(markdown: str, routes: dict[str, str]) -> str:
+    """Resolve Griffe type links against the published reference.
+
+    Args:
+        markdown: Rendered object page containing griffe2md annotations.
+        routes: Published routes keyed by canonical and exported Python names.
+
+    Returns:
+        Markdown with navigable links and escaped variadic parameter names.
+    """
+
+    def resolve(match: re.Match[str]) -> str:
+        """Link one annotation to its canonical reference page when published.
+
+        Args:
+            match: Renderer-emitted annotation label and qualified type name.
+
+        Returns:
+            A reference link or the original type name.
+        """
+        label, name = match.groups()
+        return f"[{label}]({routes[name]})" if name in routes else label
+
+    # Leave literals in fenced examples intact
+    sections = markdown.split("```")
+    for index in range(0, len(sections), 2):
+        # griffe2md qualifies a function's own type variable as function_name[T]
+        prose = re.sub(r"\[\w+\[(\w+)\]\]\(#[\w.]+\[\1\]\)", r"\1", sections[index])
+        prose = re.sub(r"\[([^\[\]\n]+)\]\(#([\w.]+)\)", resolve, prose)
+        prose = re.sub(r"(?m)^- \*\*(\*{1,2})(\w+)\*\*", r"- `\1\2`", prose)
+        sections[index] = re.sub(r"``([^`\n]+)``", r"`\1`", prose)
+    return "```".join(sections)
 
 
 def _collect_module_pages(

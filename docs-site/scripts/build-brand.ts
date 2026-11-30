@@ -7,7 +7,7 @@ import sharp from "sharp";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const BRAND = path.join(ROOT, "src", "assets", "brand");
 const PUBLIC = path.join(ROOT, "public");
-const SOURCE = path.join(BRAND, "concepts", "03-packet-loom", "logo.svg");
+const SOURCE = path.join(BRAND, "source-mark.svg");
 const FONT = path.join(BRAND, "fonts", "NunitoSans-ExtraBold-miniproto.woff2");
 
 const options = new Set(process.argv.slice(2));
@@ -145,14 +145,14 @@ function buildSocialCard({
 }): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
   <title id="title">miniproto documentation</title>
-  <desc id="description">Branding with the miniproto product promise and Alpha status.</desc>
+  <desc id="description">The miniproto mark and documentation for its Python client.</desc>
   <defs><style>@font-face{font-family:MiniprotoNunito;src:url(data:font/woff2;base64,${font}) format('woff2');font-style:normal;font-weight:800}.display{font-family:MiniprotoNunito,sans-serif;font-weight:800}</style></defs>
   <rect width="1200" height="630" fill="#082E2C"/>
   <path d="M0 516H1200" stroke="#C7F406" stroke-opacity=".18"/>
-  <text class="display" x="78" y="126" fill="#C7F406" font-size="30" letter-spacing="1.5">0.1.0 ALPHA</text>
+  <text class="display" x="78" y="126" fill="#C7F406" font-size="30" letter-spacing="1.5">DOCUMENTATION</text>
   <text class="display" x="78" y="258" fill="#F8FFF5" font-size="104" letter-spacing="-4">miniproto</text>
   <text x="84" y="324" fill="#C1D6CF" font-family="system-ui,sans-serif" font-size="31">An async MTProto client for Python</text>
-  <text data-role="supporting-description" fill="#8EA9A2" font-family="system-ui,sans-serif" font-size="22"><tspan x="84" y="382">Python API · Layer 230 schema</tspan><tspan x="84" y="416">Rust acceleration</tspan></text>
+  <text data-role="supporting-description" fill="#8EA9A2" font-family="system-ui,sans-serif" font-size="22"><tspan x="84" y="382">Client API</tspan><tspan x="84" y="416">Media transfers</tspan><tspan x="84" y="450">Rust acceleration</tspan></text>
   <g aria-hidden="true" transform="translate(718 90) scale(.98)">${markGeometry}</g>
   <rect data-role="repository-marker" x="78" y="566" width="14" height="14" rx="4" fill="#C7F406"/>
   <text data-role="repository-link" x="110" y="580" fill="#C1D6CF" font-family="ui-monospace,monospace" font-size="18">github.com/EDM115/miniproto</text>

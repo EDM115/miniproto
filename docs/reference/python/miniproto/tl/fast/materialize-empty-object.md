@@ -14,20 +14,20 @@ module: "miniproto.tl.fast"
 ## `miniproto.tl.fast.materialize_empty_object`
 
 ```python
-materialize_empty_object(constructor_id: object) -> object
+materialize_empty_object(constructor_id: object, expected_type: str | None = None) -> object
 ```
 
 Resolve a native empty-object token to its generated TL instance.
 
 **Parameters:**
 
-- **constructor_id** (<code>[object](#object)</code>) – Integer TL constructor identifier returned by native code.
+- **constructor_id** (<code>object</code>) – Integer TL constructor identifier returned by native code.
+- **expected_type** (<code>str | None</code>) – Optional schema result type of the field.
 
 **Returns:**
 
-- <code>[object](#object)</code> – A newly constructed generated object with no TL fields.
+- <code>object</code> – A newly constructed generated object with no TL fields.
 
 **Raises:**
 
-- <code>[TypeError](#TypeError)</code> – If the token is not an integer or resolves to a non-empty constructor.
-- <code>[KeyError](#KeyError)</code> – If no generated constructor has the identifier.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the token is unknown, has fields or returns the wrong schema type.

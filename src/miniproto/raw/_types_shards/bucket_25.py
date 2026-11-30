@@ -3,36 +3,28 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
 from miniproto.tl.codec import (
     TLCodecError,
-    decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
-    encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
 )
-from miniproto.tl.fast import decode_fast, encode_fast, materialize_empty_object
+from miniproto.tl.fast import decode_fast, encode_fast
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -789,10 +781,7 @@ class UpdateReadHistoryInbox(TLConstructor):
         output.extend(encode_value("Peer", self.peer))
         if self.top_msg_id is not None:
             output.extend(encode_int(self.top_msg_id))
-        output.extend(encode_int(self.max_id))
-        output.extend(encode_int(self.still_unread_count))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<iiii", self.max_id, self.still_unread_count, self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -889,8 +878,7 @@ class UpdateNewChannelMessage(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("Message", self.message))
-        output.extend(encode_int(self.pts))
-        output.extend(encode_int(self.pts_count))
+        output.extend(pack("<ii", self.pts, self.pts_count))
         return bytes(output)
 
     @classmethod
@@ -1091,8 +1079,7 @@ class UpdateBotMessageReactions(TLConstructor):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_int(self.msg_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<ii", self.msg_id, self.date))
         output.extend(encode_vector(self.reactions, "ReactionCount"))
         output.extend(encode_int(self.qts))
         return bytes(output)
@@ -2389,8 +2376,7 @@ class ChatInviteImporter(TLConstructor):
         if self.approved_by is not None:
             flags |= 2
         output.extend(encode_int(flags))
-        output.extend(encode_long(self.user_id))
-        output.extend(encode_int(self.date))
+        output.extend(pack("<qi", self.user_id, self.date))
         if self.about is not None:
             output.extend(encode_string(self.about))
         if self.approved_by is not None:
@@ -3253,8 +3239,7 @@ class BotVerification(TLConstructor):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.bot_id))
-        output.extend(encode_long(self.icon))
+        output.extend(pack("<qq", self.bot_id, self.icon))
         output.extend(encode_value("TextWithEntities", self.description))
         return bytes(output)
 

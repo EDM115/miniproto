@@ -18,7 +18,6 @@ env:
 jobs:
   build:
     name: Generate, build and test documentation
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -45,10 +44,12 @@ jobs:
         run: cargo install cargo-docs-md --locked
 
       - name: Install locked Python dependencies
-        run: uv sync --extra dev,docs --frozen
+        run: uv sync --frozen --group docs
 
       - name: Check committed references, static site, search and browser acceptance
-        run: uv run miniproto-docs --check --build --skip-install
+        env:
+          UV_NO_SYNC: "1"
+        run: uv run poe -q docs --check --build --skip-install
 
       - name: Upload portable static artifact
         uses: actions/upload-artifact@v7
@@ -60,7 +61,7 @@ jobs:
 
   deploy:
     name: Publish documentation to gh-pages
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/master'
     needs: build
     runs-on: ubuntu-slim
     concurrency:

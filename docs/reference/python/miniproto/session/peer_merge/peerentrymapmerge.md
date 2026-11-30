@@ -21,7 +21,7 @@ Merged peer map plus keys needed for incremental index reconciliation.
 
 **Attributes:**
 
-- [**entries**](#miniproto.session.peer_merge.PeerEntryMapMerge.entries) (<code>[dict](#dict)[[PeerKey](#miniproto.session.peer_merge.PeerKey), [PeerCacheEntry](#miniproto.session.models.PeerCacheEntry)]</code>) – Canonical peer map after applying incoming entries.
-- [**affected_keys**](#miniproto.session.peer_merge.PeerEntryMapMerge.affected_keys) (<code>[tuple](#tuple)[[PeerKey](#miniproto.session.peer_merge.PeerKey), ...]</code>) – Input keys whose updates may require index reconciliation.
-- [**canonical_affected_keys**](#miniproto.session.peer_merge.PeerEntryMapMerge.canonical_affected_keys) (<code>[tuple](#tuple)[[PeerKey](#miniproto.session.peer_merge.PeerKey), ...]</code>) – Existing canonical keys affected by updates.
-- [**appended_keys**](#miniproto.session.peer_merge.PeerEntryMapMerge.appended_keys) (<code>[tuple](#tuple)[[PeerKey](#miniproto.session.peer_merge.PeerKey), ...]</code>) – Canonical keys newly appended to the map.
+- **entries** (<code>dict[[PeerKey](/reference/python/miniproto/session/peer_merge/peerkey/), [PeerCacheEntry](/reference/python/miniproto/session/models/peercacheentry/)]</code>) – Canonical peer map after applying incoming entries.
+- **affected_keys** (<code>tuple[[PeerKey](/reference/python/miniproto/session/peer_merge/peerkey/), ...]</code>) – Input keys whose updates may require index reconciliation.
+- **canonical_affected_keys** (<code>tuple[[PeerKey](/reference/python/miniproto/session/peer_merge/peerkey/), ...]</code>) – Existing canonical keys affected by updates.
+- **appended_keys** (<code>tuple[[PeerKey](/reference/python/miniproto/session/peer_merge/peerkey/), ...]</code>) – Canonical keys newly appended to the map.

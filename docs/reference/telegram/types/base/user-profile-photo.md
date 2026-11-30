@@ -1,6 +1,6 @@
 ---
 title: "userProfilePhoto"
-description: "No description provided by the pinned schema."
+description: "Telegram type userProfilePhoto returning UserProfilePhoto."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "userProfilePhoto"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x82d1f706"
 ---
-
-# `userProfilePhoto`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,12 +28,12 @@ userProfilePhoto#82d1f706 flags:# has_video:flags.0?true personal:flags.2?true p
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| has_video | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| personal | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| photo_id | long | — | — | No description provided by the pinned schema. |
-| stripped_thumb | flags.1?bytes | flags.1 | — | No description provided by the pinned schema. |
-| dc_id | int | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| has_video | flags.0?true | flags.0 | — |  |
+| personal | flags.2?true | flags.2 | — |  |
+| photo_id | long | — | — |  |
+| stripped_thumb | flags.1?bytes | flags.1 | — |  |
+| dc_id | int | — | — |  |
 
 ## Flags
 
@@ -54,15 +51,6 @@ from miniproto.raw.types import UserProfilePhoto
 
 Public access: `miniproto.raw.types.UserProfilePhoto`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import UserProfilePhoto
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = UserProfilePhoto
-```
-
 ## Result family
 
 [`UserProfilePhoto`](/reference/telegram/types/results/user-profile-photo/)
@@ -73,14 +61,4 @@ constructor_type = UserProfilePhoto
 - Related constructors: [`userProfilePhotoEmpty`](/reference/telegram/types/base/user-profile-photo-empty/)
 - Accepted by: [`user`](/reference/telegram/types/base/user/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

@@ -18,13 +18,13 @@ module: "miniproto.types"
 NewMessage(date: datetime = _utc_now(), raw: object | None = None, message: Message | None = None, metadata: dict[str, Any] = dict()) -> None
 ```
 
-Bases: <code>[Update](#miniproto.types.Update)</code>
+Bases: <code>[Update](/reference/python/miniproto/types/update/)</code>
 
 Update emitted for a newly received message.
 
 **Attributes:**
 
-- [**date**](#miniproto.types.NewMessage.date) (<code>[datetime](#datetime.datetime)</code>) – Inherited update timestamp, generated as current UTC time when omitted.
-- [**raw**](#miniproto.types.NewMessage.raw) (<code>[object](#object) | None</code>) – Inherited optional original Telegram TL object.
-- [**message**](#miniproto.types.NewMessage.message) (<code>[Message](#miniproto.types.Message) | None</code>) – Converted message when supported, with raw TL media retained for pushed updates. Use ``media_from_raw`` from ``miniproto.media`` to obtain a normalized ``Media`` and its ``file_id``.
-- [**metadata**](#miniproto.types.NewMessage.metadata) (<code>[dict](#dict)[[str](#str), [Any](#typing.Any)]</code>) – Additional update-specific values.
+- **date** (<code>datetime</code>) – Inherited update timestamp, generated as current UTC time when omitted.
+- **raw** (<code>object | None</code>) – Inherited optional original Telegram TL object.
+- **message** (<code>[Message](/reference/python/miniproto/types/message/) | None</code>) – Converted message when supported, with raw TL media retained for pushed updates. Use `media_from_raw` from `miniproto.media` to obtain a normalized `Media` and its `file_id`.
+- **metadata** (<code>dict[str, Any]</code>) – Additional update-specific values.

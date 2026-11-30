@@ -18,11 +18,11 @@ module: "miniproto.auth.key_exchange"
 ResPQ(nonce: int, server_nonce: int, pq: bytes, server_public_key_fingerprints: tuple[int, ...]) -> None
 ```
 
-Decoded ``resPQ`` response received at the start of key exchange.
+Decoded `resPQ` response received at the start of key exchange.
 
 **Parameters:**
 
-- **nonce** (<code>[int](#int)</code>) – Client nonce echoed by Telegram.
-- **server_nonce** (<code>[int](#int)</code>) – Server's random 128-bit nonce.
-- **pq** (<code>[bytes](#bytes)</code>) – Big-endian composite factorization challenge.
-- **server_public_key_fingerprints** (<code>[tuple](#tuple)[[int](#int), ...]</code>) – RSA key fingerprints offered by the server.
+- **nonce** (<code>int</code>) – Client nonce echoed by Telegram.
+- **server_nonce** (<code>int</code>) – Server's random 128-bit nonce.
+- **pq** (<code>bytes</code>) – Big-endian composite factorization challenge.
+- **server_public_key_fingerprints** (<code>tuple[int, ...]</code>) – RSA key fingerprints offered by the server.

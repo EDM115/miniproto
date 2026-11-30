@@ -8,7 +8,9 @@ Rust wrappers using ``detach_if_large`` release the GIL when their work estimate
 from __future__ import annotations
 
 import logging
+import struct
 from collections.abc import Callable, Iterable
+from functools import lru_cache
 from importlib import import_module
 from importlib.util import find_spec
 from typing import Protocol, cast
@@ -16,6 +18,10 @@ from typing import Protocol, cast
 from miniproto.observability import emit_event, get_logger
 
 type BytesLike = bytes | bytearray | memoryview
+_INT32 = struct.Struct("<i")
+_UINT32 = struct.Struct("<I")
+_INT64 = struct.Struct("<q")
+_DOUBLE = struct.Struct("<d")
 _LOGGER = get_logger("crypto.native")
 _SCRYPT_MAX_MEMORY_BYTES = 256 * 1024 * 1024
 _SCRYPT_MAX_WORK_BYTES = 1024 * 1024 * 1024
@@ -44,6 +50,10 @@ def _validate_scrypt_parameters(n: int, r: int, p: int, length: int) -> None:
 
 class _NativeModule(Protocol):
     """Internal structural contract shared by the Rust extension and fallback."""
+
+    def __hash__(self) -> int:
+        """Return the backend identity used for caching optional capabilities."""
+        ...
 
     def native_available(self) -> bool:
         """Report whether this backend is the compiled extension."""
@@ -140,6 +150,31 @@ class _NativeModule(Protocol):
             body: TL message body bytes to frame and encrypt.
             client_to_server: Whether to use the client-to-server key offset.
             padding: Optional caller-provided MTProto padding or ``None`` to generate it.
+        """
+        ...
+
+    def mtproto_encode_message_with_ack(
+        self,
+        auth_key: bytes,
+        server_salt: int,
+        session_id: int,
+        msg_id: int,
+        seq_no: int,
+        body: BytesLike,
+        client_to_server: bool,
+        padding: bytes | None = None,
+    ) -> tuple[bytes, int]:
+        """Encrypt the envelope and extract its quick-ACK token.
+
+        Args:
+            auth_key: 256-byte authorization key for the envelope.
+            server_salt: Unsigned 64-bit server salt.
+            session_id: Unsigned 64-bit session identifier.
+            msg_id: Signed MTProto message identifier.
+            seq_no: Message sequence number.
+            body: Four-byte-aligned TL body.
+            client_to_server: Selects the directional MTProto key schedule.
+            padding: Explicit MTProto padding, or None to generate it.
         """
         ...
 
@@ -666,7 +701,7 @@ def mtproto_decrypt_payload(
     The message-key check is specific to this MTProto construction; callers must
     still parse and validate the resulting envelope at the protocol layer.
     """
-    return bytes(_native_impl.mtproto_decrypt_payload(auth_key, msg_key, bytes(ciphertext), client_to_server))
+    return bytes(_native_impl.mtproto_decrypt_payload(auth_key, msg_key, ciphertext, client_to_server))
 
 
 def mtproto_encode_message(
@@ -709,6 +744,36 @@ def mtproto_encode_message(
     )
 
 
+def mtproto_encode_message_with_ack(
+    auth_key: bytes,
+    server_salt: int,
+    session_id: int,
+    msg_id: int,
+    seq_no: int,
+    body: BytesLike,
+    *,
+    client_to_server: bool = True,
+    padding: bytes | None = None,
+) -> tuple[bytes, int]:
+    """Encode a packet and its receipt token from the same padded plaintext digest.
+
+    Args:
+        auth_key: 256-byte authorization key for the envelope.
+        server_salt: Unsigned 64-bit server salt.
+        session_id: Unsigned 64-bit session identifier.
+        msg_id: Signed MTProto message identifier.
+        seq_no: Message sequence number.
+        body: Four-byte-aligned TL body.
+        client_to_server: Selects the directional MTProto key schedule.
+        padding: Explicit MTProto padding, or None to generate it.
+    """
+    backend = _native_impl if hasattr(_native_impl, "mtproto_encode_message_with_ack") else _fallback_impl
+    packet, token = backend.mtproto_encode_message_with_ack(
+        auth_key, server_salt, session_id, msg_id, seq_no, body, client_to_server, padding
+    )
+    return bytes(packet), token
+
+
 def mtproto_decode_message(
     auth_key: bytes, packet: BytesLike, *, client_to_server: bool = False
 ) -> tuple[bytes, int, int, int, int, bytes, bytes]:
@@ -731,7 +796,7 @@ def mtproto_decode_message(
     ordering, replay handling and message semantics remain the caller's job.
     """
     auth_key_id, server_salt, session_id, msg_id, seq_no, body, padding = _native_impl.mtproto_decode_message(
-        auth_key, bytes(packet), client_to_server
+        auth_key, packet, client_to_server
     )
     return (
         bytes(auth_key_id),
@@ -887,7 +952,7 @@ def aes_256_gcm_encrypt(plaintext: bytes, key: bytes, nonce: bytes, associated_d
     uses ``cryptography``.  Both routes preserve the same wire result.  Nonce
     uniqueness remains a caller requirement and is not tracked here.
     """
-    implementation = _native_session_crypto_function("aes_256_gcm_encrypt")
+    implementation = _native_session_crypto_function(_native_impl, "aes_256_gcm_encrypt")
     if implementation is None:
         return aes_256_gcm_encrypt_cryptography(plaintext, key, nonce, associated_data)
     return bytes(implementation(plaintext, key, nonce, associated_data))
@@ -910,7 +975,7 @@ def aes_256_gcm_decrypt(ciphertext_and_tag: bytes, key: bytes, nonce: bytes, ass
 
     Uses Rust when its optional session-crypto capability is available, otherwise ``cryptography``.
     """
-    implementation = _native_session_crypto_function("aes_256_gcm_decrypt")
+    implementation = _native_session_crypto_function(_native_impl, "aes_256_gcm_decrypt")
     if implementation is None:
         return aes_256_gcm_decrypt_cryptography(ciphertext_and_tag, key, nonce, associated_data)
     return bytes(implementation(ciphertext_and_tag, key, nonce, associated_data))
@@ -938,7 +1003,7 @@ def scrypt_derive(password: bytes, salt: bytes, n: int, r: int, p: int, length: 
     1 GiB aggregate work estimate before entering either backend.
     """
     _validate_scrypt_parameters(n, r, p, length)
-    implementation = _native_session_crypto_function("scrypt_derive")
+    implementation = _native_session_crypto_function(_native_impl, "scrypt_derive")
     if implementation is None:
         return scrypt_derive_cryptography(password, salt, n, r, p, length)
     return bytes(implementation(password, salt, n, r, p, length))
@@ -1083,15 +1148,17 @@ def scrypt_derive_cryptography(password: bytes, salt: bytes, n: int, r: int, p: 
     return bytes(_fallback_impl.scrypt_derive(password, salt, n, r, p, length))
 
 
-def _native_session_crypto_function(name: str) -> Callable[..., bytes] | None:
+@lru_cache(maxsize=8)
+def _native_session_crypto_function(backend: _NativeModule, name: str) -> Callable[..., bytes] | None:
     """Return one optional native session-crypto callable, if present.
 
     Args:
+        backend: Selected backend to probe.
         name: Attribute name of the optional native session primitive.
     """
-    if not _native_impl.native_available():
+    if not backend.native_available():
         return None
-    implementation = getattr(_native_impl, name, None)
+    implementation = getattr(backend, name, None)
     return implementation if callable(implementation) else None
 
 
@@ -1101,7 +1168,7 @@ def _require_native_session_crypto_function(name: str) -> Callable[..., bytes]:
     Args:
         name: Attribute name of the required native session primitive.
     """
-    implementation = _native_session_crypto_function(name)
+    implementation = _native_session_crypto_function(_native_impl, name)
     if implementation is None:
         raise RuntimeError(f"native session crypto capability is unavailable: {name}")
     return implementation
@@ -1142,7 +1209,7 @@ def tl_encode_int(value: int) -> bytes:
     # Scalar TL encoders are small struct-backed operations in the fallback;
     # the benchmark shows they beat a one-value PyO3 crossing. Vector paths below
     # still use native for the cases where batching wins.
-    return bytes(_fallback_impl.tl_encode_int(value))
+    return _INT32.pack(value)
 
 
 def tl_decode_int(data: BytesLike, offset: int = 0) -> tuple[int, int]:
@@ -1156,11 +1223,13 @@ def tl_decode_int(data: BytesLike, offset: int = 0) -> tuple[int, int]:
     Raises:
         ValueError: If four bytes are unavailable at ``offset``.
 
-    Immutable ``bytes`` use the selected backend; mutable buffers use fallback
-    decoding to preserve buffer handling.
     """
-    value, new_offset = _tl_decode_impl(data).tl_decode_int(data, offset)
-    return int(value), int(new_offset)
+    if offset < 0:
+        raise ValueError("TL data ended before the requested value could be decoded")
+    try:
+        return _INT32.unpack_from(data, offset)[0], offset + 4
+    except (struct.error, OverflowError) as exc:
+        raise ValueError("TL data ended before the requested value could be decoded") from exc
 
 
 def tl_encode_uint(value: int) -> bytes:
@@ -1173,7 +1242,7 @@ def tl_encode_uint(value: int) -> bytes:
     Raises:
         struct.error: If ``value`` is outside the unsigned 32-bit range.
     """
-    return bytes(_fallback_impl.tl_encode_uint(value))
+    return _UINT32.pack(value)
 
 
 def tl_decode_uint(data: BytesLike, offset: int = 0) -> tuple[int, int]:
@@ -1187,8 +1256,12 @@ def tl_decode_uint(data: BytesLike, offset: int = 0) -> tuple[int, int]:
     Raises:
         ValueError: If four bytes are unavailable at ``offset``.
     """
-    value, new_offset = _tl_decode_impl(data).tl_decode_uint(data, offset)
-    return int(value), int(new_offset)
+    if offset < 0:
+        raise ValueError("TL data ended before the requested value could be decoded")
+    try:
+        return _UINT32.unpack_from(data, offset)[0], offset + 4
+    except (struct.error, OverflowError) as exc:
+        raise ValueError("TL data ended before the requested value could be decoded") from exc
 
 
 def tl_encode_long(value: int) -> bytes:
@@ -1201,7 +1274,7 @@ def tl_encode_long(value: int) -> bytes:
     Raises:
         struct.error: If ``value`` is outside the signed 64-bit range.
     """
-    return bytes(_fallback_impl.tl_encode_long(value))
+    return _INT64.pack(value)
 
 
 def tl_decode_long(data: BytesLike, offset: int = 0) -> tuple[int, int]:
@@ -1215,8 +1288,12 @@ def tl_decode_long(data: BytesLike, offset: int = 0) -> tuple[int, int]:
     Raises:
         ValueError: If eight bytes are unavailable at ``offset``.
     """
-    value, new_offset = _tl_decode_impl(data).tl_decode_long(data, offset)
-    return int(value), int(new_offset)
+    if offset < 0:
+        raise ValueError("TL data ended before the requested value could be decoded")
+    try:
+        return _INT64.unpack_from(data, offset)[0], offset + 8
+    except (struct.error, OverflowError) as exc:
+        raise ValueError("TL data ended before the requested value could be decoded") from exc
 
 
 def tl_encode_int128(value: int) -> bytes:
@@ -1243,8 +1320,10 @@ def tl_decode_int128(data: BytesLike, offset: int = 0) -> tuple[int, int]:
     Raises:
         ValueError: If sixteen bytes are unavailable at ``offset``.
     """
-    value, new_offset = _tl_decode_impl(data).tl_decode_int128(data, offset)
-    return int(value), int(new_offset)
+    end = offset + 16
+    if offset < 0 or end > len(data):
+        raise ValueError("TL data ended before the requested value could be decoded")
+    return int.from_bytes(data[offset:end], "little"), end
 
 
 def tl_encode_int256(value: int) -> bytes:
@@ -1271,8 +1350,10 @@ def tl_decode_int256(data: BytesLike, offset: int = 0) -> tuple[int, int]:
     Raises:
         ValueError: If thirty-two bytes are unavailable at ``offset``.
     """
-    value, new_offset = _tl_decode_impl(data).tl_decode_int256(data, offset)
-    return int(value), int(new_offset)
+    end = offset + 32
+    if offset < 0 or end > len(data):
+        raise ValueError("TL data ended before the requested value could be decoded")
+    return int.from_bytes(data[offset:end], "little"), end
 
 
 def tl_encode_double(value: float) -> bytes:
@@ -1283,7 +1364,7 @@ def tl_encode_double(value: float) -> bytes:
     Returns:
         Eight encoded bytes.
     """
-    return bytes(_fallback_impl.tl_encode_double(value))
+    return _DOUBLE.pack(value)
 
 
 def tl_decode_double(data: BytesLike, offset: int = 0) -> tuple[float, int]:
@@ -1297,8 +1378,12 @@ def tl_decode_double(data: BytesLike, offset: int = 0) -> tuple[float, int]:
     Raises:
         ValueError: If eight bytes are unavailable at ``offset``.
     """
-    value, new_offset = _tl_decode_impl(data).tl_decode_double(data, offset)
-    return float(value), int(new_offset)
+    if offset < 0:
+        raise ValueError("TL data ended before the requested value could be decoded")
+    try:
+        return _DOUBLE.unpack_from(data, offset)[0], offset + 8
+    except (struct.error, OverflowError) as exc:
+        raise ValueError("TL data ended before the requested value could be decoded") from exc
 
 
 def tl_encode_bytes(value: BytesLike) -> bytes:
@@ -1385,7 +1470,7 @@ def tl_decode_int_vector(data: BytesLike, offset: int = 0) -> tuple[tuple[int, .
         ValueError: If constructor, count or remaining payload is invalid.
     """
     values, new_offset = _tl_decode_impl(data).tl_decode_int_vector(data, offset)
-    return tuple(int(value) for value in values), int(new_offset)
+    return tuple(values), new_offset
 
 
 def tl_encode_long_vector(values: Iterable[int]) -> bytes:
@@ -1415,7 +1500,7 @@ def tl_decode_long_vector(data: BytesLike, offset: int = 0) -> tuple[tuple[int, 
         ValueError: If constructor, count or remaining payload is invalid.
     """
     values, new_offset = _tl_decode_impl(data).tl_decode_long_vector(data, offset)
-    return tuple(int(value) for value in values), int(new_offset)
+    return tuple(values), new_offset
 
 
 def _tl_decode_impl(data: BytesLike) -> _NativeModule:

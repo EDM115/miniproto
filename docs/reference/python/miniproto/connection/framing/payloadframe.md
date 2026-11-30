@@ -21,6 +21,6 @@ A decoded MTProto transport payload.
 
 **Parameters:**
 
-- **payload** (<code>[bytes](#bytes)</code>) – Complete MTProto packet bytes with transport framing removed.
-- **quick_ack_requested** (<code>[bool](#bool)</code>) – Whether a server-side decoder observed the peer's
+- **payload** (<code>bytes</code>) – Complete MTProto packet bytes with transport framing removed.
+- **quick_ack_requested** (<code>bool</code>) – Whether a server-side decoder observed the peer's
 request for a transport-level quick acknowledgement.

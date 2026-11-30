@@ -9,24 +9,28 @@ import io
 import logging
 import os
 import random
+import stat
+import tempfile
 import time
 from bisect import bisect_left, bisect_right
 from collections import OrderedDict, deque
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from heapq import merge
 from pathlib import Path
 from typing import Any, BinaryIO, cast
 
+from miniproto._media_metadata import document_file_name, largest_photo_size
 from miniproto.errors import ClientDisconnected, FloodWait, InternalServerError, RequestTimeout, RpcError, RpcTimeout
 from miniproto.file_id import is_file_id, media_from_file_id, try_encode_file_id
-from miniproto.media.cdn import cdn_redirect_from_raw, get_cdn_file_part
+from miniproto.media._io import run_io
+from miniproto.media.cdn import CdnRedirect, cdn_redirect_from_raw, get_cdn_file_part
 from miniproto.media.retry import backoff_delay
 from miniproto.media.upload import ProgressCallback
 from miniproto.observability import emit_event, get_logger, record_metric
 from miniproto.raw import functions, types
-from miniproto.types import Media
+from miniproto.types import Media, Message
 
 type Destination = str | os.PathLike[str] | BinaryIO | None
 
@@ -80,9 +84,6 @@ MAX_FLOOD_RETRIES_PER_PART = 16
 _MIN_FLOOD_SLEEP_S = 1.0
 _FLOOD_SLEEP_JITTER_S = 0.3
 _MAX_LAUNCH_PACE_INTERVAL_S = 0.25
-# Stagger launches so opening the request window spreads them across event-loop ticks
-_STAGGER_INITIAL_DELAY = 0.05
-_STAGGER_DECAY = 0.8
 _STAGGER_FLOOR = 0.003
 _PROGRESS_MIN_INTERVAL = 0.25
 _PROGRESS_MAX_PARTS = 8
@@ -115,21 +116,25 @@ class _DestinationHandle:
         handle: Open binary output receiving downloaded bytes.
         path: Owned filesystem path or ``None`` for caller-owned/in-memory streams.
         should_close: Whether transfer cleanup closes ``handle``.
-        remove_on_cancel: Whether failure removes a newly created path.
         discard_on_failure: Whether an owned in-memory buffer is emptied on failure.
-        existing_bytes: Aligned pre-transfer bytes retained by a resumed destination.
+        existing_bytes: Original byte length of a resumed destination.
         get_data: Callback returning bytes only for an internally owned memory buffer.
         restore_on_failure: Optional rollback callback for a caller-provided ``BytesIO``.
+        temporary_path: Private sibling holding an unpublished download.
+        publication_path: Resolved target of an atomic replacement, preserving caller symlinks.
+        resume_tail: Original unaligned suffix restored if the resumed download fails.
     """
 
     handle: BinaryIO
     path: Path | None
     should_close: bool
-    remove_on_cancel: bool
     discard_on_failure: bool
     existing_bytes: int
     get_data: Callable[[], bytes | None]
     restore_on_failure: Callable[[], None] | None = None
+    temporary_path: Path | None = None
+    publication_path: Path | None = None
+    resume_tail: bytes = b""
 
 
 @dataclass(slots=True)
@@ -433,7 +438,7 @@ class _PlainFileHashVerifier:
         self._hash_keys: list[tuple[int, int]] = []
         self._validated: OrderedDict[tuple[tuple[object, ...], int, int, bytes], bytes] = OrderedDict()
         self._validated_bytes = 0
-        self._validation_tasks: dict[tuple[tuple[object, ...], int, int, bytes], asyncio.Task[bytes]] = {}
+        self._validation_tasks: dict[tuple[tuple[object, ...], int, int, bytes], _SharedRequest[bytes]] = {}
         self._metadata_lock = asyncio.Lock()
 
     async def verify(self, location: object, *, offset: int, payload: bytes) -> None:
@@ -465,12 +470,13 @@ class _PlainFileHashVerifier:
         self._assert_identity(identity, offset=offset, limit=len(payload))
         for hash_offset, hash_limit, expected_hash in intervals:
             hash_end = hash_offset + hash_limit
-            if hash_offset == offset and hash_limit == len(payload):
-                verified = self._verify_digest(payload, expected_hash, offset=hash_offset, limit=hash_limit)
+            if offset <= hash_offset and hash_end <= end:
+                block = payload[hash_offset - offset : hash_end - offset]
+                verified = self._verify_digest(block, expected_hash, offset=hash_offset, limit=hash_limit)
                 self._assert_identity(identity, offset=hash_offset, limit=hash_limit)
                 self._remember_validated((identity, hash_offset, hash_limit, expected_hash), verified)
-            else:
-                verified = await self._validated_interval(identity, hash_offset, hash_limit, expected_hash)
+                continue
+            verified = await self._validated_interval(identity, hash_offset, hash_limit, expected_hash)
             self._assert_identity(identity, offset=hash_offset, limit=hash_limit)
             overlap_start = max(offset, hash_offset)
             overlap_end = min(end, hash_end)
@@ -523,8 +529,14 @@ class _PlainFileHashVerifier:
                 cursor = self._first_uncovered_offset(start, end)
                 request = functions.UploadGetFileHashes(location=location, offset=cursor)
                 record_metric("media.download.plain_hash_requests", 1)
-                result = await self._invoke(
-                    request, request_timeout=self._request_timeout, retry=False, flood_sleep_threshold=0
+                result = await _retry_download(
+                    lambda request=request: self._invoke(
+                        request, request_timeout=self._request_timeout, retry=False, flood_sleep_threshold=0
+                    ),
+                    offset=cursor,
+                    limit=end - cursor,
+                    max_retries=self._max_retries,
+                    flood_sleep_threshold=self._flood_sleep_threshold,
                 )
                 if not isinstance(result, tuple | list) or not result:
                     raise MediaIntegrityError("hash coverage gap", offset=cursor, limit=end - cursor)
@@ -665,15 +677,17 @@ class _PlainFileHashVerifier:
         if cached is not None:
             self._validated.move_to_end(key)
             return cached
-        task = self._validation_tasks.get(key)
-        if task is None:
-            task = asyncio.create_task(self._fetch_and_verify_interval(identity, offset, limit, expected_hash))
-            self._validation_tasks[key] = task
+        shared = self._validation_tasks.get(key)
+        if shared is None or shared.task.cancelling():
+            shared = _SharedRequest(
+                asyncio.create_task(self._fetch_and_verify_interval(identity, offset, limit, expected_hash))
+            )
+            self._validation_tasks[key] = shared
         try:
-            payload = await task
+            payload = await shared.wait()
         finally:
-            if self._validation_tasks.get(key) is task:
-                self._validation_tasks.pop(key, None)
+            if not shared.waiters and self._validation_tasks.get(key) is shared:
+                self._validation_tasks.pop(key)
         self._assert_identity(identity, offset=offset, limit=limit)
         self._remember_validated(key, payload)
         return payload
@@ -830,8 +844,6 @@ class _TransferWindow:
         """
         self.max_bytes = max(1, max_bytes)
         self.in_flight_bytes = 0
-        self.active = 0
-        self._refill = asyncio.Event()
 
     def _has_room(self, nbytes: int) -> bool:
         """Check whether the next request can enter the byte window.
@@ -850,53 +862,15 @@ class _TransferWindow:
         if not self._has_room(nbytes):
             return False
         self.in_flight_bytes += nbytes
-        self.active += 1
         return True
 
     def release(self, nbytes: int) -> None:
-        """Return a completed request's byte reservation and wake refill waiters.
+        """Return a completed request's byte reservation.
 
         Args:
             nbytes: Wire-byte charge recorded when the request was admitted.
         """
         self.in_flight_bytes = max(0, self.in_flight_bytes - nbytes)
-        self.active = max(0, self.active - 1)
-        self._refill.set()
-
-    async def wait_refill(self) -> None:
-        """Wait until a release signals that the transfer window may have capacity."""
-        await self._refill.wait()
-        self._refill.clear()
-
-
-class _DownloadDelayGate:
-    """Stagger request launches at transfer start (mtcute's DownloadDelayGate)."""
-
-    def __init__(
-        self, *, initial: float = _STAGGER_INITIAL_DELAY, decay: float = _STAGGER_DECAY, floor: float = _STAGGER_FLOOR
-    ) -> None:
-        """Initialize the decaying launch-delay parameters.
-
-        Args:
-            initial: Initial launch delay in seconds.
-            decay: Multiplicative decrease after each delayed launch.
-            floor: Minimum retained launch delay in seconds.
-        """
-        self._initial = initial
-        self._delay = initial
-        self._decay = decay
-        self._floor = floor
-
-    async def wait(self) -> None:
-        """Apply the current delay and reduce the delay for the next launch."""
-        delay = self._delay
-        self._delay = max(self._floor, delay * self._decay)
-        if delay > 0:
-            await asyncio.sleep(delay)
-
-    def reset(self) -> None:
-        """Re-arm the full stagger after a flood so launches stop bursting."""
-        self._delay = self._initial
 
 
 class _DownloadLaunchPacer:
@@ -913,24 +887,21 @@ class _DownloadLaunchPacer:
         self._concurrency = max(1, concurrency)
         self._clock = clock
         self._sleep = sleep
-        self._stagger = _DownloadDelayGate() if self._concurrency > 1 else None
         self._success_times: deque[float] = deque(maxlen=64)
         self._min_interval = 0.0
         self._next_launch_at = 0.0
         self._clean_successes = 0
 
     async def wait(self) -> None:
-        """Honor flood-derived pacing before applying the start-of-transfer stagger."""
+        """Reserve a launch time when the server has signaled a flood wait."""
         if self._min_interval > 0:
             now = self._clock()
-            wait_s = max(0.0, self._next_launch_at - now)
+            launch_at = max(self._next_launch_at, now)
+            self._next_launch_at = launch_at + self._min_interval
+            wait_s = launch_at - now
             if wait_s > 0:
                 record_metric("media.download.launch_pace_wait_seconds", wait_s, unit="s")
                 await self._sleep(wait_s)
-                now = self._clock()
-            self._next_launch_at = max(self._next_launch_at, now) + self._min_interval
-        if self._stagger is not None:
-            await self._stagger.wait()
 
     def on_success(self) -> None:
         """Gradually relax additional pacing after sufficient clean request completions."""
@@ -953,8 +924,6 @@ class _DownloadLaunchPacer:
         Args:
             exc: Server flood-wait signal used only to classify pacing telemetry.
         """
-        if self._stagger is not None:
-            self._stagger.reset()
         self._clean_successes = 0
         target_rate = self._target_rate()
         interval = 1.0 / target_rate
@@ -967,9 +936,7 @@ class _DownloadLaunchPacer:
         )
 
     def reset(self) -> None:
-        """Remove flood pacing and re-arm the initial stagger."""
-        if self._stagger is not None:
-            self._stagger.reset()
+        """Remove flood pacing when throttling falls back to a single slot."""
         self._min_interval = 0.0
         self._next_launch_at = 0.0
         self._clean_successes = 0
@@ -1100,7 +1067,7 @@ async def iter_download(
         max_buffer_size: Legacy byte window alias used when ``max_in_flight_bytes`` is absent.
         concurrency: Maximum active part requests for a finite range, defaults to six. Unknown-length streams use one request at a time.
         adaptive_concurrency: Reduce new request slots on disconnects/timeouts, recover after clean completions, or keep one slot for the rest of the transfer after a premium flood wait.
-        launch_stagger: Pace launch bursts and flood recovery, defaults to ``True``.
+        launch_stagger: Pace new launches after a flood wait, defaults to ``True``.
         max_in_flight_bytes: Local wire-byte window for parts until the consumer resumes after each yield. Defaults to 8 MiB, increased to ``part_size * concurrency`` for a larger finite-range window.
         adaptive_part_size: Probe larger legal parts for transfers of at least 8 MiB or unknown size.
         max_part_size: Largest legal adaptive part size, at most one MiB.
@@ -1234,7 +1201,7 @@ async def _iter_download_parts(
         flood_sleep_threshold: Largest retryable server flood wait in seconds.
         concurrency: Maximum simultaneous requested parts for finite ranges.
         adaptive_concurrency: Whether connection health signals lower active slots.
-        launch_stagger: Whether start/flood launch pacing is enabled.
+        launch_stagger: Whether flood-recovery launch pacing is enabled.
         max_in_flight_bytes: Local wire-byte window for scheduled parts, excluding prefetch and extra verification requests.
         adaptive_part_size: Whether large transfers may probe larger legal part sizes.
         max_part_size: Maximum adaptive request size in bytes.
@@ -1245,6 +1212,9 @@ async def _iter_download_parts(
         reference_deduper: Shared coordinator for concurrent stale-reference refreshes.
         file_reference_refresher: Optional callback supplying a renewed raw location.
     """
+    if limit == 0:
+        await _call_progress(progress, 0, 0)
+        return
     end_offset = None if limit is None else offset + limit
     next_request_offset = offset
     next_yield_offset = offset
@@ -1311,6 +1281,8 @@ async def _iter_download_parts(
             wire_limit: Protocol-legal request length and byte-window charge.
             expect_limit: Exact bytes required for the finite target after tail trimming.
         """
+        if launch_pacer is not None and (throttle is None or throttle.limit > 1):
+            await launch_pacer.wait()
         started = time.perf_counter()
         payload = await _download_part_cached(
             invoke,
@@ -1350,15 +1322,18 @@ async def _iter_download_parts(
         )
         return request_offset, payload, expect_limit, wire_limit, short_read
 
-    async def fill_window() -> None:
+    def fill_window() -> None:
         """Launch legal parts until a slot, byte or target boundary prevents more work."""
         nonlocal next_request_offset
         while not exhausted and (end_offset is None or next_request_offset < end_offset):
             allowed = effective_concurrency if throttle is None else min(effective_concurrency, throttle.limit)
-            if window.active >= allowed:
+            if len(pending) >= allowed:
                 return
             remaining = part_sizer.current_size if end_offset is None else end_offset - next_request_offset
-            target = min(part_sizer.current_size, window.max_bytes, remaining)
+            aligned_remaining = (
+                (remaining + 1023) // 1024 * 1024 if effective_precise else 1 << (remaining - 1).bit_length()
+            )
+            target = min(part_sizer.current_size, window.max_bytes, aligned_remaining)
             wire_limit = _legal_request_limit(next_request_offset, target, precise=effective_precise)
             if wire_limit is None:
                 wire_limit = _PRECISE_ALIGNMENT if effective_precise else _ALIGNMENT
@@ -1366,8 +1341,6 @@ async def _iter_download_parts(
             if not window.try_acquire(wire_limit):
                 record_metric("media.download.byte_window_waits", 1)
                 return
-            if launch_pacer is not None and allowed > 1:
-                await launch_pacer.wait()
             request_offset = next_request_offset
             charges[request_offset] = wire_limit
             pending.add(asyncio.create_task(fetch(request_offset, wire_limit, expect_limit)))
@@ -1375,7 +1348,7 @@ async def _iter_download_parts(
             next_request_offset += expect_limit
 
     try:
-        await fill_window()
+        fill_window()
         while pending or ready:
             current = ready.pop(next_yield_offset, None)
             if current is not None:
@@ -1411,7 +1384,7 @@ async def _iter_download_parts(
                 )
                 if short_read:
                     exhausted = True
-                await fill_window()
+                fill_window()
                 continue
             if not pending:
                 break
@@ -1420,6 +1393,8 @@ async def _iter_download_parts(
                 pending.discard(task)
                 request_offset, payload, expect_limit, _wire_limit, short_read = await task
                 ready[request_offset] = (payload, expect_limit, short_read)
+            if end_offset is not None:
+                fill_window()
         if end_offset is not None and next_yield_offset != end_offset:
             raise MediaDownloadError(
                 f"incomplete streamed download coverage for [{offset}, {end_offset}); stopped at {next_yield_offset}"
@@ -1490,7 +1465,7 @@ async def download_file(
         max_buffer_size: Legacy byte window alias used when ``max_in_flight_bytes`` is absent.
         concurrency: Maximum active part requests for finite ranges and queued destination writes, defaults to six. Unknown-length transfers use one part request at a time.
         adaptive_concurrency: Reduce new request slots on disconnects/timeouts, recover after clean completions, or keep one slot after a premium flood wait.
-        launch_stagger: Pace start and flood-recovery request launches.
+        launch_stagger: Pace new request launches after a flood wait.
         max_in_flight_bytes: Local wire-byte window for part requests, separate from the writer queue and retained output. Defaults to 8 MiB, increased to ``part_size * concurrency`` for a larger finite-range window.
         adaptive_part_size: Probe larger legal parts for transfers of at least 8 MiB or unknown size.
         max_part_size: Upper bound for adaptive parts, no greater than one MiB.
@@ -1505,7 +1480,7 @@ async def download_file(
         Metadata including the output path or stream. With ``destination=None``, ``data`` contains the downloaded bytes and ``destination`` holds the internal ``BytesIO``. Caller-provided streams remain open.
 
     Destination Ownership and Rollback:
-        ``None`` creates an internal ``BytesIO``. Paths create parent directories and overwrite existing non-resume contents. Resume truncates any non-1-KiB tail and retains at most the requested limit. Cleanup removes new paths, truncates existing paths to the retained prefix, clears internal buffers and restores caller ``BytesIO`` contents and position. Other caller streams remain open without rollback.
+        ``None`` creates an internal ``BytesIO``. Paths create parent directories and publish non-resume downloads using a private sibling and atomic replacement. A symlink continues to point to its original target. Resume reuses the aligned prefix (or the entire requested range when already available). Failure discards unpublished staging files, restores the original contents of resumed files, clears internal buffers and restores caller ``BytesIO`` contents and position. Other caller streams remain open without rollback.
         Failure cleanup joins owned part and writer tasks before restoring the destination, including under repeated cancellation. Secondary progress, write acknowledgement or cleanup errors do not replace the original failure. Progress callbacks remain cancellable during error reporting. Filesystem restoration errors are logged. Borrowed range-cache work remains cache-owned. Payload/key buffers are not explicitly zeroized. The local byte window excludes the writer queue, cached payloads, prefetch and extra hash-verification requests.
 
     Raises:
@@ -1555,12 +1530,16 @@ async def download_file(
     reference_deduper = _FileReferenceRefreshDeduper()
     if limit is None and concurrency > 1 and total_size is not None:
         limit = max(0, total_size - offset)
-    destination_handle = _open_destination(destination, resume=resume)
+    if isinstance(destination, str | os.PathLike):
+        destination_handle = await run_io(_open_destination, destination, resume=resume, on_cancel=_rollback_path)
+    else:
+        destination_handle = _open_destination(destination, resume=resume)
     original_existing = destination_handle.existing_bytes
-    verified_existing = original_existing if limit is None else min(original_existing, limit)
-    destination_handle.existing_bytes = verified_existing
-    if destination_handle.path is not None and verified_existing != original_existing:
-        destination_handle.handle.seek(verified_existing)
+    verified_existing = (
+        limit
+        if limit is not None and original_existing >= limit
+        else original_existing - len(destination_handle.resume_tail)
+    )
     remaining = None if limit is None else max(0, limit - verified_existing)
     current_offset = offset + verified_existing
     downloaded = verified_existing
@@ -1627,11 +1606,36 @@ async def download_file(
         stats = await writer.close()
         _record_writer_stats(stats)
         await report_committed(drain_all=True)
-        if original_existing > verified_existing and limit is not None:
-            await _truncate_destination(destination_handle, limit)
         await reporter.finish(downloaded)
         if destination_handle.should_close:
-            destination_handle.handle.close()
+
+            def finish_path() -> None:
+                """Publish a completed replacement or trim an already-complete resumed file."""
+                if limit is not None and original_existing > limit:
+                    destination_handle.handle.truncate(limit)
+                if destination_handle.temporary_path is not None:
+                    assert destination_handle.publication_path is not None
+                    target = destination_handle.publication_path
+                    # Check write access without truncating the old file, then copy its current access bits
+                    try:
+                        original_fd = os.open(target, os.O_WRONLY | getattr(os, "O_NONBLOCK", 0))
+                    except FileNotFoundError:
+                        pass
+                    else:
+                        try:
+                            mode = os.fstat(original_fd).st_mode
+                            if not stat.S_ISREG(mode):
+                                raise MediaDownloadError("download path must refer to a regular file")
+                            if os.name == "posix":
+                                os.fchmod(destination_handle.handle.fileno(), mode & 0o777)
+                        finally:
+                            os.close(original_fd)
+                    destination_handle.handle.close()
+                    os.replace(destination_handle.temporary_path, target)
+                else:
+                    destination_handle.handle.close()
+
+            await run_io(finish_path, finish_on_cancel=True)
         result = MediaDownloadResult(
             bytes_downloaded=downloaded,
             offset=offset,
@@ -1816,7 +1820,7 @@ def download_location_from_media(media: object) -> object:
             return download_location_from_media(media.raw)
     if _is_input_file_location(media):
         return media
-    if isinstance(media, types.Message):
+    if isinstance(media, Message | types.Message):
         return download_location_from_media(media.media)
     if isinstance(media, types.MessageMediaDocument) and media.document is not None:
         return download_location_from_media(media.document)
@@ -1827,7 +1831,7 @@ def download_location_from_media(media: object) -> object:
     if isinstance(media, types.MessageMediaPhoto) and media.photo is not None:
         return download_location_from_media(media.photo)
     if isinstance(media, types.Photo):
-        thumb_size = _largest_photo_thumb_size(media.sizes)
+        _, thumb_size = largest_photo_size(media.sizes)
         return types.InputPhotoFileLocation(
             id=media.id, access_hash=media.access_hash, file_reference=media.file_reference, thumb_size=thumb_size
         )
@@ -1847,8 +1851,11 @@ def media_from_raw(raw: object) -> Media | None:
         return raw
     if raw is None:
         return None
-    if isinstance(raw, types.Message):
+    if isinstance(raw, Message):
         return media_from_raw(raw.media)
+    if isinstance(raw, types.Message):
+        media = media_from_raw(raw.media)
+        return replace(media, raw=raw) if media is not None else None
     if isinstance(raw, types.UpdateShortSentMessage):
         return media_from_raw(raw.media)
     if isinstance(raw, types.MessageMediaDocument) and isinstance(raw.document, types.Document):
@@ -1874,6 +1881,7 @@ class _DownloadLocationState:
             location: Initial raw location whose file reference can later be replaced.
         """
         self._location = location
+        self.cdn_redirect: CdnRedirect | None = None
         self._identity = _download_location_identity(location)
         self._lock = asyncio.Lock()
 
@@ -1898,7 +1906,31 @@ class _DownloadLocationState:
         async with self._lock:
             if _file_reference_bytes(self._location) == _file_reference_bytes(old_location):
                 self._location = new_location
+                self.cdn_redirect = None
             return self._location
+
+
+@dataclass(slots=True)
+class _SharedRequest[T]:
+    """Keep an in-flight request alive until its last waiter leaves.
+
+    Attributes:
+        task: File-reference or validation request shared by concurrent parts.
+        waiters: Number of callers currently awaiting its result.
+    """
+
+    task: asyncio.Task[T]
+    waiters: int = 0
+
+    async def wait(self) -> T:
+        """Wait independently and settle unneeded work when the last caller leaves."""
+        self.waiters += 1
+        try:
+            return await asyncio.shield(self.task)
+        finally:
+            self.waiters -= 1
+            if not self.waiters and not self.task.done():
+                await _cancel_tasks({self.task})
 
 
 class _FileReferenceRefreshDeduper:
@@ -1906,7 +1938,7 @@ class _FileReferenceRefreshDeduper:
 
     def __init__(self) -> None:
         """Initialize the in-flight refresher registry."""
-        self._pending: dict[bytes, asyncio.Task[object]] = {}
+        self._pending: dict[bytes, _SharedRequest[object]] = {}
         self._lock = asyncio.Lock()
 
     async def refresh(self, location: object, refresher: FileReferenceRefresher) -> object:
@@ -1922,17 +1954,17 @@ class _FileReferenceRefreshDeduper:
             return await refreshed if inspect.isawaitable(refreshed) else refreshed
         async with self._lock:
             task = self._pending.get(reference)
-            if task is None:
-                task = asyncio.create_task(_call_file_reference_refresher(refresher, location))
+            if task is None or task.task.cancelling():
+                task = _SharedRequest(asyncio.create_task(_call_file_reference_refresher(refresher, location)))
                 self._pending[reference] = task
                 record_metric("media.download.file_reference_refreshes", 1)
             else:
                 record_metric("media.download.file_reference_refresh_deduped", 1)
         try:
-            return await task
+            return await task.wait()
         finally:
             async with self._lock:
-                if self._pending.get(reference) is task:
+                if not task.waiters and self._pending.get(reference) is task:
                     del self._pending[reference]
 
 
@@ -1945,43 +1977,6 @@ async def _call_file_reference_refresher(refresher: FileReferenceRefresher, loca
     """
     refreshed = refresher(location)
     return await refreshed if inspect.isawaitable(refreshed) else refreshed
-
-
-async def _payload_from_get_file_result(
-    invoke: RawInvoker,
-    result: object,
-    *,
-    location: object,
-    offset: int,
-    limit: int,
-    request_timeout: float | None,
-    plain_verifier: _PlainFileHashVerifier | None,
-) -> bytes:
-    """Extract plain bytes or follow a CDN redirect from one ``upload.getFile`` result.
-
-    Args:
-        invoke: Raw RPC invoker for CDN reupload/hash operations, its ``invoke_cdn`` method handles CDN data requests.
-        result: Raw ``upload.getFile`` response to interpret.
-        location: Plain-file location used by optional hash verification.
-        offset: Response starting byte offset.
-        limit: Requested byte length for CDN retrieval.
-        request_timeout: Optional raw-RPC timeout in seconds.
-        plain_verifier: Optional non-CDN SHA-256 verifier.
-    """
-    redirect = cdn_redirect_from_raw(result)
-    if redirect is not None:
-        cdn_invoke = getattr(invoke, "invoke_cdn", None)
-        if not callable(cdn_invoke):
-            raise MediaDownloadError("CDN redirect requires an invoker with dedicated CDN-DC routing")
-        return await get_cdn_file_part(
-            invoke, cdn_invoke, redirect, offset=offset, limit=limit, request_timeout=request_timeout
-        )
-    if isinstance(result, types.UploadFile):
-        payload = result.bytes
-        if plain_verifier is not None:
-            await plain_verifier.verify(location, offset=offset, payload=payload)
-        return payload
-    raise MediaDownloadError(f"unsupported upload.getFile response: {type(result).__name__}")
 
 
 async def _download_part_cached(
@@ -2087,7 +2082,7 @@ async def _download_part_with_reference_refresh(
         try:
             return await _download_part(
                 invoke,
-                location=location_state.current,
+                location_state=location_state,
                 offset=offset,
                 limit=limit,
                 precise=precise,
@@ -2118,7 +2113,7 @@ async def _download_part_with_reference_refresh(
 async def _download_part(
     invoke: RawInvoker,
     *,
-    location: object,
+    location_state: _DownloadLocationState,
     offset: int,
     limit: int,
     precise: bool,
@@ -2133,7 +2128,7 @@ async def _download_part(
 
     Args:
         invoke: Raw RPC invoker for the file request.
-        location: Raw input location for the requested range.
+        location_state: Current file location and cached CDN redirect.
         offset: Requested range start byte.
         limit: Protocol-legal request length in bytes.
         precise: Whether to use Telegram's 1 KiB precise mode.
@@ -2144,26 +2139,81 @@ async def _download_part(
         retry_observer: Optional sync/async callback observing retry attempts.
         plain_verifier: Optional non-CDN hash verifier for returned bytes.
     """
+    location = location_state.current
     request = functions.UploadGetFile(
         precise=precise, cdn_supported=cdn_supported, location=location, offset=offset, limit=limit
     )
+
+    async def fetch() -> types.UploadFile | bytes:
+        """Use the origin until redirected, then retrieve the verified range from its CDN."""
+        record_metric("media.download.part_requests", 1)
+        redirect = location_state.cdn_redirect
+        if redirect is None:
+            result = await invoke(request, request_timeout=request_timeout, retry=False, flood_sleep_threshold=0)
+            if isinstance(result, types.UploadFile):
+                return result
+            redirect = cdn_redirect_from_raw(result)
+            if redirect is None:
+                raise MediaDownloadError(f"unsupported upload.getFile response: {type(result).__name__}")
+            if location_state.current is location:
+                location_state.cdn_redirect = redirect
+        cdn_invoke = getattr(invoke, "invoke_cdn", None)
+        if not callable(cdn_invoke):
+            raise MediaDownloadError("CDN redirect requires an invoker with dedicated CDN-DC routing")
+        try:
+            return await get_cdn_file_part(
+                invoke, cdn_invoke, redirect, offset=offset, limit=limit, request_timeout=request_timeout
+            )
+        except RpcError as error:
+            if (
+                error.message in {"FILE_TOKEN_INVALID", "REQUEST_TOKEN_INVALID"}
+                and location_state.cdn_redirect is redirect
+            ):
+                location_state.cdn_redirect = None
+            raise
+
+    result = await _retry_download(
+        fetch,
+        offset=offset,
+        limit=limit,
+        max_retries=max_retries,
+        flood_sleep_threshold=flood_sleep_threshold,
+        retry_observer=retry_observer,
+    )
+    if isinstance(result, types.UploadFile):
+        if plain_verifier is not None:
+            await plain_verifier.verify(location, offset=offset, payload=result.bytes)
+        return result.bytes
+    return result
+
+
+async def _retry_download[T](
+    operation: Callable[[], Awaitable[T]],
+    *,
+    offset: int,
+    limit: int,
+    max_retries: int,
+    flood_sleep_threshold: int | None,
+    retry_observer: DownloadRetryObserver | None = None,
+) -> T:
+    """Apply separate transport-error and server flood-wait budgets to an idempotent download operation.
+
+    Args:
+        operation: Repeatable data or metadata request.
+        offset: File offset included in retry telemetry.
+        limit: Range length included in retry telemetry.
+        max_retries: Maximum number of transient transport retries.
+        flood_sleep_threshold: Largest eligible server-directed flood delay.
+        retry_observer: Optional callback tracking a transfer's observed failures.
+    """
     failures = 0
     flood_retries = 0
     while True:
         try:
-            record_metric("media.download.part_requests", 1)
-            result = await invoke(request, request_timeout=request_timeout, retry=False, flood_sleep_threshold=0)
-            return await _payload_from_get_file_result(
-                invoke,
-                result,
-                location=location,
-                offset=offset,
-                limit=limit,
-                request_timeout=request_timeout,
-                plain_verifier=plain_verifier,
-            )
+            return await operation()
         except Exception as exc:
-            if not _is_transient_download_error(exc, flood_sleep_threshold=flood_sleep_threshold):
+            expired_token = isinstance(exc, RpcError) and exc.message in {"FILE_TOKEN_INVALID", "REQUEST_TOKEN_INVALID"}
+            if not expired_token and not _is_transient_download_error(exc, flood_sleep_threshold=flood_sleep_threshold):
                 raise
             if isinstance(exc, FloodWait):
                 # Eligible flood waits consume their separate pacing budget
@@ -2199,7 +2249,7 @@ def _media_from_document(document: types.Document, *, raw: object) -> Media:
         document: Raw Telegram document supplying identifiers and attributes.
         raw: Original enclosing raw object retained on the normalized record.
     """
-    file_name = _document_file_name(document.attributes)
+    file_name = document_file_name(document.attributes)
     location = types.InputDocumentFileLocation(
         id=document.id, access_hash=document.access_hash, file_reference=document.file_reference, thumb_size=""
     )
@@ -2223,8 +2273,7 @@ def _media_from_photo(photo: types.Photo, *, raw: object) -> Media:
         photo: Raw Telegram photo supplying identifiers and size variants.
         raw: Original enclosing raw object retained on the normalized record.
     """
-    size = _largest_photo_size(photo.sizes)
-    thumb_size = _largest_photo_thumb_size(photo.sizes)
+    size, thumb_size = largest_photo_size(photo.sizes)
     location = types.InputPhotoFileLocation(
         id=photo.id, access_hash=photo.access_hash, file_reference=photo.file_reference, thumb_size=thumb_size
     )
@@ -2238,54 +2287,6 @@ def _media_from_photo(photo: types.Photo, *, raw: object) -> Media:
         dc_id=photo.dc_id,
         location=location,
     )
-
-
-def _document_file_name(attributes: tuple[object, ...]) -> str | None:
-    """Return the declared document filename attribute, if Telegram supplied one.
-
-    Args:
-        attributes: Raw document attributes to inspect.
-    """
-    for attribute in attributes:
-        if isinstance(attribute, types.DocumentAttributeFilename):
-            return attribute.file_name
-    return None
-
-
-def _largest_photo_size(sizes: tuple[object, ...]) -> int | None:
-    """Return the greatest numeric photo-size value from heterogeneous size entries.
-
-    Args:
-        sizes: Raw photo-size variants exposing optional numeric ``size`` attributes.
-    """
-    candidates: list[int] = []
-    for size in sizes:
-        value = getattr(size, "size", None)
-        if isinstance(value, int):
-            candidates.append(value)
-    return max(candidates) if candidates else None
-
-
-def _largest_photo_thumb_size(sizes: tuple[object, ...]) -> str:
-    """Select the type of the largest known photo size, with a typed fallback.
-
-    Args:
-        sizes: Raw photo-size variants exposing optional type and size attributes.
-    """
-    sized: list[tuple[object, int]] = []
-    for size in sizes:
-        value = getattr(size, "size", None)
-        if isinstance(value, int):
-            sized.append((size, value))
-    if sized:
-        selected = max(sized, key=lambda item: item[1])[0]
-        thumb = getattr(selected, "type", "")
-        return thumb if isinstance(thumb, str) else ""
-    for size in reversed(sizes):
-        thumb = getattr(size, "type", "")
-        if isinstance(thumb, str):
-            return thumb
-    return ""
 
 
 def _is_input_file_location(value: object) -> bool:
@@ -2518,6 +2519,8 @@ def _validate_download_options(
     del precise  # part sizes below 4 KiB auto-enable precise mode instead
     if offset < 0:
         raise ValueError("offset must not be negative")
+    if offset % _PRECISE_ALIGNMENT:
+        raise ValueError(f"download offset {offset} must be a multiple of 1024 bytes")
     if limit is not None and limit < 0:
         raise ValueError("limit must not be negative")
     if part_size < _PRECISE_ALIGNMENT:
@@ -2566,7 +2569,7 @@ class _ConcurrentDestinationWriter:
         self._queue: asyncio.Queue[_WriteRequest | None] = asyncio.Queue()
         self._queue_slots = asyncio.Semaphore(max(1, queue_size))
         self._stats = _DownloadWriterStats()
-        self._threaded = destination.path is not None
+        self._threaded = destination.path is not None or isinstance(destination.handle, io.BufferedRandom)
         self._state_lock = asyncio.Lock()
         self._terminal = asyncio.Event()
         self._failure: BaseException | None = None
@@ -2822,7 +2825,7 @@ class _AdaptivePartSizer:
         self._worse_tolerance = worse_tolerance
         self._sample_count = 0
         self._sample_bytes = 0
-        self._sample_seconds = 0.0
+        self._sample_started: float | None = None
         self._best_size = initial_size
         self._best_throughput: float | None = None
         self._settled = not self._enabled
@@ -2839,10 +2842,12 @@ class _AdaptivePartSizer:
             return
         self._sample_count += 1
         self._sample_bytes += received_size
-        self._sample_seconds += max(duration_s, 1e-9)
+        ended = time.perf_counter()
+        started = ended - duration_s
+        self._sample_started = started if self._sample_started is None else min(self._sample_started, started)
         if self._sample_count < self._min_samples:
             return
-        throughput = self._sample_bytes / max(self._sample_seconds, 1e-9)
+        throughput = self._sample_bytes / max(ended - self._sample_started, 1e-9)
         previous = self.current_size
         if self._best_throughput is None:
             self._best_throughput = throughput
@@ -2884,7 +2889,7 @@ class _AdaptivePartSizer:
         self.current_size = min(self._max_size, self.current_size * 2)
         self._sample_count = 0
         self._sample_bytes = 0
-        self._sample_seconds = 0.0
+        self._sample_started = None
         record_metric(
             "media.download.adaptive_part_size",
             self.current_size,
@@ -2908,7 +2913,7 @@ def _open_destination(destination: Destination, *, resume: bool) -> _Destination
         destination: ``None``, a path-like target or caller-owned binary stream.
         resume: Reuse an existing path from its aligned size when true.
 
-    ``None`` creates an internal buffer. Path destinations create parent directories and overwrite existing targets when ``resume`` is false. With ``resume`` enabled, the downloader retains a 1 KiB-aligned prefix. The returned cleanup policy removes new paths, truncates existing paths to their retained prefix and restores caller ``BytesIO`` data and position. Other caller streams remain open without rollback.
+    ``None`` creates an internal buffer. New downloads write to a private sibling and publish atomically, following an existing symlink to its target. With ``resume`` enabled, the downloader retains a 1 KiB-aligned prefix. The returned cleanup policy discards unpublished staging files, restores resumed paths to their original contents and restores caller ``BytesIO`` data and position. Other caller streams remain open without rollback.
     """
     if destination is None:
         buffer = io.BytesIO()
@@ -2916,7 +2921,6 @@ def _open_destination(destination: Destination, *, resume: bool) -> _Destination
             handle=buffer,
             path=None,
             should_close=False,
-            remove_on_cancel=False,
             discard_on_failure=True,
             existing_bytes=0,
             get_data=buffer.getvalue,
@@ -2924,25 +2928,43 @@ def _open_destination(destination: Destination, *, resume: bool) -> _Destination
     if isinstance(destination, str | os.PathLike):
         path = Path(cast(str | os.PathLike[str], destination))
         path.parent.mkdir(parents=True, exist_ok=True)
-        path_existed = path.exists()
-        existing = path.stat().st_size if resume and path_existed else 0
-        handle = path.open("r+b" if resume and path_existed else "w+b")
-        aligned = (existing // _PRECISE_ALIGNMENT) * _PRECISE_ALIGNMENT
-        if aligned != existing:
-            # Drop the unaligned tail because Telegram requires offsets in multiples of 1 KiB
-            handle.truncate(aligned)
-            record_metric("media.download.resume_realigned", 1)
-            existing = aligned
-        handle.seek(existing)
-        return _DestinationHandle(
-            handle=handle,
-            path=path,
-            should_close=True,
-            remove_on_cancel=not path_existed,
-            discard_on_failure=False,
-            existing_bytes=existing,
-            get_data=lambda: None,
-        )
+        target = path.resolve()
+        temporary_path = None
+        handle = None
+        tail = b""
+        existing = 0
+        if resume:
+            with suppress(FileNotFoundError):
+                handle = target.open("r+b")
+        if handle is None:
+            descriptor, temporary_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+            temporary_path = Path(temporary_name)
+            handle = os.fdopen(descriptor, "w+b")
+        try:
+            if temporary_path is None:
+                existing = handle.seek(0, os.SEEK_END)
+                aligned = existing // _PRECISE_ALIGNMENT * _PRECISE_ALIGNMENT
+                if aligned != existing:
+                    handle.seek(aligned)
+                    tail = handle.read(existing - aligned)
+                    record_metric("media.download.resume_realigned", 1)
+                handle.seek(aligned)
+            return _DestinationHandle(
+                handle=handle,
+                path=path,
+                should_close=True,
+                discard_on_failure=False,
+                existing_bytes=existing,
+                get_data=lambda: None,
+                temporary_path=temporary_path,
+                publication_path=target if temporary_path is not None else None,
+                resume_tail=tail,
+            )
+        except BaseException:
+            handle.close()
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
+            raise
     restore_on_failure: Callable[[], None] | None = None
     if isinstance(destination, io.BytesIO):
         original_data = destination.getvalue()
@@ -2961,7 +2983,6 @@ def _open_destination(destination: Destination, *, resume: bool) -> _Destination
         handle=destination,
         path=None,
         should_close=False,
-        remove_on_cancel=False,
         discard_on_failure=False,
         existing_bytes=0,
         get_data=lambda: None,
@@ -2969,50 +2990,38 @@ def _open_destination(destination: Destination, *, resume: bool) -> _Destination
     )
 
 
-async def _truncate_destination(destination: _DestinationHandle, size: int) -> None:
-    """Truncate and flush a destination, moving path I/O off the event loop.
+def _rollback_path(destination: _DestinationHandle) -> None:
+    """Discard an incomplete output or restore the previous contents of a resumed path.
 
     Args:
-        destination: Open destination handle to resize.
-        size: New destination length in bytes.
+        destination: Open destination and its original length and tail.
     """
-
-    def truncate_and_flush() -> None:
-        """Apply the blocking truncate-and-flush operation to the destination handle."""
-        destination.handle.truncate(size)
+    if destination.temporary_path is not None:
+        try:
+            destination.handle.close()
+        finally:
+            destination.temporary_path.unlink(missing_ok=True)
+        return
+    if destination.handle.closed:
+        return
+    try:
+        if destination.resume_tail:
+            destination.handle.seek(destination.existing_bytes - len(destination.resume_tail))
+            destination.handle.write(destination.resume_tail)
+        destination.handle.truncate(destination.existing_bytes)
         destination.handle.flush()
-
-    if destination.path is not None:
-        await asyncio.to_thread(truncate_and_flush)
-    else:
-        truncate_and_flush()
+    finally:
+        destination.handle.close()
 
 
 async def _cleanup_failed_destination(destination: _DestinationHandle) -> None:
-    """Apply the target's cancellation/failure cleanup policy without closing caller streams.
+    """Restore the destination after its worker has settled.
 
     Args:
-        destination: Ownership and rollback policy chosen when opening the target.
+        destination: Destination ownership and rollback state for the failed transfer.
     """
     if destination.path is not None:
-        if destination.remove_on_cancel:
-            try:
-                if destination.should_close and not destination.handle.closed:
-                    destination.handle.close()
-            finally:
-                destination.path.unlink(missing_ok=True)
-            return
-
-        def restore_prefix() -> None:
-            """Restore a resumed path to the aligned bytes present before this transfer."""
-            try:
-                destination.handle.truncate(destination.existing_bytes)
-                destination.handle.flush()
-            finally:
-                if destination.should_close:
-                    destination.handle.close()
-
-        await asyncio.to_thread(restore_prefix)
+        await asyncio.to_thread(_rollback_path, destination)
         return
     if destination.restore_on_failure is not None:
         destination.restore_on_failure()

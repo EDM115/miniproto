@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.mtproto.codec.MessageContainer"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L160"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L166"
 aliases: ["miniproto.mtproto.MessageContainer"]
 module: "miniproto.mtproto.codec"
 ---
@@ -18,8 +18,8 @@ module: "miniproto.mtproto.codec"
 MessageContainer(messages: tuple[MessageContainerItem, ...]) -> None
 ```
 
-MTProto ``msg_container`` body containing ordered message entries.
+MTProto `msg_container` body containing ordered message entries.
 
 **Attributes:**
 
-- [**messages**](#miniproto.mtproto.codec.MessageContainer.messages) (<code>[tuple](#tuple)[[MessageContainerItem](#miniproto.mtproto.codec.MessageContainerItem), ...]</code>) – Ordered contained message entries.
+- **messages** (<code>tuple[[MessageContainerItem](/reference/python/miniproto/mtproto/codec/messagecontaineritem/), ...]</code>) – Ordered contained message entries.

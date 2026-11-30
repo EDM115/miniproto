@@ -14,6 +14,6 @@ module: "miniproto.connection.transport"
 
 ## `miniproto.connection.transport.TransportError`
 
-Bases: <code>[ConnectionError](#ConnectionError)</code>
+Bases: <code>ConnectionError</code>
 
 Raised when an MTProto transport cannot complete an operation.

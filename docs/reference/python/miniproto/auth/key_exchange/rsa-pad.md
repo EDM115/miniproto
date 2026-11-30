@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.rsa_pad"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L749"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L752"
 aliases: ["miniproto.auth.rsa_pad"]
 module: "miniproto.auth.key_exchange"
 ---
@@ -22,14 +22,14 @@ Apply Telegram's randomized RSA_PAD encryption to a small inner payload.
 
 **Parameters:**
 
-- **data** (<code>[bytes](#bytes)</code>) – Plaintext inner data no longer than 144 bytes.
-- **key** (<code>[RSAKey](#miniproto.auth.key_exchange.RSAKey)</code>) – Trusted server RSA public key.
-- **random_bytes** (<code>[Callable](#collections.abc.Callable)[[[int](#int)], [bytes](#bytes)] | None</code>) – Secure random source for padding and temporary AES key material.
+- **data** (<code>bytes</code>) – Plaintext inner data no longer than 144 bytes.
+- **key** (<code>[RSAKey](/reference/python/miniproto/auth/key_exchange/rsakey/)</code>) – Trusted server RSA public key.
+- **random_bytes** (<code>Callable[[int], bytes] | None</code>) – Secure random source for padding and temporary AES key material.
 
 **Returns:**
 
-- <code>[bytes](#bytes)</code> – A 256-byte RSA ciphertext below the server modulus.
+- <code>bytes</code> – A 256-byte RSA ciphertext below the server modulus.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If the input is oversized or no valid padded integer is produced in 32 attempts.
+- <code>ValueError</code> – If the input is oversized or no valid padded integer is produced in 32 attempts.

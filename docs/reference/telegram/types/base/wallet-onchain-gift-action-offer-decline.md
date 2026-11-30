@@ -1,6 +1,6 @@
 ---
 title: "walletOnchainGiftActionOfferDecline"
-description: "No description provided by the pinned schema."
+description: "Telegram type walletOnchainGiftActionOfferDecline returning WalletOnchainGiftAction."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "walletOnchainGiftActionOfferDecline"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xc5a854ec"
 ---
-
-# `walletOnchainGiftActionOfferDecline`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,11 +28,11 @@ walletOnchainGiftActionOfferDecline#c5a854ec flags:# offer_address:string counte
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| offer_address | string | — | — | No description provided by the pinned schema. |
-| counterparty_address | flags.0?string | flags.0 | — | No description provided by the pinned schema. |
-| price | flags.1?long | flags.1 | — | No description provided by the pinned schema. |
-| refund_amount | long | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| offer_address | string | — | — |  |
+| counterparty_address | flags.0?string | flags.0 | — |  |
+| price | flags.1?long | flags.1 | — |  |
+| refund_amount | long | — | — |  |
 
 ## Flags
 
@@ -52,15 +49,6 @@ from miniproto.raw.types import WalletOnchainGiftActionOfferDecline
 
 Public access: `miniproto.raw.types.WalletOnchainGiftActionOfferDecline`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import WalletOnchainGiftActionOfferDecline
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = WalletOnchainGiftActionOfferDecline
-```
-
 ## Result family
 
 [`WalletOnchainGiftAction`](/reference/telegram/types/results/wallet-onchain-gift-action/)
@@ -71,14 +59,4 @@ constructor_type = WalletOnchainGiftActionOfferDecline
 - Related constructors: [`walletOnchainGiftActionBuy`](/reference/telegram/types/base/wallet-onchain-gift-action-buy/), [`walletOnchainGiftActionChangePrice`](/reference/telegram/types/base/wallet-onchain-gift-action-change-price/), [`walletOnchainGiftActionDelist`](/reference/telegram/types/base/wallet-onchain-gift-action-delist/), [`walletOnchainGiftActionOfferAccept`](/reference/telegram/types/base/wallet-onchain-gift-action-offer-accept/), [`walletOnchainGiftActionOfferCancel`](/reference/telegram/types/base/wallet-onchain-gift-action-offer-cancel/), [`walletOnchainGiftActionOfferCreate`](/reference/telegram/types/base/wallet-onchain-gift-action-offer-create/), [`walletOnchainGiftActionOfferExpire`](/reference/telegram/types/base/wallet-onchain-gift-action-offer-expire/)
 - Accepted by: [`walletTransactionPeerOnchainGift`](/reference/telegram/types/base/wallet-transaction-peer-onchain-gift/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

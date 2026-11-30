@@ -17,12 +17,12 @@ module: "miniproto.peers"
 resolve_input_peer(peer: Peer | str | int) -> object
 ```
 
-Resolve a reference then return the matching MTProto ``InputPeer``.
+Resolve a reference then return the matching MTProto `InputPeer`.
 
 **Raises:**
 
-- <code>[NotFound](#miniproto.errors.NotFound)</code> – If resolution fails or the resolved peer needs an uncached hash.
+- <code>[NotFound](/reference/python/miniproto/errors/notfound/)</code> – If resolution fails or the resolved peer needs an uncached hash.
 
 **Parameters:**
 
-- **peer** (<code>[Peer](#miniproto.types.Peer) | [str](#str) | [int](#int)</code>) – Any reference accepted by :meth:`resolve_peer`.
+- **peer** (<code>[Peer](/reference/python/miniproto/types/peer/) | str | int</code>) – Any reference accepted by :meth:`resolve_peer`.

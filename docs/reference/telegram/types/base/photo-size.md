@@ -1,6 +1,6 @@
 ---
 title: "photoSize"
-description: "No description provided by the pinned schema."
+description: "Telegram type photoSize returning PhotoSize."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "photoSize"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x75c78e60"
 ---
-
-# `photoSize`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,10 +28,10 @@ photoSize#75c78e60 type:string w:int h:int size:int = PhotoSize;
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| type | string | — | — | No description provided by the pinned schema. |
-| w | int | — | — | No description provided by the pinned schema. |
-| h | int | — | — | No description provided by the pinned schema. |
-| size | int | — | — | No description provided by the pinned schema. |
+| type | string | — | — |  |
+| w | int | — | — |  |
+| h | int | — | — |  |
+| size | int | — | — |  |
 
 ## Python binding
 
@@ -43,15 +40,6 @@ from miniproto.raw.types import PhotoSize
 ```
 
 Public access: `miniproto.raw.types.PhotoSize`.
-
-## Class reference
-
-```python
-from miniproto.raw.types import PhotoSize
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = PhotoSize
-```
 
 ## Result family
 
@@ -63,14 +51,4 @@ constructor_type = PhotoSize
 - Related constructors: [`photoCachedSize`](/reference/telegram/types/base/photo-cached-size/), [`photoPathSize`](/reference/telegram/types/base/photo-path-size/), [`photoSizeEmpty`](/reference/telegram/types/base/photo-size-empty/), [`photoSizeProgressive`](/reference/telegram/types/base/photo-size-progressive/), [`photoStrippedSize`](/reference/telegram/types/base/photo-stripped-size/)
 - Accepted by: [`document`](/reference/telegram/types/base/document/), [`messageExtendedMediaPreview`](/reference/telegram/types/base/message-extended-media-preview/), [`photo`](/reference/telegram/types/base/photo/), [`stickerSet`](/reference/telegram/types/base/sticker-set/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

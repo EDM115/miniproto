@@ -23,7 +23,8 @@ from miniproto.connection.transport import (
     TransportError,
     open_transport,
 )
-from miniproto.errors import AmbiguousRpcResult, PendingRpcLimitExceeded, ProtocolValidationError
+from miniproto.crypto.native import mtproto_encode_message_with_ack
+from miniproto.errors import AmbiguousRpcResult, PendingRpcLimitExceeded, ProtocolValidationError, TransportFlood
 from miniproto.mtproto.codec import (
     _GZIP_PACKED_ID,
     _MSG_CONTAINER_ID,
@@ -31,11 +32,15 @@ from miniproto.mtproto.codec import (
     BadMsgNotification,
     BadServerSalt,
     DecodedEncryptedMessage,
+    DestroySessionResult,
+    FutureSalts,
     GzipPacked,
     MessageContainer,
     MessageContainerItem,
+    MsgDetailedInfo,
     MsgResendReq,
     MsgsAck,
+    MsgsAllInfo,
     MsgsStateInfo,
     MsgsStateReq,
     NewSessionCreated,
@@ -47,9 +52,8 @@ from miniproto.mtproto.codec import (
     encode_message_body,
     encode_ping_delay_disconnect,
 )
-from miniproto.mtproto.quick_ack import quick_ack_token
 from miniproto.mtproto.state import MTProtoState
-from miniproto.observability import emit_event, get_logger, record_metric
+from miniproto.observability import emit_event, get_logger, get_metrics_sink, record_metric
 
 DEFAULT_ACK_FLUSH_THRESHOLD = 16
 DEFAULT_ACK_MAX_DELAY = 10.0
@@ -98,6 +102,8 @@ class PendingRequest:
         attempts: Number of encrypted send attempts already made.
         transport: Transport used for the latest attempt.
         aliases: Message IDs that currently map to this request after retries.
+        initialization_ids: Request IDs carrying initialization on the current transport.
+        sent_items: Message bodies and sequence numbers available for an explicit resend.
         quick_ack: Whether the latest attempts request transport-level quick ACKs.
         quick_ack_callback: Optional synchronous callback for the first receipt.
         quick_ack_received: Whether a non-stale receipt was already delivered.
@@ -118,6 +124,8 @@ class PendingRequest:
     quick_ack_received: bool = False
     quick_ack_waiters: list[QuickAckWaiter] = field(default_factory=list)
     expected_pong_ping_id: int | None = None
+    initialization_ids: set[int] = field(default_factory=set)
+    sent_items: dict[int, MessageContainerItem] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -216,6 +224,10 @@ class MTProtoSender:
         self.transport_config = transport_config
         self.state = state
         self.connection_initialized = False
+        self.prepare_request: Callable[[object], object] | None = None
+        self.on_new_session: Callable[[], None] | None = None
+        self._server_session_unique_id: int | None = None
+        self._disconnect_generation = 0
         self.on_salt_change = on_salt_change
         self._connector = connector
         self._reconnect_attempts = reconnect_attempts
@@ -237,7 +249,7 @@ class MTProtoSender:
         self._fatal_error: BaseException | None = None
         self._pending: dict[int, PendingRequest] = {}
         self._pending_slots_used = 0
-        self._sent_message_ids: OrderedDict[int, None] = OrderedDict()
+        self._sent_message_ids: OrderedDict[int, tuple[int, ...]] = OrderedDict()
         self._acks_received: OrderedDict[int, None] = OrderedDict()
         self._quick_acks: dict[int, deque[QuickAckWaiter]] = {}
         self._quick_ack_count = 0
@@ -289,17 +301,23 @@ class MTProtoSender:
                 raised while opening the configured transport.
         """
         started = time.perf_counter()
+        disconnect_generation = self._disconnect_generation
         async with self._connect_lock:
+            if disconnect_generation != self._disconnect_generation:
+                raise TransportClosed("sender disconnected during connect")
             if self.is_connected:
                 return
             fatal = self._fatal_error
             if fatal is not None:
                 self._fatal_error = None
                 raise fatal
+            self._closing = False
             await self._cancel_keepalive_task()
             await self._close_transport()
-            self._closing = False
             self._transport = await open_transport(self.endpoint, self.transport_config, connector=self._connector)
+            if self._closing:
+                await self._close_transport()
+                raise TransportClosed("sender disconnected during connect")
             self.connection_initialized = False
             self._last_connect_time = time.monotonic()
             self._receive_task = asyncio.create_task(self._receive_loop())
@@ -317,17 +335,19 @@ class MTProtoSender:
         """
         started = time.perf_counter()
         self._closing = True
-        await self._cancel_keepalive_task()
-        receive_task = self._receive_task
-        self._receive_task = None
-        if receive_task is not None:
-            receive_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await receive_task
-        if self._transport is not None:
-            await self._transport.close()
-            self._transport = None
-        self._fail_pending(TransportClosed("sender disconnected"))
+        self._disconnect_generation += 1
+        async with self._connect_lock:
+            await self._cancel_keepalive_task()
+            receive_task = self._receive_task
+            self._receive_task = None
+            if receive_task is not None:
+                receive_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await receive_task
+            if self._transport is not None:
+                await self._transport.close()
+                self._transport = None
+            self._fail_pending(TransportClosed("sender disconnected"))
         _emit_sender_event("sender.disconnect", started, outcome="success")
 
     @property
@@ -409,14 +429,15 @@ class MTProtoSender:
             raise
         finally:
             self._release_pending_slot()
-            _emit_sender_event(
-                "sender.request",
-                started,
-                outcome=outcome,
-                pending_count=self._pending_slots_used,
-                request_timeout=request_timeout,
-                **({"error_type": error_type} if error_type is not None else {}),
-            )
+            if outcome == "error" or get_metrics_sink() is not None or _LOGGER.isEnabledFor(logging.DEBUG):
+                _emit_sender_event(
+                    "sender.request",
+                    started,
+                    outcome=outcome,
+                    pending_count=self._pending_slots_used,
+                    request_timeout=request_timeout,
+                    **({"error_type": error_type} if error_type is not None else {}),
+                )
 
     async def _request_service(
         self,
@@ -521,7 +542,7 @@ class MTProtoSender:
         await self.connect()
         async with self._send_lock:
             msg_id = self.state.next_msg_id()
-            seq_no = self.state.next_seq_no(content_related=content_related)
+            seq_no = self.state.next_seq_no(content_related=False) + int(content_related)
             payload = encode_encrypted_message(
                 self.state.auth_key,
                 self.state.server_salt,
@@ -531,8 +552,10 @@ class MTProtoSender:
                 body,
                 client_to_server=True,
             )
+            if content_related:
+                self.state.next_seq_no(content_related=True)
+            self._remember_sent_message_id(msg_id, body.msg_ids if isinstance(body, MsgsAck) else ())
             await self._send_payload(payload)
-            self._remember_sent_message_id(msg_id)
             return msg_id
 
     async def ping(self) -> Pong:
@@ -628,7 +651,9 @@ class MTProtoSender:
                         if not pending.future.done():
                             pending.future.cancel()
                     raise
-                msg_id, envelope_msg_id, payload, ack_ids = self._encode_pending_attempt(pending)
+                if pending.transport is not transport:
+                    pending.initialization_ids.clear()
+                msg_id, envelope_msg_id, payload, ack_ids, token = self._encode_pending_attempt(pending)
                 pending.attempts += 1
                 if not pending.future.done():
                     self._pending[msg_id] = pending
@@ -638,8 +663,8 @@ class MTProtoSender:
                         pending.aliases.add(envelope_msg_id)
                 pending.transport = transport
                 self._remove_quick_acks(pending)
-                if pending.quick_ack:
-                    self._register_quick_ack(pending, payload, transport)
+                if token is not None:
+                    self._register_quick_ack(pending, token, transport)
                 try:
                     if pending.quick_ack:
                         await transport.send(payload, quick_ack=True)
@@ -660,9 +685,10 @@ class MTProtoSender:
                         record_metric("sender.send_transport_errors", 1)
                     if not pending.retry_safe:
                         ambiguous = _ambiguous_rpc_result(pending, error=exc)
-                        self._remove_pending(pending)
-                        if not pending.future.done():
-                            pending.future.cancel()
+                        if fail_future_on_error:
+                            self._remove_pending(pending)
+                            if not pending.future.done():
+                                pending.future.cancel()
                         raise ambiguous from exc
                     if pending.attempts > self._reconnect_attempts:
                         error = TransportError("connection retry limit exceeded")
@@ -690,46 +716,55 @@ class MTProtoSender:
                     record_metric("sender.acks_piggybacked", len(ack_ids))
                 self._remember_sent_message_id(msg_id)
                 if envelope_msg_id != msg_id:
-                    self._remember_sent_message_id(envelope_msg_id)
+                    self._remember_sent_message_id(envelope_msg_id, ack_ids)
                 return msg_id
 
-    def _encode_pending_attempt(self, pending: PendingRequest) -> tuple[int, int, bytes, tuple[int, ...]]:
+    def _encode_pending_attempt(self, pending: PendingRequest) -> tuple[int, int, bytes, tuple[int, ...], int | None]:
         """Encrypt one request attempt, bundling queued acknowledgements when present.
 
         Args:
             pending: Request whose current message ID, sequence number and body
                 are encoded into this attempt.
         """
-        # Bundle pending ACKs with the request in one msg_container to avoid a separate transport write
+        body = pending.body
+        initializing = pending.content_related and not self.connection_initialized and self.prepare_request is not None
+        if initializing and self.prepare_request is not None:
+            body = self.prepare_request(body)
+        # Reserve ACKs before assigning the request ID so every child precedes the container
         ack_ids = self.state.pop_pending_acks(limit=DEFAULT_ACK_FLUSH_LIMIT)
-        ack_item: MessageContainerItem | None = None
+        ack_item = None
         if ack_ids:
             ack_item = MessageContainerItem(
-                msg_id=self.state.next_msg_id(),
-                seq_no=self.state.next_seq_no(content_related=False),
-                body=MsgsAck(msg_ids=ack_ids),
+                self.state.next_msg_id(), self.state.next_seq_no(content_related=False), MsgsAck(ack_ids)
             )
         msg_id = self.state.next_msg_id()
-        seq_no = self.state.next_seq_no(content_related=pending.content_related)
-        body: bytes | object = pending.body
-        envelope_msg_id = msg_id
-        envelope_seq_no = seq_no
+        base_seq_no = self.state.next_seq_no(content_related=False)
+        seq_no = base_seq_no + int(pending.content_related)
+        request_item = MessageContainerItem(msg_id, seq_no, body)
+        envelope_msg_id, envelope_seq_no = msg_id, seq_no
         if ack_item is not None:
-            body = MessageContainer(
-                messages=(ack_item, MessageContainerItem(msg_id=msg_id, seq_no=seq_no, body=pending.body))
-            )
+            body = MessageContainer(messages=(ack_item, request_item))
             envelope_msg_id = self.state.next_msg_id()
-            envelope_seq_no = self.state.next_seq_no(content_related=False)
-        payload = encode_encrypted_message(
-            self.state.auth_key,
-            self.state.server_salt,
-            self.state.session_id,
-            envelope_msg_id,
-            envelope_seq_no,
-            body,
-            client_to_server=True,
-        )
-        return msg_id, envelope_msg_id, payload, ack_ids
+            envelope_seq_no = base_seq_no + 2 * int(pending.content_related)
+        args = (self.state.auth_key, self.state.server_salt, self.state.session_id, envelope_msg_id, envelope_seq_no)
+        token = None
+        try:
+            if pending.quick_ack:
+                payload, token = mtproto_encode_message_with_ack(*args, encode_message_body(body))
+            else:
+                payload = encode_encrypted_message(*args, body)
+        except BaseException:
+            self.state.requeue_acks(ack_ids)
+            raise
+        if pending.content_related:
+            self.state.next_seq_no(content_related=True)
+        pending.sent_items[msg_id] = request_item
+        if initializing:
+            pending.initialization_ids.add(msg_id)
+        if ack_item is not None:
+            pending.sent_items[envelope_msg_id] = MessageContainerItem(envelope_msg_id, envelope_seq_no, body)
+            self._remember_sent_message_id(ack_item.msg_id, ack_ids)
+        return msg_id, envelope_msg_id, payload, ack_ids, token
 
     async def _send_payload(self, payload: bytes, *, retry_transport_error: bool = True) -> Transport:
         """Send raw encrypted bytes and retry once through transport recovery.
@@ -788,16 +823,25 @@ class MTProtoSender:
                 try:
                     message = decode_encrypted_message(self.state.auth_key, packet, client_to_server=False)
                     dispatch = await self._prevalidate_and_commit_incoming(message)
-                except ProtocolValidationError:
+                except ProtocolValidationError as exc:
+                    if exc.reason in {"msg_id_future", "msg_id_past", "replay_floor"}:
+                        record_metric("sender.protocol_validation_errors", 1, attributes={"reason": exc.reason})
+                        continue
                     raise
                 except ValueError as exc:
                     raise _normalize_protocol_validation_error(exc) from exc
                 for candidate, body in dispatch:
+                    if candidate.session_id != self.state.session_id:
+                        break
                     await self._handle_incoming(candidate, committed=True, decoded_body=body)
                 if self.state.pending_ack_count >= self._ack_flush_threshold:
                     await self._flush_acks_safely()
             except asyncio.CancelledError:
                 raise
+            except TransportFlood as exc:
+                self._fail_pending_after_transport_loss(exc, failed_transport=transport)
+                await self._close_transport()
+                return
             except TransportError:
                 if self._closing:
                     return
@@ -900,7 +944,7 @@ class MTProtoSender:
             Decoded non-container messages ready for routing without another TL decode or gzip decompression pass.
         """
         messages = await self._collect_incoming(message)
-        now = time.time()
+        now = self.state._wall_time()
         seen = self.state._incoming_replay_window()
         fresh_ids: set[int] = set()
         suppressed_ids: set[int] = set()
@@ -917,6 +961,10 @@ class MTProtoSender:
                 provisional_time_offset=provisional_time_offset if parent_container_msg_id is not None else None,
                 provisional_seen_msg_ids=seen,
                 allow_duplicate=True,
+                check_time=not (
+                    isinstance(body, BadServerSalt)
+                    or (isinstance(body, BadMsgNotification) and body.error_code in {16, 17})
+                ),
             )
             if parent_container_msg_id is not None and candidate.msg_id >= parent_container_msg_id:
                 raise ProtocolValidationError(
@@ -955,8 +1003,7 @@ class MTProtoSender:
         """
         if not isinstance(body, BadMsgNotification | BadServerSalt):
             return
-        pending = self._pending.get(body.bad_msg_id)
-        if pending is None or pending.future.done():
+        if body.bad_msg_id not in self._pending and body.bad_msg_id not in self._sent_message_ids:
             raise ProtocolValidationError(
                 "unknown_bad_msg_id", context={"bad_msg_id": body.bad_msg_id, "service": type(body).__name__}
             )
@@ -979,6 +1026,45 @@ class MTProtoSender:
                 if not isinstance(decoded, MessageContainer):
                     await self._handle_incoming(candidate, committed=committed, decoded_body=decoded)
             return
+        if isinstance(body, MsgDetailedInfo):
+            if (
+                body.msg_id is not None
+                and body.msg_id not in self._pending
+                and body.msg_id not in self._sent_message_ids
+            ):
+                return
+            if self.state.has_received(body.answer_msg_id):
+                self.state.queue_ack(body.answer_msg_id)
+            elif body.answer_msg_id & 1:
+                await self.send(MsgResendReq((body.answer_msg_id,)), content_related=False)
+            return
+        if isinstance(body, MsgsAllInfo):
+            body = MsgsAck(
+                tuple(msg_id for msg_id, status in zip(body.msg_ids, body.info, strict=True) if status & 7 == 4)
+            )
+        if isinstance(body, FutureSalts):
+            pending = self._pending.get(body.req_msg_id)
+            if pending is not None and not pending.future.done():
+                request = _message_body_bytes(pending.body)
+                if (
+                    len(request) == 8
+                    and request[:4] == b"\x04\xbd\x21\xb9"
+                    and len(body.salts) <= int.from_bytes(request[4:], "little", signed=True)
+                ):
+                    self._remove_pending(pending)
+                    pending.future.set_result(body)
+            return
+        if isinstance(body, DestroySessionResult):
+            expected = b"\x26\x12\x51\xe7" + body.session_id.to_bytes(8, "little")
+            for pending in self._pending_requests():
+                if (
+                    not pending.future.done()
+                    and isinstance(pending.body, (bytes, memoryview, bytearray))
+                    and pending.body == expected
+                ):
+                    self._remove_pending(pending)
+                    pending.future.set_result(body)
+            return
         if isinstance(body, MsgsAck):
             for msg_id in body.msg_ids:
                 if msg_id in self._sent_message_ids:
@@ -994,32 +1080,70 @@ class MTProtoSender:
             return
         if isinstance(body, MsgResendReq):
             if any(
-                msg_id & 1 or (pending := self._pending.get(msg_id)) is None or pending.future.done()
+                msg_id & 1
+                or (pending := self._pending.get(msg_id)) is None
+                or pending.future.done()
+                or msg_id not in pending.sent_items
                 for msg_id in body.msg_ids
             ):
                 await self._send_state_info(message.msg_id, body.msg_ids)
                 return
-            for msg_id in body.msg_ids:
-                await self._retry_bad_message(msg_id)
+            for msg_id in dict.fromkeys(body.msg_ids):
+                pending = self._pending.get(msg_id)
+                if pending is None or pending.future.done():
+                    continue
+                if pending.attempts > self._reconnect_attempts:
+                    self._fail_pending_request(pending, TransportError("message retry limit exceeded"))
+                    continue
+                item = pending.sent_items[msg_id]
+                container = item.body if isinstance(item.body, MessageContainer) else MessageContainer((item,))
+                pending.attempts += 1
+                try:
+                    outer_id = await self.send(container, content_related=False)
+                except TransportError as exc:
+                    self._fail_pending_request(
+                        pending, exc if pending.retry_safe else _ambiguous_rpc_result(pending, error=exc)
+                    )
+                else:
+                    if not pending.future.done():
+                        pending.aliases.add(outer_id)
+                        self._pending[outer_id] = pending
             return
+        if isinstance(body, BadServerSalt | BadMsgNotification):
+            rejected_acks = self._sent_message_ids.get(body.bad_msg_id)
+            if rejected_acks:
+                self.state.requeue_acks(rejected_acks)
         if isinstance(body, BadServerSalt):
-            if body.bad_msg_id not in self._pending:
-                return
             self.state.apply_server_salt(body.new_server_salt)
             self._notify_salt_change()
             await self._retry_bad_message(body.bad_msg_id)
             return
         if isinstance(body, NewSessionCreated):
+            if self._server_session_unique_id == body.unique_id:
+                return
+            self._server_session_unique_id = body.unique_id
             self.state.apply_server_salt(body.server_salt)
             self._notify_salt_change()
             record_metric("sender.new_session_created", 1)
+            if self.on_new_session is not None:
+                try:
+                    self.on_new_session()
+                except Exception as exc:
+                    record_metric("sender.session_callback_errors", 1, attributes={"error_type": type(exc).__name__})
+            for pending in self._pending_requests():
+                if pending.aliases and max(pending.aliases) < body.first_msg_id:
+                    if pending.retry_safe:
+                        await self._retry_bad_message(max(pending.aliases))
+                    else:
+                        self._fail_pending_request(pending, _ambiguous_rpc_result(pending))
             return
         if isinstance(body, BadMsgNotification):
             if body.error_code in {16, 17}:
-                if body.bad_msg_id not in self._pending:
-                    return
                 self.state.correct_time_offset_from_msg_id(message.msg_id)
                 await self._retry_bad_message(body.bad_msg_id)
+                return
+            if body.error_code in {32, 33}:
+                await self._restart_sequence(body.bad_msg_id)
                 return
             self._fail_pending_for_message(
                 body.bad_msg_id, TransportError(f"bad_msg_notification error_code={body.error_code}")
@@ -1039,6 +1163,8 @@ class MTProtoSender:
         if isinstance(body, RpcResult):
             pending = self._pending.get(body.req_msg_id)
             if pending is not None and not pending.future.done():
+                if body.req_msg_id in pending.initialization_ids and pending.transport is self._transport:
+                    self.connection_initialized = True
                 self._remove_pending(pending, matched_msg_id=body.req_msg_id)
                 pending.future.set_result(body.result)
             return
@@ -1127,13 +1253,14 @@ class MTProtoSender:
         with suppress(asyncio.CancelledError):
             await keepalive_task
 
-    def _remember_sent_message_id(self, msg_id: int) -> None:
+    def _remember_sent_message_id(self, msg_id: int, ack_ids: tuple[int, ...] = ()) -> None:
         """Retain one locally written message ID in a bounded acknowledgement filter.
 
         Args:
-            msg_id: Outgoing message ID accepted by the transport write path.
+            msg_id: Locally allocated outgoing message identifier.
+            ack_ids: Server messages acknowledged by this outgoing message or container.
         """
-        self._sent_message_ids[msg_id] = None
+        self._sent_message_ids[msg_id] = ack_ids
         self._sent_message_ids.move_to_end(msg_id)
         while len(self._sent_message_ids) > _ACK_HISTORY_LIMIT:
             expired, _value = self._sent_message_ids.popitem(last=False)
@@ -1168,6 +1295,31 @@ class MTProtoSender:
                 if not pending.future.done():
                     self._fail_pending_request(pending, exc)
 
+    async def _restart_sequence(self, rejected_id: int) -> None:
+        """Start a new session after Telegram rejects the sequence and reissue only eligible pending calls.
+
+        Args:
+            rejected_id: Rejected local request or container message identifier.
+        """
+        rejected = self._pending.get(rejected_id)
+        async with self._send_lock:
+            pending_requests = self._pending_requests()
+            self.state.reset_session()
+            self.connection_initialized = False
+            self._sent_message_ids.clear()
+            self._acks_received.clear()
+            for pending in pending_requests:
+                self._remove_pending(pending)
+                pending.initialization_ids.clear()
+                pending.sent_items.clear()
+        for pending in pending_requests:
+            if pending.future.done():
+                continue
+            if pending is not rejected and not pending.retry_safe:
+                self._fail_pending_request(pending, _ambiguous_rpc_result(pending))
+            else:
+                await self._retry_request(pending)
+
     async def _retry_bad_message(self, bad_msg_id: int) -> None:
         """Retry a pending request referenced by Telegram's resend/bad-message signal.
 
@@ -1177,11 +1329,22 @@ class MTProtoSender:
         pending = self._pending.get(bad_msg_id)
         if pending is None or pending.future.done():
             return
+        await self._retry_request(pending)
+
+    async def _retry_request(self, pending: PendingRequest) -> None:
+        """Send one protocol-authorized retry, delivering any failure to this request.
+
+        Args:
+            pending: Pending caller whose request Telegram explicitly rejected.
+        """
         if pending.attempts > self._reconnect_attempts:
             self._fail_pending_request(pending, TransportError("message retry limit exceeded"))
             return
         record_metric("sender.bad_message_retries", 1)
-        await self._send_pending(pending)
+        try:
+            await self._send_pending(pending, fail_future_on_error=False)
+        except Exception as exc:
+            self._fail_pending_request(pending, exc)
 
     def _fail_pending_for_message(self, msg_id: int, exc: Exception) -> None:
         """Fail the unresolved request whose current alias is ``msg_id``.
@@ -1282,15 +1445,14 @@ class MTProtoSender:
             self._remove_quick_acks_for_transport(transport)
             await transport.close()
 
-    def _register_quick_ack(self, pending: PendingRequest, payload: bytes, transport: Transport) -> None:
+    def _register_quick_ack(self, pending: PendingRequest, token: int, transport: Transport) -> None:
         """Register a per-attempt quick-ACK token before writing its packet.
 
         Args:
             pending: Request whose callback and receipt state this token tracks.
-            payload: Encrypted bytes used to derive Telegram's ACK token.
+            token: Receipt derived alongside the message key.
             transport: Exact connection that will transmit this attempt.
         """
-        token = quick_ack_token(self.state.auth_key, payload)
         waiter = QuickAckWaiter(
             token=token, pending=pending, sent_at=time.perf_counter(), attempt=pending.attempts, transport=transport
         )
@@ -1429,10 +1591,15 @@ class MTProtoSender:
             delay = self.transport_config.reconnect_backoff_initial
             last_error: Exception | None = None
             for attempt in range(self._reconnect_attempts):
+                if self._closing:
+                    return
                 try:
                     self._transport = await open_transport(
                         self.endpoint, self.transport_config, connector=self._connector
                     )
+                    if self._closing:
+                        await self._close_transport()
+                        return
                     self.connection_initialized = False
                     self._last_connect_time = time.monotonic()
                     record_metric("sender.reconnects", 1, attributes={"attempts": attempt + 1})
@@ -1474,16 +1641,14 @@ def _emit_sender_event(event: str, started: float, *, outcome: str, **fields: ob
         outcome: Result classification controlling metric/log attributes.
         **fields: Additional structured, already-safe event attributes.
     """
+    level = logging.ERROR if outcome == "error" else logging.DEBUG
+    metrics_enabled = get_metrics_sink() is not None
+    if not metrics_enabled and not _LOGGER.isEnabledFor(level):
+        return
     duration_ms = (time.perf_counter() - started) * 1000
-    record_metric(f"{event}.duration", duration_ms, unit="ms", attributes={"outcome": outcome})
-    emit_event(
-        _LOGGER,
-        logging.ERROR if outcome == "error" else logging.DEBUG,
-        event,
-        outcome=outcome,
-        duration_ms=duration_ms,
-        **fields,
-    )
+    if metrics_enabled:
+        record_metric(f"{event}.duration", duration_ms, unit="ms", attributes={"outcome": outcome})
+    emit_event(_LOGGER, level, event, outcome=outcome, duration_ms=duration_ms, **fields)
 
 
 async def _unpack_gzip(body: GzipPacked, *, max_output_size: int) -> bytes:
@@ -1585,6 +1750,11 @@ def _expected_pong_ping_id(body: bytes | object) -> int | None:
     Returns:
         The ping identifier for ``ping`` and ``ping_delay_disconnect`` bodies, otherwise ``None``.
     """
+    if isinstance(body, bytes | bytearray | memoryview) and bytes(body[:4]) not in {
+        b"\xec\x77\xbe\x7a",
+        b"\x8c\x7b\x42\xf3",
+    }:
+        return None
     try:
         decoded = (
             decode_message_body(bytes(body) if isinstance(body, bytearray) else body)

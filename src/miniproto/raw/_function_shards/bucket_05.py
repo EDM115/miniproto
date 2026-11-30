@@ -3,31 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self, cast
+from struct import pack
+from typing import Any, ClassVar, Self
 
+from miniproto.crypto.native import tl_decode_int as decode_int
+from miniproto.crypto.native import tl_decode_long as decode_long
+from miniproto.crypto.native import tl_encode_int as encode_int
+from miniproto.crypto.native import tl_encode_long as encode_long
 from miniproto.raw.base import TLField, TLFlagGroup, TLRequest
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bool,
     decode_bytes,
     decode_constructor_id,
-    decode_double,
-    decode_int,
-    decode_int128,
-    decode_int256,
-    decode_long,
-    decode_object,
     decode_string,
     decode_value,
     decode_vector,
     encode_bool,
     encode_bytes,
     encode_constructor_id,
-    encode_double,
-    encode_int,
-    encode_int128,
-    encode_int256,
-    encode_long,
     encode_string,
     encode_value,
     encode_vector,
@@ -98,9 +92,7 @@ class AuthBindTempAuthKey(TLRequest):
         output = bytearray()
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.perm_auth_key_id))
-        output.extend(encode_long(self.nonce))
-        output.extend(encode_int(self.expires_at))
+        output.extend(pack("<qqi", self.perm_auth_key_id, self.nonce, self.expires_at))
         output.extend(encode_bytes(self.encrypted_message))
         return bytes(output)
 
@@ -470,13 +462,18 @@ class MessagesGetHistory(TLRequest):
         if boxed:
             output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
         output.extend(encode_value("InputPeer", self.peer))
-        output.extend(encode_int(self.offset_id))
-        output.extend(encode_int(self.offset_date))
-        output.extend(encode_int(self.add_offset))
-        output.extend(encode_int(self.limit))
-        output.extend(encode_int(self.max_id))
-        output.extend(encode_int(self.min_id))
-        output.extend(encode_long(self.hash))
+        output.extend(
+            pack(
+                "<iiiiiiq",
+                self.offset_id,
+                self.offset_date,
+                self.add_offset,
+                self.limit,
+                self.max_id,
+                self.min_id,
+                self.hash,
+            )
+        )
         return bytes(output)
 
     @classmethod

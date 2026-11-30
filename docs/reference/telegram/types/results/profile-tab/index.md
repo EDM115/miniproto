@@ -1,6 +1,6 @@
 ---
 title: "Telegram result family: ProfileTab"
-description: "Layer 234 result-family index for 8 canonical constructors returning ProfileTab from tdlib."
+description: "Telegram constructors returning ProfileTab."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.result.ProfileTab"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 result family `ProfileTab`
-
-Selected canonical constructors in this family: 8.
 
 ## Constructors
 

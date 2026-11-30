@@ -22,19 +22,19 @@ Pad and AES-IGE-encrypt one MTProto payload.
 
 **Parameters:**
 
-- **auth_key** (<code>[bytes](#bytes)</code>) – Exactly 256 bytes of authorization-key material.
-- **plaintext** (<code>[BytesLike](#miniproto.crypto.native.BytesLike)</code>) – Unpadded MTProto payload bytes.
-- **client_to_server** (<code>[bool](#bool)</code>) – Uses the client-to-server derivation direction by default.
-- **padding** (<code>[bytes](#bytes) | None</code>) – Optional caller-provided random padding.  If omitted, this wrapper
-obtains the minimum compliant length from ``os.urandom``.
+- **auth_key** (<code>bytes</code>) – Exactly 256 bytes of authorization-key material.
+- **plaintext** (<code>BytesLike</code>) – Unpadded MTProto payload bytes.
+- **client_to_server** (<code>bool</code>) – Uses the client-to-server derivation direction by default.
+- **padding** (<code>bytes | None</code>) – Optional caller-provided random padding.  If omitted, this wrapper
+obtains the minimum compliant length from `os.urandom`.
 
 **Returns:**
 
-- <code>[EncryptedPayload](#miniproto.crypto.mtproto.EncryptedPayload)</code> – The key identifier, message key and encrypted payload components.
+- <code>[EncryptedPayload](/reference/python/miniproto/crypto/mtproto/encryptedpayload/)</code> – The key identifier, message key and encrypted payload components.
 
 **Raises:**
 
-- <code>[ValueError](#ValueError)</code> – If key length, padding length (12 through 1024 bytes) or final
+- <code>ValueError</code> – If key length, padding length (12 through 1024 bytes) or final
 AES block alignment is invalid.
 
-Callers supplying ``padding`` must make it unpredictable. Backend selection follows :mod:`miniproto.crypto.native` and preserves the output format.
+Callers supplying `padding` must make it unpredictable. Backend selection follows :mod:`miniproto.crypto.native` and preserves the output format.

@@ -1,6 +1,6 @@
 ---
 title: "Telegram types: stats"
-description: "Layer 234 index of 6 canonical Telegram types in the stats namespace from tdlib."
+description: "Telegram types in the stats namespace."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,12 +9,9 @@ qualified_name: "telegram.types.stats"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stats"
+layer: 234
 schema_source: "tdlib"
 ---
-
-## Layer 234 stats types
-
-Selected canonical types in this namespace: 6.
 
 ## Declarations
 

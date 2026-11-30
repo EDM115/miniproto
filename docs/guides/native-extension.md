@@ -5,8 +5,6 @@ slug: /guides/native-extension
 generated: false
 ---
 
-# Native extension diagnosis
-
 Miniproto exposes one Python crypto/TL API whether the bundled Rust extension is available or not. The compiled module is `miniproto._native`; `miniproto.crypto.native` selects it when it imports and exposes the required baseline symbols, otherwise public operations use the Python fallback or a mixed dispatch path.
 
 ```python
@@ -28,7 +26,7 @@ else:
 3. Run an offline import and focused tests before assuming that an extension issue is a Telegram transport or credential problem.
 4. For a local editable native build, use the repository's documented command:
 
-```powershell
+```pwsh
 uv run maturin develop
 ```
 
@@ -36,6 +34,6 @@ Operations with installed fallback dependencies can run when the extension is un
 
 ## Session crypto and errors
 
-The session-string layer can request native crypto for specific operations and emits a capability error when a native-only operation is unavailable. The ordinary portable session-string APIs use the available crypto backend. Read [string-session migration](./string-sessions.md) and [session storage and credential handling](../session-security.md) before testing with real authorization state.
+The session-string layer can request native crypto for specific operations and emits a capability error when a native-only operation is unavailable. The ordinary portable session-string APIs use the available crypto backend. Read [string-session migration](./session-security.md#portable-session-strings) and [session storage and credential handling](./session-security.md) before testing with real authorization state.
 
 Native loading should also remain separate from event-loop selection. The event loop may use `uvloop`, `winloop` or the standard library independently of the Rust extension; see [event-loop ownership](./event-loop-ownership.md).

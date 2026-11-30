@@ -7,7 +7,7 @@ language: "rust"
 kind: "method"
 qualified_name: "miniproto_native::transport::TransportCodec::feed_transport_data"
 source_path: "rust/miniproto/src/transport.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L205"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L228"
 aliases: ["miniproto._native.TransportCodec.feed_transport_data"]
 python_visible: true
 ---
@@ -15,13 +15,13 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L205)
+- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L228)
 - Python exposure: `miniproto._native.TransportCodec.feed_transport_data` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
 
 ```rust
-fn feed_transport_data(self: &mut Self, py: _, data: &[u8]) -> _
+fn feed_transport_data(self: &Self, py: _, data: &[u8]) -> _
 ```
 
 ## Arguments
@@ -29,9 +29,7 @@ fn feed_transport_data(self: &mut Self, py: _, data: &[u8]) -> _
 - `py`: The acquired GIL token used to build Python `bytes` and integer events.
 - `data`: Newly received TCP bytes to append to this codec's buffered stream.
 
-## cargo-docs-md rendering
-
-- <span id="transportcodec-feed-transport-data"></span>`fn feed_transport_data(&mut self, py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyAny>>>`
+- <span id="transportcodec-feed-transport-data"></span>`fn feed_transport_data(&self, py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyAny>>>`
 
   Feeds compatibility `feed_transport_data(data)` and returns bytes or integer Python events.
 

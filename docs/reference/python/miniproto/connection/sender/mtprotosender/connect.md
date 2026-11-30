@@ -7,7 +7,7 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.sender.MTProtoSender.connect"
 source_path: "src/miniproto/connection/sender.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L280"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L292"
 aliases: ["miniproto.connection.MTProtoSender.connect"]
 module: "miniproto.connection.sender"
 ---
@@ -26,5 +26,5 @@ before a new connection is attempted.
 
 **Raises:**
 
-- <code>[BaseException](#BaseException)</code> – A remembered fatal receive-loop failure or any error
+- <code>BaseException</code> – A remembered fatal receive-loop failure or any error
 raised while opening the configured transport.

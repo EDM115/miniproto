@@ -1,6 +1,6 @@
 ---
 title: "messages.channelMessages"
-description: "No description provided by the pinned schema."
+description: "Telegram type messages.channelMessages returning messages.Messages."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "messages.channelMessages"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xc776ba4e"
 ---
-
-# `messages.channelMessages`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,15 +28,15 @@ messages.channelMessages#c776ba4e flags:# inexact:flags.1?true pts:int count:int
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| inexact | flags.1?true | flags.1 | — | No description provided by the pinned schema. |
-| pts | int | — | — | No description provided by the pinned schema. |
-| count | int | — | — | No description provided by the pinned schema. |
-| offset_id_offset | flags.2?int | flags.2 | — | No description provided by the pinned schema. |
-| messages | Vector<Message> | — | — | No description provided by the pinned schema. |
-| topics | Vector<ForumTopic> | — | — | No description provided by the pinned schema. |
-| chats | Vector<Chat> | — | — | No description provided by the pinned schema. |
-| users | Vector<User> | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| inexact | flags.1?true | flags.1 | — |  |
+| pts | int | — | — |  |
+| count | int | — | — |  |
+| offset_id_offset | flags.2?int | flags.2 | — |  |
+| messages | Vector<Message> | — | — |  |
+| topics | Vector<ForumTopic> | — | — |  |
+| chats | Vector<Chat> | — | — |  |
+| users | Vector<User> | — | — |  |
 
 ## Flags
 
@@ -56,15 +53,6 @@ from miniproto.raw.types import MessagesChannelMessages
 
 Public access: `miniproto.raw.types.MessagesChannelMessages`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import MessagesChannelMessages
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = MessagesChannelMessages
-```
-
 ## Result family
 
 [`messages.Messages`](/reference/telegram/types/results/messages-messages/)
@@ -75,14 +63,4 @@ constructor_type = MessagesChannelMessages
 - Related constructors: [`messages.messages`](/reference/telegram/types/messages/messages/), [`messages.messagesNotModified`](/reference/telegram/types/messages/messages-not-modified/), [`messages.messagesSlice`](/reference/telegram/types/messages/messages-slice/)
 - Returned by: [`channels.getMessages`](/reference/telegram/functions/channels/get-messages/), [`channels.searchPosts`](/reference/telegram/functions/channels/search-posts/), [`messages.getHistory`](/reference/telegram/functions/messages/get-history/), [`messages.getMessages`](/reference/telegram/functions/messages/get-messages/), [`messages.getPersonalChannelHistory`](/reference/telegram/functions/messages/get-personal-channel-history/), [`messages.getQuickReplyMessages`](/reference/telegram/functions/messages/get-quick-reply-messages/), [`messages.getRecentLocations`](/reference/telegram/functions/messages/get-recent-locations/), [`messages.getReplies`](/reference/telegram/functions/messages/get-replies/), [`messages.getRichMessage`](/reference/telegram/functions/messages/get-rich-message/), [`messages.getSavedHistory`](/reference/telegram/functions/messages/get-saved-history/), [`messages.getScheduledHistory`](/reference/telegram/functions/messages/get-scheduled-history/), [`messages.getScheduledMessages`](/reference/telegram/functions/messages/get-scheduled-messages/), [`messages.getUnreadMentions`](/reference/telegram/functions/messages/get-unread-mentions/), [`messages.getUnreadPollVotes`](/reference/telegram/functions/messages/get-unread-poll-votes/), [`messages.getUnreadReactions`](/reference/telegram/functions/messages/get-unread-reactions/), [`messages.search`](/reference/telegram/functions/messages/search/), [`messages.searchGlobal`](/reference/telegram/functions/messages/search-global/), [`messages.searchSentMedia`](/reference/telegram/functions/messages/search-sent-media/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

@@ -1,6 +1,6 @@
 ---
 title: "messages.sendEncryptedFile"
-description: "No description provided by the pinned schema."
+description: "Telegram function messages.sendEncryptedFile returning messages.SentEncryptedMessage."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "messages.sendEncryptedFile"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0x5559481d"
 ---
-
-# `messages.sendEncryptedFile`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,12 +28,12 @@ messages.sendEncryptedFile#5559481d flags:# silent:flags.0?true peer:InputEncryp
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| silent | flags.0?true | flags.0 | — | No description provided by the pinned schema. |
-| peer | InputEncryptedChat | — | — | No description provided by the pinned schema. |
-| random_id | long | — | — | No description provided by the pinned schema. |
-| data | bytes | — | — | No description provided by the pinned schema. |
-| file | InputEncryptedFile | — | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| silent | flags.0?true | flags.0 | — |  |
+| peer | InputEncryptedChat | — | — |  |
+| random_id | long | — | — |  |
+| data | bytes | — | — |  |
+| file | InputEncryptedFile | — | — |  |
 
 ## Flags
 
@@ -51,15 +48,6 @@ from miniproto.raw.functions import MessagesSendEncryptedFile
 ```
 
 Public access: `miniproto.raw.functions.MessagesSendEncryptedFile`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import MessagesSendEncryptedFile
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = MessagesSendEncryptedFile
-```
 
 ## Result family
 
@@ -96,14 +84,4 @@ Known selected constructors: [`messages.sentEncryptedFile`](/reference/telegram/
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

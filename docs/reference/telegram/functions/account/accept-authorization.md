@@ -1,6 +1,6 @@
 ---
 title: "account.acceptAuthorization"
-description: "No description provided by the pinned schema."
+description: "Telegram function account.acceptAuthorization returning Bool."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "account.acceptAuthorization"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xf3ed4c73"
 ---
-
-# `account.acceptAuthorization`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,11 +28,11 @@ account.acceptAuthorization#f3ed4c73 bot_id:long scope:string public_key:string 
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| bot_id | long | — | — | No description provided by the pinned schema. |
-| scope | string | — | — | No description provided by the pinned schema. |
-| public_key | string | — | — | No description provided by the pinned schema. |
-| value_hashes | Vector<SecureValueHash> | — | — | No description provided by the pinned schema. |
-| credentials | SecureCredentialsEncrypted | — | — | No description provided by the pinned schema. |
+| bot_id | long | — | — |  |
+| scope | string | — | — |  |
+| public_key | string | — | — |  |
+| value_hashes | Vector<SecureValueHash> | — | — |  |
+| credentials | SecureCredentialsEncrypted | — | — |  |
 
 ## Python binding
 
@@ -44,15 +41,6 @@ from miniproto.raw.functions import AccountAcceptAuthorization
 ```
 
 Public access: `miniproto.raw.functions.AccountAcceptAuthorization`.
-
-## Class reference
-
-```python
-from miniproto.raw.functions import AccountAcceptAuthorization
-
-# Refer to the raw request class without constructing it or calling Telegram
-request_type = AccountAcceptAuthorization
-```
 
 ## Result family
 
@@ -85,14 +73,4 @@ Known selected constructors: [`boolFalse`](/reference/telegram/types/base/bool-f
 
 - user only
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)

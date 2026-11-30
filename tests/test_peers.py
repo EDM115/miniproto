@@ -21,6 +21,7 @@ from miniproto import (
     UserIdentity,
     event_loop,
 )
+from miniproto.errors import NotFound
 from miniproto.peers import PeerCache, _find_username_entry, _merge_entries, _raw_usernames
 from miniproto.raw import functions, types
 from miniproto.session.models import PeerCacheEntry, UpdateState, session_record_from_mapping, session_record_to_mapping
@@ -342,6 +343,62 @@ def test_min_user_and_channel_entities_do_not_poison_cached_access_hashes() -> N
     run(scenario())
 
 
+def test_min_username_resolves_remotely_and_invite_urls_stay_out_of_username_lookup() -> None:
+    async def scenario() -> None:
+        requests: list[str] = []
+
+        async def remote(request: object) -> object:
+            assert isinstance(request, functions.ContactsResolveUsername)
+            requests.append(request.username)
+            return types.ContactsResolvedPeer(
+                peer=types.PeerUser(user_id=71), users=(types.User(id=71, username="alice", access_hash=88),), chats=()
+            )
+
+        cache = PeerCache(ClientConfig(api_id=1, api_hash="offline"), InMemorySessionStorage(), remote)
+        await cache.remember_raw_entities(types.User(id=71, username="alice", min=True))
+        for reference in ("https://t.me/alice?start=hello", "t.me/s/Alice/33"):
+            assert await cache.resolve_input_peer(reference) == types.InputPeerUser(user_id=71, access_hash=88)
+        for invite in ("t.me/joinchat/abcdef", "https://t.me/+abc123", "t.me/c/100/34"):
+            with pytest.raises(NotFound):
+                await cache.resolve_peer(invite)
+        assert requests == ["alice"]
+
+    run(scenario())
+
+
+def test_forbidden_channel_preserves_aliases_and_stale_observations_preserve_hash() -> None:
+    async def scenario() -> None:
+        storage = InMemorySessionStorage(
+            SessionRecord(peers=(PeerCacheEntry(id=19, kind="channel", access_hash=21, username="retained"),))
+        )
+        cache = PeerCache(ClientConfig(api_id=1, api_hash="offline"), storage, lambda _: ())
+        await cache.remember_raw_entities(types.ChannelForbidden(id=19, access_hash=22, title="closed"))
+        assert await cache.resolve_peer("@retained") == Peer(id=19, kind="channel", access_hash=22)
+        latest = session_record_from_mapping(await storage.load() or {}).peers[0]
+        earlier = PeerCacheEntry(
+            id=19, kind="channel", access_hash=3, username="previous", updated_at=latest.updated_at - timedelta(days=1)
+        )
+        assert merge_peer_entry(latest, earlier) == latest
+
+    run(scenario())
+
+
+def test_legacy_duplicate_self_and_user_rows_resolve_to_one_account() -> None:
+    async def scenario() -> None:
+        old = PeerCacheEntry(id=72, kind="self", access_hash=8, username="alice")
+        newer = PeerCacheEntry(id=72, kind="user", phone="+15551001", updated_at=old.updated_at + timedelta(seconds=1))
+        storage = InMemorySessionStorage(SessionRecord(peers=(old, newer)))
+        cache = PeerCache(ClientConfig(api_id=1, api_hash="offline"), storage, lambda _: ())
+        expected = Peer(id=72, kind="self", access_hash=8)
+        assert await cache.resolve_peer(Peer(id=72, kind="user")) == expected
+        assert await cache.resolve_peer("+15551001") == expected
+        await cache.remember_raw_entities(types.User(id=45, access_hash=99))
+        saved = session_record_from_mapping(await storage.load() or {})
+        assert [(peer.id, peer.kind) for peer in saved.peers] == [(72, "self"), (45, "user")]
+
+    run(scenario())
+
+
 def test_resolve_numeric_peer_seeds_dialog_cache_when_missing() -> None:
     async def scenario() -> None:
         storage = storage_with_record()
@@ -413,8 +470,8 @@ def test_numeric_index_preserves_duplicate_kind_and_self_precedence() -> None:
             )
         )
         cache = PeerCache(ClientConfig(api_id=1, api_hash="hash"), storage, lambda _: ())
-        assert await cache.resolve_peer(7) == Peer(id=7, kind="self", access_hash=70)
-        assert await cache.resolve_peer(Peer(id=7, kind="user")) == Peer(id=7, kind="user", access_hash=71)
+        assert await cache.resolve_peer(7) == Peer(id=7, kind="self", access_hash=71)
+        assert await cache.resolve_peer(Peer(id=7, kind="user")) == Peer(id=7, kind="self", access_hash=71)
         assert await cache.resolve_peer(-7) == Peer(id=7, kind="chat")
         assert await cache.resolve_peer(-1_000_000_000_007) == Peer(id=7, kind="channel", access_hash=72)
 
@@ -599,11 +656,11 @@ def test_same_id_self_then_user_incremental_merge_matches_canonical_order() -> N
         loaded = await storage.load()
         assert loaded is not None
         record = session_record_from_mapping(loaded)
-        assert tuple((entry.kind, entry.id) for entry in record.peers) == (("self", 7), ("user", 7))
-        assert await cache.resolve_peer("@shared") == Peer(id=7, kind="self", access_hash=70)
-        assert await cache.resolve_peer("+12025550100") == Peer(id=7, kind="self", access_hash=70)
-        assert await cache.resolve_peer(7) == Peer(id=7, kind="self", access_hash=70)
-        assert await cache.resolve_peer(Peer(id=7, kind="user")) == Peer(id=7, kind="user", access_hash=71)
+        assert tuple((entry.kind, entry.id) for entry in record.peers) == (("self", 7),)
+        assert await cache.resolve_peer("@shared") == Peer(id=7, kind="self", access_hash=71)
+        assert await cache.resolve_peer("+12025550100") == Peer(id=7, kind="self", access_hash=71)
+        assert await cache.resolve_peer(7) == Peer(id=7, kind="self", access_hash=71)
+        assert await cache.resolve_peer(Peer(id=7, kind="user")) == Peer(id=7, kind="self", access_hash=71)
         assert cache.index_stats["rebuilds"] == warm["rebuilds"]
         assert cache.index_stats["canonical_tuple_visits"] == warm["canonical_tuple_visits"]
 
@@ -1030,7 +1087,7 @@ def test_partial_confirmation_only_refreshes_the_aliases_actually_observed(monke
     old = datetime(2026, 10, 12, 12, tzinfo=UTC)
     first = old + timedelta(days=2)
     second = first + timedelta(hours=1)
-    current = PeerCacheEntry(id=71, kind="user", username="Primary", updated_at=old, raw={"_miniproto_complete": True, "usernames": ["Secondary"]})
+    current = PeerCacheEntry(id=71, kind="user", access_hash=700, username="Primary", updated_at=old, raw={"_miniproto_complete": True, "usernames": ["Secondary"]})
     primary = merge_peer_entry(current, PeerCacheEntry(id=71, kind="user", username="PRIMARY", updated_at=first))
     assert primary.username_observed_at == {"primary": first, "secondary": old}
     assert primary.updated_at == first
@@ -1055,7 +1112,7 @@ def test_partial_confirmation_only_refreshes_the_aliases_actually_observed(monke
 
         storage = InMemorySessionStorage(SessionRecord(peers=(primary,)))
         cache = PeerCache(ClientConfig(api_id=1, api_hash="offline"), storage, remote)
-        assert await cache.resolve_peer("@primary") == Peer(id=71, kind="user")
+        assert await cache.resolve_peer("@primary") == Peer(id=71, kind="user", access_hash=700)
         assert await cache.resolve_peer("@secondary") == Peer(id=99, kind="user", access_hash=990)
         assert requests == ["secondary"]
 

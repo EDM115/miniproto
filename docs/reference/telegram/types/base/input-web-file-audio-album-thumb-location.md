@@ -1,6 +1,6 @@
 ---
 title: "inputWebFileAudioAlbumThumbLocation"
-description: "No description provided by the pinned schema."
+description: "Telegram type inputWebFileAudioAlbumThumbLocation returning InputWebFileLocation."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,13 +9,10 @@ qualified_name: "inputWebFileAudioAlbumThumbLocation"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
+layer: 234
 schema_source: "tdlib"
 constructor_id: "0xf46fe924"
 ---
-
-# `inputWebFileAudioAlbumThumbLocation`
-
-No description provided by the pinned schema.
 
 ## Signature
 
@@ -31,11 +28,11 @@ inputWebFileAudioAlbumThumbLocation#f46fe924 flags:# small:flags.2?true document
 
 | Name | Type | Flag | Default | Description |
 | --- | --- | --- | --- | --- |
-| flags | # | flag word | — | No description provided by the pinned schema. |
-| small | flags.2?true | flags.2 | — | No description provided by the pinned schema. |
-| document | flags.0?InputDocument | flags.0 | — | No description provided by the pinned schema. |
-| title | flags.1?string | flags.1 | — | No description provided by the pinned schema. |
-| performer | flags.1?string | flags.1 | — | No description provided by the pinned schema. |
+| flags | # | flag word | — |  |
+| small | flags.2?true | flags.2 | — |  |
+| document | flags.0?InputDocument | flags.0 | — |  |
+| title | flags.1?string | flags.1 | — |  |
+| performer | flags.1?string | flags.1 | — |  |
 
 ## Flags
 
@@ -54,15 +51,6 @@ from miniproto.raw.types import InputWebFileAudioAlbumThumbLocation
 
 Public access: `miniproto.raw.types.InputWebFileAudioAlbumThumbLocation`.
 
-## Class reference
-
-```python
-from miniproto.raw.types import InputWebFileAudioAlbumThumbLocation
-
-# Refer to the raw constructor class without constructing it or calling Telegram
-constructor_type = InputWebFileAudioAlbumThumbLocation
-```
-
 ## Result family
 
 [`InputWebFileLocation`](/reference/telegram/types/results/input-web-file-location/)
@@ -73,14 +61,4 @@ constructor_type = InputWebFileAudioAlbumThumbLocation
 - Related constructors: [`inputWebFileGeoPointLocation`](/reference/telegram/types/base/input-web-file-geo-point-location/), [`inputWebFileLocation`](/reference/telegram/types/base/input-web-file-location/)
 - Accepted by: [`upload.getWebFile`](/reference/telegram/functions/upload/get-web-file/)
 
-## Provenance
-
-- structural source: `tdlib`
-- canonical schema: https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
-- prose merge precedence: TDLib → Telegram Desktop → Core JSON
-- source note: Canonical structure is the pinned TDLib telegram_api.tl; Layer 234 comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.
-
-## Source-diff notes
-
-- tdlib_vs_core: changed_count=77; core_only_count=18; overlap_count=2338; tdlib_only_count=307
-- tdlib_vs_tdesktop: changed_count=0; overlap_count=2634; tdesktop_only=null; tdlib_only=accessPointRule, bots.setBotSettings, help.configSimple, inputPeerPhotoFileLocationLegacy, inputStickerSetThumbLegacy, invokeWithApnsSecretPrefix, invokeWithBusinessConnectionPrefix, invokeWithGooglePlayIntegrityPrefix, invokeWithReCaptchaPrefix, ipPort, ipPortSecret
+[Schema sources](/reference/telegram/#provenance)
