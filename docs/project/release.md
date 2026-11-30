@@ -23,14 +23,14 @@ The steps below describe a reusable release procedure. They do not report the cu
 
 `.github/workflows/build-wheels.yml`, named **Build release artifacts**, runs only through `workflow_dispatch`. One successful run produces:
 
-- 24 native wheels: CPython 3.13, 3.14 and free-threaded 3.14t across Linux glibc/musl, Windows and macOS on x86-64 and ARM64.
+- 40 native wheels for standard CPython 3.13, 3.14 and 3.15 and free-threaded CPython 3.14t and 3.15t across Linux glibc/musl, Windows and macOS on x86-64 and ARM64.
 - One Python source distribution, `miniproto-<version>.tar.gz`.
 - One platform-independent Cargo source package, `miniproto-<version>.crate`.
-- `SHA256SUMS` and `release-manifest.json`, generated only after all 26 distributions pass filename, embedded metadata, count, ABI and platform-coverage validation.
+- `SHA256SUMS` and `release-manifest.json`, generated only after all 42 distributions pass filename, embedded metadata, count, ABI and platform-coverage validation.
 
 Every distribution and both sidecars receive a GitHub artifact attestation in the build workflow. The Cargo package is built once in an isolated `CARGO_TARGET_DIR`; the wheel matrix already compiles and exercises the native extension on all eight platform targets, so the release workflow does not perform a redundant standalone Cargo target matrix.
 
-`.github/workflows/publish-release.yml`, named **Publish release**, accepts an exact build run ID and version. Its verification job requires a successful `workflow_dispatch` run of the expected build workflow in `EDM115/miniproto`, checks that the source commit is reachable from `master`, checks Python/Cargo/archive versions, validates all checksums and expected files and verifies every GitHub attestation against the expected signer workflow and source commit. Only then do isolated jobs create a populated draft GitHub release, publish the Cargo package through crates.io Trusted Publishing, compare the downloaded registry crate byte-for-byte with the attested candidate, publish the 25 Python distributions through PyPI Trusted Publishing and optionally make the already-populated GitHub release public.  
+`.github/workflows/publish-release.yml`, named **Publish release**, accepts an exact build run ID and version. Its verification job requires a successful `workflow_dispatch` run of the expected build workflow in `EDM115/miniproto`, checks that the source commit is reachable from `master`, checks Python/Cargo/archive versions, validates all checksums and expected files and verifies every GitHub attestation against the expected signer workflow and source commit. Only then do isolated jobs create a populated draft GitHub release, publish the Cargo package through crates.io Trusted Publishing, compare the downloaded registry crate byte-for-byte with the attested candidate, publish the 41 Python distributions through PyPI Trusted Publishing and optionally make the already-populated GitHub release public.  
 The GitHub release title comes from the first `##` heading in the verified source commit's `CHANGELOG.md`, with inline Markdown formatting removed. For example, ``## `v0.1.0` - First Alpha release`` becomes `v0.1.0 - First Alpha release`. The notes contain everything below that heading until the next `##` heading or EOF, preserving Markdown and ignoring heading-like text inside fenced code blocks. The release tag still comes from the exact `version` input, independently of the changelog title.
 
 There is no transaction spanning all three services. The chosen order keeps the GitHub release as a draft until both registries succeed:
@@ -161,7 +161,7 @@ foreach ($file in Get-ChildItem $candidate -File) {
 }
 ```
 
-A candidate is complete only when it contains exactly 24 wheels, one Python sdist, one Cargo package, `SHA256SUMS` and `release-manifest.json`. Do not combine wheels from one run with a source package or sidecar from another run.
+A candidate is complete only when it contains exactly 40 wheels, one Python sdist, one Cargo package, `SHA256SUMS` and `release-manifest.json`. Do not combine wheels from one run with a source package or sidecar from another run.
 
 ## Publish the verified run remotely
 
@@ -198,7 +198,7 @@ Do not manually publish the draft GitHub release if either registry job failed. 
 
 The supported release path is GitHub OIDC Trusted Publishing. A local token publication is reserved for bootstrap or recovery because it loses the workflow identity and normal automatic PyPI publication attestations.
 
-Select only the 24 wheels and Python sdist, then run a non-mutating upload check:
+Select the 40 wheels and Python sdist for the non-mutating upload check:
 
 ```pwsh
 $pypiArtifacts = @(
@@ -206,8 +206,8 @@ $pypiArtifacts = @(
         Where-Object { $_.Extension -eq ".whl" -or $_.Name -eq "miniproto-$version.tar.gz" }
 )
 
-if ($pypiArtifacts.Count -ne 25) {
-    throw "Expected 24 wheels and one Python sdist, found $($pypiArtifacts.Count)"
+if ($pypiArtifacts.Count -ne 41) {
+    throw "Expected 40 wheels and one Python sdist, found $($pypiArtifacts.Count)"
 }
 
 uv publish --dry-run $pypiArtifacts.FullName
@@ -295,7 +295,7 @@ gh release view $tag `
   --json tagName,targetCommitish,isDraft,isPrerelease,isLatest,isImmutable,url,assets
 
 $postRelease = ".tmp/post-release-$version"
-uv venv --python 3.14 $postRelease
+uv venv --python 3.15 $postRelease
 $python = Join-Path $postRelease "Scripts/python.exe"
 uv pip install --python $python "miniproto==$version"
 & $python -I -c 'import importlib.metadata as m; import miniproto; from miniproto import _native; assert m.version("miniproto") == "0.1.1"; assert _native.native_available(); print(m.version("miniproto"))'
@@ -305,7 +305,7 @@ cargo info "miniproto@$version"
 
 On Linux or macOS, use `$postRelease/bin/python` for the clean PyPI import. Download the GitHub assets into a new directory, using authenticated access for a retained draft, verify `SHA256SUMS` and `release-manifest.json` with `miniproto-release-artifacts verify`, then run `gh attestation verify` with `.github/workflows/build-wheels.yml` as the signer.
 
-Confirm that PyPI lists exactly 24 wheels and one sdist. Confirm that crates.io serves the `.crate` bytes already checked by the publisher. Confirm that the GitHub release state matches the dispatch inputs: `keep_draft=true` leaves a draft, `prerelease=true` marks a prerelease without Latest, and both defaults produce a public Latest release. Its tag must target the verified build SHA and it must contain all 28 assets. If any surface disagrees, stop announcing the release, package versions and immutable release assets cannot be overwritten.
+Confirm that PyPI lists exactly 40 wheels and one sdist. Confirm that crates.io serves the `.crate` bytes already checked by the publisher. Confirm that the GitHub release state matches the dispatch inputs: `keep_draft=true` leaves a draft, `prerelease=true` marks a prerelease without Latest, and both defaults produce a public Latest release. Its tag must target the verified build SHA and it must contain all 44 assets. Package versions and immutable release assets cannot be overwritten, so investigate any mismatch before announcing the release.
 
 ## Continuous versus authoritative artifacts
 

@@ -4,6 +4,14 @@
 
 <img src="docs-site/src/assets/brand/mark.svg" width="192" height="192" alt="miniproto logo">
 
+[![PyPI version](https://img.shields.io/pypi/v/miniproto?logo=pypi&logoColor=white)](https://pypi.org/project/miniproto/)
+[![CPython 3.13 through 3.15](https://img.shields.io/badge/CPython-3.13%E2%80%933.15-3776AB?logo=python&logoColor=white)](#install)
+[![PyPI Downloads](https://static.pepy.tech/personalized-badge/miniproto?period=total&units=INTERNATIONAL_SYSTEM&left_color=GREY&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/miniproto)
+[![crates.io version](https://img.shields.io/crates/v/miniproto?logo=rust&logoColor=white)](https://crates.io/crates/miniproto)
+[![Documentation](https://img.shields.io/badge/docs-read_online-04474C)](https://miniproto.edm115.dev/)
+[![MIT license](https://img.shields.io/badge/license-MIT-C7F406)](LICENSE)
+[![Most recent CI status on master](https://github.com/EDM115/miniproto/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/EDM115/miniproto/actions/workflows/ci.yml?query=branch%3Amaster)
+
 </div>
 
 `miniproto` is an async-first Telegram MTProto client for Python. It includes authorization, encrypted sessions, raw API bindings, updates, peers, messages and bounded media transfers. A bundled Rust/PyO3 extension accelerates selected hot paths where benchmarks show a benefit.  
@@ -25,7 +33,7 @@ python -m pip install miniproto
 
 For development from a source checkout, follow the [installation guide](https://miniproto.edm115.dev/start/installation/).
 
-The package requires Python 3.13+. Release automation targets normal CPython 3.13 and 3.14 plus free-threaded CPython 3.14t, with native wheels for Linux glibc/musl, Windows and macOS on x86-64 and ARM64. CPython 3.13t and ARMv7 are not supported.
+The package requires Python 3.13+. Release automation targets standard CPython 3.13, 3.14 and 3.15 plus free-threaded CPython 3.14t and 3.15t, with native wheels for Linux glibc/musl, Windows and macOS on x86-64 and ARM64. Windows ARM64 and Intel macOS use the bundled Rust crypto backend. CPython 3.13t and ARMv7 are not supported.
 
 ## Minimal in-memory quickstart
 
@@ -129,7 +137,7 @@ Uploads and downloads use bounded request windows and shared byte-weighted sched
 ## Sessions, native code and fallbacks
 
 Native miniproto session strings can be exported as a checksummed bearer value or protected with Scrypt and AES-256-GCM. Telethon v1 and Pyrogram compatibility formats are supported with explicitly lossy field mappings. Treat every session string as a credential. Plain strings act as bearer credentials, while protected strings require their passphrase to import.  
-The private `miniproto._native` extension accelerates cryptography, MTProto envelopes, transport framing, TL and session operations. Public wrappers select each capability independently, and Python implementations cover supported fallback paths. Protected-session AES and Scrypt use `cryptography` when the native capability is unavailable. Windows ARM64 excludes `cryptography` from base dependencies, so those operations require native support there unless you install `cryptography` separately. See [Performance and benchmarks](https://miniproto.edm115.dev/guides/performance-and-benchmarks/) for reproducible commands and result interpretation. Local timings do not predict Telegram throughput for every account or network.
+The private `miniproto._native` extension accelerates cryptography, MTProto envelopes, transport framing, TL and session operations. Public wrappers select each capability independently, and Python implementations cover supported fallback paths. Protected-session AES and Scrypt can fall back to `cryptography` where it is installed. The bundled Rust backend provides these operations on Windows ARM64 and Intel macOS. See [Performance and benchmarks](https://miniproto.edm115.dev/guides/performance-and-benchmarks/) for reproducible commands and result interpretation. Local timings do not predict Telegram throughput for every account or network.
 
 ## `miniproto` and `mpgram`
 

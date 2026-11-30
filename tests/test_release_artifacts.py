@@ -123,7 +123,7 @@ def _release_fixture(root: Path, version: str = "0.1.0") -> Path:
         "macosx_10_12_x86_64",
         "macosx_11_0_arm64",
     )
-    for abi in ("cp313-cp313", "cp314-cp314", "cp314-cp314t"):
+    for abi in ("cp313-cp313", "cp314-cp314", "cp314-cp314t", "cp315-cp315", "cp315-cp315t"):
         for platform in platforms:
             _write_wheel(root / f"miniproto-{version}-{abi}-{platform}.whl", version)
     _write_sdist(root / f"miniproto-{version}.tar.gz", version)
@@ -156,7 +156,7 @@ def _manifest_kwargs(artifacts: Path, output: Path) -> dict[str, object]:
 
 
 def test_manifest_records_and_verifies_the_complete_release_candidate(tmp_path: Path) -> None:
-    """The build manifest must bind all 24 wheels and both source packages."""
+    """The build manifest must bind all 40 wheels and both source packages."""
     module = _release_artifacts_module()
     artifacts = _release_fixture(tmp_path / "artifacts")
     output = tmp_path / "manifest"
@@ -167,8 +167,8 @@ def test_manifest_records_and_verifies_the_complete_release_candidate(tmp_path: 
     assert manifest["schema_version"] == 1
     assert manifest["version"] == "0.1.0"
     assert manifest["tag"] == "v0.1.0"
-    assert manifest["counts"] == {"crate": 1, "sdist": 1, "wheel": 24}
-    assert len(manifest["artifacts"]) == 26
+    assert manifest["counts"] == {"crate": 1, "sdist": 1, "wheel": 40}
+    assert len(manifest["artifacts"]) == 42
     assert [item["name"] for item in manifest["artifacts"]] == sorted(item["name"] for item in manifest["artifacts"])
     expected_checksum_lines = [f"{item['sha256']}  {item['name']}" for item in manifest["artifacts"]]
     assert checksums_path.read_text(encoding="utf-8").splitlines() == expected_checksum_lines
@@ -187,7 +187,7 @@ def test_manifest_records_and_verifies_the_complete_release_candidate(tmp_path: 
     )
     assert verified == manifest
     summary = release_summary(manifest_path)
-    assert "24 wheels" in summary
+    assert "40 wheels" in summary
     assert all(item["name"] in summary for item in manifest["artifacts"])
 
 

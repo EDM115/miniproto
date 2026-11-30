@@ -12,7 +12,7 @@ generated: false
 | Area                       | Value                                                                                                                        | Evidence                                               |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Public implementation      | Python package with a `src/` layout                                                                                          | `pyproject.toml`, `src/miniproto/__init__.py`          |
-| Python runtime             | CPython 3.13+; CI covers 3.13, 3.14 and GIL-disabled 3.14t                                                                  | `pyproject.toml`, `.github/workflows/ci.yml`           |
+| Python runtime             | CPython 3.13+ with CI coverage for standard 3.13, 3.14 and 3.15 and GIL-disabled 3.14t and 3.15t                              | `pyproject.toml`, `.github/workflows/ci.yml`           |
 | Native runtime             | Rust 2024 edition, minimum Rust 1.100, compiled as the `miniproto_native` `cdylib`                                            | `rust/miniproto/Cargo.toml`                            |
 | Python build system        | Maturin/PyO3 mixed Python-Rust package                                                                                       | `pyproject.toml`, `rust/miniproto/Cargo.toml`          |
 | Package managers           | `uv` for Python, Cargo for Rust, the current pnpm 12 release for the site                                                    | `uv.lock`, `Cargo.lock`, `docs-site/package.json`      |
@@ -26,7 +26,7 @@ The Python API is the supported product surface. The Rust crate is packaged prim
 
 | Dependency                                   | Version policy                                                            | Role                                                      | Evidence                                        |
 | -------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------- |
-| `cryptography`                               | 50.0.2 in the current lock, excluded on Windows ARM64                     | AES/Scrypt fallback where installed and CFFI dependency   | `pyproject.toml`, `uv.lock`                    |
+| `cryptography`                               | 50.0.2 in the current lock, excluded on Windows ARM64 and Intel macOS     | AES/Scrypt fallback where installed and CFFI dependency   | `pyproject.toml`, `uv.lock`                    |
 | `uvloop`                                     | 0.23.0 in the current lock on Linux/macOS                                 | Optional optimized asyncio loop selected lazily           | `pyproject.toml`, `uv.lock`, `src/miniproto/event_loop.py` |
 | `winloop`                                    | 0.8.4 in the current lock on Windows                                      | Optional optimized asyncio loop selected lazily           | `pyproject.toml`, `uv.lock`, `src/miniproto/event_loop.py` |
 | PyO3                                         | `~0.30.1` with experimental async support                                 | Python extension bindings and free-threaded compatibility | `rust/miniproto/Cargo.toml`                     |

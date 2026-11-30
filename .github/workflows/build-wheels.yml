@@ -23,16 +23,19 @@ jobs:
       matrix:
         python:
           - python-version: "3.13"
-            interpreter: python3.13
             abi: cp313-cp313
             free-threaded: false
           - python-version: "3.14"
-            interpreter: python3.14
             abi: cp314-cp314
             free-threaded: false
           - python-version: "3.14t"
-            interpreter: python3.14t
             abi: cp314-cp314t
+            free-threaded: true
+          - python-version: "3.15"
+            abi: cp315-cp315
+            free-threaded: false
+          - python-version: "3.15t"
+            abi: cp315-cp315t
             free-threaded: true
         platform:
           - libc: glibc
@@ -81,7 +84,7 @@ jobs:
           manylinux: ${{ matrix.platform.compatibility }}
           container: ${{ matrix.platform.container }}
           rust-toolchain: "1.100.1"
-          args: --release --locked --compatibility pypi -i ${{ matrix.python.interpreter }} --out dist
+          args: --release --locked --compatibility pypi -i /opt/python/${{ matrix.python.abi }}/bin/python --out dist
 
       - name: Install and exercise wheel in its target Linux container
         shell: bash
@@ -123,6 +126,10 @@ jobs:
             free-threaded: false
           - python-version: "3.14t"
             free-threaded: true
+          - python-version: "3.15"
+            free-threaded: false
+          - python-version: "3.15t"
+            free-threaded: true
         platform:
           - platform: windows
             arch: x86_64
@@ -141,7 +148,7 @@ jobs:
             runner: macos-15-intel
             python-architecture: x64
             target: x86_64-apple-darwin
-            expect-cryptography: "true"
+            expect-cryptography: "false"
           - platform: macos
             arch: aarch64
             runner: macos-15

@@ -59,7 +59,7 @@ These seven leads came from source inspection. The unchecked items remain open q
 ## Alpha scope
 
 - [ ] Confirm the candidate version, the Alpha classifier, compatibility warning and specified breaking changes. Python and Cargo versions must match. The Cargo package currently contains the PyO3 `cdylib`, a supported external Rust library API remains deferred.
-- [ ] Confirm Python 3.13, 3.14 and 3.14t on the declared x86-64/ARM64 targets, with 3.13t and ARMv7 excluded. Windows ARM64 omits base `cryptography` and requires native capabilities for applicable AES/Scrypt operations.
+- [ ] Confirm standard CPython 3.13, 3.14 and 3.15 and free-threaded CPython 3.14t and 3.15t on the declared x86-64 and ARM64 targets. Windows ARM64 and Intel macOS rely on the native backend for AES and Scrypt.
 - [ ] Preserve or specify changes to the documented lifecycle and data contracts: local authorization flags, storage closure on disconnect, competing update iterators, application-owned shutdown, persistence before application side effects, borrowed cache ownership and separate transfer/cache/output memory budgets. Keep the media rollback and running-thread assembly limits in [the media guide](../media.md).
 - [ ] Preserve the requested published Alpha installation wording and `master`-tracking documentation. Verify public registry and deployed-site state at the publication boundary.
 
@@ -159,17 +159,17 @@ gh pr checks 4 --repo $repository
 gh api "repos/$repository/actions/runs/$runId" --jq '{id: .id, attempt: .run_attempt, headSha: .head_sha, event: .event, status: .status, conclusion: .conclusion, url: .html_url}'
 ```
 
-- [ ] **Require candidate CI.** Inspect Ubuntu Python 3.13/3.14/3.14t quality/stress with live disabled, separate GIL-disabled native/dependency/threaded acceptance, Rust checks and all 12 benchmark platform/ABI cells. Ordinary CI's sdist validates continuous source packaging, release input comes from the manual build workflow.
+- [ ] **Require candidate CI.** Inspect Ubuntu quality and stress checks for CPython 3.13, 3.14, 3.14t, 3.15 and 3.15t with live tests disabled. Review the separate GIL-disabled acceptance results, Rust checks and all 24 benchmark lanes. Ordinary CI validates source packaging, and the manual build workflow produces release distributions.
 - [ ] **Require candidate documentation evidence.** Inspect frozen reference/site/browser/static validation under `/miniproto` and the SHA-labelled portable artifact. PR jobs build only. Master push and every manual docs dispatch deploy to `gh-pages`, including a selected non-master ref. Obtain publication authorization before using manual dispatch.
-- [ ] **Obtain all 24 wheel lanes from one manual build.** Record source SHA/ref, run ID/attempt/event, result and artifact expiry. Each wheel must install and execute on its intended runner/container. Inspect GIL/native/dependency/protected-session/threaded-output/entry-point evidence. Record emulated Linux ARM64 container execution separately from native hardware. Rebuild when the intended release SHA changes.
+- [ ] **Obtain all 40 wheels from one manual build.** Record source SHA/ref, run ID/attempt/event, result and artifact expiry. Each wheel must install and execute on its intended runner or container. Inspect GIL/native/dependency/protected-session/threaded-output/entry-point evidence. Record emulated Linux ARM64 container execution separately from native hardware. Rebuild when the intended release SHA changes.
 
 | Targets per ABI | Coverage |
 | --- | --- |
 | Linux glibc and Linux musl | x86-64 and ARM64 each |
 | Windows and macOS | x86-64 and ARM64 each |
-| `cp313-cp313`, `cp314-cp314`, `cp314-cp314t` | Eight targets each, 24 wheels |
+| `cp313-cp313`, `cp314-cp314`, `cp314-cp314t`, `cp315-cp315`, `cp315-cp315t` | Eight targets each, 40 wheels |
 
-- [ ] **Verify candidate files and provenance.** Require 24 wheels, one sdist and one crate, plus `SHA256SUMS` and `release-manifest.json`: 26 distributions, 28 files and 25 Python distributions. Checksums cover the 26 distributions. Verify attestations for all 28 files, including sidecars. Require eight distinct platform tags per ABI, with the same tag set across all three ABIs. Compare them with the intended lane table and inspect metadata, license, typing, schema and tool resources. The validator enforces counts/tag-set equality rather than every semantic target or payload field. Inspect manifest `source_ref` against the selected build ref separately. The verifier requires only a nonempty value. Compare all expected console-script names and exercise their entry points. Use the exact-run download and verification steps in [Release](./release.md).
+- [ ] **Verify candidate files and provenance.** Require 40 wheels, one sdist and one crate, plus `SHA256SUMS` and `release-manifest.json`. Check hashes for all 42 distributions and attestations for all 44 files. Require eight distinct platform tags per ABI, with the same tag set across all five ABIs. Compare them with the intended lane table and inspect metadata, license, typing, schema and tool resources. The validator checks counts and tag-set equality. Inspect manifest `source_ref` against the selected build ref separately. The verifier requires only a nonempty value. Compare all expected console-script names and exercise their entry points. Use the exact-run download and verification steps in [Release](./release.md).
 - [ ] **Record merge acceptance.** Include completed adversarial then security reviews, resolved accepted findings, final local/hosted evidence and explicit live/platform/container scope. Name an owner, reason and maintainer decision for unavailable gates. Recheck any different merge or release source SHA.
 
 ## Separate publication checks
@@ -178,5 +178,5 @@ Follow [the release procedure](./release.md) after the maintainer approves publi
 
 - [ ] Verify actual protected `release` reviewers/self-review policy, PyPI/crates.io Trusted Publishers, immutable releases and Pages configuration. Workflow declarations alone do not establish these settings.
 - [ ] Verify tag/version availability, release source reachability from `master`, one expected build run/attempt, versions, hashes, attestations and unchanged bytes.
-- [ ] Use the supported order: verify, populated draft with 28 assets, 25 Python distributions to PyPI, crate publication and byte verification, then immutable public GitHub release. Keep the draft on registry failure and follow same-run recovery in the release guide. A new full dispatch can fail on an existing tag.
+- [ ] Verify the candidate, create a draft with 44 assets, publish 41 Python distributions to PyPI, publish and verify the crate bytes, then make the immutable GitHub release public. Keep the draft on registry failure and follow same-run recovery in the release guide. A new full dispatch can fail on an existing tag.
 - [ ] Verify fresh installed packages, registry files/crate bytes, immutable release/tag/source SHA/assets and deployed master routes/search/canonicals before announcing publication.

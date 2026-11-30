@@ -7,11 +7,13 @@ import os
 import subprocess
 import sys
 import tarfile
+import tomllib
 import zipfile
 from pathlib import Path
 
 import pytest
 import tools.release_check as release_check
+from packaging.requirements import Requirement
 from tools.release_check import (
     ReleaseConfig,
     Stage,
@@ -41,6 +43,7 @@ Classifier: Intended Audience :: Developers
 Classifier: Programming Language :: Python :: 3 :: Only
 Classifier: Programming Language :: Python :: 3.13
 Classifier: Programming Language :: Python :: 3.14
+Classifier: Programming Language :: Python :: 3.15
 Classifier: Programming Language :: Rust
 Classifier: Typing :: Typed
 Project-URL: Homepage, https://miniproto.edm115.dev/
@@ -383,6 +386,35 @@ def test_wheel_inspection_rejects_incomplete_release_metadata_with_complete_publ
 
     with pytest.raises(ValueError, match="release metadata"):
         inspect_wheel(incomplete)
+
+
+def test_wheel_inspection_requires_python_315_classifier(tmp_path: Path) -> None:
+    wheel = tmp_path / "miniproto-0.1.0-cp315-cp315-win_amd64.whl"
+    metadata = _release_metadata().replace("Classifier: Programming Language :: Python :: 3.15\n", "")
+    _write_release_wheel(wheel, extra_files={"miniproto-0.1.0.dist-info/METADATA": metadata})
+
+    with pytest.raises(ValueError, match=r"classifiers are missing: Programming Language :: Python :: 3\.15"):
+        inspect_wheel(wheel)
+
+
+@pytest.mark.parametrize(
+    ("system", "machine", "expected"),
+    [
+        ("darwin", "x86_64", False),
+        ("darwin", "arm64", True),
+        ("win32", "ARM64", False),
+        ("win32", "AMD64", True),
+        ("linux", "x86_64", True),
+    ],
+)
+def test_crypto_dependency_applies_only_to_supported_platforms(system: str, machine: str, expected: bool) -> None:
+    manifest = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    dependencies = tomllib.loads(manifest.read_text(encoding="utf-8"))["project"]["dependencies"]
+    requirements = tuple(Requirement(dependency) for dependency in dependencies)
+    environment = {"sys_platform": system, "platform_machine": machine, "python_version": "3.15"}
+    installed = {item.name for item in requirements if item.marker is None or item.marker.evaluate(environment)}
+
+    assert ("cryptography" in installed) is expected
 
 
 @pytest.mark.parametrize(

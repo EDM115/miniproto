@@ -9,7 +9,7 @@ generated: false
 
 The bundled Rust/PyO3 extension is imported as the private `miniproto._native` module. Public crypto, TL, framing and session helpers use backend-neutral Python wrappers so callers depend on results, validation errors and documented lifecycle behavior rather than calling the extension directly.
 
-If the compiled module cannot import or does not expose the required baseline symbols, the wrappers select the internal Python fallback and record a diagnostic through project observability. AES/Scrypt fallback uses `cryptography`, which this project's Windows ARM64 base dependencies exclude, so those operations need available native capabilities there unless `cryptography` is installed separately. A successful import alone is not enough for every capability: for example, native transport framing is available only when the module exposes `TransportCodec`.
+If the compiled module cannot import or lacks the required baseline symbols, the wrappers select the internal Python fallback and record a diagnostic. AES and Scrypt use a `cryptography` fallback where available. Windows ARM64 and Intel macOS rely on the bundled Rust backend for those operations. Each native capability is checked independently, including whether the module exposes `TransportCodec` for native framing.
 
 ## Native availability is not a blanket promise
 

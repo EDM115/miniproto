@@ -52,7 +52,7 @@ cargo check
 ```
 
 Use `uv sync --extra dev,docs` for normal development. Use `uv lock` after dependency metadata changes. Use `cargo check` after Rust crate metadata changes to refresh `Cargo.lock` and validate the workspace.
-`cryptography` is a base dependency except on Windows ARM64, and the platform-selected `uvloop`/`winloop` package is included where its platform marker applies. Normal, development, clean-wheel and free-threaded environments follow those declared platform markers. Windows ARM64 therefore needs native AES/Scrypt capabilities unless `cryptography` is installed separately. The `dev` extra contains only development tooling and does not duplicate runtime packages.
+The runtime dependencies include `cryptography` on supported platforms and select `uvloop` or `winloop` by operating system. Windows ARM64 and Intel macOS rely on the bundled Rust backend for AES and Scrypt. The same platform markers apply to source, wheel and free-threaded installs. The `dev` extra contains development tooling.
 
 ## Tool CLI Contract
 
@@ -318,28 +318,28 @@ uv run maturin build --release
 
 `maturin build` is the authoritative Python wheel build path. The Rust crate currently exists mainly as the Python extension source, even though the crates.io package name `miniproto` is reserved for this project.
 
-Ordinary `.github/workflows/ci.yml` deliberately does not build wheels. It runs Python 3.13/3.14 quality and tests, real 3.14t GIL-disabled source/native acceptance, Rust gates, benchmarks, schema checks and a continuous sdist validation job. Authoritative release artifacts are isolated in `.github/workflows/build-wheels.yml`, named **Build release artifacts** and start only through `workflow_dispatch`, for example from the GitHub Actions UI or with:
+Ordinary `.github/workflows/ci.yml` deliberately does not build wheels. It tests standard CPython 3.13, 3.14 and 3.15 and free-threaded CPython 3.14t and 3.15t, with separate GIL-disabled native checks, Rust checks, benchmarks, schema validation and a source distribution job. Authoritative release artifacts are isolated in `.github/workflows/build-wheels.yml`, named **Build release artifacts** and start only through `workflow_dispatch`, for example from the GitHub Actions UI or with:
 
 ```pwsh
 gh workflow run build-wheels.yml --repo EDM115/miniproto --ref master
 ```
 
-The manual workflow builds 24 wheel lanes: normal CPython 3.13/3.14 and free-threaded CPython 3.14t across Linux glibc and musl on x86_64 and aarch64/ARMv8 plus native Windows and macOS on x86_64 and aarch64. It also builds the authoritative Python sdist and exactly one platform-independent Cargo source package, then validates the complete candidate and emits `SHA256SUMS` plus `release-manifest.json`. Every distribution and both sidecars receive GitHub artifact attestations before raw artifact upload. The Cargo package uses an isolated target directory rather than `cargo clean`; the wheel matrix already compiles and exercises the native code on all eight platform targets.
+The manual workflow builds 40 wheels for standard CPython 3.13, 3.14 and 3.15 and free-threaded CPython 3.14t and 3.15t. Every ABI has eight targets covering Linux glibc, Linux musl, Windows and macOS on x86-64 and ARM64. The workflow builds the authoritative Python sdist and one platform-independent Cargo source package, then validates the complete candidate and emits `SHA256SUMS` plus `release-manifest.json`. Each distribution receives a build attestation before upload, and the workflow attests both manifest files. The Cargo package uses an isolated target directory.
 
-Linux aarch64 wheel lanes build and run under QEMU in pinned official PyPA images. Each wheel is installed normally with its declared dependencies in its target environment, then acceptance verifies `cryptography` where platform markers include it, the platform event-loop backend, the ABI, actual GIL-disabled state where applicable, protected string-session round trips, concurrent native calls and `--help` for every installed console script from the selected interpreter's scripts directory. Windows ARM64 omits `cryptography` from its declared dependencies. The workflow does not set `PYTHON_GIL`: normal interpreters reject attempts to disable the GIL during preinitialization, while the 3.14t lanes must prove their default runtime remains GIL-disabled after importing the extension. CPython 3.13t is intentionally excluded because keeping the current PyO3 dependency is a higher priority than supporting that retired compatibility path. ARMv7 is excluded because the Rust musl target lacks published host tools and the required Python dependency wheels have materially weaker 32-bit ARM coverage.
+Linux aarch64 wheel lanes build and run under QEMU in pinned official PyPA images. Each wheel is installed with its declared dependencies in its target environment. Acceptance verifies the platform event-loop backend, ABI, protected string-session round trips, concurrent native calls and `--help` for every installed console script. It checks for `cryptography` where the platform markers include it. The free-threaded lanes verify that the GIL stays disabled after importing the extension under the interpreter's default settings. PyO3 no longer supports CPython 3.13t. ARMv7 lacks published Rust musl host tools and has weaker dependency wheel coverage.
 
-The bundled native extension remains the preferred hot path where benchmark evidence supports it. `cryptography` is a runtime dependency except on Windows ARM64, where the declared dependencies exclude it, and the platform event-loop backend is included where supported. Protected-session AES-GCM/Scrypt wrappers use the `cryptography` fallback when that dependency is installed. Windows ARM64 therefore needs the corresponding native capability unless `cryptography` is installed separately. Explicit `*_native` and `*_cryptography` functions remain available for parity testing and direct measurement when their dependencies are present. Free-threaded source and wheel gates install their declared dependency set and additionally prove the native path works with the GIL disabled.
+Windows ARM64 and Intel macOS use the bundled Rust crypto backend, including for AES-GCM and Scrypt. Other supported targets declare `cryptography` and can use it as a fallback for those operations. The platform event-loop backend is installed where supported. Explicit `*_native` and `*_cryptography` functions remain available for parity testing and measurement when their backends are installed.
 
 For a focused local free-threaded check, build against an explicit `t` interpreter and start it with the GIL disabled:
 
 ```pwsh
-uv venv .tmp/ft314 --python 3.14t
-uv run --python .tmp/ft314/Scripts/python.exe --with maturin==1.16.0 maturin build --release --locked -i .tmp/ft314/Scripts/python.exe --out .tmp/ft314-wheel
-$wheels = @(Get-ChildItem .tmp/ft314-wheel/*.whl)
+uv venv .tmp/ft315 --python 3.15t
+uv run --python .tmp/ft315/Scripts/python.exe --with maturin==1.16.0 maturin build --release --locked -i .tmp/ft315/Scripts/python.exe --out .tmp/ft315-wheel
+$wheels = @(Get-ChildItem .tmp/ft315-wheel/*.whl)
 if ($wheels.Count -ne 1) { throw "Expected exactly one wheel, found $($wheels.Count)" }
 $wheel = $wheels[0]
-uv pip install --python .tmp/ft314/Scripts/python.exe $wheel.FullName
-.tmp/ft314/Scripts/python.exe -X gil=0 -c "import importlib.util, sys, sysconfig; import miniproto; from miniproto import _native; assert sysconfig.get_config_var('Py_GIL_DISABLED') == 1; assert not sys._is_gil_enabled(); assert importlib.util.find_spec('cryptography') is not None; assert importlib.util.find_spec('winloop') is not None; assert _native.native_available()"
+uv pip install --python .tmp/ft315/Scripts/python.exe $wheel.FullName
+.tmp/ft315/Scripts/python.exe -X gil=0 -c "import importlib.util, sys, sysconfig; import miniproto; from miniproto import _native; assert sysconfig.get_config_var('Py_GIL_DISABLED') == 1; assert not sys._is_gil_enabled(); assert importlib.util.find_spec('winloop' if sys.platform == 'win32' else 'uvloop') is not None; assert _native.native_available()"
 ```
 
 Use the matching POSIX `bin/python` path on Linux/macOS. A successful local native-host build is useful evidence, but it does not replace the full manual platform workflow.
@@ -370,7 +370,7 @@ gh workflow run publish-release.yml `
   -f version=0.1.1
 ```
 
-The supported publisher is the separate, protected `.github/workflows/publish-release.yml` workflow. It downloads one exact successful **Build release artifacts** run, verifies its source commit, shared version, complete file set, checksums and every build attestation, then publishes the 25 Python distributions through PyPI OIDC Trusted Publishing. The build workflow never receives publication authority.  
+The supported publisher is the separate, protected `.github/workflows/publish-release.yml` workflow. It downloads one exact successful **Build release artifacts** run, verifies its source commit, shared version, complete file set, checksums and every build attestation, then publishes the 41 Python distributions through PyPI OIDC Trusted Publishing. The build workflow never receives publication authority.  
 GitHub release titles and notes come from the first `##` changelog section, ending at the next `##` heading or EOF. Add `-f keep_draft=true` to leave the GitHub release as a draft after package publication, or `-f prerelease=true` to publish a prerelease instead of Latest. Both Boolean inputs default to `false` and can be combined.
 
 Do not select a build by recency, combine files from different runs or locally rebuild one file under an existing release version. See the [release guide](project/release.md) for exact remote build/download/verification commands, required Trusted Publisher settings, immutable GitHub release handling, failure recovery and the emergency local token path.

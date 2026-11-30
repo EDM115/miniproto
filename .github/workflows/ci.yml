@@ -22,11 +22,11 @@ jobs:
       MINIPROTO_INTEGRATION: 0
       MINIPROTO_REAL_INTEGRATION: 0
       MINIPROTO_STRESS: 1
-      PYTHON_GIL: "${{ matrix.python-version == '3.14t' && '0' || '1' }}"
+      PYTHON_GIL: "${{ endsWith(matrix.python-version, 't') && '0' || '1' }}"
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.13", "3.14", "3.14t"]
+        python-version: ["3.13", "3.14", "3.14t", "3.15", "3.15t"]
     steps:
       - uses: actions/checkout@v7
 
@@ -67,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.14t"]
+        python-version: ["3.14t", "3.15t"]
     steps:
       - uses: actions/checkout@v7
 
@@ -148,6 +148,12 @@ jobs:
           - python-version: "3.14t"
             artifact: py314t
             free-threaded: "true"
+          - python-version: "3.15"
+            artifact: py315
+            free-threaded: "false"
+          - python-version: "3.15t"
+            artifact: py315t
+            free-threaded: "true"
         platform:
           - platform: linux
             arch: x86_64
@@ -178,7 +184,7 @@ jobs:
             runner: macos-15-intel
             python-architecture: x64
             machine-family: x86_64
-            expect-cryptography: "true"
+            expect-cryptography: "false"
           - platform: macos
             arch: aarch64
             runner: macos-15

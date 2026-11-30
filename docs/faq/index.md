@@ -11,7 +11,7 @@ The `0.1.x` series is Alpha, and the [release notes](https://github.com/EDM115/m
 
 ## Which Python versions and platforms are covered?
 
-Package metadata requires Python 3.13 or newer. Repository automation covers CPython 3.13 and 3.14, plus free-threaded CPython 3.14t with the GIL disabled. CPython 3.13t is outside the supported line. The wheel workflow lists target architectures, but does not prove that a wheel is published or installed in your environment. See [Development Commands](../development.md) for current native and wheel checks.
+Package metadata requires Python 3.13 or newer. Repository automation covers standard CPython 3.13, 3.14 and 3.15, plus free-threaded CPython 3.14t and 3.15t with the GIL disabled. CPython 3.13t is outside the supported line. The wheel workflow lists target architectures, but does not prove that a wheel is published or installed in your environment. See [Development Commands](../development.md) for current native and wheel checks.
 
 ## What happens when the Rust native layer is unavailable?
 

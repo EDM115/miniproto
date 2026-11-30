@@ -15,11 +15,13 @@
 
 ### Features
 
-✨ feat : add 53 Telegram constructors and 29 RPC methods and regenerate the Python bindings, Rust fast-path metadata and Telegram reference
+✨ feat : add 53 Telegram constructors and 29 RPC methods and regenerate the Python bindings, Rust fast-path metadata and Telegram reference  
+✨ feat : support standard and free-threaded CPython 3.15 on all eight native wheel targets
 
 ### Tooling & Other changes
 
 📦️ build : refresh Python, Rust and docs-site dependencies and lockfiles, upgrade to pnpm 12  
+📦️ build : use the bundled Rust crypto backend on Intel macOS after `cryptography` dropped support for that platform  
 👷 ci : add Markdown job summaries with upstream schema diffs, release distributions and benchmark results alongside the machine-readable artifacts  
 👷 ci : refresh GitHub Actions dependencies and set up Node.js and pnpm together with `pnpm/setup` for the docs build
 

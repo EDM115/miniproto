@@ -21,8 +21,9 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 _DISTRIBUTION_NAME = "miniproto"
-_EXPECTED_WHEEL_COUNT = 24
-_EXPECTED_ABIS = {("cp313", "cp313"), ("cp314", "cp314"), ("cp314", "cp314t")}
+_EXPECTED_ABIS = {("cp313", "cp313"), ("cp314", "cp314"), ("cp314", "cp314t"), ("cp315", "cp315"), ("cp315", "cp315t")}
+_EXPECTED_PLATFORMS_PER_ABI = 8
+_EXPECTED_WHEEL_COUNT = len(_EXPECTED_ABIS) * _EXPECTED_PLATFORMS_PER_ABI
 _SIDECAR_NAMES = {"release-manifest.json", "SHA256SUMS"}
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _SOURCE_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -378,19 +379,19 @@ def _collect_artifacts(artifacts_dir: Path, version: str) -> list[dict[str, obje
     crates = [path for path in paths if path.suffix == ".crate"]
     if len(wheels) != _EXPECTED_WHEEL_COUNT or len(sdists) != 1 or len(crates) != 1:
         raise ReleaseArtifactError(
-            f"expected 24 wheels, one Python sdist and one Cargo package; found {len(wheels)}, {len(sdists)}, {len(crates)}"
+            f"expected {_EXPECTED_WHEEL_COUNT} wheels, one Python sdist and one Cargo package; found {len(wheels)}, {len(sdists)}, {len(crates)}"
         )
 
     wheel_tags = [_validate_wheel(path, version) for path in wheels]
     abi_counts = Counter((python_tag, abi_tag) for python_tag, abi_tag, _platform_tag in wheel_tags)
-    if set(abi_counts) != _EXPECTED_ABIS or set(abi_counts.values()) != {8}:
+    if set(abi_counts) != _EXPECTED_ABIS or set(abi_counts.values()) != {_EXPECTED_PLATFORMS_PER_ABI}:
         raise ReleaseArtifactError(f"unexpected wheel ABI coverage: {dict(sorted(abi_counts.items()))}")
     platform_sets = {
         abi: {platform_tag for python_tag, abi_tag, platform_tag in wheel_tags if (python_tag, abi_tag) == abi}
         for abi in _EXPECTED_ABIS
     }
     if (
-        any(len(platforms) != 8 for platforms in platform_sets.values())
+        any(len(platforms) != _EXPECTED_PLATFORMS_PER_ABI for platforms in platform_sets.values())
         or len({frozenset(v) for v in platform_sets.values()}) != 1
     ):
         raise ReleaseArtifactError(f"wheel platform coverage differs between ABIs: {platform_sets}")
@@ -420,7 +421,7 @@ def build_release_manifest(
     """Create checksums and provenance for one complete build workflow run.
 
     Args:
-        artifacts_dir: Directory containing exactly 24 wheels, one Python sdist and one Cargo package.
+        artifacts_dir: Directory containing the complete native wheel matrix, one Python sdist and one Cargo package.
         output_dir: Directory receiving `release-manifest.json` and `SHA256SUMS`.
         version: Exact shared Python and Cargo version.
         repository: GitHub `owner/repository` identity that built the artifacts.
@@ -673,7 +674,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 source_ref=args.source_ref,
                 event=args.event,
             )
-            print(f"Validated 24 wheels, one Python sdist and one Cargo package for miniproto {args.version}.")
+            print(f"Validated {_EXPECTED_WHEEL_COUNT} wheels, one Python sdist and one Cargo package for miniproto {args.version}.")
             print(f"Wrote {manifest_path} and {checksums_path}.")
             return 0
         manifest = verify_release_manifest(
