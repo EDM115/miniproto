@@ -19,25 +19,25 @@ python_visible: false
 
 ## Documented items
 
+- [`miniproto_native::crypto::aes_256_cbc_decrypt`](./aes-256-cbc-decrypt/)
+- [`miniproto_native::crypto::aes_256_cbc_encrypt`](./aes-256-cbc-encrypt/)
 - [`miniproto_native::crypto::aes_256_ctr_crypt`](./aes-256-ctr-crypt/)
-- [`miniproto_native::crypto::aes_256_gcm_encrypt`](./aes-256-gcm-encrypt/)
 - [`miniproto_native::crypto::aes_256_gcm_decrypt`](./aes-256-gcm-decrypt/)
-- [`miniproto_native::crypto::scrypt_derive`](./scrypt-derive/)
-- [`miniproto_native::crypto::pq_factorize`](./pq-factorize/)
-- [`miniproto_native::crypto::register`](./register/)
-- [`miniproto_native::crypto::native_available`](./native-available/)
-- [`miniproto_native::crypto::sha1_digest`](./sha1-digest/)
-- [`miniproto_native::crypto::sha256_digest`](./sha256-digest/)
+- [`miniproto_native::crypto::aes_256_gcm_encrypt`](./aes-256-gcm-encrypt/)
+- [`miniproto_native::crypto::aes_256_ige_decrypt`](./aes-256-ige-decrypt/)
+- [`miniproto_native::crypto::aes_256_ige_encrypt`](./aes-256-ige-encrypt/)
 - [`miniproto_native::crypto::mtproto_auth_key_id`](./mtproto-auth-key-id/)
-- [`miniproto_native::crypto::mtproto_message_key`](./mtproto-message-key/)
+- [`miniproto_native::crypto::mtproto_decrypt_payload`](./mtproto-decrypt-payload/)
 - [`miniproto_native::crypto::mtproto_derive_aes_key_iv`](./mtproto-derive-aes-key-iv/)
 - [`miniproto_native::crypto::mtproto_encrypt_payload`](./mtproto-encrypt-payload/)
-- [`miniproto_native::crypto::mtproto_decrypt_payload`](./mtproto-decrypt-payload/)
+- [`miniproto_native::crypto::mtproto_message_key`](./mtproto-message-key/)
+- [`miniproto_native::crypto::native_available`](./native-available/)
+- [`miniproto_native::crypto::pq_factorize`](./pq-factorize/)
+- [`miniproto_native::crypto::register`](./register/)
+- [`miniproto_native::crypto::scrypt_derive`](./scrypt-derive/)
+- [`miniproto_native::crypto::sha1_digest`](./sha1-digest/)
+- [`miniproto_native::crypto::sha256_digest`](./sha256-digest/)
 - [`miniproto_native::crypto::xor_bytes`](./xor-bytes/)
-- [`miniproto_native::crypto::aes_256_ige_encrypt`](./aes-256-ige-encrypt/)
-- [`miniproto_native::crypto::aes_256_ige_decrypt`](./aes-256-ige-decrypt/)
-- [`miniproto_native::crypto::aes_256_cbc_encrypt`](./aes-256-cbc-encrypt/)
-- [`miniproto_native::crypto::aes_256_cbc_decrypt`](./aes-256-cbc-decrypt/)
 
 ## cargo-docs-md rendering
 

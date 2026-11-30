@@ -11,6 +11,7 @@ import re
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from tools.docs.manifest import write_reference_tree
@@ -138,7 +139,7 @@ def render_rustdoc_with_cargo_docs_md(
     crate: str,
     runner: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,
 ) -> Path:
-    """Render nightly rustdoc JSON through cargo-docs-md without converter-owned site assets.
+    """Render rustdoc declarations and public re-exports through cargo-docs-md.
 
     Args:
         json_directory: Directory containing the rustdoc JSON artifact.
@@ -152,15 +153,39 @@ def render_rustdoc_with_cargo_docs_md(
     Raises:
         RustDocumentationError: cargo-docs-md fails to render the supplied JSON directory.
     """
-    result = runner(
-        cargo_docs_md_command(json_directory=json_directory, output_directory=output_directory, crate=crate),
-        check=False,
-    )
+    output_directory.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output_directory.parent, prefix="rustdoc-render-") as scratch:
+        renderer_input = Path(scratch)
+        for artifact in json_directory.glob("*.json"):
+            _write_cargo_docs_md_input(artifact, renderer_input / artifact.name)
+        result = runner(
+            cargo_docs_md_command(json_directory=renderer_input, output_directory=output_directory, crate=crate),
+            check=False,
+        )
     if result.returncode:
         raise RustDocumentationError(f"cargo-docs-md failed for rustdoc JSON directory: {json_directory}")
     if not output_directory.is_dir():
         raise RustDocumentationError(f"cargo-docs-md did not create its staging directory: {output_directory}")
     return output_directory
+
+
+def _write_cargo_docs_md_input(rustdoc_json: Path, target: Path) -> None:
+    """Keep non-public imports out of the renderer's module member lists.
+
+    cargo-docs-md expands imports as re-exports, duplicating the imported declarations. Keep the index intact so public re-exports can still resolve their targets.
+
+    Args:
+        rustdoc_json: Unmodified JSON used by the documentation audit.
+        target: Staging copy consumed only by cargo-docs-md.
+    """
+    payload = json.loads(rustdoc_json.read_text(encoding="utf-8"))
+    index = _index(payload)
+    private_uses = {item_id for item_id, item in index.items() if _item_kind(item) == "use" and not _is_public(item)}
+    for item in index.values():
+        if _item_kind(item) == "module":
+            module = item["inner"]["module"]
+            module["items"] = [child_id for child_id in module["items"] if str(child_id) not in private_uses]
+    target.write_text(json.dumps(payload), encoding="utf-8")
 
 
 def load_cargo_docs_md_fragments(*, rustdoc_json: Path, output_directory: Path, crate: str) -> dict[str, str]:
@@ -366,7 +391,7 @@ def generate_rust_pages(
         item_id: _source_provenance(index[item_id], source_root=source_root, repository_url=repository_url)
         for item_id in selected_ids
     }
-    children = _selected_children(selected_ids, parent_ids)
+    children = _selected_children(selected_ids, parent_ids, qualified_names)
     for item_id in sorted(selected_ids, key=lambda value: (qualified_names[value], value)):
         item = index[item_id]
         kind = _item_kind(item)
@@ -807,12 +832,15 @@ def _validate_rendered_markdown(
             raise RustDocumentationError(f"cargo-docs-md output is missing for {qualified_names[item_id]}")
 
 
-def _selected_children(selected_ids: Sequence[str], parent_ids: Mapping[str, str]) -> dict[str, tuple[str, ...]]:
-    """Group selected child identifiers beneath their selected module parent.
+def _selected_children(
+    selected_ids: Sequence[str], parent_ids: Mapping[str, str], qualified_names: Mapping[str, str]
+) -> dict[str, tuple[str, ...]]:
+    """Group selected child identifiers by parent, sorted by qualified name.
 
     Args:
         selected_ids: Items included in the committed Rust reference surface.
         parent_ids: Child-to-parent structural links.
+        qualified_names: Stable item names independent of rustdoc's numeric identifiers.
 
     Returns:
         Deterministically ordered child identifiers keyed by parent identifier.
@@ -822,7 +850,7 @@ def _selected_children(selected_ids: Sequence[str], parent_ids: Mapping[str, str
         parent_id = parent_ids.get(item_id)
         if parent_id is not None and parent_id in selected_ids:
             children.setdefault(parent_id, []).append(item_id)
-    return {parent: tuple(sorted(items)) for parent, items in children.items()}
+    return {parent: tuple(sorted(items, key=qualified_names.__getitem__)) for parent, items in children.items()}
 
 
 def _module_body(

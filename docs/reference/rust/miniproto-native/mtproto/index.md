@@ -19,9 +19,9 @@ python_visible: false
 
 ## Documented items
 
-- [`miniproto_native::mtproto::register`](./register/)
-- [`miniproto_native::mtproto::mtproto_encode_message`](./mtproto-encode-message/)
 - [`miniproto_native::mtproto::mtproto_decode_message`](./mtproto-decode-message/)
+- [`miniproto_native::mtproto::mtproto_encode_message`](./mtproto-encode-message/)
+- [`miniproto_native::mtproto::register`](./register/)
 
 ## cargo-docs-md rendering
 

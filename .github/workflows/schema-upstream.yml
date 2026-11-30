@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: schema-upstream-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check-upstream:
     runs-on: ubuntu-slim

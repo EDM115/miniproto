@@ -19,10 +19,10 @@ python_visible: false
 
 ## Documented items
 
+- [`miniproto_native::crypto`](./crypto/)
 - [`miniproto_native::mtproto`](./mtproto/)
 - [`miniproto_native::tl`](./tl/)
 - [`miniproto_native::transport`](./transport/)
-- [`miniproto_native::crypto`](./crypto/)
 
 ## cargo-docs-md rendering
 

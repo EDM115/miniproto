@@ -19,9 +19,9 @@ python_visible: false
 
 ## Documented items
 
-- [`miniproto_native::transport::register`](./register/)
-- [`miniproto_native::transport::quick_ack_token`](./quick-ack-token/)
 - [`miniproto_native::transport::TransportCodec`](./transportcodec/)
+- [`miniproto_native::transport::quick_ack_token`](./quick-ack-token/)
+- [`miniproto_native::transport::register`](./register/)
 
 ## cargo-docs-md rendering
 

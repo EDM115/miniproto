@@ -16,6 +16,7 @@ from tools.docs.generate_rust import (
     generate_rust_pages,
     generate_rustdoc_json,
     load_cargo_docs_md_fragments,
+    render_rustdoc_with_cargo_docs_md,
 )
 
 
@@ -727,6 +728,33 @@ def test_live_rustdoc_generation_resolves_relative_paths_once(tmp_path: Path, mo
     assert artifact == target.resolve() / "doc" / "fixture.json"
 
 
+def test_cargo_docs_md_receives_declarations_and_public_reexports(tmp_path: Path) -> None:
+    """Keep real declarations and public re-exports in the renderer's module lists."""
+    payload = _rustdoc_fixture()
+    index = payload["index"]
+    module_items = index["1"]["inner"]["module"]["items"]
+    module_items.extend(("7", 8, 9))
+    target = {"source": "super::PublicError", "name": "PublicError", "id": 5, "is_glob": False}
+    index["8"] = {"visibility": {"restricted": {"parent": 1, "path": "::crypto"}}, "inner": {"use": target}}
+    index["9"] = {"visibility": "public", "inner": {"use": target}}
+    rustdoc_json = _write_rustdoc_json(tmp_path, payload)
+    output = tmp_path / "rendered"
+
+    def runner(argv: tuple[str, ...], *, check: bool) -> CompletedProcess[str]:
+        """Capture the Rust declarations that the converter would render."""
+        converter_input = Path(argv[argv.index("--dir") + 1]) / rustdoc_json.name
+        rendered = json.loads(converter_input.read_bytes())
+        assert rendered["index"]["1"]["inner"]["module"]["items"] == ["2", "3", "4", "7", 9]
+        assert rendered["index"]["9"]["inner"]["use"] == target
+        output.mkdir()
+        return CompletedProcess(argv, 0)
+
+    render_rustdoc_with_cargo_docs_md(
+        json_directory=rustdoc_json.parent, output_directory=output, crate="miniproto_native", runner=runner
+    )
+    assert json.loads(rustdoc_json.read_bytes()) == payload
+
+
 def test_rust_reference_pages_are_deterministic_and_keep_provenance(tmp_path: Path) -> None:
     """Normalize equivalent artifacts to identical, split pages with source/PyO3 provenance.
 
@@ -742,10 +770,15 @@ def test_rust_reference_pages_are_deterministic_and_keep_provenance(tmp_path: Pa
         crate="miniproto-native",
         reviewed_modules=("crypto",),
     )
+    renumbered = _rustdoc_fixture(reverse_index=True)
+    renumbered["index"]["0"]["inner"]["module"]["items"] = ["5", "1"]
+    renumbered_markdown = _rendered_markdown()
+    for records in (renumbered["index"], renumbered["paths"], renumbered_markdown):
+        records["1"], records["5"] = records["5"], records["1"]
     reverse = generate_rust_pages(
-        rustdoc_json=_write_rustdoc_json(tmp_path, _rustdoc_fixture(reverse_index=True)),
+        rustdoc_json=_write_rustdoc_json(tmp_path, renumbered),
         source_root=tmp_path,
-        rendered_markdown=_rendered_markdown(),
+        rendered_markdown=renumbered_markdown,
         repository_url="https://example.invalid/miniproto",
         crate="miniproto-native",
         reviewed_modules=("crypto",),

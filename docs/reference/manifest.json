@@ -4769,7 +4769,7 @@
       "path": "rust/miniproto-native/crypto/index.md",
       "qualified_name": "miniproto_native::crypto",
       "route": "/reference/rust/miniproto-native/crypto/",
-      "sha256": "1d88db4fe023e0f90ee6b7ebfa9af23b465a2bca5b582604a8a57673bf27acbb",
+      "sha256": "b84a75c1824d928371de8a9337206c8ddd4afb9d37e249c647cca21edf1c4b09",
       "source_path": "rust/miniproto/src/crypto.rs"
     },
     {
@@ -4931,7 +4931,7 @@
       "path": "rust/miniproto-native/index.md",
       "qualified_name": "miniproto_native",
       "route": "/reference/rust/miniproto-native/",
-      "sha256": "d97674ba39779f052b2d2400e0c8a33666862283456f9d54f6e12f4987ea8665",
+      "sha256": "520e8ad7feee352ef25a7dafdcd8bd2ea564b72f66a5108e9fd6ec72bddb4896",
       "source_path": "rust/miniproto/src/lib.rs"
     },
     {
@@ -4940,7 +4940,7 @@
       "path": "rust/miniproto-native/mtproto/index.md",
       "qualified_name": "miniproto_native::mtproto",
       "route": "/reference/rust/miniproto-native/mtproto/",
-      "sha256": "a95641b9d48eaa6b6323a71dd67bb8981802038beac530f3e30e458f157cd25f",
+      "sha256": "60d0b2b7d267aff6b5c4109060f9202b4ecb7e972c83c8ffad71541e6e116bac",
       "source_path": "rust/miniproto/src/mtproto.rs"
     },
     {
@@ -4976,7 +4976,7 @@
       "path": "rust/miniproto-native/tl/index.md",
       "qualified_name": "miniproto_native::tl",
       "route": "/reference/rust/miniproto-native/tl/",
-      "sha256": "0eb1feaa141816a787b79475ae6625804b487adc9475c9935db427a59587acec",
+      "sha256": "eac218c71208edce8c7fce978995dc9d00c6d25f5a344c8d0d3bcd17bac60ead",
       "source_path": "rust/miniproto/src/tl.rs"
     },
     {
@@ -5192,7 +5192,7 @@
       "path": "rust/miniproto-native/transport/index.md",
       "qualified_name": "miniproto_native::transport",
       "route": "/reference/rust/miniproto-native/transport/",
-      "sha256": "aa86397093e30bd6712c4fd33715af87fd4f2740120986e77c7a4d9489672217",
+      "sha256": "857a35c96390183c03ed9b151a98444eb1b45329cd91e804093f893327f3915e",
       "source_path": "rust/miniproto/src/transport.rs"
     },
     {
@@ -43098,7 +43098,7 @@
     "tools/docs/__main__.py": "e76e4f1db85f1487e5f5119e48e69ec114fb5165cbe36975e3305629b2d43da3",
     "tools/docs/audit.py": "b4d468c3845a4c314ea3114f21232b4f8161878d9020f9c754945c2b763f4d8f",
     "tools/docs/generate_python.py": "09b2f632dd79a607be56aa86356a3e4c93f140fed7f8a8c9df101e971e58864c",
-    "tools/docs/generate_rust.py": "e8169163f99bda3839cb70c5203663c80bd583894cc72bb964eead6528c3f432",
+    "tools/docs/generate_rust.py": "7f6d2ada5985b02bd958f5c3312c007821d362d60e62924709da444142e4a688",
     "tools/docs/generate_telegram.py": "01e6e0fd8b3f659bf539a92107e67dca7f2ad493636ad3b446bd9d5ca3e6f867",
     "tools/docs/manifest.py": "46e30be3c350bf4654033c484b88ba389a185eea8b1ef8c0ab3d21131dc4ba6c",
     "tools/docs/model.py": "5b992da6c8fd840f5dc91d3f07c47db051b35749cd901a655629b009ac46f856",
