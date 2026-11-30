@@ -12,6 +12,7 @@
 3. [Packaging, Dead Code & CI Hygiene](./03-packaging-dead-code-and-ci.md)
 4. [Test Suite Quality, Bloat & Coverage Gaps](./04-tests-quality-and-gaps.md)
 5. [Documentation, `docs-site` Bugs & AI-Slop Prose](./05-docs-site-and-ai-slop.md)
+6. [Second-pass findings (Claude Opus 5.5): vetted, measured, plus prior-audit corrections](./06-second-pass-findings.md). Raw, unvetted subagent findings are in [`second-pass-raw/`](./second-pass-raw/)
 
 ## Verification Baseline
 
