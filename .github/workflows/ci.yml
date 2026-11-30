@@ -42,6 +42,7 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           toolchain: "1.100.1"
+          components: rustfmt # The schema generator formats its Rust output before comparing it
           cache-key: py${{ matrix.python-version }}
 
       - name: Sync locked development environment
