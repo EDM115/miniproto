@@ -4,13 +4,7 @@
 
 <img src="docs-site/src/assets/brand/mark.svg" width="192" height="192" alt="miniproto logo">
 
-[![PyPI version](https://img.shields.io/pypi/v/miniproto?logo=pypi&logoColor=white)](https://pypi.org/project/miniproto/)
-[![CPython 3.13 through 3.15](https://img.shields.io/badge/CPython-3.13%E2%80%933.15-3776AB?logo=python&logoColor=white)](#install)
-[![PyPI Downloads](https://static.pepy.tech/personalized-badge/miniproto?period=total&units=INTERNATIONAL_SYSTEM&left_color=GREY&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/miniproto)
-[![crates.io version](https://img.shields.io/crates/v/miniproto?logo=rust&logoColor=white)](https://crates.io/crates/miniproto)
-[![Documentation](https://img.shields.io/badge/docs-read_online-04474C)](https://miniproto.edm115.dev/)
-[![MIT license](https://img.shields.io/badge/license-MIT-C7F406)](LICENSE)
-[![Most recent CI status on master](https://github.com/EDM115/miniproto/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/EDM115/miniproto/actions/workflows/ci.yml?query=branch%3Amaster)
+[![PyPI version](https://img.shields.io/pypi/v/miniproto?logo=pypi&logoColor=white)](https://pypi.org/project/miniproto/) [![CPython 3.13 through 3.15](https://img.shields.io/badge/CPython-3.13%E2%80%933.15-3776AB?logo=python&logoColor=white)](#install) [![PyPI Downloads](https://static.pepy.tech/personalized-badge/miniproto?period=total&units=INTERNATIONAL_SYSTEM&left_color=GREY&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/miniproto) [![crates.io version](https://img.shields.io/crates/v/miniproto?logo=rust&logoColor=white)](https://crates.io/crates/miniproto) [![Documentation](https://img.shields.io/badge/docs-read_online-04474C)](https://miniproto.edm115.dev/) [![MIT license](https://img.shields.io/badge/license-MIT-C7F406)](LICENSE) [![Most recent CI status on master](https://github.com/EDM115/miniproto/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/EDM115/miniproto/actions/workflows/ci.yml?query=branch%3Amaster)
 
 </div>
 
