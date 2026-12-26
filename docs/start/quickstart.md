@@ -4,10 +4,13 @@ description: "Authorize a bot in memory, request its identity and shut down with
 slug: /start/quickstart/
 generated: false
 ---
+
 You'll ask Telegram for the identity of a bot you control. No chat or recipient is needed. If you have no credentials yet, [run the offline demo](../tutorial/run-locally.md) or [set up a test bot](../tutorial/connect.md).
 
 ## Save the program
+
 After [installation](./installation.md), supply `MINIPROTO_API_ID`, `MINIPROTO_API_HASH` and `MINIPROTO_BOT_TOKEN` through the environment. Save the following as `whoami.py`.
+
 ```python title="whoami.py"
 import os
 
@@ -34,14 +37,18 @@ if __name__ == "__main__":
 ```
 
 ## Run it
+
 ```sh
 uv run python whoami.py
 ```
+
 If you're using a local `.env`, use `uv run --env-file .env python whoami.py`. In an activated pip environment, run `python whoami.py` with the variables already set.  
 Expect `Connected as bot` followed by the bot's numeric ID. No token, API hash or session key should appear. `KeyError` at startup usually means the current process hasn't received a required variable. If a network or RPC error occurs, see [troubleshooting](../guides/troubleshooting.md).
 
 ## What the three calls do
+
 - `async with Client(config)` opens the client lifecycle and arranges cleanup on exit. Network senders are acquired as needed.
 - `sign_in_bot()` authorizes this session using your token. `get_me(refresh=True)` requests a current account identity.
 - `event_loop.run()` owns the program's event loop. In a notebook or inside a running async application, call `await main()` directly. [Event-loop ownership](../guides/event-loop-ownership.md) explains why.
+
 The in-memory session disappears when the process exits. Repeated runs create fresh sessions. For regular use, [keep an encrypted login](./authentication.md) or [build a bot that responds to commands](../tutorial/index.md).

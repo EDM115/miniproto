@@ -46,6 +46,7 @@ $env:MINIPROTO_SESSION_KEY = "use-a-long-random-secret-value"
 ```
 
 ## Connection keys and logout
+
 The on-disk database key, permanent Telegram authorization and temporary transport key have different lifetimes. `ClientConfig(perfect_forward_secrecy=True, …)` enables Telegram's [cloud PFS procedure](https://core.telegram.org/api/pfs). A server requirement for parallel main sessions also enables it. A non-CDN sender binds a new memory-only key to the permanent one and reinitializes the connection. The requested lifetime defaults to 86,400 seconds. Keep the system clock accurate and account for extra key exchanges when measuring startup.  
 Temporary keys stay out of exported sessions. They do not turn cloud messages into secret chats. Normal disconnect preserves a durable login. Explicit logout invalidates that authorization and clears account-scoped state, retaining saved future-auth tokens when issued. Keep the remaining session file private. [Login and logout](../start/authentication.md) explains the user-facing flow.
 

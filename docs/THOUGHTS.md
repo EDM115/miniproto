@@ -95,7 +95,9 @@ Status (verified 2026-08-18): Implemented as opt-in `Client.download_media(..., 
 
 - Do not add a strict incoming-envelope salt equality check as an isolated hardening change: valid MTProto salt transitions require a current/previous-salt acceptance model, so comparing only against the current stored salt can reject legitimate traffic. Message-key authentication already protects the envelope; revisit this only with an explicit salt-history design.
 - Telegram CDN redirects cross two trust and routing boundaries: `upload.getCdnFile` goes to `redirect.dc_id`, while reupload and authoritative hash RPCs stay on the origin DC. Precise or finite ranges must be expanded to legal CDN/hash intervals, verified completely, then sliced for the caller; relaxing the hash check is not an acceptable fix.
+
 ## 2026-10-13 - EDM115 - "Alpha 0.1.0 preparation rules"
+
 - Treat PR #4 as preparation for the first public alpha, `0.1.0`, even where earlier work calls it "v1". Breaking changes are accepted when specified, performance remains the primary goal, and claims need evidence from the current implementation or authoritative upstream sources
 - Work in reviewable chunks that each cover one or several related tasks. Complete and validate one chunk, then stop for my review and propose a Conventional Commits message before starting the next chunk
 - Use an orchestrator to delegate and check the work. Spawn fresh subagents with `fork_turns="none"`, use `gpt-6.1-sol` with `xhigh` reasoning for normal work, `gpt-6-luna` with `max` reasoning for mundane work such as prose rewriting, and `gpt-6-astra` with `xhigh` reasoning for extra complex work
@@ -112,7 +114,9 @@ Status (verified 2026-08-18): Implemented as opt-in `Client.download_media(..., 
 - Do not wrap lines to a fixed width, keep content that belongs on one line on one line, use colons or commas instead of semicolons, and omit the final dot from a single-sentence comment. Use two trailing spaces for Markdown hard line breaks instead of empty paragraph lines, preserve existing formatter-added spacing around headings and code blocks, and do not add that spacing manually
 - Use PowerShell 7 and project Python through `uv`, avoid an outdated system Python, and prefer plain `uv run` for developer commands. Retry failed sandbox commands in the authorized host shell, use the actual executable there when WinGet links are broken, and consult memory when blocked
 - At the end of all chunks, prepare a thorough checklist of the remaining checks before merging to `master`. A thorough adversarial code review followed by a security review will happen after all these changes
+
 ## 2026-10-13 — GPT-6 — Codex — "Alpha 0.1.0 preparation"
+
 - Layer 230 adds `Username.deletable` and `Username.expired`, but the [official constructor page](https://core.telegram.org/constructor/username) still documents the Layer 225 shape with only `editable` and `active`. Keep peer selection based on `active` until authoritative behavior is documented, a field name alone is insufficient evidence for a filtering change
 - The user combined claims verification and the test audit into one review/commit boundary: report the completed claims findings, continue with test simplification, then stop before the documentation rewrite chunk
 - The README and installation docs describe the intended published `0.1.0` and `master` state, preserve bare `uv add miniproto` and the requested backup wording. Use `zsh` for POSIX shell examples and retain `pwsh`/`powershell` for PowerShell syntax
@@ -130,5 +134,5 @@ Status (verified 2026-08-18): Implemented as opt-in `Client.download_media(..., 
 
 ## 2026-11-30 — GPT-6 — Codex — "0.2.0 audit follow-up"
 
-- The November audit attributed `peer_cache_10k_update` to SQLite. Its fixture in `tools/bench/benchmark_runtime_paths.py` uses in-memory storage. When deciding whether to change the SQLite layout, time the same typed mutation directly against each backend. Also distinguish the cost of rebuilding the session snapshot from the reported index reconciliation time  
+- The November audit attributed `peer_cache_10k_update` to SQLite. Its fixture in `tools/bench/benchmark_runtime_paths.py` uses in-memory storage. When deciding whether to change the SQLite layout, time the same typed mutation directly against each backend. Also distinguish the cost of rebuilding the session snapshot from the reported index reconciliation time
 - On Windows a running test process can keep the checkout’s `.pyd` mapped across a native rebuild. Validate the new wheel in an isolated environment, then compare its extension digest with the checkout binary before using fresh-process parity results. When an ordinary overwrite failed here, `System.IO.File.Replace` installed the verified binary and preserved the old one under `.tmp/`. Already-running interpreters still used the old binary

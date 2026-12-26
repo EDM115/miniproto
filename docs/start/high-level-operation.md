@@ -4,10 +4,13 @@ description: "Send a message to your own test bot conversation, validate its res
 slug: /start/high-level-operation/
 generated: false
 ---
+
 Use a test bot and a private conversation you control. A Telegram bot cannot initiate a private conversation. Open it in Telegram and tap **Start** first. Get your numeric user ID from the [identify step](../tutorial/connect.md). Keep your bot and user IDs separate.
 
 ## Send a message to yourself from the bot
+
 Stop any other process using this session. Set the five variables from the [connection lesson](../tutorial/connect.md) and run this program from the bot's working directory. It uses the encrypted bot session created in that lesson and sends one message.
+
 ```python title="send_one.py"
 import os
 from pathlib import Path
@@ -34,11 +37,14 @@ async def main() -> None:
 
 event_loop.run(main())
 ```
+
 Run `uv run --env-file .env python send_one.py` if you use the tutorial environment file. You should see a message in your private conversation. The returned [Message](../reference/python/miniproto/types/message.md) holds the ID, peer, text and optional raw result. Treat a zero ID as an unresolved result. Avoid editing or deleting until you have a concrete ID.
 
 ## Why pass a Peer?
+
 An incoming message already contains its `peer`. Pass it straight to `send_message()` to reply in the same conversation. When you only have a positive number, specifying `kind="user"` removes the ambiguity between a user, a group and a channel. A user account also needs Telegram's addressing information. See [resolving peers](../guides/peers.md).
 
 ## When is it safe to continue?
+
 A `quick_ack_callback` can tell you when the transport acknowledges a packet. Await the RPC for its result. If the connection drops after a write and you cannot establish what happened, reconcile the outcome before sending the same message again. Read [transport reliability](../concepts/transport-reliability.md) for retry behavior.  
 Next, [make a raw Telegram call](./raw-api.md) or [listen for commands](../tutorial/commands.md).

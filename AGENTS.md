@@ -2,7 +2,7 @@
 
 - `miniproto` has been public since `0.1.0`. Breaking changes during alpha are accepted, document their impact and migration in `CHANGELOG.md`
 - Follow the previous release's structure in `CHANGELOG.md`. Use the version and title heading, then the same subsection order as `v0.2.0` (Breaking changes, Performance improvements, Security fixes, Bug fixes, Documentation, Tooling & Other changes). Start each entry with the matching emoji, scope and ` : `, use two trailing spaces between entries and keep each change on one line. Include migration steps with breaking changes
-- In Markdown, leave a blank line before each heading and after each table. Keep the table separate from the next paragraph so Markdown parsers do not treat it as another row. Apply the same rule to generated Markdown at its source
+- In Markdown, leave a blank line before each heading and after each table, list, code blocks & quotes. Keep the table/list/code block/quote separate from the next paragraph so Markdown parsers do not treat it as another row. Apply the same rule to generated Markdown at its source
 - Performance is the absolute key in this project, speedups are the primary goal
 - The main developer (`EDM115`) might be wrong. AI Agents might be wrong. Authoritative sources are either official Telegram documentations or to some extend other referenced projects.
 - Do not add tests that validate something else than intended behavior, ex checking if a file contains exactly these words

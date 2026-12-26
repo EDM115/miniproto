@@ -4,10 +4,13 @@ description: "Exercise the real handler without Telegram and check permissions, 
 slug: /tutorial/testing/
 generated: false
 ---
+
 First test the handler without a server. Then confirm that the real bot keeps its list when you restart it. Use a private test bot for the second part.
 
 ## Give the handler a local client
+
 Save `try_handler.py` beside `checklist_bot.py` and run `uv run python try_handler.py`. This client records only the two operations used in this exercise. No secrets or network are needed.
+
 ```python title="try_handler.py"
 import asyncio
 from datetime import UTC, datetime
@@ -58,17 +61,20 @@ async def main():
 
 asyncio.run(main())
 ```
+
 The test passes even though two replies were possible. The property we checked is that the **task** was inserted once. This local client doesn't validate the network protocol. In the repository, [the example tests](https://github.com/EDM115/miniproto/blob/master/tests/tooling/test_checklist_bot.py) also use the real `Client` and a synthetic sender to round-trip the generated send, edit, callback and file requests.
 
 ## Check a real restart
-| Action | Expected result |
-| --- | --- |
-| Send `/add` without a label. | The bot explains its length limit. |
-| Add two tasks, then tap **Done** on the first. | The tapped message now shows only the second task, with its original ID. |
-| Stop the bot with Ctrl+C and restart it from the same directory. | The existing bot session opens. `/list` shows the second task. |
-| Tap the completed task on an older panel. | The second task stays open. |
-| Export, then finish the second task and export again. | The first document contains the task and the second says there are no open tasks. |
+
+| Action                                                           | Expected result                                                                   |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Send `/add` without a label.                                     | The bot explains its length limit.                                                |
+| Add two tasks, then tap **Done** on the first.                   | The tapped message now shows only the second task, with its original ID.          |
+| Stop the bot with Ctrl+C and restart it from the same directory. | The existing bot session opens. `/list` shows the second task.                    |
+| Tap the completed task on an older panel.                        | The second task stays open.                                                       |
+| Export, then finish the second task and export again.            | The first document contains the task and the second says there are no open tasks. |
 
 ## Think through a crash
+
 A crash after SQLite commits and before Telegram replies leaves a saved task with no confirmation. Check `/list`. A crash after Telegram's update cursor commits and before the handler runs can leave a missing task. If you need a guaranteed outcome, reconcile against your own durable records.  
 For protocol tests beyond this example, see [testing against a fake Telegram server](../recipes/fake-server-tests.md). Next, [prepare the bot for a longer run](./deploy.md).

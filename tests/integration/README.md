@@ -1,7 +1,7 @@
 # Integration Tests
 
 Enable live tests with `MINIPROTO_INTEGRATION=1`. Set `MINIPROTO_TEST_PHONE` to a reserved test account and configure the endpoint for `MINIPROTO_TEST_DC_ID` to run the test-DC sign-in and identity check. Telegram documents the fixed code for these accounts. Use `MINIPROTO_TEST_PASSWORD` if the test account has 2FA. [Telegram test accounts](https://core.telegram.org/api/auth#test-accounts)  
-Production tests additionally require `MINIPROTO_REAL_INTEGRATION=1`. Bot auth takes `MINIPROTO_BOT_TOKEN`. Phone auth uses `MINIPROTO_REAL_PHONE` and prompts for the current one-time code when `MINIPROTO_LIVE_PROMPT_CODE=1` and pytest runs interactively. Encrypted production sessions persist under `.tmp/` using `MINIPROTO_SESSION_KEY`. Keep credentials in the ignored `.env` or CI secrets and enter production login codes at the prompt.  
+Production tests additionally require `MINIPROTO_REAL_INTEGRATION=1`. Bot auth takes `MINIPROTO_BOT_TOKEN`. Phone auth uses `MINIPROTO_REAL_PHONE` and prompts for the current one-time code when `MINIPROTO_LIVE_PROMPT_CODE=1` and pytest runs interactively. Encrypted production sessions persist under `.tmp/` using `MINIPROTO_SESSION_KEY`. Keep credentials in the ignored `.env` or CI secrets and enter production login codes at the prompt.
 
 Run the selected smoke checks locally:
 

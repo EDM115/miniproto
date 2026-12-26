@@ -73,7 +73,7 @@ assert request.deserialize(wire) == request`},
   </div>
   <figure>
     <figcaption>Time to prepare <code>help.getConfig()</code></figcaption>
-    {Object.entries(measurements.medians.first_ms).map(([name,value])=><div>
+    {Object.entries(measurements.medians.first_ms).sort(([, a], [, b]) => a - b).map(([name,value])=><div>
       <p>{labels[name]??name}<strong>{value.toFixed(2)} ms</strong></p>
       <div class="track"><span style={`width: ${100*value/Math.max(...Object.values(measurements.medians.first_ms))}%`}></span></div>
     </div>)}

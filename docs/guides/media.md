@@ -7,13 +7,13 @@ generated: false
 
 ## Choose an operation
 
-| Goal | API | What you get |
-| --- | --- | --- |
-| Send a document or photo | `await client.send_file(peer, source)` | A normalized message after the final send |
-| Read an entire small file | `await client.download_media(media)` | A result whose `data` contains the bytes |
-| Save a large file | `await client.download_media(media, path)` | A completed destination with coverage checks |
-| Inspect part of a file | `client.iter_download(media, offset=…, limit=…)` | An ordered async iterator of bytes |
-| Share capacity across bots | `ClientConfig(media_budget=budget, …)` | One additional limit across participating clients on the same loop |
+| Goal                       | API                                              | What you get                                                       |
+| -------------------------- | ------------------------------------------------ | ------------------------------------------------------------------ |
+| Send a document or photo   | `await client.send_file(peer, source)`           | A normalized message after the final send                          |
+| Read an entire small file  | `await client.download_media(media)`             | A result whose `data` contains the bytes                           |
+| Save a large file          | `await client.download_media(media, path)`       | A completed destination with coverage checks                       |
+| Inspect part of a file     | `client.iter_download(media, offset=…, limit=…)` | An ordered async iterator of bytes                                 |
+| Share capacity across bots | `ClientConfig(media_budget=budget, …)`           | One additional limit across participating clients on the same loop |
 
 Start with the [transfer recipes](../recipes/transfers.md) for executable functions. The sections below explain how Telegram's limits and local resource controls interact.
 
@@ -28,10 +28,12 @@ Measured uploads accept paths, bytes, readers and synchronous or asynchronous it
 Unknown-length inputs normally spool first. This lets the client choose a file method, upload photos and enforce a size ceiling before saving parts. The default cap is 4,000 parts. `part_size` must be a whole KiB divisor of 512 KiB. Measured inputs can increase it up to that maximum. With `upload_limit_parts="app_config"` the client asks Telegram for the current limit, preferring the Premium value only for a known Premium account. A numeric override sets an explicit cap. Low-level `max_file_parts=None` removes the spool cap, so use it only with your own input limit.
 
 ### Start before the producer finishes
+
 Pass `streaming=True` for a new document when waiting for a full spool is undesirable. Full parts go out immediately with a total of `-1`. A final short part or empty marker completes the upload after all preceding saves succeed. This always uses the big-file method, even for small documents. It cannot upload a photo, reuse a file ID, grow the chosen part size or reconstruct a missing part after the stream has gone by. The progress callback receives `(completed_bytes, None)` until the total is known. See [Telegram's streamed uploads](https://core.telegram.org/api/files#streamed-uploads).  
 All modes serialize progress delivery. While an async callback is running, accepted bytes accumulate for its next call. The upload waits for final progress. Keep the callback inexpensive.
 
 ### Repair a missing part
+
 Telegram may accept an upload and later report a particular part missing on `messages.sendMedia()`. For a single unchanged replayable source, the client can save that specific part again and retry the same send with the original file ID, message `random_id` and flags. One logical send delivers at most one quick-ACK callback. Each part can be repaired once, bounded by `max_retries`.  
 A separate thumbnail or video cover, streamed data, changed or unavailable bytes, `retry=False` or an exhausted repair budget prevents that repair. The original source must remain available until the final send completes.
 
@@ -69,6 +71,7 @@ Auxiliary sessions keep their storage for later downloads and process restarts. 
 Media pools are keyed by operation and target DC. The client prefers eligible media endpoints and establishes usable foreign authorization once per account, DC and key generation. Lanes open as needed. A burst of small requests can reuse a connected lane instead of waiting for another socket. Selection considers active requests, outstanding bytes and the per-sender pending limit. A bulk transfer can still open more connections. The default idle close time is 120 seconds. Set `ClientConfig.media_idle_close=None` to keep lanes open for the client lifetime. A reset on one lane leaves independent senders available. `FILE_MIGRATE_X` moves the relevant media work without moving the main login.
 
 ### Wire ranges
+
 Ordinary `upload.getFile()` requests use 4 KiB alignment, limits that divide 1 MiB and a single 1 MiB segment per RPC. The planner can select precise mode for finer alignment. With explicit `precise=True`, a whole-KiB part through 1 MiB is valid, including non-power-of-two sizes. The planner splits requests at segment boundaries and slices returned data to the requested range.  
 A Telegram-proxied web document, album cover or map goes through `upload.getWebFile()` on the configured web-file DC. This user-only path never fetches a supplied URL directly. Timestamped group-call stream locations retrieve a single segment. Joining the call, choosing the clock and decoding the stream remain application work.
 
@@ -81,26 +84,31 @@ Generic floods pause adaptive-window growth but do not shrink the window. After 
 Downloads fill the initial request window immediately. With the default `launch_stagger=True`, a flood wait enables pacing for subsequent launches. The pacer estimates a rate from recent completions and caps its added spacing at 250 ms. Pacing is skipped when the active window is one. Large downloads sample bytes received over elapsed wall time and try larger chunks up to 1 MiB. A regression returns the part size to the best observed value. Set `adaptive_part_size=False` to keep the chunk size fixed or `adaptive_concurrency=False` to keep the request window fixed.
 
 ### Cache byte ranges
+
 For range-style workflows, pass `range_cache=True` or a `DownloadRangeCache` plus an optional `read_ahead_bytes` budget. Both high-level download APIs derive an automatic canonical file ID from the resolved document/photo location, including its type, ID, access hash, file reference and thumbnail. A supplied `Media.file_id` cannot name a different raw attachment's cache entries. Size, filename, MIME metadata and alternate JSON spellings do not partition the same effective location. Legacy locations without a supported file-ID encoding have no automatic key. Raw `download_file()` callers can pass `range_cache_key`, they own its correspondence to the requested location.
 
 Read-ahead is disabled for open-ended streams (`limit=None`) and ranges that reach or pass the known file end. Miniproto records `media.download.read_ahead_disabled` when it disables read-ahead. Background prefetch is capped at 32 tasks. Overlapping prefetches from one transfer share a single background scheduler registration. Path-backed writes use a threaded writer on sequential and concurrent downloads. Each destination `write()` must accept the full payload, a short write raises `MediaDownloadError`. Known-size concurrent downloads require every requested byte range to be received and committed before success. An empty or short response before the target end raises `MediaDownloadError`. Failure or cancellation joins owned part and writer tasks before discarding its own staging file or restoring the open resumed file to its original contents. Secondary progress or write acknowledgement errors during unwind cannot skip cleanup or replace the original failure, and progress callbacks remain cancellable. Filesystem rollback failures are logged without replacing the original error or cancellation. Resume does not compare the retained prefix with the remote file, so verify that it belongs to the same file when integrity matters. Progress callbacks run at most once per 250 ms or 8 parts. The final callback runs only after complete coverage and destination flush.
 
 Caching is off by default. On `Client.download_media()` and `Client.iter_download()`, `range_cache=True` or an active read-ahead request selects a cache for the current client and login. The cache defaults to 64 MiB. Changing `range_cache_max_bytes` resizes the same cache and evicts the oldest completed ranges first. Login changes detach it immediately. Disconnect waits for its pending work to stop.  
-For low-level `download_file()`, `download_media()`, `iter_download()` and `iter_download_media()`, pass a `DownloadRangeCache` instance to enable caching or read-ahead. An explicit cache belongs to you. Create a separate one per account and Telegram environment. Reusing an instance lets callers share pending reads and completed bytes, even if they use different clients. Stop consumers and call `await cache.clear()` before disconnecting its producer. Clearing cancels and joins pending producers and discards late results. Cached data is not zeroized. The cache retains 32-byte key digests and limits completed ranges by both `max_bytes` and `max_entries`, which defaults to 4,096. The byte limit covers payloads. Pending fetch counts follow caller concurrency.  
+For low-level `download_file()`, `download_media()`, `iter_download()` and `iter_download_media()`, pass a `DownloadRangeCache` instance to enable caching or read-ahead. An explicit cache belongs to you. Create a separate one per account and Telegram environment. Reusing an instance lets callers share pending reads and completed bytes, even if they use different clients. Stop consumers and call `await cache.clear()` before disconnecting its producer. Clearing cancels and joins pending producers and discards late results. Cached data is not zeroized. The cache retains 32-byte key digests and limits completed ranges by both `max_bytes` and `max_entries`, which defaults to 4,096. The byte limit covers payloads. Pending fetch counts follow caller concurrency.
 
 ### Renew an expired reference
+
 A [file reference](https://core.telegram.org/api/file-references) can expire while an ID remains valid. The client remembers the latest nonempty reference and up to four recent origins per observed attachment. It can reuse a newer value or issue a targeted read after a rejection. Concurrent renewals for the same entry are serialized. Matching checks include type, ID and access hash. The requested thumbnail or variant stays intact. If an edited message substituted another file, a download fails instead of quietly switching content.  
 Supported origins include ordinary, channel, scheduled and quick-reply messages, stories, profiles, sticker sets, themes, wallpaper and selected business and bot assets. The layer-238 implementation supports selected paths for **24 automatic refresh actions** plus **four explicit actions**. The [coverage report](../concepts/protocol-coverage.md#how-file-reference-coverage-was-counted) explains the excluded contexts. Protected, self-destructing and auto-deleting attachments cannot populate reusable entries. The reference cache is cleared on login changes and disconnect.  
 A reusable document or photo send can refresh and retry with its existing random ID when policy permits. For a download, a caller can supply a `file_reference_refresher`. Keep the original file and variant and change only the expired reference.
 
 ### Handle an album rejection
+
 For a plain `Client.invoke()` call, an explicit `FILE_REFERENCE_EXPIRED`, `FILE_REFERENCE_INVALID` or `FILE_REFERENCE_EMPTY` response can trigger renewal. The [Telegram map](https://core.telegram.org/api/file-references#outgoing-traversers) describes which input fields lead to a file. The layer-238 generator derives these fields from the schema. For `FILE_REFERENCE_1_EXPIRED` on `messages.sendMultiMedia()`, the client chooses the second album item, even if the first also has a video cover. The same index rule applies to the `extended_media` vector of a paid-media collection. An unnumbered rejection selects the first eligible location.  
 The client rebuilds only the affected fields. It preserves sibling objects, captions and random IDs. Each position gets at most one renewal within `max_request_retries`. Unavailable sources, invalid indexes and a second rejection of the same position return the RPC error. Use immutable tuples for vectors. The traversal stops at 64 nested levels or 4,096 objects. It never follows an arbitrary query wrapper.  
 Use `await client.invoke(request, refresh_file_references=False)` when you need to handle a file error yourself. Automatic renewal also stays off for `retry=False`, paid-delivery authorization and calls outside the current login. This recovery requires an explicit rejection from Telegram. A timeout alone cannot trigger it.
 
 ### Supply a sensitive source explicitly
+
 Use [file_reference_refresher](../reference/python/miniproto/client/client/file-reference-refresher.md) when you deliberately want to let a particular download renew from a webpage, an already revealed paid-media message, a single admin event or one Stars transaction. These contexts can include a private URL or a transaction identifier. The automatic cache excludes them.  
 For example, use the `WebPage` you already received from Telegram. Pick an attached document from that page. Construct the one-use callback on the same authorized client that will download it.
+
 ```python
 from pathlib import Path
 
@@ -114,6 +122,7 @@ async def save_page_document(client: Client, page: types.WebPage, path: Path) ->
     renew = client.file_reference_refresher(page)
     await client.download_media(page.document, path, file_reference_refresher=renew)
 ```
+
 Creating a refresher makes no network request. On first use it consumes the locator, including on failure or cancellation, and checks the returned file's identity before accepting replacement bytes. Use a fresh callback for a new download. The webpage getter goes through Telegram. The client never connects directly to the URL. A paid-media read requires an already visible attachment and never buys or unlocks content.  
 For an admin event use an unfiltered `ChannelsGetAdminLog` with an empty query, `limit=1` and the same positive ID as both bounds. For a transaction use `PaymentsGetStarsTransactionsByID` with one `InputStarsTransaction` and the original refund and currency flags. If a single-item read has no exact match, renewal stops. Restrict these operations to authorized requests and keep the locator private.
 
@@ -148,7 +157,9 @@ The default `ClientConfig` byte budgets are 16 MiB per DC for downloads and 8 Mi
 Within one scheduler, grants use deficit round robin across logical transfers. Foreground requests get priority. After eight foreground grants, the scheduler tries a background queue head first; it grants that request only when its deficit, byte budget and operation limit fit. If it cannot grant the background head, it tries foreground work. `MediaSchedulerSnapshot` reports queued bytes, active bytes, the scheduler's lifetime grant count and per-transfer grants for current registrations.
 
 ### Share one budget across clients
+
 Independent DCs and directions keep their own budgets. To add an aggregate limit, create one [MediaBudget](../reference/python/miniproto/media/scheduler/mediabudget.md) and pass that object to every participating configuration. Include a distinct session for each client.
+
 ```python
 from miniproto import ClientConfig, MediaBudget
 
@@ -160,10 +171,12 @@ def account_configs(api_id: int, api_hash: str) -> tuple[ClientConfig, ClientCon
         ClientConfig(api_id, api_hash, session_path="second.session.sqlite", media_budget=budget),
     )
 ```
+
 Keep active participants on the same event loop. Their auxiliary bot sessions and CDN work share the ceiling too. A waiting request holds neither a partial byte reservation nor a transfer slot. `budget.active_bytes` and `budget.queued_bytes` expose charges rounded up to 64 KiB. Choose a cap at least as large as the largest rounded wire request, including aligned verification reads. An oversized request fails immediately. Tighter caps can trade throughput for predictable outstanding work.  
 The limit excludes completed parts, output buffers, spools, disk I/O, caches and unrelated RPCs. Use a separate bound for application jobs and a separate range cache for each account.
 
 ### Keep the loop responsive
+
 `ClientConfig.media_crypto_workers=None` selects bounded executor work for large native media envelopes on multicore hosts with parallel lanes. Single-lane work stays inline by default. `0` opts out, while a positive value sets a worker limit. Small packets stay inline. Measure CPU, throughput and interactive latency together before changing it. [These loopback measurements](../blog/parallel-media.md) explain the choice.
 
 ### Cancellation, migration and closure

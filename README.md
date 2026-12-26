@@ -28,11 +28,14 @@ python -m pip install miniproto
 For HTTP(S) and WS(S) transport, install `uv add 'miniproto[web]'`. TCP, obfuscated TCP and MTProxy work with the base installation. See [transport options](https://miniproto.edm115.dev/guides/proxies-and-datacenters/).
 
 ## Try it without credentials
+
 The [checklist bot](examples/checklist_bot.py) has a local mode that uses a temporary SQLite database, renders real inline buttons and exports a text checklist. From a source checkout, run
+
 ```sh
 uv sync --group docs
 uv run python examples/checklist_bot.py --demo
 ```
+
 The [standalone examples](examples/README.md) also show how to export saved links, post a release, run a private status bot and resume an interrupted media archive. Each one has an offline demo. The [benchmark kit](examples/benchmarks/README.md) runs its comparison clients in separate environments under `.tmp/`.  
 For other installation methods, see the [installation guide](https://miniproto.edm115.dev/start/installation/).
 
@@ -41,6 +44,7 @@ The package requires Python 3.13+. Release automation targets standard CPython 3
 ## Connect to Telegram
 
 Set `MINIPROTO_API_ID` and `MINIPROTO_API_HASH` from [Telegram's developer tools](https://my.telegram.org/apps), plus `MINIPROTO_BOT_TOKEN` from [@BotFather](https://t.me/BotFather). This program signs in a bot and requests its identity without sending a message.
+
 ```python
 import os
 
@@ -62,6 +66,7 @@ async def main() -> None:
 if __name__ == "__main__":
     event_loop.run(main())
 ```
+
 For a durable login, set `MINIPROTO_SESSION_KEY`, choose a per-account session path and omit the in-memory backend. Check `await client.is_authorized()` before signing in again. For a user account, see [phone, email and QR authorization](https://miniproto.edm115.dev/start/authentication/). The remaining examples assume a connected `client`.
 
 ## Raw API calls

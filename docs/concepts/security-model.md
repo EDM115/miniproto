@@ -8,6 +8,7 @@ generated: false
 For session keys, backups and account migration, see [Session Security](../guides/session-security.md). Protect each process that can read a session database or handle its decrypted credentials.
 
 ## Protocol and resource boundaries
+
 MTProto cloud transport protects a connection to Telegram. A secret chat requires a separate protocol and application state. [Cloud PFS](https://core.telegram.org/api/pfs) can bind rotating in-memory credentials for non-CDN senders. See [connection keys and logout](../guides/session-security.md#connection-keys-and-logout) for storage implications.
 
 Inbound transport/encrypted-message validation fails closed rather than treating malformed data as a normal reconnect. Request replay is conservative because an interrupted write may already have reached Telegram. Bounded pending RPCs, bounded update queues, transport payload limits and byte-bounded media permits protect local resource use but do not replace application-level admission control.  
