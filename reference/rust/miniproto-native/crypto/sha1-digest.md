@@ -1,0 +1,37 @@
+# miniproto_native::crypto::sha1_digest()
+
+Source: https://edm115.github.io/miniproto/reference/rust/miniproto-native/crypto/sha1-digest/
+
+## Provenance
+
+- Rust visibility: `restricted`
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L137)
+- Python exposure: `miniproto._native.sha1_digest` (confirmed from adjacent PyO3 attributes)
+
+## Signature
+
+```rust
+fn sha1_digest(py: _, data: _) -> _
+```
+
+## Arguments
+
+- `py`: The acquired GIL token used to detach a large hash operation.
+- `data`: Bytes to hash.
+
+### `sha1_digest()`
+
+```rust
+fn sha1_digest(py: Python<'_>, data: std::borrow::Cow<'_, [u8]>) -> Vec<u8>
+```
+
+*Defined in `rust/miniproto/src/crypto.rs:137-139`*
+
+Computes Python `sha1_digest(data)` and returns the 20-byte SHA-1 digest.
+
+Large inputs are hashed with the GIL released.
+
+#### Arguments
+
+- `py`: The acquired GIL token used to detach a large hash operation.
+- `data`: Bytes to hash.

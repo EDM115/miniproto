@@ -1,0 +1,32 @@
+# miniproto.client.Client.iter_download()
+
+Source: https://edm115.github.io/miniproto/reference/python/miniproto/client/client/iter-download/
+
+## `miniproto.client.Client.iter_download()`
+
+```python
+iter_download(media: object, **kwargs: Any) -> AsyncGenerator[bytes]
+```
+
+Stream ordered media bytes without materializing the complete download.
+
+**Parameters:**
+
+- **media** (<code>object</code>) – Normalized media, raw media or compatible miniproto file ID to stream.
+- `**kwargs` (<code>Any</code>) – Range, buffering, per-part retry, caching, verification and media-lane options. `multi_session` and `resume` must remain false. Use `offset` for an explicit starting position.
+
+**Yields:**
+
+- <code>AsyncGenerator[bytes]</code> – Ordered downloaded byte chunks as the media layer makes them available.
+
+**Raises:**
+
+- <code>ValueError</code> – If `multi_session` or `resume` is enabled.
+- <code>TypeError</code> – If an unsupported keyword option is supplied.
+
+<details class="lifecycle" open markdown="1">
+<summary>Lifecycle</summary>
+
+Await `aclose` when stopping early so the iterator cleans up its owned requests. Shared cache producers and read-ahead work retain the cache owner's lifetime.
+
+</details>

@@ -1,0 +1,37 @@
+# miniproto_native::crypto::xor_bytes()
+
+Source: https://edm115.github.io/miniproto/reference/rust/miniproto-native/crypto/xor-bytes/
+
+## Provenance
+
+- Rust visibility: `restricted`
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L292)
+- Python exposure: `miniproto._native.xor_bytes` (confirmed from adjacent PyO3 attributes)
+
+## Signature
+
+```rust
+fn xor_bytes(left: &[u8], right: &[u8]) -> _
+```
+
+## Arguments
+
+- `left`: First equal-length byte sequence.
+- `right`: Second equal-length byte sequence.
+
+### `xor_bytes()`
+
+```rust
+fn xor_bytes(left: &[u8], right: &[u8]) -> PyResult<Vec<u8>>
+```
+
+*Defined in `rust/miniproto/src/crypto.rs:292-294`*
+
+Returns the bytewise exclusive-or of Python `xor_bytes(left, right)` inputs.
+
+Returns `ValueError` unless both inputs have equal length.
+
+#### Arguments
+
+- `left`: First equal-length byte sequence.
+- `right`: Second equal-length byte sequence.

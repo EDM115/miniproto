@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://edm115.github.io/miniproto/sitemap.xml

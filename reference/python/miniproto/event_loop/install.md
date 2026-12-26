@@ -1,0 +1,28 @@
+# miniproto.event_loop.install()
+
+Source: https://edm115.github.io/miniproto/reference/python/miniproto/event_loop/install/
+
+## `miniproto.event_loop.install()`
+
+```python
+install() -> bool
+```
+
+Install the backend's deprecated global policy on Python before 3.16.
+
+**Returns:**
+
+- <code>bool</code> – `True` after the selected backend's legacy `install` hook succeeds;
+- <code>bool</code> – `False` if no backend/hook is available, installation fails or Python
+- <code>bool</code> – 3.16+ rejects policy installation.
+
+**Raises:**
+
+- <code>DeprecationWarning</code> – If the warning filter treats the emitted deprecation warning as an error.
+
+<details class="notes" open markdown="1">
+<summary>Notes</summary>
+
+This call emits a `DeprecationWarning`. The process-global policy change must not race with loop creation. Prefer :func:`run` or `asyncio.Runner` with :func:`new_event_loop` for a scoped lifecycle.
+
+</details>

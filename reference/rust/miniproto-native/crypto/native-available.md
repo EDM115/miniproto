@@ -1,0 +1,26 @@
+# miniproto_native::crypto::native_available()
+
+Source: https://edm115.github.io/miniproto/reference/rust/miniproto-native/crypto/native-available/
+
+## Provenance
+
+- Rust visibility: `restricted`
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L124)
+- Python exposure: `miniproto._native.native_available` (confirmed from adjacent PyO3 attributes)
+
+## Signature
+
+```rust
+fn native_available() -> bool
+```
+
+### `native_available()`
+
+```rust
+fn native_available() -> bool
+```
+
+*Defined in `rust/miniproto/src/crypto.rs:124-126`*
+
+Implements Python `native_available`, which always returns `true` while this compiled callable
+is importable. Python fallback selection happens before this function can be called.

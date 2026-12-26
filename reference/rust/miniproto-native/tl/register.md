@@ -1,0 +1,35 @@
+# miniproto_native::tl::register()
+
+Source: https://edm115.github.io/miniproto/reference/rust/miniproto-native/tl/register/
+
+## Provenance
+
+- Rust visibility: `public`
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L109)
+- Python exposure: Not evidenced by static PyO3 attributes.
+
+## Signature
+
+```rust
+fn register(m: &_) -> _
+```
+
+## Arguments
+
+- `m`: The Python extension module receiving the TL callables.
+
+### `register()`
+
+```rust
+fn register(m: &Bound<'_, pyo3::types::PyModule>) -> PyResult<()>
+```
+
+*Defined in `rust/miniproto/src/tl.rs:109-134`*
+
+Registers the fallback-compatible `tl_*` Python functions on `miniproto._native`.
+
+Returns a PyO3 error if any function cannot be exported.
+
+#### Arguments
+
+- `m`: The Python extension module receiving the TL callables.

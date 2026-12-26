@@ -1,0 +1,39 @@
+# miniproto_native::tl::tl_decode_int128()
+
+Source: https://edm115.github.io/miniproto/reference/rust/miniproto-native/tl/tl-decode-int128/
+
+## Provenance
+
+- Rust visibility: `restricted`
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L939)
+- Python exposure: `miniproto._native.tl_decode_int128` (confirmed from adjacent PyO3 attributes)
+
+## Signature
+
+```rust
+fn tl_decode_int128(py: _, data: &[u8], offset: i128) -> _
+```
+
+## Arguments
+
+- `py`: The acquired GIL token used to construct the Python integer.
+- `data`: TL bytes containing a 16-byte integer field.
+- `offset`: Byte offset at which the fixed-width field starts.
+
+### `tl_decode_int128()`
+
+```rust
+fn tl_decode_int128(py: Python<'_>, data: &[u8], offset: i128) -> PyResult<(Py<PyAny>, usize)>
+```
+
+*Defined in `rust/miniproto/src/tl.rs:939-943`*
+
+Decodes Python `tl_decode_int128(data, offset)` to a Python integer and next offset.
+
+Returns `ValueError` for truncated input and holds the GIL to construct the Python integer.
+
+#### Arguments
+
+- `py`: The acquired GIL token used to construct the Python integer.
+- `data`: TL bytes containing a 16-byte integer field.
+- `offset`: Byte offset at which the fixed-width field starts.

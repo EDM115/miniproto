@@ -1,0 +1,40 @@
+# miniproto_native::tl::tl_decode_int_vector()
+
+Source: https://edm115.github.io/miniproto/reference/rust/miniproto-native/tl/tl-decode-int-vector/
+
+## Provenance
+
+- Rust visibility: `restricted`
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L1147)
+- Python exposure: `miniproto._native.tl_decode_int_vector` (confirmed from adjacent PyO3 attributes)
+
+## Signature
+
+```rust
+fn tl_decode_int_vector(py: _, data: &_, offset: i128) -> _
+```
+
+## Arguments
+
+- `py`: The acquired GIL token used to detach large vector decoding.
+- `data`: TL bytes containing a generic integer vector.
+- `offset`: Python-facing signed byte offset that must convert to `usize`.
+
+### `tl_decode_int_vector()`
+
+```rust
+fn tl_decode_int_vector(py: Python<'_>, data: &Bound<'_, PyAny>, offset: i128) -> PyResult<(Py<pyo3::types::PyTuple>, usize)>
+```
+
+*Defined in `rust/miniproto/src/tl.rs:1147-1164`*
+
+Decodes Python `tl_decode_int_vector(data, offset)` into values and a next offset.
+
+The signed Python offset must fit `usize`; large decoding releases the GIL and malformed input
+returns a Python exception.
+
+#### Arguments
+
+- `py`: The acquired GIL token used to detach large vector decoding.
+- `data`: TL bytes containing a generic integer vector.
+- `offset`: Python-facing signed byte offset that must convert to `usize`.

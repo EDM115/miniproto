@@ -1,0 +1,19 @@
+# miniproto.connection.sender.QuickAckReceipt
+
+Source: https://edm115.github.io/miniproto/reference/python/miniproto/connection/sender/quickackreceipt/
+
+## `miniproto.connection.sender.QuickAckReceipt`
+
+```python
+QuickAckReceipt(token: int, latency_ms: float, attempt: int) -> None
+```
+
+Early transport-acknowledgement metadata for one encrypted send attempt.
+
+A receipt confirms only that Telegram accepted the encrypted transport packet; it does not complete the RPC or replace the later result, error or MTProto service acknowledgement.
+
+**Parameters:**
+
+- **token** (<code>int</code>) – Opaque token supplied by Telegram's quick-ACK frame.
+- **latency_ms** (<code>float</code>) – Elapsed monotonic send-to-ACK time in milliseconds.
+- **attempt** (<code>int</code>) – One-based encrypted send attempt that requested the ACK.

@@ -1,0 +1,35 @@
+# miniproto_native::crypto::mtproto_auth_key_id()
+
+Source: https://edm115.github.io/miniproto/reference/rust/miniproto-native/crypto/mtproto-auth-key-id/
+
+## Provenance
+
+- Rust visibility: `restricted`
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L162)
+- Python exposure: `miniproto._native.mtproto_auth_key_id` (confirmed from adjacent PyO3 attributes)
+
+## Signature
+
+```rust
+fn mtproto_auth_key_id(auth_key: &[u8]) -> _
+```
+
+## Arguments
+
+- `auth_key`: The 256-byte MTProto authorization key.
+
+### `mtproto_auth_key_id()`
+
+```rust
+fn mtproto_auth_key_id(auth_key: &[u8]) -> PyResult<[u8; 8]>
+```
+
+*Defined in `rust/miniproto/src/crypto.rs:162-164`*
+
+Computes Python `mtproto_auth_key_id(auth_key)` from a validated 256-byte key.
+
+Returns `ValueError` when `auth_key` has the wrong length.
+
+#### Arguments
+
+- `auth_key`: The 256-byte MTProto authorization key.

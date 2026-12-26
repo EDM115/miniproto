@@ -1,0 +1,33 @@
+# miniproto_native::tl::tl_encode_int()
+
+Source: https://edm115.github.io/miniproto/reference/rust/miniproto-native/tl/tl-encode-int/
+
+## Provenance
+
+- Rust visibility: `restricted`
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L854)
+- Python exposure: `miniproto._native.tl_encode_int` (confirmed from adjacent PyO3 attributes)
+
+## Signature
+
+```rust
+fn tl_encode_int(value: i32) -> _
+```
+
+## Arguments
+
+- `value`: Signed 32-bit integer to serialize.
+
+### `tl_encode_int()`
+
+```rust
+fn tl_encode_int(value: i32) -> Vec<u8>
+```
+
+*Defined in `rust/miniproto/src/tl.rs:854-856`*
+
+Encodes Python `tl_encode_int(value)` as a four-byte little-endian signed integer.
+
+#### Arguments
+
+- `value`: Signed 32-bit integer to serialize.

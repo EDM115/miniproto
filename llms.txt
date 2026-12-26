@@ -1,0 +1,120 @@
+# miniproto
+
+> Connect to Telegram from async Python. Build a bot or a user client, handle updates and transfer files with the miniproto library.
+
+[Full documentation](https://edm115.github.io/miniproto/llms-full.txt) includes all generated API pages. Append `.md` to a page path without its trailing slash, or use `index.md` for the homepage.
+
+## Overview
+
+- [Telegram MTProto for Python](https://edm115.github.io/miniproto/index.md): Connect to Telegram from async Python. Build a bot or a user client, handle updates and transfer files with the miniproto library.
+
+## Getting started
+
+- [Start Here](https://edm115.github.io/miniproto/start.md): Choose a first project, connect a bot or user account, and learn how the Python and raw Telegram APIs fit together.
+- [Installation](https://edm115.github.io/miniproto/start/installation.md): Install the Python distribution, check the native layer, choose a transport and set up isolated credentials.
+- [Five-Minute Quickstart](https://edm115.github.io/miniproto/start/quickstart.md): Authorize a bot in memory, request its identity and shut down without sending a message.
+- [Bot, phone and QR login](https://edm115.github.io/miniproto/start/authentication.md): Reuse a protected bot or user login, handle email and two-step challenges, approve QR login, or intentionally log out.
+- [First High-Level Operation](https://edm115.github.io/miniproto/start/high-level-operation.md): Send a message to your own test bot conversation, validate its result and learn when a quick acknowledgement is safe to use.
+- [First Raw Call](https://edm115.github.io/miniproto/start/raw-api.md): Construct and serialize a generated request, send it through Client.invoke() and inspect the typed response.
+
+## Bot tutorial
+
+- [Build a private checklist bot](https://edm115.github.io/miniproto/tutorial.md): Start with an offline exercise. Finish with a Telegram bot that saves tasks, edits inline buttons, exports a file and handles restarts.
+- [1. Run it locally](https://edm115.github.io/miniproto/tutorial/run-locally.md): Create a Python environment, try the bot without an account and serialize your first inline keyboard.
+- [2. Connect your bot](https://edm115.github.io/miniproto/tutorial/connect.md): Get application credentials, sign in a dedicated bot, protect its session and allow one private Telegram user.
+- [3. Handle commands](https://edm115.github.io/miniproto/tutorial/commands.md): Trace an incoming message, check its sender, register an asynchronous handler and add a private command.
+- [4. Save tasks](https://edm115.github.io/miniproto/tutorial/storage.md): Use a SQLite transaction, a stable task ID and the incoming message ID to make an add command safe to replay.
+- [5. Add Done buttons](https://edm115.github.io/miniproto/tutorial/buttons.md): Turn task IDs into typed inline buttons, acknowledge Telegram callbacks and edit the message that contained the keyboard.
+- [6. Export a file](https://edm115.github.io/miniproto/tutorial/export.md): Convert every open task into UTF-8 bytes and send the result as a named document.
+- [7. Test a restart](https://edm115.github.io/miniproto/tutorial/testing.md): Exercise the real handler without Telegram and check permissions, replay behavior and persistence across restarts.
+- [8. Run it reliably](https://edm115.github.io/miniproto/tutorial/deploy.md): Operate a single private checklist bot, keep its session and tasks safe, handle server waits and plan for recovery.
+- [The complete bot](https://edm115.github.io/miniproto/tutorial/source.md): Download the tested Python program for the tutorial and inspect its handlers, SQLite storage, keyboard and export code.
+
+## Guides
+
+- [Task-oriented guides](https://edm115.github.io/miniproto/guides.md): Operational guidance for updates, sessions, event loops, observability, networking, native support and benchmarks.
+- [Event-loop ownership](https://edm115.github.io/miniproto/guides/event-loop-ownership.md): Select a scoped asyncio loop integration without relying on deprecated process-global policies.
+- [Media transfers](https://edm115.github.io/miniproto/guides/media.md): Send files and streams, resume downloads, renew references and budget concurrent work across clients.
+- [Native extension diagnosis](https://edm115.github.io/miniproto/guides/native-extension.md): Identify Rust extension loading and understand the supported Python fallback and mixed-dispatch behavior.
+- [Observability](https://edm115.github.io/miniproto/guides/observability.md): Configure redacting logs, best-effort metric sinks and resource snapshots without changing client behavior.
+- [Performance and benchmark interpretation](https://edm115.github.io/miniproto/guides/performance-and-benchmarks.md): Run and compare Miniproto benchmarks with controlled workload, native, environment and live-account boundaries.
+- [Production operation](https://edm115.github.io/miniproto/guides/production-operation.md): Own client lifecycle, bounded resources, orderly shutdown and credential redaction in a service.
+- [Resolve users, chats and channels](https://edm115.github.io/miniproto/guides/peers.md): Address the right Telegram conversation, recognize minimal peers and keep access hashes scoped to the login.
+- [Session Security](https://edm115.github.io/miniproto/guides/session-security.md): Durable session storage, portable session strings and secret-handling constraints.
+- [Transports, proxies and data centers](https://edm115.github.io/miniproto/guides/proxies-and-datacenters.md): Choose TCP, HTTP or WebSocket, configure a proxy and understand which connections move when Telegram redirects a request.
+- [Troubleshooting](https://edm115.github.io/miniproto/guides/troubleshooting.md): Recover from common configuration, update, proxy, loop, native and gated-test failures without exposing credentials.
+- [Updates and recovery](https://edm115.github.io/miniproto/guides/updates.md): Register event handlers, choose a queue policy and understand what Telegram difference recovery can restore.
+
+## Concepts
+
+- [Concepts](https://edm115.github.io/miniproto/concepts.md): The protocol, lifecycle, reliability, scheduling, schema and security boundaries behind miniproto.
+- [Architecture and data flow](https://edm115.github.io/miniproto/concepts/architecture.md): Follow an RPC from your application through generated Python objects, encryption, framing, transport and update dispatch.
+- [Method FloodWait policy](https://edm115.github.io/miniproto/concepts/floodwait.md): Decide when to let miniproto wait for Telegram and when to hand a delayed request back to your application.
+- [MTProto and the Bot API](https://edm115.github.io/miniproto/concepts/mtproto-and-bot-api.md): Why miniproto is an MTProto SDK, not a Bot API wrapper or application framework.
+- [Protocol coverage and limits](https://edm115.github.io/miniproto/concepts/protocol-coverage.md): What miniproto 0.3 implements, how layer 238 was checked, which paths have live evidence and what remains application work.
+- [Raw API](https://edm115.github.io/miniproto/concepts/raw-api.md): TDLib-derived Telegram raw API structure, provenance and runtime support.
+- [Security model](https://edm115.github.io/miniproto/concepts/security-model.md): Credential, storage, validation, native and operational boundaries for a miniproto deployment.
+- [Transport, reliability and replay](https://edm115.github.io/miniproto/concepts/transport-reliability.md): Understand the difference between receiving a packet and completing an RPC, and decide how to respond to an uncertain write.
+
+## Recipes
+
+- [Recipes](https://edm115.github.io/miniproto/recipes.md): Focused patterns for authorization, raw requests, sends, transfers, offline tests, benchmarks and deployment.
+- [Python examples](https://edm115.github.io/miniproto/recipes/examples.md): Download runnable Python programs for link export, CI release announcements, a private status bot, a checklist and a resumable media archive.
+- [Run Fake-Server Tests](https://edm115.github.io/miniproto/recipes/fake-server-tests.md): Exercise authorization, sender, reconnect, update and media paths without Telegram credentials.
+- [Upload, stream and verify files](https://edm115.github.io/miniproto/recipes/transfers.md): Copy a verified file to disk, read a bounded range, send a streamed document and share transfer capacity.
+
+## FAQ
+
+- [Frequently asked questions](https://edm115.github.io/miniproto/faq.md): Practical answers about credentials, peer IDs, duplicate updates, performance, file references and the difference between Telegram APIs.
+
+## Project
+
+- [Project](https://edm115.github.io/miniproto/project.md): Contribution, release, migration, deployment and security-reporting entry points for miniproto.
+- [Brand assets](https://edm115.github.io/miniproto/project/brand.md): Packet Loom rationale, production asset inventory and the source-to-derivative workflow.
+- [Deploy the documentation site](https://edm115.github.io/miniproto/project/deployment.md): Build the main documentation site for NGINX or the smaller backup for GitHub Pages.
+- [Development Commands](https://edm115.github.io/miniproto/project/development.md): Commands and operating constraints for routine miniproto development.
+- [Migration](https://edm115.github.io/miniproto/project/migration.md): Current Alpha migration boundaries for session storage, portable sessions, RPC decoding, transport validation and generated raw API changes.
+- [Release](https://edm115.github.io/miniproto/project/release.md): Build, attest, verify and publish one synchronized miniproto release to PyPI, crates.io and GitHub.
+- [Fake-backed And Live-gated Coverage](https://edm115.github.io/miniproto/project/testing/faked-methods.md): Living ledger of deterministic fake-backed protocol coverage and the separate Telegram checks that remain environment-gated.
+- [Codebase Architecture](https://edm115.github.io/miniproto/project/codebase/architecture.md): Contributor-facing protocol flow, module responsibilities, patterns and architectural risks in miniproto.
+- [Codebase Concerns](https://edm115.github.io/miniproto/project/codebase/concerns.md): Source-backed release, security, performance, complexity and evidence risks that contributors must preserve or resolve.
+- [Codebase Structure](https://edm115.github.io/miniproto/project/codebase/structure.md): Source, generated, test, tooling, documentation and workflow boundaries in the miniproto repository.
+- [Coding Conventions](https://edm115.github.io/miniproto/project/codebase/conventions.md): Naming, formatting, imports, errors, observability, documentation and test conventions used by miniproto.
+- [External Integrations](https://edm115.github.io/miniproto/project/codebase/integrations.md): Telegram, storage, proxy, schema, observability and documentation-hosting boundaries used by miniproto.
+- [Technology Stack](https://edm115.github.io/miniproto/project/codebase/stack.md): Runtime, dependency, build, documentation and environment map for contributors working on miniproto.
+- [Testing Patterns](https://edm115.github.io/miniproto/project/codebase/testing.md): Test layers, isolation, commands, gates, CI matrices and evidence boundaries for miniproto.
+
+## API reference
+
+- [API Reference](https://edm115.github.io/miniproto/reference.md): Searchable Python, Rust and Telegram API documentation generated from the maintained source and pinned schemas.
+- [miniproto](https://edm115.github.io/miniproto/reference/python/miniproto.md): Public API for miniproto.
+- [miniproto_native](https://edm115.github.io/miniproto/reference/rust/miniproto-native.md): Bundled PyO3 acceleration module for [`miniproto`](https://pypi.org/project/miniproto/).
+- [Telegram raw API](https://edm115.github.io/miniproto/reference/telegram.md): Telegram functions, type constructors and RPC errors with their Python bindings.
+- [Telegram functions](https://edm115.github.io/miniproto/reference/telegram/functions.md): Browse Telegram functions by declaration name.
+- [Telegram types](https://edm115.github.io/miniproto/reference/telegram/types.md): Browse Telegram types by declaration name.
+- [Telegram RPC errors](https://edm115.github.io/miniproto/reference/telegram/errors.md): Telegram RPC errors and the methods that can return them.
+
+## Benchmarks
+
+- [miniproto under load](https://edm115.github.io/miniproto/benchmarks.md): Compare Telegram clients on the same machine. Explore update bursts, memory use, file transfers, request latency and startup costs.
+
+## Inside miniproto
+
+- [Inside miniproto](https://edm115.github.io/miniproto/blog.md): How we build a Telegram client, what broke along the way and the experiments you can run yourself.
+- [Why four bytes used to load 2,303 classes](https://edm115.github.io/miniproto/blog/raw-shards.md): Decode InputPeerSelf in a fresh Python process and follow the changes that cut the cost of importing Telegram's raw API.
+- [miniproto vs Telethon for a busy inbox](https://edm115.github.io/miniproto/blog/miniproto-vs-telethon.md): A short command and a long-running inbox point to different choices. We timed both, from the first import to the last callback in a burst.
+- [miniproto vs PyroBlack for a media bot](https://edm115.github.io/miniproto/blog/miniproto-vs-pyroblack.md): A transfer test favored miniproto. A busy message handler favored PyroBlack after one cache setting changed. Here’s what happened with the defaults.
+- [miniproto vs Kurigram for a chat archive](https://edm115.github.io/miniproto/blog/miniproto-vs-kurigram.md): The same history boundary has two spellings. Walk through a page of messages, then compare how the two clients behave when new messages arrive.
+- [miniproto vs grammers and Auragram](https://edm115.github.io/miniproto/blog/miniproto-vs-rust.md): What changes when the entire receiver lives in Rust? A tiny request, a busy stream and a file transfer give three different answers.
+- [miniproto vs mtcute, MTKruto and Teleproto](https://edm115.github.io/miniproto/blog/miniproto-vs-typescript.md): A browser client, a GramJS migration and a Python job runner have different requirements. Here’s where the runtimes matter.
+- [miniproto vs gotd for a Go service](https://edm115.github.io/miniproto/blog/miniproto-vs-gotd.md): A Go team already has cancellation, logging and worker pools. Should it add a Python service to handle Telegram?
+- [miniproto vs WTelegramClient for a .NET app](https://edm115.github.io/miniproto/blog/miniproto-vs-wtelegram.md): A desktop client and a background worker need different ways to handle updates. Compare the event models and the work behind one file read.
+- [The download that reconnected 838 times](https://edm115.github.io/miniproto/blog/missing-acks.md): A 2,000 MiB download kept losing its connection. Following the receipts led to a second bug in the pool that was trying to help.
+- [Does a group rename count as a message?](https://edm115.github.io/miniproto/blog/client-designs.md): Build a three-message preview with miniproto, Telethon and Rust’s grammers, then see why resuming chat history works differently in TDLib.
+- [Two album items, three file references](https://edm115.github.io/miniproto/blog/expired-files.md): Follow FILE_REFERENCE_1_EXPIRED through a two-item Telegram album and see how miniproto renews one document without touching the first video's cover.
+- [The button you might press twice](https://edm115.github.io/miniproto/blog/retry-safety.md): A Telegram method starts with get and still triggers an action. Here’s how a lost reply tests two different parts of the client.
+- [Catching a gap after the last update](https://edm115.github.io/miniproto/blog/update-gaps.md): Drop three Telegram envelopes from a one-slot queue and follow the recovery request. Then move the overflow past the session write and see what your bot misses.
+- [Which Telegram layer should we speak?](https://edm115.github.io/miniproto/blog/layer-upgrade.md): Follow one channel update through three official schemas, the layer 238 generator and a 28-byte decoding experiment you can run offline.
+- [Why one message touched 10,000 peers](https://edm115.github.io/miniproto/blog/peer-cache.md): Trace a 192-byte push through an encrypted loopback connection and see how a session snapshot dominated delivery time.
+- [When a worker helps a file transfer](https://edm115.github.io/miniproto/blog/parallel-media.md): Compare encrypted loopback throughput, interactive latency and CPU usage as independent media connections share the event loop.
+- [When a speedup misses its target](https://edm115.github.io/miniproto/blog/codec.md): Understand how a faster generated Python fallback changed the native TL benchmark and why absolute timings still matter.

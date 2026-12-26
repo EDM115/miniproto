@@ -1,0 +1,24 @@
+# miniproto.types.User
+
+Source: https://edm115.github.io/miniproto/reference/python/miniproto/types/user/
+
+## `miniproto.types.User`
+
+```python
+User(id: int, access_hash: int | None = None, is_bot: bool = False, username: str | None = None, phone: str | None = None, first_name: str | None = None, last_name: str | None = None, is_self: bool = False, raw: object | None = None, is_premium: bool = False) -> None
+```
+
+Normalized Telegram user returned by peer and authorization helpers.
+
+**Attributes:**
+
+- **id** (<code>int</code>) – Telegram user identifier.
+- **access_hash** (<code>int | None</code>) – Optional hash used to address the user.
+- **is_bot** (<code>bool</code>) – Whether the account is a bot.
+- **username** (<code>str | None</code>) – Optional public username.
+- **phone** (<code>str | None</code>) – Optional phone number supplied by Telegram.
+- **first_name** (<code>str | None</code>) – Optional first name.
+- **last_name** (<code>str | None</code>) – Optional last name.
+- **is_self** (<code>bool</code>) – Whether this is the authorized account.
+- **is_premium** (<code>bool</code>) – Whether Telegram reported an active Premium subscription.
+- **raw** (<code>object | None</code>) – Optional underlying TL object for low-level inspection.

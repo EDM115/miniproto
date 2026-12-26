@@ -1,0 +1,27 @@
+# miniproto.media.download.DownloadRangeCache.get_or_fetch()
+
+Source: https://edm115.github.io/miniproto/reference/python/miniproto/media/download/downloadrangecache/get-or-fetch/
+
+## `miniproto.media.download.DownloadRangeCache.get_or_fetch()`
+
+```python
+get_or_fetch(key: str, offset: int, limit: int, fetch: Callable[[], Awaitable[bytes]]) -> bytes
+```
+
+Return a cached range or await one task shared by concurrent callers.
+
+**Parameters:**
+
+- **key** (<code>str</code>) – Stable media identity partitioning cache entries.
+- **offset** (<code>int</code>) – Exact starting byte offset of the desired range.
+- **limit** (<code>int</code>) – Exact wire request length used in the cache key.
+- **fetch** (<code>Callable[[], Awaitable[bytes]]</code>) – Async producer called once when no cache entry or pending task exists.
+
+<details class="cancellation-semantics" open markdown="1">
+<summary>Cancellation Semantics</summary>
+
+Each waiter shields the shared owner task, so cancelling one caller
+does not cancel the producer or other waiters. Explicit cache
+clearing still cancels pending producers.
+
+</details>

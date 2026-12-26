@@ -1,0 +1,29 @@
+# miniproto.crypto.native.aes_256_ctr_crypt()
+
+Source: https://edm115.github.io/miniproto/reference/python/miniproto/crypto/native/aes-256-ctr-crypt/
+
+## `miniproto.crypto.native.aes_256_ctr_crypt()`
+
+```python
+aes_256_ctr_crypt(data: BytesLike, key: bytes, iv: bytes) -> bytes
+```
+
+Apply AES-256-CTR to bytes for encryption or decryption.
+
+**Parameters:**
+
+- **data** (<code>BytesLike</code>) – Input bytes of any length.
+- **key** (<code>bytes</code>) – Exactly 32 bytes of AES-256 key material.
+- **iv** (<code>bytes</code>) – Exactly 16 bytes of counter/initialization value.
+
+**Returns:**
+
+- <code>bytes</code> – Transformed bytes of the same length.
+
+**Raises:**
+
+- <code>ValueError</code> – If the key or IV length is invalid.
+
+CTR is symmetric and does not authenticate input.  Never reuse the same key
+and IV for different plaintexts; this wrapper does not enforce uniqueness.
+Rust handles small inputs when available. Larger inputs use `cryptography` when installed.

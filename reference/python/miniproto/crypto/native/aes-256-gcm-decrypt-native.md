@@ -1,0 +1,29 @@
+# miniproto.crypto.native.aes_256_gcm_decrypt_native()
+
+Source: https://edm115.github.io/miniproto/reference/python/miniproto/crypto/native/aes-256-gcm-decrypt-native/
+
+## `miniproto.crypto.native.aes_256_gcm_decrypt_native()`
+
+```python
+aes_256_gcm_decrypt_native(ciphertext_and_tag: bytes, key: bytes, nonce: bytes, associated_data: bytes) -> bytes
+```
+
+Authenticate and decrypt with explicit compiled Rust AES-256-GCM.
+
+**Parameters:**
+
+- **ciphertext_and_tag** (<code>bytes</code>) – Ciphertext with its appended authentication tag.
+- **key** (<code>bytes</code>) – Exactly 32 bytes of AES-256 key material.
+- **nonce** (<code>bytes</code>) – Exactly 12 bytes used for encryption.
+- **associated_data** (<code>bytes</code>) – Exact associated data used for encryption.
+
+**Returns:**
+
+- <code>bytes</code> – Verified plaintext.
+
+**Raises:**
+
+- <code>RuntimeError</code> – If native session AES-GCM is unavailable.
+- <code>ValueError</code> – If inputs are invalid or authentication fails.
+
+Requires native capability and propagates its errors without retrying through the fallback.

@@ -1,0 +1,30 @@
+# miniproto.crypto.native.mtproto_decode_message()
+
+Source: https://edm115.github.io/miniproto/reference/python/miniproto/crypto/native/mtproto-decode-message/
+
+## `miniproto.crypto.native.mtproto_decode_message()`
+
+```python
+mtproto_decode_message(auth_key: bytes, packet: BytesLike, *, client_to_server: bool = False) -> tuple[bytes, int, int, int, int, bytes, bytes]
+```
+
+Decrypt, authenticate and parse an MTProto encrypted message.
+
+**Parameters:**
+
+- **auth_key** (<code>bytes</code>) – Exactly 256 bytes of authorization-key material.
+- **packet** (<code>BytesLike</code>) – Packet containing the 8-byte auth-key ID, 16-byte message key,
+and block-aligned ciphertext.
+- **client_to_server** (<code>bool</code>) – Defaults to false for inbound server-to-client packets.
+
+**Returns:**
+
+- <code>tuple[bytes, int, int, int, int, bytes, bytes]</code> – `(auth_key_id, server_salt, session_id, msg_id, seq_no, body, padding)`.
+
+**Raises:**
+
+- <code>ValueError</code> – If the packet is malformed, keys mismatch, lengths are
+invalid or padding violates MTProto 2.0 constraints.
+
+This checks the packet's auth-key identifier and message key, but transport
+ordering, replay handling and message semantics remain the caller's job.

@@ -1,0 +1,42 @@
+# miniproto_native::crypto::mtproto_message_key()
+
+Source: https://edm115.github.io/miniproto/reference/rust/miniproto-native/crypto/mtproto-message-key/
+
+## Provenance
+
+- Rust visibility: `restricted`
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L178)
+- Python exposure: `miniproto._native.mtproto_message_key` (confirmed from adjacent PyO3 attributes)
+
+## Signature
+
+```rust
+fn mtproto_message_key(py: _, auth_key: _, plaintext_with_padding: _, client_to_server: bool) -> _
+```
+
+## Arguments
+
+- `py`: The acquired GIL token used to detach a large hash operation.
+- `auth_key`: The 256-byte MTProto authorization key.
+- `plaintext_with_padding`: Inner plaintext including padding, with no alignment or padding validation here
+- `client_to_server`: Selects the directional MTProto key offset.
+
+### `mtproto_message_key()`
+
+```rust
+fn mtproto_message_key(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, plaintext_with_padding: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<[u8; 16]>
+```
+
+*Defined in `rust/miniproto/src/crypto.rs:178-193`*
+
+Computes Python `mtproto_message_key` for padded plaintext and one MTProto direction.
+
+Returns a 16-byte message key; rejects an invalid authorization key and releases the GIL for
+large inputs.
+
+#### Arguments
+
+- `py`: The acquired GIL token used to detach a large hash operation.
+- `auth_key`: The 256-byte MTProto authorization key.
+- `plaintext_with_padding`: Inner plaintext including padding, with no alignment or padding validation here
+- `client_to_server`: Selects the directional MTProto key offset.
