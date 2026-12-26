@@ -1,6 +1,6 @@
 ---
 title: "account.saveSecureValue"
-description: "Telegram function account.saveSecureValue returning SecureValue."
+description: "Telegram function account.saveSecureValue() returning SecureValue."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.saveSecureValue"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x899fe31d"
 ---
@@ -64,7 +64,7 @@ Known selected constructors: [`secureValue`](/reference/telegram/types/base/secu
 
 ## Related methods
 
-[`account.getAllSecureValues`](/reference/telegram/functions/account/get-all-secure-values/), [`account.getSecureValue`](/reference/telegram/functions/account/get-secure-value/)
+[`account.getAllSecureValues()`](/reference/telegram/functions/account/get-all-secure-values/), [`account.getSecureValue()`](/reference/telegram/functions/account/get-secure-value/)
 
 ## Availability evidence
 

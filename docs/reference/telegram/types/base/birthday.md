@@ -9,7 +9,7 @@ qualified_name: "birthday"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6c8e1e06"
 ---
@@ -54,6 +54,6 @@ Public access: `miniproto.raw.types.Birthday`.
 ## Relationships
 
 - Result family: [`Birthday`](/reference/telegram/types/results/birthday/)
-- Accepted by: [`account.updateBirthday`](/reference/telegram/functions/account/update-birthday/), [`users.suggestBirthday`](/reference/telegram/functions/users/suggest-birthday/), [`contactBirthday`](/reference/telegram/types/base/contact-birthday/), [`messageActionSuggestBirthday`](/reference/telegram/types/base/message-action-suggest-birthday/), [`userFull`](/reference/telegram/types/base/user-full/)
+- Accepted by: [`account.updateBirthday()`](/reference/telegram/functions/account/update-birthday/), [`users.suggestBirthday()`](/reference/telegram/functions/users/suggest-birthday/), [`contactBirthday`](/reference/telegram/types/base/contact-birthday/), [`messageActionSuggestBirthday`](/reference/telegram/types/base/message-action-suggest-birthday/), [`userFull`](/reference/telegram/types/base/user-full/)
 
 [Schema sources](/reference/telegram/#provenance)

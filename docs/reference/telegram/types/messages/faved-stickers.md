@@ -9,7 +9,7 @@ qualified_name: "messages.favedStickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2cb51097"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.MessagesFavedStickers`.
 
 - Result family: [`messages.FavedStickers`](/reference/telegram/types/results/messages-faved-stickers/)
 - Related constructors: [`messages.favedStickersNotModified`](/reference/telegram/types/messages/faved-stickers-not-modified/)
-- Returned by: [`messages.getFavedStickers`](/reference/telegram/functions/messages/get-faved-stickers/)
+- Returned by: [`messages.getFavedStickers()`](/reference/telegram/functions/messages/get-faved-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

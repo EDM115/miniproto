@@ -2776,6 +2776,7 @@ class Dialog(TLConstructor):
     pinned: bool
     unread_mark: bool
     view_forum_as_messages: bool
+    spam: bool
     peer: Any
     top_message: int
     read_inbox_max_id: int
@@ -2795,6 +2796,7 @@ class Dialog(TLConstructor):
         pinned: bool = ...,
         unread_mark: bool = ...,
         view_forum_as_messages: bool = ...,
+        spam: bool = ...,
         peer: Any,
         top_message: int,
         read_inbox_max_id: int,
@@ -3130,6 +3132,7 @@ class PeerSettings(TLConstructor):
     request_chat_broadcast: bool
     business_bot_paused: bool
     business_bot_can_reply: bool
+    spam: bool
     geo_distance: int | None
     request_chat_title: str | None
     request_chat_date: int | None
@@ -3156,6 +3159,7 @@ class PeerSettings(TLConstructor):
         request_chat_broadcast: bool = ...,
         business_bot_paused: bool = ...,
         business_bot_can_reply: bool = ...,
+        spam: bool = ...,
         geo_distance: int | None = ...,
         request_chat_title: str | None = ...,
         request_chat_date: int | None = ...,
@@ -3331,6 +3335,7 @@ class UserFull(TLConstructor):
     bot_manager_id: int | None
     wallet_card: Any | None
     share_theme: Any | None
+    bot_profile_widget: Any | None
     def __init__(
         self,
         *,
@@ -3394,6 +3399,7 @@ class UserFull(TLConstructor):
         bot_manager_id: int | None = ...,
         wallet_card: Any | None = ...,
         share_theme: Any | None = ...,
+        bot_profile_widget: Any | None = ...,
     ) -> None: ...
 
 class Contact(TLConstructor):
@@ -3987,8 +3993,15 @@ class UpdateChannelTooLong(TLConstructor):
     pts: int | None
     last_msg_id: int | None
     last_msg_date: int | None
+    last_message: Any | None
     def __init__(
-        self, *, channel_id: int, pts: int | None = ..., last_msg_id: int | None = ..., last_msg_date: int | None = ...
+        self,
+        *,
+        channel_id: int,
+        pts: int | None = ...,
+        last_msg_id: int | None = ...,
+        last_msg_date: int | None = ...,
+        last_message: Any | None = ...,
     ) -> None: ...
 
 class UpdateChannel(TLConstructor):
@@ -5523,6 +5536,61 @@ class UpdateTranscribedAudioFile(TLConstructor):
     transcription_id: int
     text: str
     def __init__(self, *, pending: bool = ..., transcription_id: int, text: str) -> None: ...
+
+class UpdateBotProfileWidgetQuery(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    query_id: int
+    query_type: Any
+    user_id: int
+    data: bytes
+    wallet_card: Any | None
+    def __init__(
+        self, *, query_id: int, query_type: Any, user_id: int, data: bytes, wallet_card: Any | None = ...
+    ) -> None: ...
+
+class UpdateBotProfileWidgetData(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    bot_id: int
+    chat_data: str
+    def __init__(self, *, bot_id: int, chat_data: str) -> None: ...
+
+class UpdateBotProfileWidget(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    bot_id: int
+    widget: Any | None
+    def __init__(self, *, bot_id: int, widget: Any | None = ...) -> None: ...
+
+class UpdateReadFeed(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    filter_id: int
+    max_position: Any
+    unread_count: int | None
+    unread_muted_count: int | None
+    def __init__(
+        self, *, filter_id: int, max_position: Any, unread_count: int | None = ..., unread_muted_count: int | None = ...
+    ) -> None: ...
+
+class UpdateSimBindState(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    state: Any
+    def __init__(self, *, state: Any) -> None: ...
+
+class UpdateForYouSettings(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    settings: Any
+    def __init__(self, *, settings: Any) -> None: ...
 
 class UpdatesState(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -13661,6 +13729,7 @@ class MessagesSponsoredMessages(TLConstructor):
     posts_between: int | None
     start_delay: int | None
     between_delay: int | None
+    first_after_posts: int | None
     messages: tuple[Any, ...]
     chats: tuple[Any, ...]
     users: tuple[Any, ...]
@@ -13670,6 +13739,7 @@ class MessagesSponsoredMessages(TLConstructor):
         posts_between: int | None = ...,
         start_delay: int | None = ...,
         between_delay: int | None = ...,
+        first_after_posts: int | None = ...,
         messages: tuple[Any, ...],
         chats: tuple[Any, ...],
         users: tuple[Any, ...],
@@ -17118,6 +17188,7 @@ class StarGift(TLConstructor):
     limited_per_user: bool
     peer_color_available: bool
     auction: bool
+    new: bool
     id: int
     sticker: Any
     stars: int
@@ -17149,6 +17220,7 @@ class StarGift(TLConstructor):
         limited_per_user: bool = ...,
         peer_color_available: bool = ...,
         auction: bool = ...,
+        new: bool = ...,
         id: int,
         sticker: Any,
         stars: int,
@@ -18544,6 +18616,11 @@ class InputMessageReadMetric(TLConstructor):
     active_time_in_view_ms: int
     height_to_viewport_ratio_permille: int
     seen_range_ratio_permille: int
+    recommendation_id: int | None
+    recommendation_rank: int | None
+    recommendation_role: str | None
+    surface: str | None
+    event_time: int | None
     def __init__(
         self,
         *,
@@ -18553,6 +18630,11 @@ class InputMessageReadMetric(TLConstructor):
         active_time_in_view_ms: int,
         height_to_viewport_ratio_permille: int,
         seen_range_ratio_permille: int,
+        recommendation_id: int | None = ...,
+        recommendation_rank: int | None = ...,
+        recommendation_role: str | None = ...,
+        surface: str | None = ...,
+        event_time: int | None = ...,
     ) -> None: ...
 
 class BotsExportedBotToken(TLConstructor):
@@ -19396,6 +19478,13 @@ class WalletTransactionPeerOnchainGift(TLConstructor):
     action: Any
     def __init__(self, *, action: Any) -> None: ...
 
+class WalletTransactionPeerStaking(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    action: Any
+    def __init__(self, *, action: Any) -> None: ...
+
 class WalletTransaction(TLConstructor):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -20020,6 +20109,393 @@ class TranscriptionModel(TLConstructor):
     version: int
     def __init__(self, *, document: Any, languages: tuple[str, ...], version: int) -> None: ...
 
+class BotProfileWidget(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    can_query: bool
+    background_query: bool
+    payload: bytes
+    public_data: str | None
+    public_data_hash: int | None
+    chat_data: str | None
+    def __init__(
+        self,
+        *,
+        can_query: bool = ...,
+        background_query: bool = ...,
+        payload: bytes,
+        public_data: str | None = ...,
+        public_data_hash: int | None = ...,
+        chat_data: str | None = ...,
+    ) -> None: ...
+
+class FeedPosition(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    date: int
+    peer: Any
+    id: int
+    def __init__(self, *, date: int, peer: Any, id: int) -> None: ...
+
+class FeedFeedMessagesNotModified(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    settings: Any
+    def __init__(self, *, settings: Any) -> None: ...
+
+class FeedFeedMessages(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    settings: Any
+    max_position: Any | None
+    min_position: Any | None
+    read_max_position: Any | None
+    messages: tuple[Any, ...]
+    chats: tuple[Any, ...]
+    users: tuple[Any, ...]
+    def __init__(
+        self,
+        *,
+        settings: Any,
+        max_position: Any | None = ...,
+        min_position: Any | None = ...,
+        read_max_position: Any | None = ...,
+        messages: tuple[Any, ...],
+        chats: tuple[Any, ...],
+        users: tuple[Any, ...],
+    ) -> None: ...
+
+class FeedItemMessage(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    message: Any
+    def __init__(self, *, message: Any) -> None: ...
+
+class FeedItemMessageGroup(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    messages: tuple[Any, ...]
+    def __init__(self, *, messages: tuple[Any, ...]) -> None: ...
+
+class FeedItemInterestCategories(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class FeedForYouFeed(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    items: tuple[Any, ...]
+    chats: tuple[Any, ...]
+    users: tuple[Any, ...]
+    recommendation_id: int | None
+    def __init__(
+        self,
+        *,
+        items: tuple[Any, ...],
+        chats: tuple[Any, ...],
+        users: tuple[Any, ...],
+        recommendation_id: int | None = ...,
+    ) -> None: ...
+
+class FeedInterestCategory(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    id: int
+    title: str
+    emoji: str | None
+    emoji_document_id: int | None
+    def __init__(
+        self, *, id: int, title: str, emoji: str | None = ..., emoji_document_id: int | None = ...
+    ) -> None: ...
+
+class FeedInterestCategoriesNotModified(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class FeedInterestCategories(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    categories: tuple[Any, ...]
+    selected: tuple[int, ...]
+    def __init__(self, *, categories: tuple[Any, ...], selected: tuple[int, ...]) -> None: ...
+
+class InputFeedEvent(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    msg_id: int
+    action: str
+    surface: str
+    recommendation_id: int | None
+    recommendation_rank: int | None
+    recommendation_role: str | None
+    kind: str | None
+    duration_ms: int | None
+    event_time: int | None
+    random_id: int | None
+    def __init__(
+        self,
+        *,
+        peer: Any,
+        msg_id: int,
+        action: str,
+        surface: str,
+        recommendation_id: int | None = ...,
+        recommendation_rank: int | None = ...,
+        recommendation_role: str | None = ...,
+        kind: str | None = ...,
+        duration_ms: int | None = ...,
+        event_time: int | None = ...,
+        random_id: int | None = ...,
+    ) -> None: ...
+
+class VoipModel(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    document: Any
+    version: int
+    def __init__(self, *, document: Any, version: int) -> None: ...
+
+class WalletStakingInfo(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    halted: bool
+    deposits_closed: bool
+    apr: float
+    staked: int
+    available: int
+    pending_ton: int
+    round_closes_at: int
+    daily_profit: int | None
+    monthly_profit: int | None
+    earned_total: int | None
+    def __init__(
+        self,
+        *,
+        halted: bool = ...,
+        deposits_closed: bool = ...,
+        apr: float,
+        staked: int,
+        available: int,
+        pending_ton: int,
+        round_closes_at: int,
+        daily_profit: int | None = ...,
+        monthly_profit: int | None = ...,
+        earned_total: int | None = ...,
+    ) -> None: ...
+
+class WalletStakingPrepared(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    destination: str
+    value: int
+    body: bytes
+    def __init__(self, *, destination: str, value: int, body: bytes) -> None: ...
+
+class WalletStakingActionDeposit(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class WalletStakingActionWithdraw(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class WalletStakingActionWithdrawPending(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class InputSimInfo(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    ambiguous: bool
+    subscription_id: int | None
+    carrier: str | None
+    ios_token: str | None
+    def __init__(
+        self,
+        *,
+        ambiguous: bool = ...,
+        subscription_id: int | None = ...,
+        carrier: str | None = ...,
+        ios_token: str | None = ...,
+    ) -> None: ...
+
+class InputSimBindDiagnosticSubscription(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    subscription_id: int
+    slot_index: int | None
+    sim_state: int | None
+    home_mcc_mnc: str | None
+    def __init__(
+        self,
+        *,
+        subscription_id: int,
+        slot_index: int | None = ...,
+        sim_state: int | None = ...,
+        home_mcc_mnc: str | None = ...,
+    ) -> None: ...
+
+class InputSimBindDiagnosticEvent(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    sim_present: bool
+    sim_changed: bool
+    event_id: str
+    correlation_id: str | None
+    trigger: str
+    network: str
+    client_date: int
+    subscriptions: tuple[Any, ...] | None
+    active_subscription_count: int | None
+    background_seconds: int | None
+    check_duration_ms: int | None
+    reason: str | None
+    ui_event: str | None
+    local_bound_subscription_id: int | None
+    code_entry: str | None
+    retriever_result: str | None
+    retriever_error: str | None
+    cached_state_age_seconds: int | None
+    last_server_outcome: str | None
+    sim: Any | None
+    def __init__(
+        self,
+        *,
+        sim_present: bool = ...,
+        sim_changed: bool = ...,
+        event_id: str,
+        correlation_id: str | None = ...,
+        trigger: str,
+        network: str,
+        client_date: int,
+        subscriptions: tuple[Any, ...] | None = ...,
+        active_subscription_count: int | None = ...,
+        background_seconds: int | None = ...,
+        check_duration_ms: int | None = ...,
+        reason: str | None = ...,
+        ui_event: str | None = ...,
+        local_bound_subscription_id: int | None = ...,
+        code_entry: str | None = ...,
+        retriever_result: str | None = ...,
+        retriever_error: str | None = ...,
+        cached_state_age_seconds: int | None = ...,
+        last_server_outcome: str | None = ...,
+        sim: Any | None = ...,
+    ) -> None: ...
+
+class AccountSimBindState(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    bound: bool
+    primary: bool
+    weak: bool
+    required: bool
+    restricted: bool
+    until_date: int | None
+    def __init__(
+        self,
+        *,
+        bound: bool = ...,
+        primary: bool = ...,
+        weak: bool = ...,
+        required: bool = ...,
+        restricted: bool = ...,
+        until_date: int | None = ...,
+    ) -> None: ...
+
+class FeedSourcesSettings(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    exclude_archive: bool
+    filter_ids: tuple[int, ...] | None
+    def __init__(self, *, exclude_archive: bool = ..., filter_ids: tuple[int, ...] | None = ...) -> None: ...
+
+class FeedSettings(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    exclude_archive: bool
+    open_added: bool
+    expanded_view: bool
+    filter_ids: tuple[int, ...]
+    for_you_translate_to_lang: str | None
+    for_you_do_not_translate_langs: tuple[str, ...] | None
+    def __init__(
+        self,
+        *,
+        exclude_archive: bool = ...,
+        open_added: bool = ...,
+        expanded_view: bool = ...,
+        filter_ids: tuple[int, ...],
+        for_you_translate_to_lang: str | None = ...,
+        for_you_do_not_translate_langs: tuple[str, ...] | None = ...,
+    ) -> None: ...
+
+class InputFeedPost(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    msg_id: int
+    def __init__(self, *, peer: Any, msg_id: int) -> None: ...
+
+class InputFeedPostText(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    text: Any
+    def __init__(self, *, text: Any) -> None: ...
+
+class FeedHiddenChannel(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    hidden_at: int
+    def __init__(self, *, peer: Any, hidden_at: int) -> None: ...
+
+class FeedHiddenChannels(TLConstructor):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    count: int
+    items: tuple[Any, ...]
+    chats: tuple[Any, ...]
+    users: tuple[Any, ...]
+    next_offset: str
+    def __init__(
+        self, *, count: int, items: tuple[Any, ...], chats: tuple[Any, ...], users: tuple[Any, ...], next_offset: str
+    ) -> None: ...
+
 class account:
     AuthorizationForm = AccountAuthorizationForm
     Authorizations = AccountAuthorizations
@@ -20052,6 +20528,7 @@ class account:
     SavedRingtones = AccountSavedRingtones
     SavedRingtonesNotModified = AccountSavedRingtonesNotModified
     SentEmailCode = AccountSentEmailCode
+    SimBindState = AccountSimBindState
     Takeout = AccountTakeout
     Themes = AccountThemes
     ThemesNotModified = AccountThemesNotModified
@@ -20144,6 +20621,16 @@ class contacts:
 class ephemeral:
     WelcomeMessages = EphemeralWelcomeMessages
     WelcomeMessagesNotModified = EphemeralWelcomeMessagesNotModified
+
+class feed:
+    FeedMessages = FeedFeedMessages
+    FeedMessagesNotModified = FeedFeedMessagesNotModified
+    ForYouFeed = FeedForYouFeed
+    HiddenChannel = FeedHiddenChannel
+    HiddenChannels = FeedHiddenChannels
+    InterestCategories = FeedInterestCategories
+    InterestCategoriesNotModified = FeedInterestCategoriesNotModified
+    InterestCategory = FeedInterestCategory
 
 class fragment:
     CollectibleInfo = FragmentCollectibleInfo

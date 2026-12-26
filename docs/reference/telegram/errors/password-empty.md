@@ -9,7 +9,7 @@ qualified_name: "400:PASSWORD_EMPTY"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The provided password is empty.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.resetPassword`](/reference/telegram/functions/account/reset-password/), [`auth.requestPasswordRecovery`](/reference/telegram/functions/auth/request-password-recovery/)
+- mapped methods: [`account.resetPassword()`](/reference/telegram/functions/account/reset-password/), [`auth.requestPasswordRecovery()`](/reference/telegram/functions/auth/request-password-recovery/)
 
 ## Python error class
 

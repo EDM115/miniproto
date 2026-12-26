@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.on"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L1946"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L2697"
 aliases: ["miniproto.Client.on"]
 module: "miniproto.client"
 ---
 
-## `miniproto.client.Client.on`
+## `miniproto.client.Client.on()`
 
 ```python
 on(update_type: type[UpdateT], handler: UpdateHandler[UpdateT] | None = None) -> UpdateHandler[UpdateT] | Callable[[UpdateHandler[UpdateT]], UpdateHandler[UpdateT]]

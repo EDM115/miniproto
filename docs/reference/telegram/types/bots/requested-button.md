@@ -9,7 +9,7 @@ qualified_name: "bots.requestedButton"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "bots"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf13bbcd7"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.BotsRequestedButton`.
 ## Relationships
 
 - Result family: [`bots.RequestedButton`](/reference/telegram/types/results/bots-requested-button/)
-- Returned by: [`bots.requestWebViewButton`](/reference/telegram/functions/bots/request-web-view-button/)
+- Returned by: [`bots.requestWebViewButton()`](/reference/telegram/functions/bots/request-web-view-button/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "secureValueHash"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xed1ecdb0"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.SecureValueHash`.
 ## Relationships
 
 - Result family: [`SecureValueHash`](/reference/telegram/types/results/secure-value-hash/)
-- Accepted by: [`account.acceptAuthorization`](/reference/telegram/functions/account/accept-authorization/)
+- Accepted by: [`account.acceptAuthorization()`](/reference/telegram/functions/account/accept-authorization/)
 
 [Schema sources](/reference/telegram/#provenance)

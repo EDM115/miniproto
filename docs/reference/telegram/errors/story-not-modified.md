@@ -9,7 +9,7 @@ qualified_name: "400:STORY_NOT_MODIFIED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The new story information you passed is equal to the previous story information,
 
 - code: 400
 - parameterized: no
-- mapped methods: [`stories.editStory`](/reference/telegram/functions/stories/edit-story/)
+- mapped methods: [`stories.editStory()`](/reference/telegram/functions/stories/edit-story/)
 
 ## Python error class
 

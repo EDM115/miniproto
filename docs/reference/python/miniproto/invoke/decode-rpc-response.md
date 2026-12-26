@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.decode_rpc_response"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L243"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L260"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.decode_rpc_response`
+## `miniproto.invoke.decode_rpc_response()`
 
 ```python
 decode_rpc_response(raw_result: object, raw_request: object, *, max_output_size: int = DEFAULT_GZIP_MAX_OUTPUT_SIZE) -> object

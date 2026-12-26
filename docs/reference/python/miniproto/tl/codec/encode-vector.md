@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.encode_vector"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L284"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L433"
 aliases: ["miniproto.tl.encode_vector"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.encode_vector`
+## `miniproto.tl.codec.encode_vector()`
 
 ```python
 encode_vector(values: Iterable[Any], item_type: str, *, boxed: bool = True) -> bytes
@@ -32,4 +32,4 @@ Encode a TL vector whose elements consume wire bytes.
 
 **Raises:**
 
-- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the element type is zero-width `true`, including an empty vector.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the element type has zero width, including an empty vector.

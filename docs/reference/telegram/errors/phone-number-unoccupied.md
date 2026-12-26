@@ -9,7 +9,7 @@ qualified_name: "400:PHONE_NUMBER_UNOCCUPIED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The phone number is not yet being used.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`auth.signIn`](/reference/telegram/functions/auth/sign-in/)
+- mapped methods: [`auth.signIn()`](/reference/telegram/functions/auth/sign-in/)
 
 ## Python error class
 

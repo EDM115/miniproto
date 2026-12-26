@@ -9,7 +9,7 @@ qualified_name: "contacts.blocked"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x0ade1591"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.ContactsBlocked`.
 
 - Result family: [`contacts.Blocked`](/reference/telegram/types/results/contacts-blocked/)
 - Related constructors: [`contacts.blockedSlice`](/reference/telegram/types/contacts/blocked-slice/)
-- Returned by: [`contacts.getBlocked`](/reference/telegram/functions/contacts/get-blocked/)
+- Returned by: [`contacts.getBlocked()`](/reference/telegram/functions/contacts/get-blocked/)
 
 [Schema sources](/reference/telegram/#provenance)

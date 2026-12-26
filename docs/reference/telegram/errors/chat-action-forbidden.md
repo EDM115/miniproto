@@ -9,7 +9,7 @@ qualified_name: "403:CHAT_ACTION_FORBIDDEN"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You cannot execute this action.
 
 - code: 403
 - parameterized: no
-- mapped methods: [`messages.deleteFactCheck`](/reference/telegram/functions/messages/delete-fact-check/), [`messages.editFactCheck`](/reference/telegram/functions/messages/edit-fact-check/)
+- mapped methods: [`messages.deleteFactCheck()`](/reference/telegram/functions/messages/delete-fact-check/), [`messages.editFactCheck()`](/reference/telegram/functions/messages/edit-fact-check/)
 
 ## Python error class
 

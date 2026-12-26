@@ -9,7 +9,7 @@ qualified_name: "businessWorkHours"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8c92b098"
 ---
@@ -54,6 +54,6 @@ Public access: `miniproto.raw.types.BusinessWorkHours`.
 ## Relationships
 
 - Result family: [`BusinessWorkHours`](/reference/telegram/types/results/business-work-hours/)
-- Accepted by: [`account.updateBusinessWorkHours`](/reference/telegram/functions/account/update-business-work-hours/), [`userFull`](/reference/telegram/types/base/user-full/)
+- Accepted by: [`account.updateBusinessWorkHours()`](/reference/telegram/functions/account/update-business-work-hours/), [`userFull`](/reference/telegram/types/base/user-full/)
 
 [Schema sources](/reference/telegram/#provenance)

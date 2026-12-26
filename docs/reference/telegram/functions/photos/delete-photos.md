@@ -1,6 +1,6 @@
 ---
 title: "photos.deletePhotos"
-description: "Telegram function photos.deletePhotos returning Vector<long>."
+description: "Telegram function photos.deletePhotos() returning Vector<long>."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "photos.deletePhotos"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "photos"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x87cf7f2f"
 ---
@@ -61,7 +61,7 @@ No non-primitive type relationships were found.
 
 ## Related methods
 
-[`account.reportProfilePhoto`](/reference/telegram/functions/account/report-profile-photo/), [`photos.updateProfilePhoto`](/reference/telegram/functions/photos/update-profile-photo/)
+[`account.reportProfilePhoto()`](/reference/telegram/functions/account/report-profile-photo/), [`photos.updateProfilePhoto()`](/reference/telegram/functions/photos/update-profile-photo/)
 
 ## Availability evidence
 

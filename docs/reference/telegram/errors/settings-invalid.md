@@ -9,7 +9,7 @@ qualified_name: "400:SETTINGS_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Invalid settings were provided.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.updateNotifySettings`](/reference/telegram/functions/account/update-notify-settings/)
+- mapped methods: [`account.updateNotifySettings()`](/reference/telegram/functions/account/update-notify-settings/)
 
 ## Python error class
 

@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.peer_merge.merge_peer_entries"
 source_path: "src/miniproto/session/peer_merge.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/peer_merge.py#L77"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/peer_merge.py#L123"
 module: "miniproto.session.peer_merge"
 ---
 
-## `miniproto.session.peer_merge.merge_peer_entries`
+## `miniproto.session.peer_merge.merge_peer_entries()`
 
 ```python
 merge_peer_entries(existing: Iterable[PeerCacheEntry], incoming: Iterable[PeerCacheEntry]) -> tuple[PeerCacheEntry, ...]

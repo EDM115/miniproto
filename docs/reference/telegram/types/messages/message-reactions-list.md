@@ -9,7 +9,7 @@ qualified_name: "messages.messageReactionsList"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x31bd492d"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.MessagesMessageReactionsList`.
 ## Relationships
 
 - Result family: [`messages.MessageReactionsList`](/reference/telegram/types/results/messages-message-reactions-list/)
-- Returned by: [`messages.getMessageReactionsList`](/reference/telegram/functions/messages/get-message-reactions-list/)
+- Returned by: [`messages.getMessageReactionsList()`](/reference/telegram/functions/messages/get-message-reactions-list/)
 
 [Schema sources](/reference/telegram/#provenance)

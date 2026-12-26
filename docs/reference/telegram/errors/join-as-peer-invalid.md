@@ -9,7 +9,7 @@ qualified_name: "400:JOIN_AS_PEER_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified peer cannot be used to join a group call.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`phone.joinGroupCall`](/reference/telegram/functions/phone/join-group-call/), [`phone.saveDefaultGroupCallJoinAs`](/reference/telegram/functions/phone/save-default-group-call-join-as/)
+- mapped methods: [`phone.joinGroupCall()`](/reference/telegram/functions/phone/join-group-call/), [`phone.saveDefaultGroupCallJoinAs()`](/reference/telegram/functions/phone/save-default-group-call-join-as/)
 
 ## Python error class
 

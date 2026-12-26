@@ -9,7 +9,7 @@ qualified_name: "auth.sentCodeTypeSetUpEmailRequired"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa5491dea"
 ---

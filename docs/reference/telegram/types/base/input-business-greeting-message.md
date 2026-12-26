@@ -9,7 +9,7 @@ qualified_name: "inputBusinessGreetingMessage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x0194cb3b"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.InputBusinessGreetingMessage`.
 ## Relationships
 
 - Result family: [`InputBusinessGreetingMessage`](/reference/telegram/types/results/input-business-greeting-message/)
-- Accepted by: [`account.updateBusinessGreetingMessage`](/reference/telegram/functions/account/update-business-greeting-message/)
+- Accepted by: [`account.updateBusinessGreetingMessage()`](/reference/telegram/functions/account/update-business-greeting-message/)
 
 [Schema sources](/reference/telegram/#provenance)

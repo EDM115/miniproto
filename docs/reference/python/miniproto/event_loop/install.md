@@ -11,7 +11,7 @@ source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/event
 module: "miniproto.event_loop"
 ---
 
-## `miniproto.event_loop.install`
+## `miniproto.event_loop.install()`
 
 ```python
 install() -> bool

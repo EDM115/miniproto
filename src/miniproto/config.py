@@ -5,11 +5,15 @@ from __future__ import annotations
 import math
 import os
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from miniproto.session.storage import SessionStorage
 
-TransportMode = Literal["tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate"]
+if TYPE_CHECKING:
+    from miniproto.media.scheduler import MediaBudget
+
+TransportMode = Literal["tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate", "tcp_full"]
+TransportProtocol = Literal["tcp", "http", "https", "ws", "wss"]
 UpdateQueueOverflowPolicy = Literal["raise", "drop_oldest", "drop_newest", "wait"]
 _MEDIA_SCHEDULER_MIN_BYTES = 64 * 1024
 
@@ -56,7 +60,10 @@ class TransportConfig:
         reconnect_backoff_initial: Initial reconnect delay in seconds.
         reconnect_backoff_max: Maximum reconnect delay in seconds.
         max_payload_size: Transport payload limit in bytes, also used to bound decompression of RPC results and pushed updates.
-        proxy: Optional proxy URL, omitted from representations to avoid exposing credentials.
+        proxy: Optional SOCKS5, HTTP(S) CONNECT or MTProxy URL, hidden from representations.
+        protocol: Telegram transport, defaulting to TCP. HTTP(S) and WS(S) require the ``web`` extra. HTTP(S) uses HTTP message boundaries and ignores ``mode``.
+        obfuscated: Use Telegram transport obfuscation over TCP. WebSocket connections and MTProxy always use it. It adds no authentication and does not replace MTProto encryption.
+        compress_requests: Apply gzip to eligible text and batched API queries when the complete wire representation saves at least ten percent. Binary upload parts and authentication methods are excluded.
     """
 
     mode: TransportMode = "tcp_abridged"
@@ -67,6 +74,9 @@ class TransportConfig:
     reconnect_backoff_max: float = 5.0
     max_payload_size: int = 16 * 1024 * 1024
     proxy: str | None = field(default=None, repr=False)
+    protocol: TransportProtocol = "tcp"
+    obfuscated: bool = False
+    compress_requests: bool = True
 
     def __post_init__(self) -> None:
         """Validate positive timeouts and payload size plus ordered reconnect bounds.
@@ -74,8 +84,21 @@ class TransportConfig:
         Raises:
             ValueError: If a timeout or payload limit is non-positive, the initial reconnect delay is negative or the maximum delay is smaller than the initial delay.
         """
-        if self.mode not in {"tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate"}:
+        if self.mode not in {"tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate", "tcp_full"}:
             raise ValueError(f"unsupported transport mode {self.mode!r}")
+        if self.protocol not in {"tcp", "http", "https", "ws", "wss"}:
+            raise ValueError(f"unsupported transport protocol {self.protocol!r}")
+        if not isinstance(self.obfuscated, bool):
+            raise TypeError("obfuscated must be a bool")
+        if not isinstance(self.compress_requests, bool):
+            raise TypeError("compress_requests must be a bool")
+        mtproxy = self.proxy is not None and self.proxy.lower().startswith("mtproxy://")
+        if mtproxy and self.protocol != "tcp":
+            raise ValueError("MTProxy requires a TCP connection")
+        if self.obfuscated and self.protocol in {"http", "https"}:
+            raise ValueError("HTTP transports do not use MTProto framing or obfuscation")
+        if self.mode == "tcp_full" and (self.obfuscated or mtproxy or self.protocol in {"ws", "wss"}):
+            raise ValueError("obfuscation requires abridged, intermediate or padded intermediate framing")
         for name in ("connect_timeout", "read_timeout", "write_timeout"):
             _check_duration(name, getattr(self, name))
         for name in ("reconnect_backoff_initial", "reconnect_backoff_max"):
@@ -94,14 +117,14 @@ class DeviceInfo:
     Attributes:
         device_model: Human-readable device model sent in Telegram initialization, defaulting to ``"miniproto"``.
         system_version: Operating-system version label sent to Telegram, defaulting to ``"unknown"``.
-        app_version: Application version label sent to Telegram, defaulting to ``"0.2.0"``.
+        app_version: Application version label sent to Telegram, defaulting to ``"0.3.0"``.
         lang_code: Preferred interface language code, defaulting to ``"en"``.
         system_lang_code: Device system language code, defaulting to ``"en"``.
     """
 
     device_model: str = "miniproto"
     system_version: str = "unknown"
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
     lang_code: str = "en"
     system_lang_code: str = "en"
 
@@ -122,13 +145,18 @@ class ClientConfig:
         update_duplicate_window: Number of recent updates retained for duplicate suppression.
         dc_id: Initial Telegram datacenter identifier, defaulting to 2.
         test_mode: Select Telegram's test environment when true.
+        auto_refresh_dc_options: Automatically refresh server routes at startup, expiry, a configuration update or a route miss. The default manages Telegram bootstrap and imported routes, leaving custom endpoint lists pinned. Set explicitly to override discovery.
+        perfect_forward_secrecy: Bind a separate RAM-only temporary key on every non-CDN session. Telegram's parallel main session setting also enables this automatically.
+        temporary_key_lifetime: Requested lifetime in seconds for each bound key, defaulting to one day.
         request_timeout: Default per-request timeout in seconds.
-        max_request_retries: Retry budget shared by transient failures and automatic flood-wait sleeps. Datacenter migration has a separate limit of at least one retry.
+        max_request_retries: Retry budget shared by transient failures, raw file-reference renewal and automatic flood-wait sleeps. Datacenter migration has a separate limit of at least one retry.
         max_reconnect_attempts: Optional cap for transport reconnections.
         max_pending_rpcs: Maximum concurrently pending RPCs per sender. An additional request immediately raises PendingRpcLimitExceeded.
         flood_sleep_threshold: Maximum flood-wait duration in seconds to sleep automatically. ``None`` disables sleeping, ``0`` surfaces positive waits without sleeping.
         method_flood_cache_size: Number of method flood-wait entries to remember.
         media_concurrency: Optional default concurrent media requests.
+        media_crypto_workers: Maximum large media envelope operations submitted concurrently to the event loop's executor. By default use up to four workers for multi-lane native transfers on multicore hosts. Zero keeps the codec inline.
+        media_budget: Optional shared in-flight media budget across clients, DCs, directions and auxiliary sessions on one event loop. This complements per-DC caps and excludes result buffers, caches and disk I/O.
         media_max_buffer_size: Optional media buffering cap in bytes.
         media_download_max_in_flight_bytes_per_dc: Per-DC download scheduler byte budget.
         media_upload_max_in_flight_bytes_per_dc: Per-DC upload scheduler byte budget.
@@ -170,6 +198,11 @@ class ClientConfig:
     # Close idle lane senders after this delay, None keeps them open until client disconnect
     media_idle_close: float | None = 120.0
     bot_token: str | None = field(default=None, repr=False)
+    media_crypto_workers: int | None = None
+    auto_refresh_dc_options: bool | None = None
+    perfect_forward_secrecy: bool = False
+    temporary_key_lifetime: int = 86_400
+    media_budget: MediaBudget | None = None
 
     def __post_init__(self) -> None:
         """Validate client, update, RPC and media resource limits.
@@ -197,6 +230,20 @@ class ClientConfig:
             if value is not None:
                 _check_integer(name, value, 1)
         _check_integer("max_request_retries", self.max_request_retries, 0)
+        if self.auto_refresh_dc_options is not None and not isinstance(self.auto_refresh_dc_options, bool):
+            raise ValueError("auto_refresh_dc_options must be a bool or None")
+        if not isinstance(self.perfect_forward_secrecy, bool):
+            raise ValueError("perfect_forward_secrecy must be a bool")
+        _check_integer("temporary_key_lifetime", self.temporary_key_lifetime, 1)
+        if self.temporary_key_lifetime >= 1 << 31:
+            raise ValueError("temporary_key_lifetime must fit signed int32")
+        if self.media_budget is not None:
+            from miniproto.media.scheduler import MediaBudget
+
+            if not isinstance(self.media_budget, MediaBudget):
+                raise TypeError("media_budget must be a MediaBudget or None")
+        if self.media_crypto_workers is not None:
+            _check_integer("media_crypto_workers", self.media_crypto_workers, 0)
         if self.flood_sleep_threshold is not None:
             _check_integer("flood_sleep_threshold", self.flood_sleep_threshold, 0)
         for name in ("media_download_max_in_flight_bytes_per_dc", "media_upload_max_in_flight_bytes_per_dc"):

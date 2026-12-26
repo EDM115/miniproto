@@ -1,6 +1,6 @@
 """Measure parity-checked native and fallback crypto, envelope and TL workloads.
 
-Durations are wall-clock milliseconds per call after one warmup call, except for the first-run DH fixtures. Reports retain all samples and their median, and include a native/fallback ratio only after normalized output parity passes. Unavailable implementations appear as null results. Ratios describe this host and workload. CPU governor, interpreter and extension builds, crypto provider and system load can change them.
+Durations are wall-clock milliseconds per call after one warmup call, except for the first-run DH fixtures. Reports retain all samples and their median, and include a native/fallback ratio only after normalized output parity passes. Public envelope cases separately measure the selected backend, including dispatch and random padding on encode. Unavailable implementations appear as null results. Ratios describe this host and workload. CPU governor, interpreter and extension builds, crypto provider and system load can change them.
 """
 
 from __future__ import annotations
@@ -21,6 +21,8 @@ from typing import Any
 
 import miniproto._native_fallback as python_impl
 from miniproto.auth.dh_validation import _validate_safe_prime_and_generator_cached, validate_safe_prime_and_generator
+from miniproto.crypto.native import native_available
+from miniproto.mtproto.codec import decode_encrypted_message, encode_encrypted_message, encode_ping
 
 if __package__:
     from tools.bench.reporting import (
@@ -211,6 +213,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             _call(native_impl, "aes_256_ctr_crypt", payload_1m, key, iv_ctr),
             _cryptography_fallback(lambda: python_impl.aes_256_ctr_crypt(payload_1m, key, iv_ctr)),
         ),
+        *_media_cases(native_impl, key, iv_ctr, payload, payload_1m),
         BenchmarkCase(
             "mtproto_message_key_16k",
             _call(native_impl, "mtproto_message_key", auth_key, padded_payload, True),
@@ -326,6 +329,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     for case in benchmarks:
         results.append(_measure_case(case, runs=args.runs))
+    results.extend(_measure_public_envelopes(auth_key, payload_1m[: 512 * 1024], runs=args.runs))
     report = build_benchmark_report(
         benchmark="native_fallback_crypto_envelope_tl",
         mode=args.mode,
@@ -345,6 +349,92 @@ def main(argv: Sequence[str] | None = None) -> int:
         write_benchmark_report(args.json, report)
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
+
+
+def _media_cases(
+    native_impl: ModuleType | None, key: bytes, iv: bytes, payload: bytes, payload_1m: bytes
+) -> list[BenchmarkCase]:
+    """Compare media primitives on small chunks and both sides of the dispatch threshold.
+
+    Args:
+        native_impl: Optional Rust extension.
+        key: Fixed synthetic 32-byte key.
+        iv: Fixed synthetic 16-byte IV.
+        payload: Block-aligned 16 KiB fixture.
+        payload_1m: Block-aligned 1 MiB fixture.
+    """
+    cases = []
+    for mode in ("ctr_crypt", "cbc_encrypt", "cbc_decrypt"):
+        operation = f"aes_256_{mode}"
+        for size, data in (("256b", payload[:256]), ("16k", payload), ("1m", payload_1m)):
+            if mode == "ctr_crypt" and size != "256b":
+                continue
+            cases.append(
+                BenchmarkCase(
+                    f"aes_{mode}_{size}",
+                    _call(native_impl, operation, data, key, iv),
+                    _call(python_impl, operation, data, key, iv) if _CRYPTOGRAPHY_AVAILABLE else None,
+                )
+            )
+    return cases
+
+
+def _measure_public_envelopes(auth_key: bytes, file_body: bytes, *, runs: int) -> list[dict[str, Any]]:
+    """Measure the selected sender-facing envelope API with pre-serialized bodies and no transport.
+
+    Args:
+        auth_key: Synthetic 256-byte authorization key for both directions of the local round trip.
+        file_body: Four-byte-aligned file payload, normally 512 KiB.
+        runs: Number of retained wall-clock samples per workload.
+    """
+    compiled = native_available()
+    if not compiled and not _CRYPTOGRAPHY_AVAILABLE:
+        return []
+    msg_id = 0x2122232425262728
+    ping = encode_ping(1)
+
+    def small_roundtrips() -> None:
+        """Include random padding, encryption, verified decryption and body comparison for 256 small RPCs."""
+        for _ in range(256):
+            packet = encode_encrypted_message(auth_key, 1, 2, msg_id, 3, ping)
+            if decode_encrypted_message(auth_key, packet, client_to_server=True).body != ping:
+                raise AssertionError("small MTProto envelope payload mismatch")
+
+    def encode_file() -> bytes:
+        """Encrypt one pre-serialized payload with fresh random padding."""
+        return encode_encrypted_message(auth_key, 1, 2, msg_id, 3, file_body)
+
+    packet = encode_file()
+    view = memoryview(packet)
+    for source in (packet, view):
+        if decode_encrypted_message(auth_key, source, client_to_server=True).body != file_body:
+            raise AssertionError("file envelope payload mismatch")
+    cases = (
+        ("public_mtproto_ping_roundtrip_256", small_roundtrips, len(ping), 256),
+        ("public_mtproto_file_encode", encode_file, len(file_body), 1),
+        (
+            "public_mtproto_file_decode_bytes",
+            lambda: decode_encrypted_message(auth_key, packet, client_to_server=True),
+            len(file_body),
+            1,
+        ),
+        (
+            "public_mtproto_file_decode_memoryview",
+            lambda: decode_encrypted_message(auth_key, view, client_to_server=True),
+            len(file_body),
+            1,
+        ),
+    )
+    return [
+        {
+            "name": name,
+            "backend": "rust" if compiled else "python",
+            "body_bytes": body_size,
+            "messages_per_sample": count,
+            "selected": benchmark_result_record(_run(name, operation, runs=runs)),
+        }
+        for name, operation, body_size, count in cases
+    ]
 
 
 def _load_native_module() -> ModuleType | None:

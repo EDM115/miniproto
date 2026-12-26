@@ -9,7 +9,7 @@ qualified_name: "400:LANG_PACK_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The provided language pack is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`langpack.getDifference`](/reference/telegram/functions/langpack/get-difference/), [`langpack.getLangPack`](/reference/telegram/functions/langpack/get-lang-pack/), [`langpack.getLanguage`](/reference/telegram/functions/langpack/get-language/), [`langpack.getLanguages`](/reference/telegram/functions/langpack/get-languages/), [`langpack.getStrings`](/reference/telegram/functions/langpack/get-strings/)
+- mapped methods: [`langpack.getDifference()`](/reference/telegram/functions/langpack/get-difference/), [`langpack.getLangPack()`](/reference/telegram/functions/langpack/get-lang-pack/), [`langpack.getLanguage()`](/reference/telegram/functions/langpack/get-language/), [`langpack.getLanguages()`](/reference/telegram/functions/langpack/get-languages/), [`langpack.getStrings()`](/reference/telegram/functions/langpack/get-strings/)
 
 ## Python error class
 

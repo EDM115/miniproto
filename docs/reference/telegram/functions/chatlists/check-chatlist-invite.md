@@ -1,6 +1,6 @@
 ---
 title: "chatlists.checkChatlistInvite"
-description: "Telegram function chatlists.checkChatlistInvite returning chatlists.ChatlistInvite."
+description: "Telegram function chatlists.checkChatlistInvite() returning chatlists.ChatlistInvite."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "chatlists.checkChatlistInvite"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "chatlists"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x41c10fff"
 ---

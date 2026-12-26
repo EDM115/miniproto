@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.codec.gzip_pack"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L843"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L1093"
 aliases: ["miniproto.mtproto.gzip_pack"]
 module: "miniproto.mtproto.codec"
 ---
 
-## `miniproto.mtproto.codec.gzip_pack`
+## `miniproto.mtproto.codec.gzip_pack()`
 
 ```python
 gzip_pack(body: ByteBuffer | object) -> GzipPacked

@@ -9,7 +9,7 @@ qualified_name: "inputBusinessBotRecipients"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc4e5921e"
 ---
@@ -64,6 +64,6 @@ Public access: `miniproto.raw.types.InputBusinessBotRecipients`.
 ## Relationships
 
 - Result family: [`InputBusinessBotRecipients`](/reference/telegram/types/results/input-business-bot-recipients/)
-- Accepted by: [`account.updateConnectedBot`](/reference/telegram/functions/account/update-connected-bot/)
+- Accepted by: [`account.updateConnectedBot()`](/reference/telegram/functions/account/update-connected-bot/)
 
 [Schema sources](/reference/telegram/#provenance)

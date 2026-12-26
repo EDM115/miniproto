@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.codec.GzipPacked.unpack"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L187"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L229"
 aliases: ["miniproto.mtproto.GzipPacked.unpack"]
 module: "miniproto.mtproto.codec"
 ---
 
-## `miniproto.mtproto.codec.GzipPacked.unpack`
+## `miniproto.mtproto.codec.GzipPacked.unpack()`
 
 ```python
 unpack(*, max_output_size: int = DEFAULT_GZIP_MAX_OUTPUT_SIZE, max_input_size: int = DEFAULT_GZIP_MAX_INPUT_SIZE, max_members: int = DEFAULT_GZIP_MAX_MEMBERS) -> bytes

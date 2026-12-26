@@ -6,18 +6,27 @@ import ast
 import hashlib
 import json
 import keyword
+import pickle
 import shutil
+import struct
 import subprocess
 import sys
-from dataclasses import replace
+from dataclasses import FrozenInstanceError, fields, is_dataclass, replace
 from pathlib import Path
 from types import ModuleType
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, get_type_hints
 
 import pytest
 from tools.schema import generate, rust_fast
 from tools.schema.generate import GeneratedOutputs, render_outputs, stale_outputs, write_outputs
-from tools.schema.parser import TLSchema, TLSchemaParseError, parse_schema, parse_schema_file, parse_schema_json
+from tools.schema.parser import (
+    TLSchema,
+    TLSchemaParseError,
+    iter_public_params,
+    parse_schema,
+    parse_schema_file,
+    parse_schema_json,
+)
 from tools.schema.rust_fast import FastEntry, load_fast_entries, render_rust
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,11 +96,28 @@ def test_constructor_bucket_assignment_depends_only_on_id() -> None:
     assert generate._bucket_for_constructor_id(0xFFFFFFFF, 64) == 0x3F
 
 
-def test_generation_emits_compact_registry_and_valid_python_shards(tmp_path: Path, outputs: GeneratedOutputs) -> None:
+def _load_shard(content: str, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    """Run a controlled generated shard in its own module for dataclass and lazy lookup checks.
+
+    Args:
+        content: Generated Python from a trusted schema fixture.
+        monkeypatch: Scoped registration in the interpreter's module table.
+    """
+    module = ModuleType("_fixture_shard")
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    exec(compile(content, "<fixture-shard>", "exec"), module.__dict__)  # noqa: S102 - controlled generated fixture
+    return module
+
+
+def test_generation_emits_compact_registry_and_valid_python_shards(
+    tmp_path: Path, outputs: GeneratedOutputs, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Produce executable lazy registry metadata and syntactically valid shards.
 
     Args:
         tmp_path: Isolated filesystem root supplied by pytest.
+        outputs: Generated artifacts for a known schema slice.
+        monkeypatch: Temporary registration for generated modules.
     """
 
     registry = outputs.files[tmp_path / "raw" / "_registry.py"]
@@ -107,12 +133,241 @@ def test_generation_emits_compact_registry_and_valid_python_shards(tmp_path: Pat
         for path, content in outputs.files.items():
             if path.parent.name == folder:
                 bucket = int(path.stem.removeprefix("bucket_"))
-                actual.update(
-                    (node.name, bucket)
-                    for node in ast.parse(content).body
-                    if isinstance(node, ast.ClassDef) and node.bases
-                )
+                module = _load_shard(content, monkeypatch)
+                classes = getattr(module, f"ALL_{kind.upper()}S")
+                for cls in classes:
+                    assert cls is getattr(module, cls.__name__)
+                    assert cls is module.CONSTRUCTOR_ID_MAP[cls.CONSTRUCTOR_ID] is module.NAME_MAP[cls.QUALNAME]
+                    assert cls.__module__ == f"miniproto.raw.{kind}s"
+                    assert cls.__qualname__ == cls.__name__
+                    actual[cls.__name__] = bucket
         assert specs == actual
+
+
+def test_generated_shard_builds_only_requested_classes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep unrelated classes cold even when several constructors share a shard.
+
+    Args:
+        monkeypatch: Temporary registration for the generated module.
+    """
+    schema = parse_schema("group.first#00000001 id:int = Group;\ngroup.second#00000041 body:bytes = Group;\n")
+    shard = _load_shard(
+        generate._render_entries_module(schema.entries, module_kind="types", fast_directions={}), monkeypatch
+    )
+    assert {"GroupFirst", "GroupSecond", "group", "ALL_TYPES"} <= set(dir(shard))
+    assert "GroupFirst" not in vars(shard) and "GroupSecond" not in vars(shard)
+    first = shard.GroupFirst
+    assert first(id=-5).serialize() == bytes.fromhex("01000000 fbffffff")
+    assert "GroupSecond" not in vars(shard)
+    assert shard.group.First is first
+    assert shard.group.Second is shard.GroupSecond
+    assert pickle.loads(pickle.dumps(shard.group)) is shard.group  # noqa: S301 - generated local namespace
+    assert (first, shard.GroupSecond) == shard.ALL_TYPES
+    with pytest.raises(AttributeError):
+        _ = shard.Unknown
+
+
+def test_raw_data_construction_defers_codec_imports_until_first_use() -> None:
+    """Keep construction backend-free and ensure concurrent first calls install working codecs."""
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from miniproto.raw import functions, types
+
+value = functions.MessagesSendMessage(peer=types.InputPeerSelf(), message="Hello", random_id=7)
+assert "miniproto.tl.codec" not in sys.modules
+assert "miniproto.crypto.native" not in sys.modules
+with ThreadPoolExecutor(max_workers=4) as executor:
+    encoded = tuple(executor.map(lambda _: value.serialize(), range(16)))
+assert len(set(encoded)) == 1
+assert functions.MessagesSendMessage.deserialize(encoded[0]) == value
+""",
+        ],
+        check=True,
+    )
+
+
+def test_generated_wide_classes_keep_frozen_fields_and_subclass_initializers() -> None:
+    """Round-trip a wide pinned class through frozen slots while preserving subclass behavior."""
+    from miniproto.raw import types
+
+    cls: Any = types.User
+    value = cls(id=83, first_name="Ada", contact=True, phone="private", bot=True, bot_info_version=19)
+    wire = value.serialize()
+    decoded = cls.deserialize(wire)
+    assert decoded == value and decoded is not value
+    assert is_dataclass(value)
+    assert [field.name for field in fields(value)] == [field.python_name for field in cls.TL_FIELDS]
+    assert "private" not in repr(decoded)
+    assert replace(decoded, id=85).id == 85
+    with pytest.raises(FrozenInstanceError):
+        decoded.id = 84
+    with pytest.raises(TypeError):
+        cls(83)
+    with pytest.raises(ValueError, match="requires bot_info_version"):
+        replace(decoded, bot_info_version=None).serialize()
+
+    class CustomUser(cls):
+        """Transform the decoded identifier to prove the subclass initializer ran."""
+
+        def __init__(self, **kwargs: Any) -> None:
+            """Record a new identifier while forwarding all other decoded fields.
+
+            Args:
+                **kwargs: Decoded field values supplied to this subclass.
+            """
+            super().__init__(**{**kwargs, "id": kwargs["id"] + 1})
+
+    custom = CustomUser.deserialize(wire)
+    assert type(custom) is CustomUser
+    assert custom.id == 84 and custom.first_name == "Ada"
+
+
+def test_generated_small_decoders_preserve_subclass_initializers_and_wire_overrides() -> None:
+    """Keep subclass behavior in both fast and Python decoders and in nested serialization."""
+    from miniproto.raw import types
+    from miniproto.tl import encode_vector
+
+    class CustomHash(types.FileHash):
+        """Adjust the offset when the dataclass initializer runs."""
+
+        def __init__(self, *, offset: int, limit: int, hash: bytes) -> None:
+            """Record a shifted file offset.
+
+            Args:
+                offset: Original file offset.
+                limit: File range length.
+                hash: Digest bytes for this range.
+            """
+            super().__init__(offset=offset + 7, limit=limit, hash=hash)
+
+    class CustomUser(types.InputUser):
+        """Require the containing encoder to pass the boxing flag explicitly."""
+
+        def _serialize(self, *, boxed: bool) -> bytes:
+            """Serialize a substituted user identifier.
+
+            Args:
+                boxed: Whether to include the constructor identifier.
+            """
+            assert boxed
+            return types.InputUser(user_id=self.user_id + 1, access_hash=self.access_hash).serialize()
+
+    wire = types.FileHash(offset=11, limit=32, hash=b"sample").serialize()
+    for data in (wire, memoryview(wire)):
+        value = CustomHash.deserialize(data)
+        assert type(value) is CustomHash
+        assert (value.offset, value.limit, value.hash) == (18, 32, b"sample")
+    user = CustomUser(user_id=5, access_hash=-2)
+    expected = types.InputUser(user_id=6, access_hash=-2)
+    assert encode_vector((user,) * 5, "InputUser") == encode_vector((expected,) * 5, "InputUser")
+
+
+def test_pinned_classes_and_unbound_methods_stay_importable() -> None:
+    """Resolve the complete pinned surface and round-trip public methods independently of instances."""
+    from miniproto.raw import functions, types
+
+    schema = parse_schema_file(ROOT / "tools" / "schema" / "schema.json")
+    for entries, facade, classes in (
+        (schema.constructors, types, types.ALL_TYPES),
+        (schema.functions, functions, functions.ALL_FUNCTIONS),
+    ):
+        by_name = {entry.python_class_name: entry for entry in entries}
+        assert {cls.__name__ for cls in classes} == by_name.keys()
+        for cls in classes:
+            entry = by_name[cls.__name__]
+            assert cls is getattr(facade, entry.python_class_name) is facade.NAME_MAP[entry.name]
+            assert cls.__module__ == facade.__name__
+            assert is_dataclass(cls)
+            assert tuple(f.name for f in fields(cls)) == tuple(f.python_name for f in iter_public_params(entry.params))
+            assert pickle.loads(pickle.dumps(cls.serialize)) is cls.serialize  # noqa: S301 - generated local method
+    assert get_type_hints(types.User)["id"] is int
+    assert get_type_hints(functions.MessagesSendMessage)["peer"] is Any
+
+
+def test_fixed_scalar_subclass_can_delegate_to_the_public_serializer() -> None:
+    """Keep the internal boxed wire path independent from an overridden public method."""
+    from miniproto.raw import types
+    from miniproto.tl import serialize_object
+
+    class WrappedPeer(types.InputPeerUser):
+        """Forward a public override through generic TL dispatch."""
+
+        def serialize(self) -> bytes:
+            """Use the same generic serializer as a custom TL class."""
+            return serialize_object(self)
+
+    peer = WrappedPeer(user_id=-3, access_hash=17)
+    assert peer.serialize() == struct.pack("<Iqq", peer.CONSTRUCTOR_ID, -3, 17)
+    assert serialize_object(peer, boxed=False) == struct.pack("<qq", -3, 17)
+
+
+def test_fixed_scalar_runs_keep_offsets_boundaries_and_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Check mixed fixed-width runs on both sides of optional values and flag markers.
+
+    Args:
+        monkeypatch: Temporary registration for the generated module.
+    """
+    cls = _generated_flag_class(
+        _parse_flag_schema(
+            [
+                ("a", "int"),
+                ("b", "long"),
+                ("flags", "#"),
+                ("c", "double"),
+                ("d", "int"),
+                ("extra", "flags.1?long"),
+                ("e", "long"),
+                ("f", "double"),
+            ],
+            json_input=False,
+        ),
+        monkeypatch,
+    )
+    for extra in (None, -19):
+        value = cls(a=-42, b=2**53, c=0.25, d=-17, extra=extra, e=-(2**60), f=7.5)
+        wire = struct.pack("<IiqIdi", 0x10203040, -42, 2**53, 0 if extra is None else 2, 0.25, -17)
+        if extra is not None:
+            wire += struct.pack("<q", extra)
+        wire += struct.pack("<qd", -(2**60), 7.5)
+        assert value.serialize() == wire
+        assert value._serialize(boxed=False) == wire[4:]
+        assert cls._deserialize(memoryview(b"head" + wire + b"tail"), 4) == (value, len(wire) + 4)
+        assert cls._deserialize(wire, 4, boxed=False) == (value, len(wire))
+        for end in range(len(wire)):
+            with pytest.raises(ValueError):
+                cls.deserialize(wire[:end])
+        for offset in (-1, 2**80):
+            with pytest.raises(ValueError):
+                cls._deserialize(wire, offset, boxed=False)
+
+
+@pytest.mark.parametrize("trailing_flags", [True, False])
+def test_generated_byte_tail_preserves_padding_and_trailing_markers(
+    monkeypatch: pytest.MonkeyPatch, trailing_flags: bool
+) -> None:
+    """Ensure a final byte field and a byte field before a marker retain distinct wire layouts.
+
+    Args:
+        monkeypatch: Temporary registration for the generated module.
+        trailing_flags: Whether the last wire word is an otherwise unused flags marker.
+    """
+    params = [("id", "long"), ("payload", "bytes")]
+    if trailing_flags:
+        params.append(("flags", "#"))
+    cls = _generated_flag_class(_parse_flag_schema(params, json_input=True), monkeypatch)
+    for length in (0, 1, 253, 254, 255, 256, 4096):
+        payload = b"x" * length
+        header = bytes([length]) if length < 254 else b"\xfe" + length.to_bytes(3, "little")
+        body = header + payload
+        wire = struct.pack("<Iq", 0x10203040, -2) + body + bytes(-len(body) % 4) + (bytes(4) if trailing_flags else b"")
+        value = cls(id=-2, payload=memoryview(b"xx" * length)[::2])
+        assert value.serialize() == wire
+        assert cls.deserialize(wire) == value
 
 
 def test_generation_emits_sorted_source_owned_telegram_binding_manifest(
@@ -521,14 +776,10 @@ def test_valid_names_keep_text_json_bindings_and_safe_ast_without_ruff(
             if isinstance(node, ast.ClassDef):
                 assert node.name.isidentifier() and not keyword.iskeyword(node.name)
                 assert node.type_params == []
-            if (
-                isinstance(node, ast.AnnAssign)
-                and isinstance(node.target, ast.Name)
-                and node.target.id in {"ALL_TYPES", "ALL_FUNCTIONS"}
-                and isinstance(node.value, ast.Tuple)
-            ):
-                assert all(isinstance(item, ast.Name) for item in node.value.elts)
-                collection_names.update(item.id for item in node.value.elts if isinstance(item, ast.Name))
+        if path.parent.name in {"_types_shards", "_function_shards"}:
+            shard = _load_shard(content, monkeypatch)
+            classes = shard.ALL_TYPES if path.parent.name == "_types_shards" else shard.ALL_FUNCTIONS
+            collection_names.update(cls.__name__ for cls in classes)
     assert collection_names == set(expected_classes)
     facade = ast.parse(outputs.files[raw_dir / "types.py"])
     namespace_assignment = next(node for node in facade.body if isinstance(node, ast.Assign))
@@ -638,11 +889,8 @@ def test_generation_rejects_invalid_schema_before_formatting_or_writing(
 
 
 def _generated_flag_class(schema: TLSchema, monkeypatch: pytest.MonkeyPatch) -> Any:
-    module = ModuleType("_optional_flags_generated")
-    monkeypatch.setitem(sys.modules, module.__name__, module)
     content = generate._render_entries_module(schema.entries, module_kind="types", fast_directions={})
-    exec(compile(content, "<optional-flags-generated>", "exec"), module.__dict__)  # noqa: S102 - execute only the controlled valid fixture
-    return module.__dict__["Sample"]
+    return _load_shard(content, monkeypatch).Sample
 
 
 @pytest.mark.parametrize("json_input", [False, True])

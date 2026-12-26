@@ -9,7 +9,7 @@ qualified_name: "403:TAKEOUT_REQUIRED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ A [takeout](https://core.telegram.org/api/takeout) session needs to be initializ
 
 - code: 403
 - parameterized: no
-- mapped methods: [`account.finishTakeoutSession`](/reference/telegram/functions/account/finish-takeout-session/), [`channels.getLeftChannels`](/reference/telegram/functions/channels/get-left-channels/), [`contacts.getSaved`](/reference/telegram/functions/contacts/get-saved/)
+- mapped methods: [`account.finishTakeoutSession()`](/reference/telegram/functions/account/finish-takeout-session/), [`channels.getLeftChannels()`](/reference/telegram/functions/channels/get-left-channels/), [`contacts.getSaved()`](/reference/telegram/functions/contacts/get-saved/)
 
 ## Python error class
 

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.requeue_acks"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L359"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L389"
 aliases: ["miniproto.mtproto.MTProtoState.requeue_acks"]
 module: "miniproto.mtproto.state"
 ---
 
-## `miniproto.mtproto.state.MTProtoState.requeue_acks`
+## `miniproto.mtproto.state.MTProtoState.requeue_acks()`
 
 ```python
 requeue_acks(msg_ids: tuple[int, ...]) -> None

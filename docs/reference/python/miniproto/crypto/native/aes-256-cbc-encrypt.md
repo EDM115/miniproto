@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.aes_256_cbc_encrypt"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L893"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L921"
 aliases: ["miniproto.crypto.aes_256_cbc_encrypt"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.aes_256_cbc_encrypt`
+## `miniproto.crypto.native.aes_256_cbc_encrypt()`
 
 ```python
 aes_256_cbc_encrypt(plaintext: bytes, key: bytes, iv: bytes) -> bytes
@@ -35,4 +35,4 @@ Encrypt block-aligned bytes with AES-256-CBC.
 - <code>ValueError</code> – If key/IV lengths or block alignment are invalid.
 
 The caller owns padding and IV uniqueness.  CBC has no authenticity here;
-dispatch prefers `cryptography` when available for the measured media path.
+dispatch uses Rust for small inputs and prefers `cryptography` for larger ones when installed.

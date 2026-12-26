@@ -1,6 +1,6 @@
 ---
 title: "messages.getPinnedSavedDialogs"
-description: "Telegram function messages.getPinnedSavedDialogs returning messages.SavedDialogs."
+description: "Telegram function messages.getPinnedSavedDialogs() returning messages.SavedDialogs."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getPinnedSavedDialogs"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xd63d94e0"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`messages.savedDialogs`](/reference/telegram/types
 
 ## Related methods
 
-[`messages.getSavedDialogs`](/reference/telegram/functions/messages/get-saved-dialogs/), [`messages.getSavedDialogsByID`](/reference/telegram/functions/messages/get-saved-dialogs-by-id/)
+[`messages.getSavedDialogs()`](/reference/telegram/functions/messages/get-saved-dialogs/), [`messages.getSavedDialogsByID()`](/reference/telegram/functions/messages/get-saved-dialogs-by-id/)
 
 ## Availability evidence
 

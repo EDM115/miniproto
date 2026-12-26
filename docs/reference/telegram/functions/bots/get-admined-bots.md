@@ -1,6 +1,6 @@
 ---
 title: "bots.getAdminedBots"
-description: "Telegram function bots.getAdminedBots returning Vector<User>."
+description: "Telegram function bots.getAdminedBots() returning Vector<User>."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "bots.getAdminedBots"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "bots"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb0711d83"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`user`](/reference/telegram/types/base/user/), [`u
 
 ## Related methods
 
-[`account.changePhone`](/reference/telegram/functions/account/change-phone/), [`account.updateProfile`](/reference/telegram/functions/account/update-profile/), [`account.updateUsername`](/reference/telegram/functions/account/update-username/), [`bots.createBot`](/reference/telegram/functions/bots/create-bot/), [`bots.setBotSettings`](/reference/telegram/functions/bots/set-bot-settings/), [`channels.getMessageAuthor`](/reference/telegram/functions/channels/get-message-author/), [`contacts.importContactToken`](/reference/telegram/functions/contacts/import-contact-token/), [`contacts.importNoPaidMessagesToken`](/reference/telegram/functions/contacts/import-no-paid-messages-token/), [`messages.getFutureChatCreatorAfterLeave`](/reference/telegram/functions/messages/get-future-chat-creator-after-leave/), [`users.getUsers`](/reference/telegram/functions/users/get-users/)
+[`account.changePhone()`](/reference/telegram/functions/account/change-phone/), [`account.updateProfile()`](/reference/telegram/functions/account/update-profile/), [`account.updateUsername()`](/reference/telegram/functions/account/update-username/), [`bots.createBot()`](/reference/telegram/functions/bots/create-bot/), [`bots.setBotSettings()`](/reference/telegram/functions/bots/set-bot-settings/), [`channels.getMessageAuthor()`](/reference/telegram/functions/channels/get-message-author/), [`contacts.importContactToken()`](/reference/telegram/functions/contacts/import-contact-token/), [`contacts.importNoPaidMessagesToken()`](/reference/telegram/functions/contacts/import-no-paid-messages-token/), [`messages.getFutureChatCreatorAfterLeave()`](/reference/telegram/functions/messages/get-future-chat-creator-after-leave/), [`users.getUsers()`](/reference/telegram/functions/users/get-users/)
 
 ## Availability evidence
 

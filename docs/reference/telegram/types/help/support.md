@@ -9,7 +9,7 @@ qualified_name: "help.support"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x17c6b5f6"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.HelpSupport`.
 ## Relationships
 
 - Result family: [`help.Support`](/reference/telegram/types/results/help-support/)
-- Returned by: [`help.getSupport`](/reference/telegram/functions/help/get-support/)
+- Returned by: [`help.getSupport()`](/reference/telegram/functions/help/get-support/)
 
 [Schema sources](/reference/telegram/#provenance)

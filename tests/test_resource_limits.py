@@ -524,7 +524,7 @@ def _envelope(sender: MTProtoSender, body: object) -> DecodedEncryptedMessage:
         BATCH_SERVER_SALT,
         BATCH_SESSION_ID,
         BATCH_MSG_ID_BASE + 8193,
-        0,
+        2,
         encode_message_body(body),
         b"",
     )
@@ -553,9 +553,8 @@ def _assert_uncommitted(sender: MTProtoSender, future: asyncio.Future[object]) -
 
 
 @pytest.mark.parametrize("direct", [False, True])
-@pytest.mark.parametrize("nested", [False, True])
 def test_mixed_gzip_siblings_share_output_allowance_before_any_dispatch(
-    monkeypatch: pytest.MonkeyPatch, direct: bool, nested: bool
+    monkeypatch: pytest.MonkeyPatch, direct: bool
 ) -> None:
     async def run() -> None:
         sender = _sender(1024)
@@ -565,8 +564,6 @@ def test_mixed_gzip_siblings_share_output_allowance_before_any_dispatch(
         result_payload = b"data" + b"b" * 696
         leaves = (_packed(unknown_payload), RpcResult(100, _packed(result_payload)), RpcResult(101, _packed(b"last")))
         body = _container(RpcResult(99, b"okay"), NewSessionCreated(99, 42, BATCH_SERVER_SALT + 1), *leaves)
-        if nested:
-            body = _container(body, first_offset=4097)
         allowances: list[int] = []
         unpack = sender_module._unpack_gzip
 
@@ -668,14 +665,14 @@ def test_container_entry_budget_is_reserved_before_decode(
         sender = _sender(65536)
         malformed = bytes.fromhex("dcf8f173") + (1025).to_bytes(4, "little", signed=True)
         message = _envelope(sender, _packed(malformed) if compressed else malformed)
-        decode = sender_module.decode_message_body
+        decode = sender_module._decode_message_body
 
-        def guarded_decode(data: bytes | memoryview) -> object:
+        def guarded_decode(data: bytes | memoryview, constructor_id: int) -> object:
             if data[:4] == bytes.fromhex("dcf8f173"):
                 pytest.fail("oversized declared containers must be rejected before allocating decoded entries")
-            return decode(data)
+            return decode(data, constructor_id)
 
-        monkeypatch.setattr(sender_module, "decode_message_body", guarded_decode)
+        monkeypatch.setattr(sender_module, "_decode_message_body", guarded_decode)
         with pytest.raises(ProtocolValidationError, match="container_message_limit"):
             if direct:
                 await sender._handle_incoming(message)
@@ -725,41 +722,42 @@ def test_container_entry_limit_accepts_protocol_maximum(count: int) -> None:
             dispatch = await sender._prevalidate_and_commit_incoming(_envelope(sender, body))
             assert len(dispatch) == 1024
         else:
+            # The encoder rejects this count, synthesize the wire form from two legal batches
+            first = encode_message_body(MessageContainer(body.messages[:-1]))
+            last = encode_message_body(MessageContainer(body.messages[-1:]))
+            malformed = first[:4] + count.to_bytes(4, "little") + first[8:] + last[8:]
             with pytest.raises(ProtocolValidationError, match="container_message_limit"):
-                await sender._prevalidate_and_commit_incoming(_envelope(sender, body))
+                await sender._prevalidate_and_commit_incoming(_envelope(sender, malformed))
             assert not sender.state._seen_msg_ids
 
     asyncio.run(run())
 
 
-def test_nested_containers_cannot_reset_the_entry_budget() -> None:
+@pytest.mark.parametrize("compressed", [False, True])
+def test_nested_simple_container_rejects_the_whole_batch_even_inside_gzip(compressed: bool) -> None:
     async def run() -> None:
         sender = _sender(65536)
-        left = _container(*(b"left" for _ in range(512)))
-        right = _container(*(b"rght" for _ in range(511)), first_offset=2049)
-        body = _container(left, right, first_offset=4097)
-        with pytest.raises(ProtocolValidationError, match="container_message_limit"):
+        future = asyncio.get_running_loop().create_future()
+        sender._pending[99] = PendingRequest(body=b"request!", content_related=True, future=future)
+        nested = _container(b"data")
+        child = _packed(encode_message_body(nested)) if compressed else nested
+        body = _container(RpcResult(99, b"okay"), child, first_offset=4097)
+        with pytest.raises(ProtocolValidationError, match="nested_message_container"):
             await sender._prevalidate_and_commit_incoming(_envelope(sender, body))
-        assert not sender.state._seen_msg_ids
+        _assert_uncommitted(sender, future)
 
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("depth", [16, 17])
-def test_container_depth_limit_is_independent_of_gzip_depth(depth: int) -> None:
+def test_top_level_gzip_container_allows_compressed_children() -> None:
     async def run() -> None:
         sender = _sender(65536)
-        body: object = b"data"
-        for index in range(depth):
-            body = _container(body, first_offset=index * 4 + 1)
-        if depth == 16:
-            dispatch = await sender._prevalidate_and_commit_incoming(_envelope(sender, body))
-            assert len(dispatch) == 1
-            assert dispatch[0][1] == b"data"
-        else:
-            with pytest.raises(ProtocolValidationError, match="container_depth"):
-                await sender._prevalidate_and_commit_incoming(_envelope(sender, body))
-            assert not sender.state._seen_msg_ids
+        body = _packed(encode_message_body(_container(_packed(b"data"))))
+        dispatch = await sender._prevalidate_and_commit_incoming(_envelope(sender, body))
+        assert len(dispatch) == 1
+        assert dispatch[0][1] == b"data"
+        await sender._handle_incoming(dispatch[0][0], committed=True, decoded_body=dispatch[0][1])
+        assert (await sender.recv_message()).body == b"data"
 
     asyncio.run(run())
 
@@ -812,5 +810,19 @@ def test_cdn_key_authenticated_batch_exhaustion_closes_sender_without_state_comm
         assert not sender.state._seen_msg_ids
         assert sender.state.pending_ack_count == 0
         assert not sender.state.time_trusted
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("malformed", [b"", b"x", b"bad", b"abcde"])
+def test_invalid_rpc_result_lengths_reject_a_whole_batch_even_after_gzip(malformed: bytes) -> None:
+    async def run() -> None:
+        sender = _sender(1024)
+        future = asyncio.get_running_loop().create_future()
+        sender._pending[99] = PendingRequest(body=b"request!", content_related=True, future=future)
+        body = _container(RpcResult(99, b"okay"), RpcResult(100, _packed(malformed)))
+        with pytest.raises(ProtocolValidationError, match="rpc_result_length"):
+            await sender._prevalidate_and_commit_incoming(_envelope(sender, body))
+        _assert_uncommitted(sender, future)
 
     asyncio.run(run())

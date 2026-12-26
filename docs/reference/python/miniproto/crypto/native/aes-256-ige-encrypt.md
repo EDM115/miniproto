@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.aes_256_ige_encrypt"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L830"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L856"
 aliases: ["miniproto.crypto.aes_256_ige_encrypt"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.aes_256_ige_encrypt`
+## `miniproto.crypto.native.aes_256_ige_encrypt()`
 
 ```python
 aes_256_ige_encrypt(plaintext: bytes, key: bytes, iv: bytes) -> bytes

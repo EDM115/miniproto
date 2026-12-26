@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.framing.TransportFrameCodec.feed_data"
 source_path: "src/miniproto/connection/framing.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/framing.py#L80"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/framing.py#L82"
 module: "miniproto.connection.framing"
 ---
 
-## `miniproto.connection.framing.TransportFrameCodec.feed_data`
+## `miniproto.connection.framing.TransportFrameCodec.feed_data()`
 
 ```python
 feed_data(data: bytes | bytearray | memoryview) -> tuple[FrameEvent, ...]

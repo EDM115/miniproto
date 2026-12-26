@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.should_sleep_for_flood_wait"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L386"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L409"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.should_sleep_for_flood_wait`
+## `miniproto.invoke.should_sleep_for_flood_wait()`
 
 ```python
 should_sleep_for_flood_wait(error: FloodWait, threshold: int | None) -> bool

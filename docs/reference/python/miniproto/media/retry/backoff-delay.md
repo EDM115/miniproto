@@ -11,7 +11,7 @@ source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media
 module: "miniproto.media.retry"
 ---
 
-## `miniproto.media.retry.backoff_delay`
+## `miniproto.media.retry.backoff_delay()`
 
 ```python
 backoff_delay(attempt: int, *, base: float = DEFAULT_BACKOFF_BASE, cap: float = DEFAULT_BACKOFF_CAP, jitter: float = DEFAULT_BACKOFF_JITTER) -> float

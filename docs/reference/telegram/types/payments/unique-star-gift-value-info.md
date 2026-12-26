@@ -9,7 +9,7 @@ qualified_name: "payments.uniqueStarGiftValueInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x512fe446"
 ---
@@ -73,6 +73,6 @@ Public access: `miniproto.raw.types.PaymentsUniqueStarGiftValueInfo`.
 ## Relationships
 
 - Result family: [`payments.UniqueStarGiftValueInfo`](/reference/telegram/types/results/payments-unique-star-gift-value-info/)
-- Returned by: [`payments.getUniqueStarGiftValueInfo`](/reference/telegram/functions/payments/get-unique-star-gift-value-info/)
+- Returned by: [`payments.getUniqueStarGiftValueInfo()`](/reference/telegram/functions/payments/get-unique-star-gift-value-info/)
 
 [Schema sources](/reference/telegram/#provenance)

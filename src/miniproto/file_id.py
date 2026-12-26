@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import base64
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, TypeGuard
 
 from miniproto._media_metadata import document_file_name, largest_photo_size
 from miniproto.raw import types
-from miniproto.types import Media
+from miniproto.types import Media, Message
 
 FileIdKind = Literal["document", "photo"]
 FILE_ID_PREFIX = "mpf1_"
@@ -40,8 +40,8 @@ class DecodedFileId:
 
     kind: FileIdKind
     id: int
-    access_hash: int
-    file_reference: bytes
+    access_hash: int = field(repr=False)
+    file_reference: bytes = field(repr=False)
     dc_id: int | None = None
     size: int | None = None
     file_name: str | None = None
@@ -99,6 +99,8 @@ class DecodedFileId:
                 id=types.InputPhoto(id=self.id, access_hash=self.access_hash, file_reference=self.file_reference),
                 ttl_seconds=ttl_seconds,
             )
+        if video_cover is not None and ttl_seconds:
+            raise ValueError("self-destructing videos cannot have a video_cover")
         return types.InputMediaDocument(
             spoiler=spoiler,
             id=types.InputDocument(id=self.id, access_hash=self.access_hash, file_reference=self.file_reference),
@@ -122,6 +124,25 @@ def is_file_id(value: object) -> TypeGuard[str]:
     return isinstance(value, str) and value.startswith(FILE_ID_PREFIX)
 
 
+def _is_protected_media(media: object) -> bool:
+    """Check forwarding, message auto-delete and attachment self-destruct flags on a media source.
+
+    Args:
+        media: Raw source object, normalized message or media wrapper. Detached file locations do not carry these flags.
+    """
+    if isinstance(media, Media):
+        return media.protected or (media.raw is not None and _is_protected_media(media.raw))
+    if isinstance(media, Message):
+        return _is_protected_media(media.raw) or _is_protected_media(media.media)
+    if isinstance(media, types.Message):
+        return media.noforwards or bool(media.ttl_period) or _is_protected_media(media.media)
+    if isinstance(media, types.UpdateShortSentMessage):
+        return bool(media.ttl_period) or _is_protected_media(media.media)
+    if isinstance(media, types.StoryItem):
+        return media.noforwards or _is_protected_media(media.media)
+    return isinstance(media, types.MessageMediaPhoto | types.MessageMediaDocument) and bool(media.ttl_seconds)
+
+
 def encode_file_id(media: Media | object) -> str:
     """Encode supported Telegram media or input locations into a local file ID.
 
@@ -135,8 +156,10 @@ def encode_file_id(media: Media | object) -> str:
 
     Raises:
         TypeError: If the location shape is unsupported or an extracted field is not JSON-serializable.
-        ValueError: If JSON serialization rejects an extracted value.
+        ValueError: The source is protected or self-destructing, it has no downloadable photo variant or an extracted field violates a size or encoding constraint.
     """
+    if _is_protected_media(media):
+        raise ValueError("cannot create a reusable file ID for protected or self-destructing media")
     decoded = _decoded_from_media(media)
     if len(decoded.file_reference) > MAX_FILE_REFERENCE_LENGTH:
         raise ValueError("miniproto file id file reference exceeds the size limit")
@@ -202,7 +225,7 @@ def decode_file_id(file_id: str) -> DecodedFileId:
         raise ValueError("miniproto file id exceeds the encoded size limit")
     try:
         payload = json.loads(_b64_decode(file_id.removeprefix(FILE_ID_PREFIX)).decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+    except (RecursionError, ValueError) as exc:
         raise ValueError("invalid miniproto file id payload") from exc
     if not isinstance(payload, dict):
         raise ValueError("invalid miniproto file id payload")
@@ -291,7 +314,7 @@ def _decoded_from_media(media: Media | object) -> DecodedFileId:
                 file_name=media.file_name,
                 mime_type=media.mime_type,
             )
-    if isinstance(media, types.Message):
+    if isinstance(media, Message | types.Message | types.StoryItem | types.UpdateShortSentMessage):
         return _decoded_from_media(media.media)
     if isinstance(media, types.MessageMediaDocument) and media.document is not None:
         return _decoded_from_media(media.document)
@@ -310,6 +333,8 @@ def _decoded_from_media(media: Media | object) -> DecodedFileId:
         )
     if isinstance(media, types.Photo):
         size, thumb_size = largest_photo_size(media.sizes)
+        if not thumb_size:
+            raise ValueError("photo has no downloadable size")
         return DecodedFileId(
             kind="photo",
             id=media.id,

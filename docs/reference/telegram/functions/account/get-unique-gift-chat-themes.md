@@ -1,6 +1,6 @@
 ---
 title: "account.getUniqueGiftChatThemes"
-description: "Telegram function account.getUniqueGiftChatThemes returning account.ChatThemes."
+description: "Telegram function account.getUniqueGiftChatThemes() returning account.ChatThemes."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getUniqueGiftChatThemes"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe42ce9c9"
 ---

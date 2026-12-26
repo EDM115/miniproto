@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.serialize_object"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L352"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L596"
 aliases: ["miniproto.tl.serialize_object"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.serialize_object`
+## `miniproto.tl.codec.serialize_object()`
 
 ```python
 serialize_object(obj: Any, *, boxed: bool = True) -> bytes

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, ClassVar, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
-RAW_API_LAYER = 234
+RAW_API_LAYER = 238
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +60,37 @@ class TLConstructor(TLObject):
 
 
 class TLRequest(TLObject):
+    __slots__ = ()
+
+
+class _GeneratedMethods:
+    __slots__ = ()
+
+    if TYPE_CHECKING:
+
+        def _serialize(self, *, boxed: bool = True) -> bytes: ...
+
+        @classmethod
+        def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]: ...
+
+    def serialize(self) -> bytes:
+        return self._serialize()
+
+    @classmethod
+    def deserialize(cls, data: bytes | memoryview) -> Self:
+        obj, offset = cls._deserialize(data)
+        if offset != len(data):
+            from miniproto.tl.codec import TLCodecError
+
+            raise TLCodecError("TL object payload has trailing bytes")
+        return obj
+
+
+class _GeneratedConstructor(_GeneratedMethods, TLConstructor):
+    __slots__ = ()
+
+
+class _GeneratedRequest(_GeneratedMethods, TLRequest):
     __slots__ = ()
 
 

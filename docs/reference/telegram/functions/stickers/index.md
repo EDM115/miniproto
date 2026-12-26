@@ -9,20 +9,20 @@ qualified_name: "telegram.functions.stickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stickers"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
 ## Declarations
 
-- [`stickers.addStickerToSet`](/reference/telegram/functions/stickers/add-sticker-to-set/): `messages.StickerSet`
-- [`stickers.changeSticker`](/reference/telegram/functions/stickers/change-sticker/): `messages.StickerSet`
-- [`stickers.changeStickerPosition`](/reference/telegram/functions/stickers/change-sticker-position/): `messages.StickerSet`
-- [`stickers.checkShortName`](/reference/telegram/functions/stickers/check-short-name/): `Bool`
-- [`stickers.createStickerSet`](/reference/telegram/functions/stickers/create-sticker-set/): `messages.StickerSet`
-- [`stickers.deleteStickerSet`](/reference/telegram/functions/stickers/delete-sticker-set/): `Bool`
-- [`stickers.removeStickerFromSet`](/reference/telegram/functions/stickers/remove-sticker-from-set/): `messages.StickerSet`
-- [`stickers.renameStickerSet`](/reference/telegram/functions/stickers/rename-sticker-set/): `messages.StickerSet`
-- [`stickers.replaceSticker`](/reference/telegram/functions/stickers/replace-sticker/): `messages.StickerSet`
-- [`stickers.setStickerSetThumb`](/reference/telegram/functions/stickers/set-sticker-set-thumb/): `messages.StickerSet`
-- [`stickers.suggestShortName`](/reference/telegram/functions/stickers/suggest-short-name/): `stickers.SuggestedShortName`
+- [`stickers.addStickerToSet()`](/reference/telegram/functions/stickers/add-sticker-to-set/): `messages.StickerSet`
+- [`stickers.changeSticker()`](/reference/telegram/functions/stickers/change-sticker/): `messages.StickerSet`
+- [`stickers.changeStickerPosition()`](/reference/telegram/functions/stickers/change-sticker-position/): `messages.StickerSet`
+- [`stickers.checkShortName()`](/reference/telegram/functions/stickers/check-short-name/): `Bool`
+- [`stickers.createStickerSet()`](/reference/telegram/functions/stickers/create-sticker-set/): `messages.StickerSet`
+- [`stickers.deleteStickerSet()`](/reference/telegram/functions/stickers/delete-sticker-set/): `Bool`
+- [`stickers.removeStickerFromSet()`](/reference/telegram/functions/stickers/remove-sticker-from-set/): `messages.StickerSet`
+- [`stickers.renameStickerSet()`](/reference/telegram/functions/stickers/rename-sticker-set/): `messages.StickerSet`
+- [`stickers.replaceSticker()`](/reference/telegram/functions/stickers/replace-sticker/): `messages.StickerSet`
+- [`stickers.setStickerSetThumb()`](/reference/telegram/functions/stickers/set-sticker-set-thumb/): `messages.StickerSet`
+- [`stickers.suggestShortName()`](/reference/telegram/functions/stickers/suggest-short-name/): `stickers.SuggestedShortName`

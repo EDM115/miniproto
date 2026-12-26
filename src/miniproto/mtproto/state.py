@@ -17,6 +17,22 @@ MAX_SERVER_MSG_ID_PAST_SKEW = 300
 _SERVER_MSG_ID_PARITY = 1
 
 
+def _next_client_msg_id(now: float, last_msg_id: int) -> int:
+    """Allocate a four-aligned client ID with a nonzero fractional timestamp.
+
+    Args:
+        now: Current Unix timestamp adjusted to server time.
+        last_msg_id: Most recently allocated ID, or zero for a fresh session.
+    """
+    candidate = int(now * 2**32) & ~3
+    if candidate <= last_msg_id:
+        candidate = last_msg_id + 4
+    # Both the clock and a monotonic increment can land exactly on a second
+    if not candidate & 0xFFFFFFFF:
+        candidate += 4
+    return candidate
+
+
 class _IncomingReplayWindow(Collection[int]):
     """Keep the retained snapshot and staged replay floor for one synchronous validation pass."""
 
@@ -77,15 +93,16 @@ class MTProtoState:
         _time_trusted: Whether an accepted incoming ID has established server time.
     """
 
-    auth_key: bytes
+    auth_key: bytes = field(repr=False)
     server_salt: int = 0
     session_id: int = field(default_factory=lambda: secrets.randbits(64))
     time_offset: float = 0.0
     duplicate_window: int = 8192
     _last_msg_id: int = 0
     _content_related_count: int = 0
-    _seen_msg_ids: OrderedDict[int, int] = field(default_factory=OrderedDict)
+    _seen_msg_ids: dict[int, int] = field(default_factory=dict)
     _seen_heap: list[int] = field(default_factory=list, init=False, repr=False)
+    _newest_seen_id: int = field(init=False, repr=False)
     _pending_acks: OrderedDict[int, float] = field(default_factory=OrderedDict)
     _time_trusted: bool = False
     _wall_clock_origin: float = field(init=False, repr=False)
@@ -99,6 +116,7 @@ class MTProtoState:
         self._wall_clock_origin = time.time() - time.monotonic()
         self._seen_heap = list(self._seen_msg_ids)
         heapify(self._seen_heap)
+        self._newest_seen_id = max(self._seen_heap, default=0)
         self.auth_key = bytes(self.auth_key)
         if len(self.auth_key) != 256:
             raise ValueError("MTProto auth_key must be 256 bytes")
@@ -119,6 +137,7 @@ class MTProtoState:
         self._content_related_count = 0
         self._seen_msg_ids.clear()
         self._seen_heap.clear()
+        self._newest_seen_id = 0
         self._pending_acks.clear()
 
     def _wall_time(self) -> float:
@@ -131,11 +150,8 @@ class MTProtoState:
         Returns:
             Timestamp-derived message ID divisible by four, at least four greater than the previous ID.
         """
-        candidate = int((self._wall_time() + self.time_offset) * 2**32) & ~3
-        if candidate <= self._last_msg_id:
-            candidate = self._last_msg_id + 4
-        self._last_msg_id = candidate
-        return candidate
+        self._last_msg_id = _next_client_msg_id(self._wall_time() + self.time_offset, self._last_msg_id)
+        return self._last_msg_id
 
     def next_seq_no(self, *, content_related: bool) -> int:
         """Allocate the next MTProto sequence number.
@@ -157,9 +173,8 @@ class MTProtoState:
         Args:
             msg_id: Server-generated MTProto message ID.
         """
-        server_time = msg_id >> 32
-        if server_time > 0:
-            self.time_offset = server_time - self._wall_time()
+        if msg_id >> 32 > 0:
+            self.time_offset = msg_id / 2**32 - self._wall_time()
 
     @property
     def time_trusted(self) -> bool:
@@ -206,7 +221,10 @@ class MTProtoState:
         if (duplicate and not allow_duplicate) or msg_id in provisional_seen_msg_ids:
             raise ProtocolValidationError("duplicate_msg_id", context={"msg_id": msg_id})
         if not duplicate:
-            if isinstance(provisional_seen_msg_ids, _IncomingReplayWindow):
+            if not provisional_seen_msg_ids:
+                replay_count = len(self._seen_heap)
+                replay_floor = self._seen_heap[0] if self._seen_heap else None
+            elif isinstance(provisional_seen_msg_ids, _IncomingReplayWindow):
                 replay_count = provisional_seen_msg_ids._retained_count + len(provisional_seen_msg_ids)
                 replay_floor = provisional_seen_msg_ids._minimum
             else:
@@ -221,7 +239,7 @@ class MTProtoState:
         if check_time and (self._time_trusted or provisional_time_offset is not None):
             offset = self.time_offset if provisional_time_offset is None else provisional_time_offset
             current_time = (self._wall_time() if now is None else now) + offset
-            server_time = msg_id >> 32
+            server_time = msg_id / 2**32
             if server_time > current_time + MAX_SERVER_MSG_ID_FUTURE_SKEW:
                 raise ProtocolValidationError("msg_id_future", context={"msg_id": msg_id})
             if server_time < current_time - MAX_SERVER_MSG_ID_PAST_SKEW:
@@ -245,16 +263,21 @@ class MTProtoState:
             messages: Validated message IDs paired with their acknowledgement requirement, in traversal order.
             now: Optional wall-clock time used when initially trusting the server clock.
         """
+        ack_time = None
         for msg_id, content_related in messages:
             if msg_id not in self._seen_msg_ids:
+                # Eviction always removes the smallest ID, so the maximum survives until reset
+                if not self._seen_heap or msg_id > self._newest_seen_id:
+                    self._newest_seen_id = msg_id
                 heappush(self._seen_heap, msg_id)
             self._seen_msg_ids[msg_id] = 4 if content_related else 20
             if content_related:
-                self._pending_acks[msg_id] = time.monotonic()
+                if ack_time is None:
+                    ack_time = time.monotonic()
+                self._pending_acks.setdefault(msg_id, ack_time)
             if not self._time_trusted:
-                server_time = msg_id >> 32
-                if server_time > 0:
-                    self.time_offset = server_time - (self._wall_time() if now is None else now)
+                if msg_id >> 32 > 0:
+                    self.time_offset = msg_id / 2**32 - (self._wall_time() if now is None else now)
                 self._time_trusted = True
         while len(self._seen_heap) > self.duplicate_window:
             del self._seen_msg_ids[heappop(self._seen_heap)]
@@ -282,7 +305,7 @@ class MTProtoState:
         Args:
             msg_id: Server message ID to acknowledge.
         """
-        self._pending_acks[msg_id] = time.monotonic()
+        self._pending_acks.setdefault(msg_id, time.monotonic())
 
     def has_received(self, msg_id: int) -> bool:
         """Return whether this session still has a receipt for the given server message.
@@ -304,18 +327,21 @@ class MTProtoState:
         if not self._seen_msg_ids:
             return b"\x01" * len(msg_ids)
         oldest = self._seen_heap[0]
-        newest = max(self._seen_msg_ids)
+        newest = self._newest_seen_id
         return bytes(
             self._seen_msg_ids.get(msg_id, 1 if msg_id < oldest else 3 if msg_id > newest else 2) for msg_id in msg_ids
         )
 
-    def mark_acks_sent(self, msg_ids: tuple[int, ...]) -> None:
+    def mark_acks_sent(self, msg_ids: tuple[int, ...], *, clear_pending: bool = False) -> None:
         """Mark retained messages acknowledged only after their receipt reply was written.
 
         Args:
             msg_ids: IDs covered by a successfully sent acknowledgement or state reply.
+            clear_pending: Remove IDs acknowledged by a state reply from the pending queue.
         """
         for msg_id in msg_ids:
+            if clear_pending:
+                self._pending_acks.pop(msg_id, None)
             status = self._seen_msg_ids.get(msg_id)
             if status is not None:
                 self._seen_msg_ids[msg_id] = status | 8
@@ -348,10 +374,14 @@ class MTProtoState:
         Returns:
             Removed IDs in acknowledgement order.
         """
-        if limit is None:
-            limit = len(self._pending_acks)
+        if not self._pending_acks:
+            return ()
+        if limit is None or limit >= len(self._pending_acks):
+            batch = tuple(self._pending_acks)
+            self._pending_acks.clear()
+            return batch
         msg_ids: list[int] = []
-        for _ in range(min(limit, len(self._pending_acks))):
+        for _ in range(limit):
             msg_id, _value = self._pending_acks.popitem(last=False)
             msg_ids.append(msg_id)
         return tuple(msg_ids)

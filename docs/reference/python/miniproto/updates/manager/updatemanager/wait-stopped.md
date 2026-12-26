@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.manager.UpdateManager.wait_stopped"
 source_path: "src/miniproto/updates/manager.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L196"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L454"
 aliases: ["miniproto.updates.UpdateManager.wait_stopped"]
 module: "miniproto.updates.manager"
 ---
 
-## `miniproto.updates.manager.UpdateManager.wait_stopped`
+## `miniproto.updates.manager.UpdateManager.wait_stopped()`
 
 ```python
 wait_stopped() -> None

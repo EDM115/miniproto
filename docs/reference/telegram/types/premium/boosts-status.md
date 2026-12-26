@@ -9,7 +9,7 @@ qualified_name: "premium.boostsStatus"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "premium"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4959427a"
 ---
@@ -66,6 +66,6 @@ Public access: `miniproto.raw.types.PremiumBoostsStatus`.
 ## Relationships
 
 - Result family: [`premium.BoostsStatus`](/reference/telegram/types/results/premium-boosts-status/)
-- Returned by: [`premium.getBoostsStatus`](/reference/telegram/functions/premium/get-boosts-status/)
+- Returned by: [`premium.getBoostsStatus()`](/reference/telegram/functions/premium/get-boosts-status/)
 
 [Schema sources](/reference/telegram/#provenance)

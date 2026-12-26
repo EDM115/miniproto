@@ -26,18 +26,18 @@ fn mtproto_decode_message(py: _, auth_key: _, packet: _, client_to_server: bool)
 
 ## Arguments
 
-- `py`: The acquired GIL token used only to detach large native work.
+- `py`: Attached Python thread allocating the result and detaching large decryption work.
 - `auth_key`: The 256-byte authorization key used to verify and decrypt `packet`.
 - `packet`: Full encrypted MTProto packet including auth-key id and message key.
 - `client_to_server`: Selects the directional MTProto key schedule used for verification.
 
-### `mtproto_decode_message`
+### `mtproto_decode_message()`
 
 ```rust
-fn mtproto_decode_message(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, packet: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<(Vec<u8>, u64, u64, i64, i32, Vec<u8>, Vec<u8>)>
+fn mtproto_decode_message<'py>(py: Python<'py>, auth_key: std::borrow::Cow<'_, [u8]>, packet: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<([u8; 8], u64, u64, i64, i32, Bound<'py, pyo3::types::PyBytes>, Bound<'py, pyo3::types::PyBytes>)>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:198-217`*
+*Defined in `rust/miniproto/src/mtproto.rs:198-216`*
 
 Decodes Python `mtproto_decode_message` packet bytes into its seven-element envelope tuple.
 
@@ -48,7 +48,7 @@ with the GIL released.
 
 #### Arguments
 
-- `py`: The acquired GIL token used only to detach large native work.
+- `py`: Attached Python thread allocating the result and detaching large decryption work.
 - `auth_key`: The 256-byte authorization key used to verify and decrypt `packet`.
 - `packet`: Full encrypted MTProto packet including auth-key id and message key.
 - `client_to_server`: Selects the directional MTProto key schedule used for verification.

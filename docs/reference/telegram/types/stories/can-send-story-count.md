@@ -9,7 +9,7 @@ qualified_name: "stories.canSendStoryCount"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stories"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc387c04e"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.StoriesCanSendStoryCount`.
 ## Relationships
 
 - Result family: [`stories.CanSendStoryCount`](/reference/telegram/types/results/stories-can-send-story-count/)
-- Returned by: [`stories.canSendStory`](/reference/telegram/functions/stories/can-send-story/)
+- Returned by: [`stories.canSendStory()`](/reference/telegram/functions/stories/can-send-story/)
 
 [Schema sources](/reference/telegram/#provenance)

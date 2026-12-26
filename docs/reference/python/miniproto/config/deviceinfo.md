@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.config.DeviceInfo"
 source_path: "src/miniproto/config.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/config.py#L88"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/config.py#L111"
 aliases: ["miniproto.DeviceInfo"]
 module: "miniproto.config"
 ---
@@ -15,7 +15,7 @@ module: "miniproto.config"
 ## `miniproto.config.DeviceInfo`
 
 ```python
-DeviceInfo(device_model: str = 'miniproto', system_version: str = 'unknown', app_version: str = '0.2.0', lang_code: str = 'en', system_lang_code: str = 'en') -> None
+DeviceInfo(device_model: str = 'miniproto', system_version: str = 'unknown', app_version: str = '0.3.0', lang_code: str = 'en', system_lang_code: str = 'en') -> None
 ```
 
 Application and device identity sent when initializing a Telegram session.
@@ -26,6 +26,6 @@ Defaults identify this library without probing the host system. Supply platform-
 
 - **device_model** (<code>str</code>) – Human-readable device model sent in Telegram initialization, defaulting to `"miniproto"`.
 - **system_version** (<code>str</code>) – Operating-system version label sent to Telegram, defaulting to `"unknown"`.
-- **app_version** (<code>str</code>) – Application version label sent to Telegram, defaulting to `"0.2.0"`.
+- **app_version** (<code>str</code>) – Application version label sent to Telegram, defaulting to `"0.3.0"`.
 - **lang_code** (<code>str</code>) – Preferred interface language code, defaulting to `"en"`.
 - **system_lang_code** (<code>str</code>) – Device system language code, defaulting to `"en"`.

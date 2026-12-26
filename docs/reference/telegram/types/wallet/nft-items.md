@@ -9,7 +9,7 @@ qualified_name: "wallet.nftItems"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x794d486f"
 ---
@@ -53,6 +53,6 @@ Public access: `miniproto.raw.types.WalletNftItems`.
 ## Relationships
 
 - Result family: [`wallet.NftItems`](/reference/telegram/types/results/wallet-nft-items/)
-- Returned by: [`wallet.getNfts`](/reference/telegram/functions/wallet/get-nfts/)
+- Returned by: [`wallet.getNfts()`](/reference/telegram/functions/wallet/get-nfts/)
 
 [Schema sources](/reference/telegram/#provenance)

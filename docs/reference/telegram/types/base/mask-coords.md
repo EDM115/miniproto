@@ -9,7 +9,7 @@ qualified_name: "maskCoords"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xaed6dbb2"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.MaskCoords`.
 ## Relationships
 
 - Result family: [`MaskCoords`](/reference/telegram/types/results/mask-coords/)
-- Accepted by: [`stickers.changeSticker`](/reference/telegram/functions/stickers/change-sticker/), [`documentAttributeSticker`](/reference/telegram/types/base/document-attribute-sticker/), [`inputStickerSetItem`](/reference/telegram/types/base/input-sticker-set-item/)
+- Accepted by: [`stickers.changeSticker()`](/reference/telegram/functions/stickers/change-sticker/), [`documentAttributeSticker`](/reference/telegram/types/base/document-attribute-sticker/), [`inputStickerSetItem`](/reference/telegram/types/base/input-sticker-set-item/)
 
 [Schema sources](/reference/telegram/#provenance)

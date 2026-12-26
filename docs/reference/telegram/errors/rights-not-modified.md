@@ -9,7 +9,7 @@ qualified_name: "400:RIGHTS_NOT_MODIFIED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The new admin rights are equal to the old rights, no change was made.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`bots.setBotBroadcastDefaultAdminRights`](/reference/telegram/functions/bots/set-bot-broadcast-default-admin-rights/), [`bots.setBotGroupDefaultAdminRights`](/reference/telegram/functions/bots/set-bot-group-default-admin-rights/)
+- mapped methods: [`bots.setBotBroadcastDefaultAdminRights()`](/reference/telegram/functions/bots/set-bot-broadcast-default-admin-rights/), [`bots.setBotGroupDefaultAdminRights()`](/reference/telegram/functions/bots/set-bot-group-default-admin-rights/)
 
 ## Python error class
 

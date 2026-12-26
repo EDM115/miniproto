@@ -9,7 +9,7 @@ qualified_name: "stats.messageStats"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stats"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x7fe91c14"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.StatsMessageStats`.
 ## Relationships
 
 - Result family: [`stats.MessageStats`](/reference/telegram/types/results/stats-message-stats/)
-- Returned by: [`stats.getMessageStats`](/reference/telegram/functions/stats/get-message-stats/)
+- Returned by: [`stats.getMessageStats()`](/reference/telegram/functions/stats/get-message-stats/)
 
 [Schema sources](/reference/telegram/#provenance)

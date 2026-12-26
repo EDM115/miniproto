@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.validate_incoming"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L173"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L188"
 aliases: ["miniproto.mtproto.MTProtoState.validate_incoming"]
 module: "miniproto.mtproto.state"
 ---
 
-## `miniproto.mtproto.state.MTProtoState.validate_incoming`
+## `miniproto.mtproto.state.MTProtoState.validate_incoming()`
 
 ```python
 validate_incoming(msg_id: int, *, session_id: int, now: float | None = None, provisional_time_offset: float | None = None, provisional_seen_msg_ids: Collection[int] = (), allow_duplicate: bool = False, check_time: bool = True) -> bool

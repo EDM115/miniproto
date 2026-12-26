@@ -13,10 +13,10 @@ from miniproto import Client, InMemorySessionStorage
 from miniproto.client import _MediaInvokeContext
 from miniproto.config import ClientConfig
 from miniproto.crypto.mtproto import media_ctr_crypt
-from miniproto.errors import BadRequest
+from miniproto.errors import BadRequest, ClientDisconnected, FloodWait
 from miniproto.invoke import MethodFloodWaitCache
 from miniproto.media import download_file
-from miniproto.media.scheduler import MEDIA_SCHEDULER_UNIT, MediaSchedulerRegistry, MediaTransfer
+from miniproto.media.scheduler import MEDIA_SCHEDULER_UNIT, MediaBudget, MediaSchedulerRegistry, MediaTransfer
 from miniproto.raw import functions, types
 
 
@@ -262,6 +262,284 @@ def test_client_config_rejects_invalid_scheduler_limits(option: str, value: int)
 UNIT = MEDIA_SCHEDULER_UNIT
 
 
+def shared_registry(budget: MediaBudget, *, limit: int = 4 * UNIT) -> MediaSchedulerRegistry:
+    return MediaSchedulerRegistry(
+        download_max_bytes=limit, upload_max_bytes=limit, download_small_limit=1, download_large_limit=1, budget=budget
+    )
+
+
+@pytest.mark.parametrize("value", [0, UNIT - 1, True, float("nan"), 2.5 * UNIT])
+def test_shared_media_budget_rejects_unusable_limits(value: Any) -> None:
+    with pytest.raises(ValueError, match="max_bytes"):
+        MediaBudget(value)
+
+
+def test_shared_media_budget_bounds_rounded_uploads_and_downloads_across_registries() -> None:
+    async def run() -> None:
+        budget = MediaBudget(3 * UNIT + 1)
+        first = shared_registry(budget)
+        second = shared_registry(budget, limit=2 * UNIT)
+        download = first.open_transfer(dc_id=2, direction="download", total_size=None)
+        upload = second.open_transfer(dc_id=4, direction="upload", total_size=None)
+        with pytest.raises(ValueError, match="shared byte limit"):
+            await download.acquire(3 * UNIT + 1)
+        with pytest.raises(ValueError, match="per-DC byte limit"):
+            await upload.acquire(2 * UNIT + 1)
+        with pytest.raises(ValueError, match="integer"):
+            await upload.acquire(cast(Any, float("nan")))
+        assert budget.max_bytes == 3 * UNIT + 1
+        assert budget.queued_bytes == budget.active_bytes == 0
+
+        held = await download.acquire(UNIT + 1)
+        queued = asyncio.create_task(upload.acquire(2 * UNIT))
+        await asyncio.sleep(0)
+        assert budget.active_bytes == budget.queued_bytes == 2 * UNIT
+        assert upload.scheduler_snapshot.active_transfers == upload.scheduler_snapshot.active_bytes == 0
+        tail = await asyncio.wait_for(download.acquire(1), 1)
+        assert budget.active_bytes == 3 * UNIT
+        assert not queued.done()
+        held.release()
+        held.release()
+        admitted = await asyncio.wait_for(queued, 1)
+        assert budget.active_bytes == 3 * UNIT and budget.queued_bytes == 0
+        assert upload.scheduler_snapshot.active_bytes == 2 * UNIT
+        assert download.scheduler_snapshot.active_bytes == UNIT
+        tail.release()
+        admitted.release()
+        assert budget.active_bytes == 0
+        await first.close()
+        await second.close()
+
+    asyncio.run(run())
+
+
+def test_shared_media_budget_keeps_local_transfer_caps_and_wakes_on_reconfiguration() -> None:
+    async def run() -> None:
+        budget = MediaBudget(6 * UNIT)
+        registry = shared_registry(budget)
+        first, second = [registry.open_transfer(dc_id=2, direction="download", total_size=1) for _ in range(2)]
+        large = registry.open_transfer(dc_id=2, direction="download", total_size=None)
+        other = registry.open_transfer(dc_id=4, direction="download", total_size=1)
+        held = await first.acquire(UNIT)
+        queued = asyncio.create_task(second.acquire(UNIT))
+        await asyncio.sleep(0)
+        assert budget.queued_bytes == UNIT
+        large_permit = await asyncio.wait_for(large.acquire(2 * UNIT), 1)
+        other_permit = await asyncio.wait_for(other.acquire(2 * UNIT), 1)
+        assert budget.active_bytes == 5 * UNIT and not queued.done()
+        registry.configure_download_limits(small_limit=2, large_limit=1)
+        admitted = await asyncio.wait_for(queued, 1)
+        assert budget.active_bytes == 6 * UNIT and budget.queued_bytes == 0
+        assert first.scheduler_snapshot.active_transfers == 3
+        for permit in (held, large_permit, other_permit, admitted):
+            permit.release()
+        await registry.close()
+        assert registry.scheduler_count == budget.active_bytes == 0
+
+    asyncio.run(run())
+
+
+def test_shared_media_budget_cancels_only_the_closing_registry_and_retains_live_charges() -> None:
+    async def run() -> None:
+        budget = MediaBudget(2 * UNIT)
+        first, second = shared_registry(budget), shared_registry(budget)
+        owner = first.open_transfer(dc_id=2, direction="download", total_size=None)
+        sibling = first.open_transfer(dc_id=4, direction="upload", total_size=1)
+        survivor = second.open_transfer(dc_id=2, direction="download", total_size=None)
+        held = await owner.acquire(2 * UNIT)
+        cancelled = [asyncio.create_task(transfer.acquire(UNIT)) for transfer in (owner, sibling)]
+        queued = asyncio.create_task(survivor.acquire(UNIT))
+        await asyncio.sleep(0)
+        assert budget.queued_bytes == 3 * UNIT
+        await first.close()
+        for task in cancelled:
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        assert budget.active_bytes == 2 * UNIT and budget.queued_bytes == UNIT
+        assert not queued.done()
+        with pytest.raises(RuntimeError, match="closed"):
+            await owner.rebind(5)
+        held.release()
+        admitted = await asyncio.wait_for(queued, 1)
+        assert budget.active_bytes == UNIT and budget.queued_bytes == 0
+        admitted.release()
+        await second.close()
+        assert budget.active_bytes == 0
+
+    asyncio.run(run())
+
+
+def test_closing_registry_cancels_all_its_waiters_before_waking_other_clients() -> None:
+    async def run() -> None:
+        budget = MediaBudget(4 * UNIT)
+        first = shared_registry(budget, limit=6 * UNIT)
+        second = shared_registry(budget)
+        holder = second.open_transfer(dc_id=2, direction="upload", total_size=None)
+        large = first.open_transfer(dc_id=2, direction="download", total_size=None)
+        sibling = first.open_transfer(dc_id=4, direction="upload", total_size=None)
+        small = second.open_transfer(dc_id=4, direction="download", total_size=1)
+        held = await holder.acquire(UNIT)
+        blocked = asyncio.create_task(large.acquire(4 * UNIT))
+        await asyncio.sleep(0)
+        # Earn a full turn for the blocked head while another client holds one unit
+        for _ in range(4):
+            (await asyncio.wait_for(small.acquire(UNIT), 1)).release()
+        cancelled = asyncio.create_task(sibling.acquire(UNIT))
+        survivor = asyncio.create_task(small.acquire(UNIT))
+        await asyncio.sleep(0)
+        assert budget.queued_bytes == 6 * UNIT
+        await first.close()
+        for task in (blocked, cancelled):
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        (await asyncio.wait_for(survivor, 1)).release()
+        assert budget.active_bytes == UNIT and budget.queued_bytes == 0
+        held.release()
+        await second.close()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("shared", [False, True])
+def test_registry_reopen_preserves_dc_limits_until_old_permits_drain(shared: bool) -> None:
+    async def run() -> None:
+        budget = MediaBudget(4 * UNIT) if shared else None
+        registry = MediaSchedulerRegistry(download_max_bytes=2 * UNIT, upload_max_bytes=UNIT, download_small_limit=1, budget=budget)  # fmt: skip
+        old = registry.open_transfer(dc_id=2, direction="download", total_size=1)
+        held = await old.acquire(2 * UNIT)
+        await registry.close()
+        replacement = registry.open_transfer(dc_id=2, direction="download", total_size=1)
+        waiting = asyncio.create_task(replacement.acquire(UNIT))
+        await asyncio.sleep(0)
+        assert not waiting.done()
+        assert replacement.scheduler_snapshot.active_bytes == 2 * UNIT
+        assert replacement.scheduler_snapshot.active_transfers == 1
+        assert replacement.scheduler_snapshot.queued_bytes == UNIT
+        held.release()
+        (await asyncio.wait_for(waiting, 1)).release()
+        await registry.close()
+        assert registry.scheduler_count == 0
+
+    asyncio.run(run())
+
+
+def test_shared_media_budget_keeps_fifo_and_charge_across_rebind_and_cancellation() -> None:
+    async def run() -> None:
+        budget = MediaBudget(2 * UNIT)
+        registry = shared_registry(budget)
+        competing = shared_registry(budget)
+        transfer = registry.open_transfer(dc_id=2, direction="download", total_size=None)
+        other = competing.open_transfer(dc_id=2, direction="upload", total_size=None)
+        held = await transfer.acquire(2 * UNIT)
+        head, middle, tail = [asyncio.create_task(transfer.acquire(charge)) for charge in (2 * UNIT, UNIT, UNIT)]
+        await asyncio.sleep(0)
+        await transfer.rebind(4)
+        assert budget.active_bytes == 2 * UNIT and budget.queued_bytes == 4 * UNIT
+        assert transfer.scheduler_snapshot.active_bytes == 0
+        middle.cancel()
+        head.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await middle
+        with pytest.raises(asyncio.CancelledError):
+            await head
+        assert budget.queued_bytes == transfer.scheduler_snapshot.queued_bytes == UNIT
+        waiting = asyncio.create_task(other.acquire(2 * UNIT))
+        await asyncio.sleep(0)
+        held.release()
+        assert budget.active_bytes == UNIT and budget.queued_bytes == 2 * UNIT
+        assert registry.scheduler_count == 1
+        tail.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await tail
+        permit = await asyncio.wait_for(waiting, 1)
+        assert budget.active_bytes == 2 * UNIT and budget.queued_bytes == 0
+        assert transfer.scheduler_snapshot.active_bytes == 0
+        permit.release()
+        await transfer.close()
+        await other.close()
+        assert registry.scheduler_count == competing.scheduler_count == budget.active_bytes == 0
+
+    asyncio.run(run())
+
+
+def test_shared_media_budget_preempts_background_and_limits_foreground_bursts() -> None:
+    async def run() -> None:
+        budget = MediaBudget(UNIT)
+        first, second = shared_registry(budget), shared_registry(budget)
+        background = first.open_transfer(dc_id=2, direction="download", total_size=None, priority="background")
+        foreground = second.open_transfer(dc_id=4, direction="upload", total_size=1)
+        held = await background.acquire(UNIT)
+        waiting = asyncio.create_task(background.acquire(UNIT))
+        burst = [asyncio.create_task(foreground.acquire(UNIT)) for _ in range(9)]
+        await asyncio.sleep(0)
+        held.release()
+        for task in burst[:8]:
+            permit = await asyncio.wait_for(task, 1)
+            assert not waiting.done()
+            permit.release()
+        background_permit = await asyncio.wait_for(waiting, 1)
+        assert not burst[-1].done()
+        background_permit.release()
+        (await asyncio.wait_for(burst[-1], 1)).release()
+        assert budget.active_bytes == budget.queued_bytes == 0
+        await first.close()
+        await second.close()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("local_cap", [False, True])
+def test_shared_media_budget_small_requests_fill_gaps_without_starving_large_ones(local_cap: bool) -> None:
+    async def run() -> None:
+        budget = MediaBudget((6 if local_cap else 4) * UNIT)
+        registry = shared_registry(budget, limit=(4 if local_cap else 6) * UNIT)
+        other = shared_registry(budget)
+        large = registry.open_transfer(dc_id=2, direction="download", total_size=None)
+        small = (registry if local_cap else other).open_transfer(dc_id=2, direction="download", total_size=1)
+        held = await large.acquire(UNIT)
+        waiting = asyncio.create_task(large.acquire(4 * UNIT))
+        await asyncio.sleep(0)
+        for _ in range(4):
+            (await asyncio.wait_for(small.acquire(UNIT), 1)).release()
+        later = asyncio.create_task(small.acquire(UNIT))
+        await asyncio.sleep(0)
+        assert not waiting.done() and not later.done()
+        if local_cap:
+            # A local capacity shortage must leave other DCs free to use the aggregate headroom
+            independent = other.open_transfer(dc_id=4, direction="upload", total_size=None)
+            (await asyncio.wait_for(independent.acquire(2 * UNIT), 1)).release()
+        held.release()
+        next_large = await asyncio.wait_for(waiting, 1)
+        assert not later.done()
+        next_large.release()
+        (await asyncio.wait_for(later, 1)).release()
+        await registry.close()
+        await other.close()
+        assert budget.active_bytes == budget.queued_bytes == 0
+
+    asyncio.run(run())
+
+
+def test_shared_media_budget_rejects_a_second_event_loop_until_drained() -> None:
+    budget = MediaBudget(2 * UNIT)
+    first, second = shared_registry(budget), shared_registry(budget)
+    owner = first.open_transfer(dc_id=2, direction="upload", total_size=None)
+    other = second.open_transfer(dc_id=2, direction="download", total_size=None)
+    with asyncio.Runner() as loop_a, asyncio.Runner() as loop_b:
+        permit = loop_a.run(owner.acquire(UNIT))
+        with pytest.raises(RuntimeError, match="same event loop"):
+            loop_b.run(other.acquire(UNIT))
+        with pytest.raises(RuntimeError, match="same event loop"):
+            loop_b.run(permit.__aexit__(None, None, None))
+        assert budget.active_bytes == UNIT and not permit.released
+        loop_a.run(permit.__aexit__(None, None, None))
+        loop_a.run(first.close())
+        admitted = loop_b.run(other.acquire(UNIT))
+        loop_b.run(admitted.__aexit__(None, None, None))
+        loop_b.run(second.close())
+    assert budget.active_bytes == budget.queued_bytes == 0
+
+
 class Sender:
     is_connected = True
     connection_initialized = True
@@ -279,11 +557,12 @@ class Sender:
         return await result
 
 
-def make_client(*, budget: int = 2 * UNIT, small_limit: int = 5, large_limit: int = 2) -> Client:
+def make_client(*, budget: int = 2 * UNIT, small_limit: int = 5, large_limit: int = 2, home_dc: int = 2) -> Client:
     client = Client(
         ClientConfig(
             api_id=1,
             api_hash="synthetic",
+            dc_id=home_dc,
             session_storage=InMemorySessionStorage(),
             media_download_max_in_flight_bytes_per_dc=budget,
             media_download_small_queue_limit=small_limit,
@@ -476,6 +755,38 @@ def test_cdn_queued_requests_cancel_without_dispatch_or_retained_capacity(monkey
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("event", ["flood", "logout"])
+def test_queued_media_rechecks_login_and_method_wait_before_sending(
+    monkeypatch: pytest.MonkeyPatch, event: str
+) -> None:
+    async def scenario() -> None:
+        client = make_client(budget=UNIT)
+        sender = Sender()
+        client._cdn_senders[4] = cast(Any, sender)
+        competing = client._media_schedulers.open_transfer(dc_id=4, direction="download", total_size=1024)
+        async with _MediaInvokeContext(client, 0, kind="download", dc_id=2) as context:
+            permit = await competing.acquire(UNIT)
+            attempts = watch_cdn_acquires(monkeypatch)
+            task = asyncio.create_task(context.invoke_cdn(cdn_request(), dc_id=4, flood_sleep_threshold=0))
+            await asyncio.wait_for(attempts.get(), 2)
+            assert snapshot(client).queued_bytes == UNIT
+            if event == "flood":
+                assert client._method_flood_wait_cache.remember(
+                    cdn_request(4096), FloodWait(10, message="FLOOD_WAIT_10")
+                )
+            else:
+                client._session_generation += 1
+            permit.release()
+            with pytest.raises(FloodWait if event == "flood" else ClientDisconnected):
+                await asyncio.wait_for(task, 2)
+            assert sender.calls.empty()
+            assert snapshot(client).active_bytes == snapshot(client).queued_bytes == 0
+        await competing.close()
+        assert client._media_schedulers.scheduler_count == 0
+
+    asyncio.run(scenario())
+
+
 def test_cdn_flood_sleep_releases_capacity_and_retry_reacquires(monkeypatch: pytest.MonkeyPatch) -> None:
     async def scenario() -> None:
         attempts = watch_cdn_acquires(monkeypatch)
@@ -553,7 +864,7 @@ def test_cdn_inherits_registered_transfer_priority(monkeypatch: pytest.MonkeyPat
 
 def test_cdn_hash_and_reupload_requests_keep_origin_route_with_same_dc_budget() -> None:
     async def scenario() -> None:
-        client = make_client(budget=UNIT)
+        client = make_client(budget=UNIT, home_dc=4)
         plaintext = b"synthetic CDN file"
         key, iv = bytes(range(32)), bytes(range(12)) + b"\0" * 4
         file_hash = types.FileHash(offset=0, limit=len(plaintext), hash=hashlib.sha256(plaintext).digest())
@@ -582,7 +893,9 @@ def test_cdn_hash_and_reupload_requests_keep_origin_route_with_same_dc_budget() 
         client._cdn_senders[4] = cast(Any, Sender(cdn))
         async with _MediaInvokeContext(client, 0, kind="download", dc_id=4, total_size=len(plaintext)) as context:
             location = types.InputDocumentFileLocation(id=1, access_hash=2, file_reference=b"synthetic", thumb_size="")
-            result = await asyncio.wait_for(download_file(context, location, part_size=1024), 2)
+            result = await asyncio.wait_for(
+                download_file(context, location, part_size=1024, total_size=len(plaintext)), 2
+            )
             assert result.data == plaintext
             assert origin_requests == ["upload.getFile", "upload.getCdnFileHashes", "upload.reuploadCdnFile"]
             assert cdn_requests == ["upload.getCdnFile", "upload.getCdnFile"]
@@ -616,3 +929,68 @@ def test_overlapping_read_ahead_leaves_operation_capacity_for_foreground(monkeyp
         assert client._media_schedulers.scheduler_count == 0
 
     asyncio.run(scenario())
+
+
+def test_scheduler_preserves_partial_deficit_credit_across_different_charges() -> None:
+    async def run() -> None:
+        registry = MediaSchedulerRegistry(download_max_bytes=4 * UNIT, upload_max_bytes=UNIT, download_small_limit=1)
+        blocker, first, second, third = [registry.open_transfer(dc_id=2, direction="download", total_size=1024) for _ in range(4)]  # fmt: skip
+        occupied = await blocker.acquire(4 * UNIT)
+        first_waiter = asyncio.create_task(first.acquire(4 * UNIT))
+        second_waiter = asyncio.create_task(second.acquire(2 * UNIT))
+        third_waiter = asyncio.create_task(third.acquire(4 * UNIT))
+        await asyncio.sleep(0)
+        occupied.release()
+
+        # The second transfer wins on round two. First has earned two credits and third only one
+        granted = await asyncio.wait_for(second_waiter, 1)
+        assert not first_waiter.done() and not third_waiter.done()
+        assert second.scheduler_snapshot.active_transfers == 1
+        await second.close()
+        assert second.scheduler_snapshot.active_transfers == 1
+        granted.release()
+        granted = await asyncio.wait_for(first_waiter, 1)
+        assert not third_waiter.done()
+        granted.release()
+        (await asyncio.wait_for(third_waiter, 1)).release()
+        assert first.scheduler_snapshot.active_transfers == first.scheduler_snapshot.queued_transfers == 0
+        await registry.close()
+        assert registry.scheduler_count == 0
+
+    asyncio.run(run())
+
+
+def test_scheduler_skips_cancelled_fifo_head_before_its_owner_resumes() -> None:
+    async def run() -> None:
+        registry = MediaSchedulerRegistry(download_max_bytes=UNIT, upload_max_bytes=UNIT)
+        transfer = registry.open_transfer(dc_id=2, direction="upload", total_size=1024)
+        occupied = await transfer.acquire(UNIT)
+        cancelled = asyncio.create_task(transfer.acquire(UNIT))
+        ready = asyncio.create_task(transfer.acquire(UNIT))
+        await asyncio.sleep(0)
+        cancelled.cancel()
+        occupied.release()
+        with pytest.raises(asyncio.CancelledError):
+            await cancelled
+        permit = await asyncio.wait_for(ready, 1)
+        assert transfer.scheduler_snapshot.queued_bytes == 0
+        assert transfer.scheduler_snapshot.active_bytes == UNIT
+        assert transfer.scheduler_snapshot.grants == 2
+        permit.release()
+        await transfer.close()
+        assert registry.scheduler_count == 0
+
+    asyncio.run(run())
+
+
+def test_scheduler_rejects_invalid_per_request_priority_without_charging() -> None:
+    async def run() -> None:
+        registry = MediaSchedulerRegistry(download_max_bytes=UNIT, upload_max_bytes=UNIT)
+        transfer = registry.open_transfer(dc_id=2, direction="upload", total_size=None)
+        with pytest.raises(ValueError, match="priority"):
+            await transfer.acquire(UNIT, priority=cast(Any, "urgent"))
+        assert transfer.scheduler_snapshot.active_bytes == transfer.scheduler_snapshot.queued_bytes == 0
+        await transfer.close()
+        assert registry.scheduler_count == 0
+
+    asyncio.run(run())

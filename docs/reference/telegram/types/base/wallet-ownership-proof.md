@@ -9,7 +9,7 @@ qualified_name: "walletOwnershipProof"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x60bccb0d"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.WalletOwnershipProof`.
 ## Relationships
 
 - Result family: [`WalletOwnershipProof`](/reference/telegram/types/results/wallet-ownership-proof/)
-- Accepted by: [`wallet.disableBackup`](/reference/telegram/functions/wallet/disable-backup/), [`wallet.enableBackup`](/reference/telegram/functions/wallet/enable-backup/), [`inputTonConnectOauthSession`](/reference/telegram/types/base/input-ton-connect-oauth-session/), [`inputWalletImported`](/reference/telegram/types/base/input-wallet-imported/)
+- Accepted by: [`wallet.disableBackup()`](/reference/telegram/functions/wallet/disable-backup/), [`wallet.enableBackup()`](/reference/telegram/functions/wallet/enable-backup/), [`inputTonConnectOauthSession`](/reference/telegram/types/base/input-ton-connect-oauth-session/), [`inputWalletImported`](/reference/telegram/types/base/input-wallet-imported/)
 
 [Schema sources](/reference/telegram/#provenance)

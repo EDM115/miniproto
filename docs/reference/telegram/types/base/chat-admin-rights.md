@@ -9,7 +9,7 @@ qualified_name: "chatAdminRights"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5fb224d5"
 ---
@@ -88,6 +88,6 @@ Public access: `miniproto.raw.types.ChatAdminRights`.
 ## Relationships
 
 - Result family: [`ChatAdminRights`](/reference/telegram/types/results/chat-admin-rights/)
-- Accepted by: [`bots.setBotBroadcastDefaultAdminRights`](/reference/telegram/functions/bots/set-bot-broadcast-default-admin-rights/), [`bots.setBotGroupDefaultAdminRights`](/reference/telegram/functions/bots/set-bot-group-default-admin-rights/), [`channels.editAdmin`](/reference/telegram/functions/channels/edit-admin/), [`channel`](/reference/telegram/types/base/channel/), [`channelParticipantAdmin`](/reference/telegram/types/base/channel-participant-admin/), [`channelParticipantCreator`](/reference/telegram/types/base/channel-participant-creator/), [`chat`](/reference/telegram/types/base/chat/), [`community`](/reference/telegram/types/base/community/), [`requestPeerTypeBroadcast`](/reference/telegram/types/base/request-peer-type-broadcast/), [`requestPeerTypeChat`](/reference/telegram/types/base/request-peer-type-chat/), [`userFull`](/reference/telegram/types/base/user-full/)
+- Accepted by: [`bots.setBotBroadcastDefaultAdminRights()`](/reference/telegram/functions/bots/set-bot-broadcast-default-admin-rights/), [`bots.setBotGroupDefaultAdminRights()`](/reference/telegram/functions/bots/set-bot-group-default-admin-rights/), [`channels.editAdmin()`](/reference/telegram/functions/channels/edit-admin/), [`channel`](/reference/telegram/types/base/channel/), [`channelParticipantAdmin`](/reference/telegram/types/base/channel-participant-admin/), [`channelParticipantCreator`](/reference/telegram/types/base/channel-participant-creator/), [`chat`](/reference/telegram/types/base/chat/), [`community`](/reference/telegram/types/base/community/), [`requestPeerTypeBroadcast`](/reference/telegram/types/base/request-peer-type-broadcast/), [`requestPeerTypeChat`](/reference/telegram/types/base/request-peer-type-chat/), [`userFull`](/reference/telegram/types/base/user-full/)
 
 [Schema sources](/reference/telegram/#provenance)

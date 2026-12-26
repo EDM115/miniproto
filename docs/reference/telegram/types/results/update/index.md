@@ -9,7 +9,7 @@ qualified_name: "telegram.types.result.Update"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -33,6 +33,9 @@ schema_source: "tdlib"
 - [`updateBotMessageReactions`](/reference/telegram/types/base/update-bot-message-reactions/): `Update`
 - [`updateBotNewBusinessMessage`](/reference/telegram/types/base/update-bot-new-business-message/): `Update`
 - [`updateBotPrecheckoutQuery`](/reference/telegram/types/base/update-bot-precheckout-query/): `Update`
+- [`updateBotProfileWidget`](/reference/telegram/types/base/update-bot-profile-widget/): `Update`
+- [`updateBotProfileWidgetData`](/reference/telegram/types/base/update-bot-profile-widget-data/): `Update`
+- [`updateBotProfileWidgetQuery`](/reference/telegram/types/base/update-bot-profile-widget-query/): `Update`
 - [`updateBotPurchasedPaidMedia`](/reference/telegram/types/base/update-bot-purchased-paid-media/): `Update`
 - [`updateBotShippingQuery`](/reference/telegram/types/base/update-bot-shipping-query/): `Update`
 - [`updateBotStarsSubscription`](/reference/telegram/types/base/update-bot-stars-subscription/): `Update`
@@ -88,6 +91,7 @@ schema_source: "tdlib"
 - [`updateEphemeralBotCallbackQuery`](/reference/telegram/types/base/update-ephemeral-bot-callback-query/): `Update`
 - [`updateFavedStickers`](/reference/telegram/types/base/update-faved-stickers/): `Update`
 - [`updateFolderPeers`](/reference/telegram/types/base/update-folder-peers/): `Update`
+- [`updateForYouSettings`](/reference/telegram/types/base/update-for-you-settings/): `Update`
 - [`updateGeoLiveViewed`](/reference/telegram/types/base/update-geo-live-viewed/): `Update`
 - [`updateGroupCall`](/reference/telegram/types/base/update-group-call/): `Update`
 - [`updateGroupCallChainBlocks`](/reference/telegram/types/base/update-group-call-chain-blocks/): `Update`
@@ -146,6 +150,7 @@ schema_source: "tdlib"
 - [`updateReadChannelOutbox`](/reference/telegram/types/base/update-read-channel-outbox/): `Update`
 - [`updateReadFeaturedEmojiStickers`](/reference/telegram/types/base/update-read-featured-emoji-stickers/): `Update`
 - [`updateReadFeaturedStickers`](/reference/telegram/types/base/update-read-featured-stickers/): `Update`
+- [`updateReadFeed`](/reference/telegram/types/base/update-read-feed/): `Update`
 - [`updateReadHistoryInbox`](/reference/telegram/types/base/update-read-history-inbox/): `Update`
 - [`updateReadHistoryOutbox`](/reference/telegram/types/base/update-read-history-outbox/): `Update`
 - [`updateReadMessagesContents`](/reference/telegram/types/base/update-read-messages-contents/): `Update`
@@ -163,6 +168,7 @@ schema_source: "tdlib"
 - [`updateSentStoryReaction`](/reference/telegram/types/base/update-sent-story-reaction/): `Update`
 - [`updateSentWalletTransaction`](/reference/telegram/types/base/update-sent-wallet-transaction/): `Update`
 - [`updateServiceNotification`](/reference/telegram/types/base/update-service-notification/): `Update`
+- [`updateSimBindState`](/reference/telegram/types/base/update-sim-bind-state/): `Update`
 - [`updateSmsJob`](/reference/telegram/types/base/update-sms-job/): `Update`
 - [`updateStarGiftAuctionState`](/reference/telegram/types/base/update-star-gift-auction-state/): `Update`
 - [`updateStarGiftAuctionUserState`](/reference/telegram/types/base/update-star-gift-auction-user-state/): `Update`

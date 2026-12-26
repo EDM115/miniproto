@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.codec.decode_message_body"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L638"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L794"
 aliases: ["miniproto.mtproto.decode_message_body"]
 module: "miniproto.mtproto.codec"
 ---
 
-## `miniproto.mtproto.codec.decode_message_body`
+## `miniproto.mtproto.codec.decode_message_body()`
 
 ```python
 decode_message_body(data: ByteBuffer) -> ByteBuffer | object

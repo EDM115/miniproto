@@ -9,7 +9,7 @@ qualified_name: "fragment.collectibleInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "fragment"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6ebdff91"
 ---
@@ -50,6 +50,6 @@ Public access: `miniproto.raw.types.FragmentCollectibleInfo`.
 ## Relationships
 
 - Result family: [`fragment.CollectibleInfo`](/reference/telegram/types/results/fragment-collectible-info/)
-- Returned by: [`fragment.getCollectibleInfo`](/reference/telegram/functions/fragment/get-collectible-info/)
+- Returned by: [`fragment.getCollectibleInfo()`](/reference/telegram/functions/fragment/get-collectible-info/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.framing.PythonFrameCodec.encode_packet"
 source_path: "src/miniproto/connection/framing.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/framing.py#L118"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/framing.py#L121"
 module: "miniproto.connection.framing"
 ---
 
-## `miniproto.connection.framing.PythonFrameCodec.encode_packet`
+## `miniproto.connection.framing.PythonFrameCodec.encode_packet()`
 
 ```python
 encode_packet(payload: bytes, *, quick_ack: bool = False) -> bytes
@@ -28,8 +28,7 @@ transport mode permits it.
 
 **Returns:**
 
-- <code>bytes</code> – Wire-ready framing bytes. Padded intermediate frames include zero to
-- <code>bytes</code> – fifteen random transport-padding bytes.
+- <code>bytes</code> – Wire-ready framing bytes. Padded intermediate frames include zero to fifteen random transport-padding bytes. Each full frame consumes the next outbound TCP sequence number.
 
 **Raises:**
 

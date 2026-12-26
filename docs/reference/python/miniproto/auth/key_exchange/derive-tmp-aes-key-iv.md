@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.derive_tmp_aes_key_iv"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L783"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L908"
 aliases: ["miniproto.auth.derive_tmp_aes_key_iv"]
 module: "miniproto.auth.key_exchange"
 ---
 
-## `miniproto.auth.key_exchange.derive_tmp_aes_key_iv`
+## `miniproto.auth.key_exchange.derive_tmp_aes_key_iv()`
 
 ```python
 derive_tmp_aes_key_iv(new_nonce: int, server_nonce: int) -> tuple[bytes, bytes]

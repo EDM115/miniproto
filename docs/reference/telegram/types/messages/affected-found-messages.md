@@ -9,7 +9,7 @@ qualified_name: "messages.affectedFoundMessages"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xef8d3e6c"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.MessagesAffectedFoundMessages`.
 ## Relationships
 
 - Result family: [`messages.AffectedFoundMessages`](/reference/telegram/types/results/messages-affected-found-messages/)
-- Returned by: [`messages.deletePhoneCallHistory`](/reference/telegram/functions/messages/delete-phone-call-history/)
+- Returned by: [`messages.deletePhoneCallHistory()`](/reference/telegram/functions/messages/delete-phone-call-history/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -27,3 +27,7 @@ Initialize the formatter.
 **Parameters:**
 
 - **fmt** (<code>[LogFormat](/reference/python/miniproto/observability/logformat/)</code>) – `"text"` (default) or compact `"json"` event output.
+
+## Public members
+
+- [`format()`](/reference/python/miniproto/observability/structuredformatter/format/) — Format a record while redacting event fields and exception text.

@@ -5126,6 +5126,10 @@
           "type": "flags.6?true"
         },
         {
+          "name": "spam",
+          "type": "flags.7?true"
+        },
+        {
           "name": "peer",
           "type": "Peer"
         },
@@ -5779,6 +5783,10 @@
           "type": "flags.12?true"
         },
         {
+          "name": "spam",
+          "type": "flags.21?true"
+        },
+        {
           "name": "geo_distance",
           "type": "flags.6?int"
         },
@@ -5965,7 +5973,7 @@
       "type": "ReportReason"
     },
     {
-      "id": "-1190384899",
+      "id": "315061421",
       "params": [
         {
           "name": "flags",
@@ -6214,6 +6222,10 @@
         {
           "name": "share_theme",
           "type": "flags2.27?ShareTheme"
+        },
+        {
+          "name": "bot_profile_widget",
+          "type": "flags2.28?BotProfileWidget"
         }
       ],
       "predicate": "userFull",
@@ -7221,7 +7233,7 @@
       "type": "Update"
     },
     {
-      "id": "256790106",
+      "id": "-1752011228",
       "params": [
         {
           "name": "flags",
@@ -7242,6 +7254,10 @@
         {
           "name": "last_msg_date",
           "type": "flags.1?int"
+        },
+        {
+          "name": "last_message",
+          "type": "flags.2?Message"
         }
       ],
       "predicate": "updateChannelTooLong",
@@ -10176,6 +10192,120 @@
         }
       ],
       "predicate": "updateTranscribedAudioFile",
+      "type": "Update"
+    },
+    {
+      "id": "-1444874970",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "query_id",
+          "type": "long"
+        },
+        {
+          "name": "query_type",
+          "type": "WidgetQueryType"
+        },
+        {
+          "name": "user_id",
+          "type": "long"
+        },
+        {
+          "name": "data",
+          "type": "bytes"
+        },
+        {
+          "name": "wallet_card",
+          "type": "flags.0?wallet.Card"
+        }
+      ],
+      "predicate": "updateBotProfileWidgetQuery",
+      "type": "Update"
+    },
+    {
+      "id": "-389670232",
+      "params": [
+        {
+          "name": "bot_id",
+          "type": "long"
+        },
+        {
+          "name": "chat_data",
+          "type": "string"
+        }
+      ],
+      "predicate": "updateBotProfileWidgetData",
+      "type": "Update"
+    },
+    {
+      "id": "-1899234323",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "bot_id",
+          "type": "long"
+        },
+        {
+          "name": "widget",
+          "type": "flags.0?BotProfileWidget"
+        }
+      ],
+      "predicate": "updateBotProfileWidget",
+      "type": "Update"
+    },
+    {
+      "id": "1951948721",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "filter_id",
+          "type": "int"
+        },
+        {
+          "name": "max_position",
+          "type": "FeedPosition"
+        },
+        {
+          "name": "unread_count",
+          "type": "flags.0?int"
+        },
+        {
+          "name": "unread_muted_count",
+          "type": "flags.0?int"
+        }
+      ],
+      "predicate": "updateReadFeed",
+      "type": "Update"
+    },
+    {
+      "id": "-978470203",
+      "params": [
+        {
+          "name": "state",
+          "type": "account.SimBindState"
+        }
+      ],
+      "predicate": "updateSimBindState",
+      "type": "Update"
+    },
+    {
+      "id": "-1239997010",
+      "params": [
+        {
+          "name": "settings",
+          "type": "FeedSettings"
+        }
+      ],
+      "predicate": "updateForYouSettings",
       "type": "Update"
     },
     {
@@ -24437,7 +24567,7 @@
       "type": "SponsoredMessage"
     },
     {
-      "id": "-2464403",
+      "id": "-1700475233",
       "params": [
         {
           "name": "flags",
@@ -24454,6 +24584,10 @@
         {
           "name": "between_delay",
           "type": "flags.2?int"
+        },
+        {
+          "name": "first_after_posts",
+          "type": "flags.3?int"
         },
         {
           "name": "messages",
@@ -30811,6 +30945,10 @@
           "type": "flags.11?true"
         },
         {
+          "name": "new",
+          "type": "flags.14?true"
+        },
+        {
           "name": "id",
           "type": "long"
         },
@@ -33314,7 +33452,7 @@
       "type": "KeyboardButtonStyle"
     },
     {
-      "id": "1076577429",
+      "id": "-359676915",
       "params": [
         {
           "name": "msg_id",
@@ -33339,6 +33477,30 @@
         {
           "name": "seen_range_ratio_permille",
           "type": "int"
+        },
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "recommendation_id",
+          "type": "flags.0?long"
+        },
+        {
+          "name": "recommendation_rank",
+          "type": "flags.1?int"
+        },
+        {
+          "name": "recommendation_role",
+          "type": "flags.2?string"
+        },
+        {
+          "name": "surface",
+          "type": "flags.3?string"
+        },
+        {
+          "name": "event_time",
+          "type": "flags.4?int"
         }
       ],
       "predicate": "inputMessageReadMetric",
@@ -34878,6 +35040,17 @@
       "type": "WalletTransactionPeer"
     },
     {
+      "id": "-1619557385",
+      "params": [
+        {
+          "name": "action",
+          "type": "WalletStakingAction"
+        }
+      ],
+      "predicate": "walletTransactionPeerStaking",
+      "type": "WalletTransactionPeer"
+    },
+    {
       "id": "-1792163517",
       "params": [
         {
@@ -36079,6 +36252,673 @@
       ],
       "predicate": "transcriptionModel",
       "type": "TranscriptionModel"
+    },
+    {
+      "id": "2082111522",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "can_query",
+          "type": "flags.0?true"
+        },
+        {
+          "name": "background_query",
+          "type": "flags.1?true"
+        },
+        {
+          "name": "payload",
+          "type": "bytes"
+        },
+        {
+          "name": "public_data",
+          "type": "flags.2?string"
+        },
+        {
+          "name": "public_data_hash",
+          "type": "flags.2?long"
+        },
+        {
+          "name": "chat_data",
+          "type": "flags.3?string"
+        }
+      ],
+      "predicate": "botProfileWidget",
+      "type": "BotProfileWidget"
+    },
+    {
+      "id": "1348066419",
+      "params": [
+        {
+          "name": "date",
+          "type": "int"
+        },
+        {
+          "name": "peer",
+          "type": "Peer"
+        },
+        {
+          "name": "id",
+          "type": "int"
+        }
+      ],
+      "predicate": "feedPosition",
+      "type": "FeedPosition"
+    },
+    {
+      "id": "-945711390",
+      "params": [
+        {
+          "name": "settings",
+          "type": "FeedSettings"
+        }
+      ],
+      "predicate": "feed.feedMessagesNotModified",
+      "type": "feed.FeedMessages"
+    },
+    {
+      "id": "-1250931436",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "settings",
+          "type": "FeedSettings"
+        },
+        {
+          "name": "max_position",
+          "type": "flags.0?FeedPosition"
+        },
+        {
+          "name": "min_position",
+          "type": "flags.1?FeedPosition"
+        },
+        {
+          "name": "read_max_position",
+          "type": "flags.2?FeedPosition"
+        },
+        {
+          "name": "messages",
+          "type": "Vector<Message>"
+        },
+        {
+          "name": "chats",
+          "type": "Vector<Chat>"
+        },
+        {
+          "name": "users",
+          "type": "Vector<User>"
+        }
+      ],
+      "predicate": "feed.feedMessages",
+      "type": "feed.FeedMessages"
+    },
+    {
+      "id": "2121511845",
+      "params": [
+        {
+          "name": "message",
+          "type": "Message"
+        }
+      ],
+      "predicate": "feedItemMessage",
+      "type": "FeedItem"
+    },
+    {
+      "id": "1697598577",
+      "params": [
+        {
+          "name": "messages",
+          "type": "Vector<Message>"
+        }
+      ],
+      "predicate": "feedItemMessageGroup",
+      "type": "FeedItem"
+    },
+    {
+      "id": "1810307195",
+      "params": [],
+      "predicate": "feedItemInterestCategories",
+      "type": "FeedItem"
+    },
+    {
+      "id": "-1096716611",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "items",
+          "type": "Vector<FeedItem>"
+        },
+        {
+          "name": "chats",
+          "type": "Vector<Chat>"
+        },
+        {
+          "name": "users",
+          "type": "Vector<User>"
+        },
+        {
+          "name": "recommendation_id",
+          "type": "flags.0?long"
+        }
+      ],
+      "predicate": "feed.forYouFeed",
+      "type": "feed.ForYouFeed"
+    },
+    {
+      "id": "1816553187",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "emoji",
+          "type": "flags.0?string"
+        },
+        {
+          "name": "emoji_document_id",
+          "type": "flags.1?long"
+        }
+      ],
+      "predicate": "feed.interestCategory",
+      "type": "feed.InterestCategory"
+    },
+    {
+      "id": "2043617685",
+      "params": [],
+      "predicate": "feed.interestCategoriesNotModified",
+      "type": "feed.InterestCategories"
+    },
+    {
+      "id": "-323604576",
+      "params": [
+        {
+          "name": "categories",
+          "type": "Vector<feed.InterestCategory>"
+        },
+        {
+          "name": "selected",
+          "type": "Vector<int>"
+        }
+      ],
+      "predicate": "feed.interestCategories",
+      "type": "feed.InterestCategories"
+    },
+    {
+      "id": "1871255310",
+      "params": [
+        {
+          "name": "peer",
+          "type": "InputPeer"
+        },
+        {
+          "name": "msg_id",
+          "type": "int"
+        },
+        {
+          "name": "action",
+          "type": "string"
+        },
+        {
+          "name": "surface",
+          "type": "string"
+        },
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "recommendation_id",
+          "type": "flags.0?long"
+        },
+        {
+          "name": "recommendation_rank",
+          "type": "flags.1?int"
+        },
+        {
+          "name": "recommendation_role",
+          "type": "flags.2?string"
+        },
+        {
+          "name": "kind",
+          "type": "flags.3?string"
+        },
+        {
+          "name": "duration_ms",
+          "type": "flags.4?int"
+        },
+        {
+          "name": "event_time",
+          "type": "flags.5?int"
+        },
+        {
+          "name": "random_id",
+          "type": "flags.6?long"
+        }
+      ],
+      "predicate": "inputFeedEvent",
+      "type": "InputFeedEvent"
+    },
+    {
+      "id": "389459662",
+      "params": [
+        {
+          "name": "document",
+          "type": "Document"
+        },
+        {
+          "name": "version",
+          "type": "int"
+        }
+      ],
+      "predicate": "voipModel",
+      "type": "VoipModel"
+    },
+    {
+      "id": "-653652662",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "halted",
+          "type": "flags.0?true"
+        },
+        {
+          "name": "deposits_closed",
+          "type": "flags.1?true"
+        },
+        {
+          "name": "apr",
+          "type": "double"
+        },
+        {
+          "name": "staked",
+          "type": "long"
+        },
+        {
+          "name": "available",
+          "type": "long"
+        },
+        {
+          "name": "pending_ton",
+          "type": "long"
+        },
+        {
+          "name": "round_closes_at",
+          "type": "int"
+        },
+        {
+          "name": "daily_profit",
+          "type": "flags.2?long"
+        },
+        {
+          "name": "monthly_profit",
+          "type": "flags.3?long"
+        },
+        {
+          "name": "earned_total",
+          "type": "flags.4?long"
+        }
+      ],
+      "predicate": "walletStakingInfo",
+      "type": "wallet.StakingInfo"
+    },
+    {
+      "id": "1050820527",
+      "params": [
+        {
+          "name": "destination",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "long"
+        },
+        {
+          "name": "body",
+          "type": "bytes"
+        }
+      ],
+      "predicate": "walletStakingPrepared",
+      "type": "wallet.StakingPrepared"
+    },
+    {
+      "id": "1438248251",
+      "params": [],
+      "predicate": "walletStakingActionDeposit",
+      "type": "WalletStakingAction"
+    },
+    {
+      "id": "253279603",
+      "params": [],
+      "predicate": "walletStakingActionWithdraw",
+      "type": "WalletStakingAction"
+    },
+    {
+      "id": "887385256",
+      "params": [],
+      "predicate": "walletStakingActionWithdrawPending",
+      "type": "WalletStakingAction"
+    },
+    {
+      "id": "-1435250689",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "ambiguous",
+          "type": "flags.1?true"
+        },
+        {
+          "name": "subscription_id",
+          "type": "flags.0?int"
+        },
+        {
+          "name": "carrier",
+          "type": "flags.2?string"
+        },
+        {
+          "name": "ios_token",
+          "type": "flags.3?string"
+        }
+      ],
+      "predicate": "inputSimInfo",
+      "type": "InputSimInfo"
+    },
+    {
+      "id": "619505180",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "subscription_id",
+          "type": "int"
+        },
+        {
+          "name": "slot_index",
+          "type": "flags.0?int"
+        },
+        {
+          "name": "sim_state",
+          "type": "flags.1?int"
+        },
+        {
+          "name": "home_mcc_mnc",
+          "type": "flags.2?string"
+        }
+      ],
+      "predicate": "inputSimBindDiagnosticSubscription",
+      "type": "InputSimBindDiagnosticSubscription"
+    },
+    {
+      "id": "-900221194",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "sim_present",
+          "type": "flags.11?true"
+        },
+        {
+          "name": "sim_changed",
+          "type": "flags.12?true"
+        },
+        {
+          "name": "event_id",
+          "type": "string"
+        },
+        {
+          "name": "correlation_id",
+          "type": "flags.14?string"
+        },
+        {
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "name": "network",
+          "type": "string"
+        },
+        {
+          "name": "client_date",
+          "type": "int"
+        },
+        {
+          "name": "subscriptions",
+          "type": "flags.0?Vector<InputSimBindDiagnosticSubscription>"
+        },
+        {
+          "name": "active_subscription_count",
+          "type": "flags.1?int"
+        },
+        {
+          "name": "background_seconds",
+          "type": "flags.2?int"
+        },
+        {
+          "name": "check_duration_ms",
+          "type": "flags.3?int"
+        },
+        {
+          "name": "reason",
+          "type": "flags.4?string"
+        },
+        {
+          "name": "ui_event",
+          "type": "flags.5?string"
+        },
+        {
+          "name": "local_bound_subscription_id",
+          "type": "flags.6?int"
+        },
+        {
+          "name": "code_entry",
+          "type": "flags.7?string"
+        },
+        {
+          "name": "retriever_result",
+          "type": "flags.8?string"
+        },
+        {
+          "name": "retriever_error",
+          "type": "flags.15?string"
+        },
+        {
+          "name": "cached_state_age_seconds",
+          "type": "flags.9?int"
+        },
+        {
+          "name": "last_server_outcome",
+          "type": "flags.10?string"
+        },
+        {
+          "name": "sim",
+          "type": "flags.13?InputSimInfo"
+        }
+      ],
+      "predicate": "inputSimBindDiagnosticEvent",
+      "type": "InputSimBindDiagnosticEvent"
+    },
+    {
+      "id": "245892240",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "bound",
+          "type": "flags.0?true"
+        },
+        {
+          "name": "primary",
+          "type": "flags.1?true"
+        },
+        {
+          "name": "weak",
+          "type": "flags.2?true"
+        },
+        {
+          "name": "required",
+          "type": "flags.4?true"
+        },
+        {
+          "name": "restricted",
+          "type": "flags.5?true"
+        },
+        {
+          "name": "until_date",
+          "type": "flags.3?int"
+        }
+      ],
+      "predicate": "account.simBindState",
+      "type": "account.SimBindState"
+    },
+    {
+      "id": "333913276",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "exclude_archive",
+          "type": "flags.0?true"
+        },
+        {
+          "name": "filter_ids",
+          "type": "flags.1?Vector<int>"
+        }
+      ],
+      "predicate": "feedSourcesSettings",
+      "type": "FeedSourcesSettings"
+    },
+    {
+      "id": "1913803262",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "exclude_archive",
+          "type": "flags.0?true"
+        },
+        {
+          "name": "open_added",
+          "type": "flags.1?true"
+        },
+        {
+          "name": "expanded_view",
+          "type": "flags.4?true"
+        },
+        {
+          "name": "filter_ids",
+          "type": "Vector<int>"
+        },
+        {
+          "name": "for_you_translate_to_lang",
+          "type": "flags.2?string"
+        },
+        {
+          "name": "for_you_do_not_translate_langs",
+          "type": "flags.3?Vector<string>"
+        }
+      ],
+      "predicate": "feedSettings",
+      "type": "FeedSettings"
+    },
+    {
+      "id": "-2046282663",
+      "params": [
+        {
+          "name": "peer",
+          "type": "InputPeer"
+        },
+        {
+          "name": "msg_id",
+          "type": "int"
+        }
+      ],
+      "predicate": "inputFeedPost",
+      "type": "InputFeedPost"
+    },
+    {
+      "id": "-339947570",
+      "params": [
+        {
+          "name": "text",
+          "type": "TextWithEntities"
+        }
+      ],
+      "predicate": "inputFeedPostText",
+      "type": "InputFeedPost"
+    },
+    {
+      "id": "-1310347068",
+      "params": [
+        {
+          "name": "peer",
+          "type": "Peer"
+        },
+        {
+          "name": "hidden_at",
+          "type": "int"
+        }
+      ],
+      "predicate": "feed.hiddenChannel",
+      "type": "feed.HiddenChannel"
+    },
+    {
+      "id": "173820154",
+      "params": [
+        {
+          "name": "count",
+          "type": "int"
+        },
+        {
+          "name": "items",
+          "type": "Vector<feed.HiddenChannel>"
+        },
+        {
+          "name": "chats",
+          "type": "Vector<Chat>"
+        },
+        {
+          "name": "users",
+          "type": "Vector<User>"
+        },
+        {
+          "name": "next_offset",
+          "type": "string"
+        }
+      ],
+      "predicate": "feed.hiddenChannels",
+      "type": "feed.HiddenChannels"
     }
   ],
   "methods": [
@@ -38636,6 +39476,17 @@
       "method": "account.deleteWebBrowserSettingsExceptions",
       "params": [],
       "type": "account.WebBrowserSettings"
+    },
+    {
+      "id": "19231714",
+      "method": "account.reportSimBindDiagnostics",
+      "params": [
+        {
+          "name": "events",
+          "type": "Vector<InputSimBindDiagnosticEvent>"
+        }
+      ],
+      "type": "Updates"
     },
     {
       "id": "227648840",
@@ -45075,6 +45926,39 @@
       "type": "Vector<TranscriptionModel>"
     },
     {
+      "id": "-459090480",
+      "method": "messages.reportFeedEvents",
+      "params": [
+        {
+          "name": "events",
+          "type": "Vector<InputFeedEvent>"
+        }
+      ],
+      "type": "Bool"
+    },
+    {
+      "id": "-876570693",
+      "method": "messages.reportNotSpam",
+      "params": [
+        {
+          "name": "peer",
+          "type": "InputPeer"
+        }
+      ],
+      "type": "Bool"
+    },
+    {
+      "id": "546169867",
+      "method": "messages.getVoipModels",
+      "params": [
+        {
+          "name": "version",
+          "type": "int"
+        }
+      ],
+      "type": "Vector<VoipModel>"
+    },
+    {
       "id": "-304838614",
       "method": "updates.getState",
       "params": [],
@@ -45946,9 +46830,17 @@
       "type": "Bool"
     },
     {
-      "id": "2137660962",
+      "id": "1097643276",
       "method": "channels.joinChannel",
       "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "for_news",
+          "type": "flags.0?true"
+        },
         {
           "name": "channel",
           "type": "InputChannel"
@@ -46712,6 +47604,21 @@
       "type": "Bool"
     },
     {
+      "id": "-687539835",
+      "method": "channels.editChannelNews",
+      "params": [
+        {
+          "name": "channel",
+          "type": "InputChannel"
+        },
+        {
+          "name": "news",
+          "type": "Bool"
+        }
+      ],
+      "type": "Updates"
+    },
+    {
       "id": "-1440257555",
       "method": "bots.sendCustomRequest",
       "params": [
@@ -47444,6 +48351,74 @@
         }
       ],
       "type": "User"
+    },
+    {
+      "id": "-2055962508",
+      "method": "bots.getProfileWidgetQueryAnswer",
+      "params": [
+        {
+          "name": "bot",
+          "type": "InputUser"
+        },
+        {
+          "name": "query_type",
+          "type": "WidgetQueryType"
+        },
+        {
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "type": "messages.BotWidgetQueryAnswer"
+    },
+    {
+      "id": "905942386",
+      "method": "bots.editProfileWidgetData",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "cache_time",
+          "type": "flags.0?int"
+        },
+        {
+          "name": "public_data",
+          "type": "string"
+        }
+      ],
+      "type": "Bool"
+    },
+    {
+      "id": "-54385831",
+      "method": "bots.editProfileWidgetChatData",
+      "params": [
+        {
+          "name": "user_id",
+          "type": "InputUser"
+        },
+        {
+          "name": "chat_data",
+          "type": "string"
+        }
+      ],
+      "type": "Bool"
+    },
+    {
+      "id": "1923143539",
+      "method": "bots.getProfileWidgetPublicData",
+      "params": [
+        {
+          "name": "bot",
+          "type": "InputUser"
+        },
+        {
+          "name": "hash",
+          "type": "long"
+        }
+      ],
+      "type": "messages.WidgetPublicData"
     },
     {
       "id": "924093883",
@@ -49032,6 +50007,61 @@
         }
       ],
       "type": "payments.StarGiftOnchainOfferTx"
+    },
+    {
+      "id": "1831727789",
+      "method": "payments.getResaleStarGiftsMerged",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "sort_by_price",
+          "type": "flags.1?true"
+        },
+        {
+          "name": "sort_by_num",
+          "type": "flags.2?true"
+        },
+        {
+          "name": "sort_desc",
+          "type": "flags.4?true"
+        },
+        {
+          "name": "stars_only",
+          "type": "flags.5?true"
+        },
+        {
+          "name": "ton_only",
+          "type": "flags.6?true"
+        },
+        {
+          "name": "attributes_hash",
+          "type": "flags.0?long"
+        },
+        {
+          "name": "gift_ids",
+          "type": "Vector<long>"
+        },
+        {
+          "name": "attributes",
+          "type": "flags.3?Vector<StarGiftAttributeId>"
+        },
+        {
+          "name": "query",
+          "type": "flags.7?string"
+        },
+        {
+          "name": "offset",
+          "type": "string"
+        },
+        {
+          "name": "limit",
+          "type": "int"
+        }
+      ],
+      "type": "payments.ResaleStarGifts"
     },
     {
       "id": "-1876841625",
@@ -52426,6 +53456,302 @@
         }
       ],
       "type": "wallet.Card"
+    },
+    {
+      "id": "-1487040261",
+      "method": "wallet.getStakingInfo",
+      "params": [],
+      "type": "wallet.StakingInfo"
+    },
+    {
+      "id": "840788815",
+      "method": "wallet.stake",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "stake_all",
+          "type": "flags.0?true"
+        },
+        {
+          "name": "amount",
+          "type": "long"
+        }
+      ],
+      "type": "wallet.StakingPrepared"
+    },
+    {
+      "id": "-194034900",
+      "method": "wallet.unstake",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "withdraw_all",
+          "type": "flags.0?true"
+        },
+        {
+          "name": "amount",
+          "type": "long"
+        }
+      ],
+      "type": "wallet.StakingPrepared"
+    },
+    {
+      "id": "-1679650959",
+      "method": "feed.getFeed",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "offset_to_max_read",
+          "type": "flags.3?true"
+        },
+        {
+          "name": "filter_id",
+          "type": "int"
+        },
+        {
+          "name": "settings",
+          "type": "flags.4?FeedSourcesSettings"
+        },
+        {
+          "name": "offset_position",
+          "type": "flags.0?FeedPosition"
+        },
+        {
+          "name": "add_offset",
+          "type": "int"
+        },
+        {
+          "name": "limit",
+          "type": "int"
+        },
+        {
+          "name": "max_position",
+          "type": "flags.1?FeedPosition"
+        },
+        {
+          "name": "min_position",
+          "type": "flags.2?FeedPosition"
+        },
+        {
+          "name": "hash",
+          "type": "long"
+        }
+      ],
+      "type": "feed.FeedMessages"
+    },
+    {
+      "id": "-1271479809",
+      "method": "feed.readFeed",
+      "params": [
+        {
+          "name": "filter_id",
+          "type": "int"
+        },
+        {
+          "name": "max_position",
+          "type": "FeedPosition"
+        }
+      ],
+      "type": "Updates"
+    },
+    {
+      "id": "867755499",
+      "method": "feed.getForYou",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "refresh",
+          "type": "flags.1?true"
+        },
+        {
+          "name": "query",
+          "type": "flags.0?string"
+        },
+        {
+          "name": "limit",
+          "type": "int"
+        }
+      ],
+      "type": "feed.ForYouFeed"
+    },
+    {
+      "id": "-1166402118",
+      "method": "feed.getInterestCategories",
+      "params": [
+        {
+          "name": "hash",
+          "type": "long"
+        }
+      ],
+      "type": "feed.InterestCategories"
+    },
+    {
+      "id": "-1624680228",
+      "method": "feed.setInterestCategories",
+      "params": [
+        {
+          "name": "category_ids",
+          "type": "Vector<int>"
+        }
+      ],
+      "type": "Bool"
+    },
+    {
+      "id": "457925246",
+      "method": "feed.likePost",
+      "params": [
+        {
+          "name": "peer",
+          "type": "InputPeer"
+        },
+        {
+          "name": "msg_id",
+          "type": "int"
+        }
+      ],
+      "type": "Bool"
+    },
+    {
+      "id": "1299191644",
+      "method": "feed.dislikePost",
+      "params": [
+        {
+          "name": "peer",
+          "type": "InputPeer"
+        },
+        {
+          "name": "msg_id",
+          "type": "int"
+        }
+      ],
+      "type": "Bool"
+    },
+    {
+      "id": "-2018568492",
+      "method": "feed.getSponsoredMessages",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "for_you",
+          "type": "flags.0?true"
+        }
+      ],
+      "type": "messages.SponsoredMessages"
+    },
+    {
+      "id": "-935281209",
+      "method": "feed.getSettings",
+      "params": [],
+      "type": "FeedSettings"
+    },
+    {
+      "id": "-64824360",
+      "method": "feed.setSelectedTab",
+      "params": [
+        {
+          "name": "open_added",
+          "type": "Bool"
+        }
+      ],
+      "type": "FeedSettings"
+    },
+    {
+      "id": "-795084361",
+      "method": "feed.setExpandedView",
+      "params": [
+        {
+          "name": "expanded_view",
+          "type": "Bool"
+        }
+      ],
+      "type": "FeedSettings"
+    },
+    {
+      "id": "-567868313",
+      "method": "feed.setForYouSettings",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "translate_to_lang",
+          "type": "flags.0?string"
+        },
+        {
+          "name": "do_not_translate_langs",
+          "type": "flags.1?Vector<string>"
+        }
+      ],
+      "type": "FeedSettings"
+    },
+    {
+      "id": "-422086306",
+      "method": "feed.translatePosts",
+      "params": [
+        {
+          "name": "posts",
+          "type": "Vector<InputFeedPost>"
+        },
+        {
+          "name": "to_lang",
+          "type": "string"
+        }
+      ],
+      "type": "messages.TranslatedText"
+    },
+    {
+      "id": "-310642645",
+      "method": "feed.getHiddenChannels",
+      "params": [
+        {
+          "name": "flags",
+          "type": "#"
+        },
+        {
+          "name": "query",
+          "type": "flags.0?string"
+        },
+        {
+          "name": "offset",
+          "type": "string"
+        },
+        {
+          "name": "limit",
+          "type": "int"
+        }
+      ],
+      "type": "feed.HiddenChannels"
+    },
+    {
+      "id": "513165041",
+      "method": "feed.setChannelHidden",
+      "params": [
+        {
+          "name": "channel",
+          "type": "InputChannel"
+        },
+        {
+          "name": "hidden",
+          "type": "Bool"
+        }
+      ],
+      "type": "Bool"
     }
   ]
 }

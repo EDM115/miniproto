@@ -9,7 +9,7 @@ qualified_name: "authorization"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xad01d61d"
 ---
@@ -75,6 +75,6 @@ Public access: `miniproto.raw.types.Authorization`.
 
 - Result family: [`Authorization`](/reference/telegram/types/results/authorization/)
 - Accepted by: [`account.authorizations`](/reference/telegram/types/account/authorizations/)
-- Returned by: [`auth.acceptLoginToken`](/reference/telegram/functions/auth/accept-login-token/)
+- Returned by: [`auth.acceptLoginToken()`](/reference/telegram/functions/auth/accept-login-token/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "400:STICKER_THUMB_PNG_NOPNG"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Incorrect stickerset thumb file provided, PNG / WEBP expected.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`stickers.createStickerSet`](/reference/telegram/functions/stickers/create-sticker-set/), [`stickers.setStickerSetThumb`](/reference/telegram/functions/stickers/set-sticker-set-thumb/)
+- mapped methods: [`stickers.createStickerSet()`](/reference/telegram/functions/stickers/create-sticker-set/), [`stickers.setStickerSetThumb()`](/reference/telegram/functions/stickers/set-sticker-set-thumb/)
 
 ## Python error class
 

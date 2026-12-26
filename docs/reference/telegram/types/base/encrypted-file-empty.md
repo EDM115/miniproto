@@ -9,7 +9,7 @@ qualified_name: "encryptedFileEmpty"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc21f497e"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.EncryptedFileEmpty`.
 - Result family: [`EncryptedFile`](/reference/telegram/types/results/encrypted-file/)
 - Related constructors: [`encryptedFile`](/reference/telegram/types/base/encrypted-file/)
 - Accepted by: [`encryptedMessage`](/reference/telegram/types/base/encrypted-message/), [`messages.sentEncryptedFile`](/reference/telegram/types/messages/sent-encrypted-file/)
-- Returned by: [`messages.uploadEncryptedFile`](/reference/telegram/functions/messages/upload-encrypted-file/)
+- Returned by: [`messages.uploadEncryptedFile()`](/reference/telegram/functions/messages/upload-encrypted-file/)
 
 [Schema sources](/reference/telegram/#provenance)

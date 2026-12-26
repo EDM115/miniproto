@@ -9,7 +9,7 @@ qualified_name: "messages.quickReplies"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc68d6695"
 ---
@@ -49,6 +49,6 @@ Public access: `miniproto.raw.types.MessagesQuickReplies`.
 
 - Result family: [`messages.QuickReplies`](/reference/telegram/types/results/messages-quick-replies/)
 - Related constructors: [`messages.quickRepliesNotModified`](/reference/telegram/types/messages/quick-replies-not-modified/)
-- Returned by: [`messages.getQuickReplies`](/reference/telegram/functions/messages/get-quick-replies/)
+- Returned by: [`messages.getQuickReplies()`](/reference/telegram/functions/messages/get-quick-replies/)
 
 [Schema sources](/reference/telegram/#provenance)

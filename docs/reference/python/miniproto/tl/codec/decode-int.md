@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.decode_int"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L38"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L146"
 aliases: ["miniproto.tl.decode_int"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.decode_int`
+## `miniproto.tl.codec.decode_int()`
 
 ```python
 decode_int(data: bytes | memoryview, offset: int = 0) -> tuple[int, int]

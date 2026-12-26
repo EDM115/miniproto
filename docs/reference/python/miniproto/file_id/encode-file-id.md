@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.file_id.encode_file_id"
 source_path: "src/miniproto/file_id.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/file_id.py#L125"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/file_id.py#L146"
 aliases: ["miniproto.encode_file_id"]
 module: "miniproto.file_id"
 ---
 
-## `miniproto.file_id.encode_file_id`
+## `miniproto.file_id.encode_file_id()`
 
 ```python
 encode_file_id(media: Media | object) -> str
@@ -33,4 +33,4 @@ Encoding validates integer ranges and size limits shared with decoding. Encoding
 **Raises:**
 
 - <code>TypeError</code> – If the location shape is unsupported or an extracted field is not JSON-serializable.
-- <code>ValueError</code> – If JSON serialization rejects an extracted value.
+- <code>ValueError</code> – The source is protected or self-destructing, it has no downloadable photo variant or an extracted field violates a size or encoding constraint.

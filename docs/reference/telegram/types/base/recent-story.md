@@ -9,7 +9,7 @@ qualified_name: "recentStory"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x711d692d"
 ---
@@ -55,6 +55,6 @@ Public access: `miniproto.raw.types.RecentStory`.
 
 - Result family: [`RecentStory`](/reference/telegram/types/results/recent-story/)
 - Accepted by: [`channel`](/reference/telegram/types/base/channel/), [`user`](/reference/telegram/types/base/user/)
-- Returned by: [`stories.getPeerMaxIDs`](/reference/telegram/functions/stories/get-peer-max-ids/)
+- Returned by: [`stories.getPeerMaxIDs()`](/reference/telegram/functions/stories/get-peer-max-ids/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.oldest_pending_ack_age"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L328"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L354"
 aliases: ["miniproto.mtproto.MTProtoState.oldest_pending_ack_age"]
 module: "miniproto.mtproto.state"
 ---
 
-## `miniproto.mtproto.state.MTProtoState.oldest_pending_ack_age`
+## `miniproto.mtproto.state.MTProtoState.oldest_pending_ack_age()`
 
 ```python
 oldest_pending_ack_age(now: float | None = None) -> float

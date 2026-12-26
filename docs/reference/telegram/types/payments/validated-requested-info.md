@@ -9,7 +9,7 @@ qualified_name: "payments.validatedRequestedInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xd1451883"
 ---
@@ -54,6 +54,6 @@ Public access: `miniproto.raw.types.PaymentsValidatedRequestedInfo`.
 ## Relationships
 
 - Result family: [`payments.ValidatedRequestedInfo`](/reference/telegram/types/results/payments-validated-requested-info/)
-- Returned by: [`payments.validateRequestedInfo`](/reference/telegram/functions/payments/validate-requested-info/)
+- Returned by: [`payments.validateRequestedInfo()`](/reference/telegram/functions/payments/validate-requested-info/)
 
 [Schema sources](/reference/telegram/#provenance)

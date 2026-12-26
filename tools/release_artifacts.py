@@ -203,19 +203,28 @@ def published_runtime_dependencies(message: Message, source: str) -> list[str]:
         Sorted distribution names from the published runtime requirements.
 
     Raises:
-        ReleaseArtifactError: Metadata declares extras or differs from the supported runtime dependency set.
+        ReleaseArtifactError: Metadata differs from the base runtime or publishes anything except the optional web transports.
     """
-    if message.get_all("Provides-Extra"):
-        raise ReleaseArtifactError(f"{source} release metadata must not publish extras")
+    if message.get_all("Provides-Extra", []) != ["web"]:
+        raise ReleaseArtifactError(f"{source} release metadata must publish only the web extra")
     names = set()
+    web = set()
     for requirement in message.get_all("Requires-Dist", []):
         package, _, marker = str(requirement).partition(";")
         match = re.match(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", package.strip())
-        if match is None or re.search(r"\bextra\b", marker, flags=re.IGNORECASE):
+        if match is None:
             raise ReleaseArtifactError(f"{source} release metadata has an unexpected requirement: {requirement}")
-        names.add(_normalize_distribution_name(match.group()))
+        name = _normalize_distribution_name(match.group())
+        if re.fullmatch(r"""extra\s*==\s*(['"])web\1""", marker.strip()):
+            web.add(name)
+        elif re.search(r"\bextra\b", marker, flags=re.IGNORECASE):
+            raise ReleaseArtifactError(f"{source} release metadata has an unexpected extra marker: {requirement}")
+        else:
+            names.add(name)
     if names != {"cryptography", "uvloop", "winloop"}:
         raise ReleaseArtifactError(f"{source} release metadata has unexpected runtime dependencies: {sorted(names)}")
+    if web != {"h11", "wsproto"}:
+        raise ReleaseArtifactError(f"{source} release metadata has unexpected web dependencies: {sorted(web)}")
     return sorted(names)
 
 

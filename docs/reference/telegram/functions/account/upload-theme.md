@@ -1,6 +1,6 @@
 ---
 title: "account.uploadTheme"
-description: "Telegram function account.uploadTheme returning Document."
+description: "Telegram function account.uploadTheme() returning Document."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.uploadTheme"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x1c3db333"
 ---
@@ -73,7 +73,7 @@ Known selected constructors: [`document`](/reference/telegram/types/base/documen
 
 ## Related methods
 
-[`account.uploadRingtone`](/reference/telegram/functions/account/upload-ringtone/), [`account.uploadWallPaper`](/reference/telegram/functions/account/upload-wall-paper/), [`messages.getCustomEmojiDocuments`](/reference/telegram/functions/messages/get-custom-emoji-documents/), [`messages.getDocumentByHash`](/reference/telegram/functions/messages/get-document-by-hash/), [`messages.initHistoryImport`](/reference/telegram/functions/messages/init-history-import/), [`messages.transcribeAudioFile`](/reference/telegram/functions/messages/transcribe-audio-file/), [`phone.saveCallLog`](/reference/telegram/functions/phone/save-call-log/), [`photos.uploadContactProfilePhoto`](/reference/telegram/functions/photos/upload-contact-profile-photo/), [`photos.uploadProfilePhoto`](/reference/telegram/functions/photos/upload-profile-photo/)
+[`account.uploadRingtone()`](/reference/telegram/functions/account/upload-ringtone/), [`account.uploadWallPaper()`](/reference/telegram/functions/account/upload-wall-paper/), [`messages.getCustomEmojiDocuments()`](/reference/telegram/functions/messages/get-custom-emoji-documents/), [`messages.getDocumentByHash()`](/reference/telegram/functions/messages/get-document-by-hash/), [`messages.initHistoryImport()`](/reference/telegram/functions/messages/init-history-import/), [`messages.transcribeAudioFile()`](/reference/telegram/functions/messages/transcribe-audio-file/), [`phone.saveCallLog()`](/reference/telegram/functions/phone/save-call-log/), [`photos.uploadContactProfilePhoto()`](/reference/telegram/functions/photos/upload-contact-profile-photo/), [`photos.uploadProfilePhoto()`](/reference/telegram/functions/photos/upload-profile-photo/)
 
 ## Availability evidence
 

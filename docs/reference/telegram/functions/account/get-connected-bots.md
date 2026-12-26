@@ -1,6 +1,6 @@
 ---
 title: "account.getConnectedBots"
-description: "Telegram function account.getConnectedBots returning account.ConnectedBots."
+description: "Telegram function account.getConnectedBots() returning account.ConnectedBots."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getConnectedBots"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4ea4c80f"
 ---

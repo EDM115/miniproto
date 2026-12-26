@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.sign_in_phone"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L522"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L866"
 aliases: ["miniproto.Client.sign_in_phone"]
 module: "miniproto.client"
 ---
 
-## `miniproto.client.Client.sign_in_phone`
+## `miniproto.client.Client.sign_in_phone()`
 
 ```python
 sign_in_phone(phone: str, code_callback: Callable[[], Awaitable[str] | str], password_callback: Callable[[], Awaitable[str] | str] | None = None) -> object

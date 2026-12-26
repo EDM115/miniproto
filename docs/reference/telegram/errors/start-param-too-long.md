@@ -9,7 +9,7 @@ qualified_name: "400:START_PARAM_TOO_LONG"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Start parameter is too long.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.startBot`](/reference/telegram/functions/messages/start-bot/)
+- mapped methods: [`messages.startBot()`](/reference/telegram/functions/messages/start-bot/)
 
 ## Python error class
 

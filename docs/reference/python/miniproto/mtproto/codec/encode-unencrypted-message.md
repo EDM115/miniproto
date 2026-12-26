@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.codec.encode_unencrypted_message"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L408"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L539"
 aliases: ["miniproto.mtproto.encode_unencrypted_message"]
 module: "miniproto.mtproto.codec"
 ---
 
-## `miniproto.mtproto.codec.encode_unencrypted_message`
+## `miniproto.mtproto.codec.encode_unencrypted_message()`
 
 ```python
 encode_unencrypted_message(msg_id: int, body: bytes | object) -> bytes

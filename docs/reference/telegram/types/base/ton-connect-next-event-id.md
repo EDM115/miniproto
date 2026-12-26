@@ -9,7 +9,7 @@ qualified_name: "tonConnectNextEventId"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x582464e3"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.TonConnectNextEventId`.
 ## Relationships
 
 - Result family: [`TonConnectNextEventId`](/reference/telegram/types/results/ton-connect-next-event-id/)
-- Returned by: [`wallet.tonConnectNextEventId`](/reference/telegram/functions/wallet/ton-connect-next-event-id/)
+- Returned by: [`wallet.tonConnectNextEventId()`](/reference/telegram/functions/wallet/ton-connect-next-event-id/)
 
 [Schema sources](/reference/telegram/#provenance)

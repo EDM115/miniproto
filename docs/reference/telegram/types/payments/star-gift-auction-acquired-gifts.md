@@ -9,7 +9,7 @@ qualified_name: "payments.starGiftAuctionAcquiredGifts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x7d5bd1f0"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.PaymentsStarGiftAuctionAcquiredGifts`.
 ## Relationships
 
 - Result family: [`payments.StarGiftAuctionAcquiredGifts`](/reference/telegram/types/results/payments-star-gift-auction-acquired-gifts/)
-- Returned by: [`payments.getStarGiftAuctionAcquiredGifts`](/reference/telegram/functions/payments/get-star-gift-auction-acquired-gifts/)
+- Returned by: [`payments.getStarGiftAuctionAcquiredGifts()`](/reference/telegram/functions/payments/get-star-gift-auction-acquired-gifts/)
 
 [Schema sources](/reference/telegram/#provenance)

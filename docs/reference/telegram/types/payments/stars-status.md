@@ -9,7 +9,7 @@ qualified_name: "payments.starsStatus"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6c9ce8ed"
 ---
@@ -63,6 +63,6 @@ Public access: `miniproto.raw.types.PaymentsStarsStatus`.
 ## Relationships
 
 - Result family: [`payments.StarsStatus`](/reference/telegram/types/results/payments-stars-status/)
-- Returned by: [`payments.getStarsStatus`](/reference/telegram/functions/payments/get-stars-status/), [`payments.getStarsSubscriptions`](/reference/telegram/functions/payments/get-stars-subscriptions/), [`payments.getStarsTransactions`](/reference/telegram/functions/payments/get-stars-transactions/), [`payments.getStarsTransactionsByID`](/reference/telegram/functions/payments/get-stars-transactions-by-id/)
+- Returned by: [`payments.getStarsStatus()`](/reference/telegram/functions/payments/get-stars-status/), [`payments.getStarsSubscriptions()`](/reference/telegram/functions/payments/get-stars-subscriptions/), [`payments.getStarsTransactions()`](/reference/telegram/functions/payments/get-stars-transactions/), [`payments.getStarsTransactionsByID()`](/reference/telegram/functions/payments/get-stars-transactions-by-id/)
 
 [Schema sources](/reference/telegram/#provenance)

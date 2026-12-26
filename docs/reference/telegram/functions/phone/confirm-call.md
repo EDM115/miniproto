@@ -1,6 +1,6 @@
 ---
 title: "phone.confirmCall"
-description: "Telegram function phone.confirmCall returning phone.PhoneCall."
+description: "Telegram function phone.confirmCall() returning phone.PhoneCall."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "phone.confirmCall"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2efe1722"
 ---
@@ -66,7 +66,7 @@ Known selected constructors: [`phone.phoneCall`](/reference/telegram/types/phone
 
 ## Related methods
 
-[`phone.acceptCall`](/reference/telegram/functions/phone/accept-call/), [`phone.discardCall`](/reference/telegram/functions/phone/discard-call/), [`phone.receivedCall`](/reference/telegram/functions/phone/received-call/), [`phone.requestCall`](/reference/telegram/functions/phone/request-call/), [`phone.saveCallDebug`](/reference/telegram/functions/phone/save-call-debug/), [`phone.saveCallLog`](/reference/telegram/functions/phone/save-call-log/), [`phone.sendSignalingData`](/reference/telegram/functions/phone/send-signaling-data/), [`phone.setCallRating`](/reference/telegram/functions/phone/set-call-rating/)
+[`phone.acceptCall()`](/reference/telegram/functions/phone/accept-call/), [`phone.discardCall()`](/reference/telegram/functions/phone/discard-call/), [`phone.receivedCall()`](/reference/telegram/functions/phone/received-call/), [`phone.requestCall()`](/reference/telegram/functions/phone/request-call/), [`phone.saveCallDebug()`](/reference/telegram/functions/phone/save-call-debug/), [`phone.saveCallLog()`](/reference/telegram/functions/phone/save-call-log/), [`phone.sendSignalingData()`](/reference/telegram/functions/phone/send-signaling-data/), [`phone.setCallRating()`](/reference/telegram/functions/phone/set-call-rating/)
 
 ## Availability evidence
 

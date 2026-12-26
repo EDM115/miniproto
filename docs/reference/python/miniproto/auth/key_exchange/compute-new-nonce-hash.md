@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.compute_new_nonce_hash"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L879"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L1004"
 aliases: ["miniproto.auth.compute_new_nonce_hash"]
 module: "miniproto.auth.key_exchange"
 ---
 
-## `miniproto.auth.key_exchange.compute_new_nonce_hash`
+## `miniproto.auth.key_exchange.compute_new_nonce_hash()`
 
 ```python
 compute_new_nonce_hash(new_nonce: int, auth_key: bytes, number: int) -> int

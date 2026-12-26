@@ -9,7 +9,7 @@ qualified_name: "inputPeerNotifySettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xcacb6ae2"
 ---
@@ -64,6 +64,6 @@ Public access: `miniproto.raw.types.InputPeerNotifySettings`.
 ## Relationships
 
 - Result family: [`InputPeerNotifySettings`](/reference/telegram/types/results/input-peer-notify-settings/)
-- Accepted by: [`account.updateNotifySettings`](/reference/telegram/functions/account/update-notify-settings/)
+- Accepted by: [`account.updateNotifySettings()`](/reference/telegram/functions/account/update-notify-settings/)
 
 [Schema sources](/reference/telegram/#provenance)

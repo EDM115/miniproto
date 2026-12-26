@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.native_available"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L558"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L560"
 aliases: ["miniproto.crypto.native_available"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.native_available`
+## `miniproto.crypto.native.native_available()`
 
 ```python
 native_available() -> bool

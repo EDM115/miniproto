@@ -9,7 +9,7 @@ qualified_name: "inputMessagePinned"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x86872538"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.InputMessagePinned`.
 
 - Result family: [`InputMessage`](/reference/telegram/types/results/input-message/)
 - Related constructors: [`inputMessageCallbackQuery`](/reference/telegram/types/base/input-message-callback-query/), [`inputMessageID`](/reference/telegram/types/base/input-message-id/), [`inputMessageReplyTo`](/reference/telegram/types/base/input-message-reply-to/)
-- Accepted by: [`channels.getMessages`](/reference/telegram/functions/channels/get-messages/), [`messages.getMessages`](/reference/telegram/functions/messages/get-messages/)
+- Accepted by: [`channels.getMessages()`](/reference/telegram/functions/channels/get-messages/), [`messages.getMessages()`](/reference/telegram/functions/messages/get-messages/)
 
 [Schema sources](/reference/telegram/#provenance)

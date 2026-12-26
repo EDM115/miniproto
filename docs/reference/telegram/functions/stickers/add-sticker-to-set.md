@@ -1,6 +1,6 @@
 ---
 title: "stickers.addStickerToSet"
-description: "Telegram function stickers.addStickerToSet returning messages.StickerSet."
+description: "Telegram function stickers.addStickerToSet() returning messages.StickerSet."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "stickers.addStickerToSet"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stickers"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8653febe"
 ---
@@ -68,6 +68,6 @@ Known selected constructors: [`messages.stickerSet`](/reference/telegram/types/m
 
 ## Related methods
 
-[`channels.setEmojiStickers`](/reference/telegram/functions/channels/set-emoji-stickers/), [`channels.setStickers`](/reference/telegram/functions/channels/set-stickers/), [`messages.getStickerSet`](/reference/telegram/functions/messages/get-sticker-set/), [`messages.installStickerSet`](/reference/telegram/functions/messages/install-sticker-set/), [`messages.toggleStickerSets`](/reference/telegram/functions/messages/toggle-sticker-sets/), [`messages.uninstallStickerSet`](/reference/telegram/functions/messages/uninstall-sticker-set/), [`stickers.changeSticker`](/reference/telegram/functions/stickers/change-sticker/), [`stickers.changeStickerPosition`](/reference/telegram/functions/stickers/change-sticker-position/), [`stickers.createStickerSet`](/reference/telegram/functions/stickers/create-sticker-set/), [`stickers.deleteStickerSet`](/reference/telegram/functions/stickers/delete-sticker-set/), [`stickers.removeStickerFromSet`](/reference/telegram/functions/stickers/remove-sticker-from-set/), [`stickers.renameStickerSet`](/reference/telegram/functions/stickers/rename-sticker-set/), [`stickers.replaceSticker`](/reference/telegram/functions/stickers/replace-sticker/), [`stickers.setStickerSetThumb`](/reference/telegram/functions/stickers/set-sticker-set-thumb/)
+[`channels.setEmojiStickers()`](/reference/telegram/functions/channels/set-emoji-stickers/), [`channels.setStickers()`](/reference/telegram/functions/channels/set-stickers/), [`messages.getStickerSet()`](/reference/telegram/functions/messages/get-sticker-set/), [`messages.installStickerSet()`](/reference/telegram/functions/messages/install-sticker-set/), [`messages.toggleStickerSets()`](/reference/telegram/functions/messages/toggle-sticker-sets/), [`messages.uninstallStickerSet()`](/reference/telegram/functions/messages/uninstall-sticker-set/), [`stickers.changeSticker()`](/reference/telegram/functions/stickers/change-sticker/), [`stickers.changeStickerPosition()`](/reference/telegram/functions/stickers/change-sticker-position/), [`stickers.createStickerSet()`](/reference/telegram/functions/stickers/create-sticker-set/), [`stickers.deleteStickerSet()`](/reference/telegram/functions/stickers/delete-sticker-set/), [`stickers.removeStickerFromSet()`](/reference/telegram/functions/stickers/remove-sticker-from-set/), [`stickers.renameStickerSet()`](/reference/telegram/functions/stickers/rename-sticker-set/), [`stickers.replaceSticker()`](/reference/telegram/functions/stickers/replace-sticker/), [`stickers.setStickerSetThumb()`](/reference/telegram/functions/stickers/set-sticker-set-thumb/)
 
 [Schema sources](/reference/telegram/#provenance)

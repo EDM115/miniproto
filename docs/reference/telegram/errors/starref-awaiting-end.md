@@ -9,7 +9,7 @@ qualified_name: "400:STARREF_AWAITING_END"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The previous referral program was terminated less than 24 hours ago: further cha
 
 - code: 400
 - parameterized: no
-- mapped methods: [`bots.updateStarRefProgram`](/reference/telegram/functions/bots/update-star-ref-program/)
+- mapped methods: [`bots.updateStarRefProgram()`](/reference/telegram/functions/bots/update-star-ref-program/)
 
 ## Python error class
 

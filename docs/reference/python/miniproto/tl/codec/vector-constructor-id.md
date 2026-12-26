@@ -7,7 +7,7 @@ language: "python"
 kind: "attribute"
 qualified_name: "miniproto.tl.codec.VECTOR_CONSTRUCTOR_ID"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L12"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L14"
 aliases: ["miniproto.tl.VECTOR_CONSTRUCTOR_ID"]
 module: "miniproto.tl.codec"
 ---

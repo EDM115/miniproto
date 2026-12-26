@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.sender.MTProtoSender.disconnect"
 source_path: "src/miniproto/connection/sender.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L329"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L601"
 aliases: ["miniproto.connection.MTProtoSender.disconnect"]
 module: "miniproto.connection.sender"
 ---
 
-## `miniproto.connection.sender.MTProtoSender.disconnect`
+## `miniproto.connection.sender.MTProtoSender.disconnect()`
 
 ```python
 disconnect() -> None

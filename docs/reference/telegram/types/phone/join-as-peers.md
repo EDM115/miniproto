@@ -9,7 +9,7 @@ qualified_name: "phone.joinAsPeers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xafe5623f"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.PhoneJoinAsPeers`.
 ## Relationships
 
 - Result family: [`phone.JoinAsPeers`](/reference/telegram/types/results/phone-join-as-peers/)
-- Returned by: [`phone.getGroupCallJoinAs`](/reference/telegram/functions/phone/get-group-call-join-as/)
+- Returned by: [`phone.getGroupCallJoinAs()`](/reference/telegram/functions/phone/get-group-call-join-as/)
 
 [Schema sources](/reference/telegram/#provenance)

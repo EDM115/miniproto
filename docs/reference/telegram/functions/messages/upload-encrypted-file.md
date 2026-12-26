@@ -1,6 +1,6 @@
 ---
 title: "messages.uploadEncryptedFile"
-description: "Telegram function messages.uploadEncryptedFile returning EncryptedFile."
+description: "Telegram function messages.uploadEncryptedFile() returning EncryptedFile."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.uploadEncryptedFile"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5057c497"
 ---
@@ -63,7 +63,7 @@ Known selected constructors: [`encryptedFile`](/reference/telegram/types/base/en
 
 ## Related methods
 
-[`messages.acceptEncryption`](/reference/telegram/functions/messages/accept-encryption/), [`messages.readEncryptedHistory`](/reference/telegram/functions/messages/read-encrypted-history/), [`messages.reportEncryptedSpam`](/reference/telegram/functions/messages/report-encrypted-spam/), [`messages.sendEncrypted`](/reference/telegram/functions/messages/send-encrypted/), [`messages.sendEncryptedFile`](/reference/telegram/functions/messages/send-encrypted-file/), [`messages.sendEncryptedService`](/reference/telegram/functions/messages/send-encrypted-service/), [`messages.setEncryptedTyping`](/reference/telegram/functions/messages/set-encrypted-typing/)
+[`messages.acceptEncryption()`](/reference/telegram/functions/messages/accept-encryption/), [`messages.readEncryptedHistory()`](/reference/telegram/functions/messages/read-encrypted-history/), [`messages.reportEncryptedSpam()`](/reference/telegram/functions/messages/report-encrypted-spam/), [`messages.sendEncrypted()`](/reference/telegram/functions/messages/send-encrypted/), [`messages.sendEncryptedFile()`](/reference/telegram/functions/messages/send-encrypted-file/), [`messages.sendEncryptedService()`](/reference/telegram/functions/messages/send-encrypted-service/), [`messages.setEncryptedTyping()`](/reference/telegram/functions/messages/set-encrypted-typing/)
 
 ## Availability evidence
 

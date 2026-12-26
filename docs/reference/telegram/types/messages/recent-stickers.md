@@ -9,7 +9,7 @@ qualified_name: "messages.recentStickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x88d37c56"
 ---
@@ -49,6 +49,6 @@ Public access: `miniproto.raw.types.MessagesRecentStickers`.
 
 - Result family: [`messages.RecentStickers`](/reference/telegram/types/results/messages-recent-stickers/)
 - Related constructors: [`messages.recentStickersNotModified`](/reference/telegram/types/messages/recent-stickers-not-modified/)
-- Returned by: [`messages.getRecentStickers`](/reference/telegram/functions/messages/get-recent-stickers/)
+- Returned by: [`messages.getRecentStickers()`](/reference/telegram/functions/messages/get-recent-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

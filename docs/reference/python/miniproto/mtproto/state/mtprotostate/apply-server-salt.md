@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.apply_server_salt"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L372"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L402"
 aliases: ["miniproto.mtproto.MTProtoState.apply_server_salt"]
 module: "miniproto.mtproto.state"
 ---
 
-## `miniproto.mtproto.state.MTProtoState.apply_server_salt`
+## `miniproto.mtproto.state.MTProtoState.apply_server_salt()`
 
 ```python
 apply_server_salt(server_salt: int) -> None

@@ -9,7 +9,7 @@ qualified_name: "500:AUTH_RESTART"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Restart the authorization process.
 
 - code: 500
 - parameterized: no
-- mapped methods: [`auth.exportLoginToken`](/reference/telegram/functions/auth/export-login-token/), [`auth.finishPasskeyLogin`](/reference/telegram/functions/auth/finish-passkey-login/), [`auth.initPasskeyLogin`](/reference/telegram/functions/auth/init-passkey-login/), [`auth.sendCode`](/reference/telegram/functions/auth/send-code/), [`auth.signIn`](/reference/telegram/functions/auth/sign-in/)
+- mapped methods: [`auth.exportLoginToken()`](/reference/telegram/functions/auth/export-login-token/), [`auth.finishPasskeyLogin()`](/reference/telegram/functions/auth/finish-passkey-login/), [`auth.initPasskeyLogin()`](/reference/telegram/functions/auth/init-passkey-login/), [`auth.sendCode()`](/reference/telegram/functions/auth/send-code/), [`auth.signIn()`](/reference/telegram/functions/auth/sign-in/)
 
 ## Python error class
 

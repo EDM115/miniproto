@@ -9,7 +9,7 @@ qualified_name: "400:BOT_ALREADY_DISABLED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The connected business bot was already disabled for the specified peer.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.disablePeerConnectedBot`](/reference/telegram/functions/account/disable-peer-connected-bot/)
+- mapped methods: [`account.disablePeerConnectedBot()`](/reference/telegram/functions/account/disable-peer-connected-bot/)
 
 ## Python error class
 

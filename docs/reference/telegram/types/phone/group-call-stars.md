@@ -9,7 +9,7 @@ qualified_name: "phone.groupCallStars"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9d1dbd26"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.PhoneGroupCallStars`.
 ## Relationships
 
 - Result family: [`phone.GroupCallStars`](/reference/telegram/types/results/phone-group-call-stars/)
-- Returned by: [`phone.getGroupCallStars`](/reference/telegram/functions/phone/get-group-call-stars/)
+- Returned by: [`phone.getGroupCallStars()`](/reference/telegram/functions/phone/get-group-call-stars/)
 
 [Schema sources](/reference/telegram/#provenance)

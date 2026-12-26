@@ -1,6 +1,6 @@
 ---
 title: "contacts.resolvePhone"
-description: "Telegram function contacts.resolvePhone returning contacts.ResolvedPeer."
+description: "Telegram function contacts.resolvePhone() returning contacts.ResolvedPeer."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "contacts.resolvePhone"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8af94344"
 ---
@@ -62,7 +62,7 @@ Known selected constructors: [`contacts.resolvedPeer`](/reference/telegram/types
 
 ## Related methods
 
-[`contacts.resolveUsername`](/reference/telegram/functions/contacts/resolve-username/)
+[`contacts.resolveUsername()`](/reference/telegram/functions/contacts/resolve-username/)
 
 ## Availability evidence
 

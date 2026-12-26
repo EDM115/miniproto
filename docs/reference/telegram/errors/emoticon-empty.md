@@ -9,7 +9,7 @@ qualified_name: "400:EMOTICON_EMPTY"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The emoji is empty.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.getStickers`](/reference/telegram/functions/messages/get-stickers/), [`messages.searchCustomEmoji`](/reference/telegram/functions/messages/search-custom-emoji/)
+- mapped methods: [`messages.getStickers()`](/reference/telegram/functions/messages/get-stickers/), [`messages.searchCustomEmoji()`](/reference/telegram/functions/messages/search-custom-emoji/)
 
 ## Python error class
 

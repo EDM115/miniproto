@@ -1,6 +1,6 @@
 ---
 title: "account.getChannelDefaultEmojiStatuses"
-description: "Telegram function account.getChannelDefaultEmojiStatuses returning account.EmojiStatuses."
+description: "Telegram function account.getChannelDefaultEmojiStatuses() returning account.EmojiStatuses."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getChannelDefaultEmojiStatuses"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x7727a7d5"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`account.emojiStatuses`](/reference/telegram/types
 
 ## Related methods
 
-[`account.getCollectibleEmojiStatuses`](/reference/telegram/functions/account/get-collectible-emoji-statuses/), [`account.getDefaultEmojiStatuses`](/reference/telegram/functions/account/get-default-emoji-statuses/), [`account.getRecentEmojiStatuses`](/reference/telegram/functions/account/get-recent-emoji-statuses/)
+[`account.getCollectibleEmojiStatuses()`](/reference/telegram/functions/account/get-collectible-emoji-statuses/), [`account.getDefaultEmojiStatuses()`](/reference/telegram/functions/account/get-default-emoji-statuses/), [`account.getRecentEmojiStatuses()`](/reference/telegram/functions/account/get-recent-emoji-statuses/)
 
 ## Availability evidence
 

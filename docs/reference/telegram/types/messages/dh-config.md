@@ -9,7 +9,7 @@ qualified_name: "messages.dhConfig"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2c221edd"
 ---
@@ -49,6 +49,6 @@ Public access: `miniproto.raw.types.MessagesDhConfig`.
 
 - Result family: [`messages.DhConfig`](/reference/telegram/types/results/messages-dh-config/)
 - Related constructors: [`messages.dhConfigNotModified`](/reference/telegram/types/messages/dh-config-not-modified/)
-- Returned by: [`messages.getDhConfig`](/reference/telegram/functions/messages/get-dh-config/)
+- Returned by: [`messages.getDhConfig()`](/reference/telegram/functions/messages/get-dh-config/)
 
 [Schema sources](/reference/telegram/#provenance)

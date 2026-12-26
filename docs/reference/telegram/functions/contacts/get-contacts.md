@@ -1,6 +1,6 @@
 ---
 title: "contacts.getContacts"
-description: "Telegram function contacts.getContacts returning contacts.Contacts."
+description: "Telegram function contacts.getContacts() returning contacts.Contacts."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "contacts.getContacts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5dd69e12"
 ---

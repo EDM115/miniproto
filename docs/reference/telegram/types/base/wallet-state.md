@@ -9,7 +9,7 @@ qualified_name: "walletState"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x95c5346b"
 ---
@@ -61,6 +61,6 @@ Public access: `miniproto.raw.types.WalletState`.
 - Result family: [`WalletState`](/reference/telegram/types/results/wallet-state/)
 - Related constructors: [`walletStateEmpty`](/reference/telegram/types/base/wallet-state-empty/)
 - Accepted by: [`updateWalletState`](/reference/telegram/types/base/update-wallet-state/)
-- Returned by: [`wallet.disableBackup`](/reference/telegram/functions/wallet/disable-backup/), [`wallet.enableBackup`](/reference/telegram/functions/wallet/enable-backup/), [`wallet.getState`](/reference/telegram/functions/wallet/get-state/), [`wallet.replaceWallet`](/reference/telegram/functions/wallet/replace-wallet/)
+- Returned by: [`wallet.disableBackup()`](/reference/telegram/functions/wallet/disable-backup/), [`wallet.enableBackup()`](/reference/telegram/functions/wallet/enable-backup/), [`wallet.getState()`](/reference/telegram/functions/wallet/get-state/), [`wallet.replaceWallet()`](/reference/telegram/functions/wallet/replace-wallet/)
 
 [Schema sources](/reference/telegram/#provenance)

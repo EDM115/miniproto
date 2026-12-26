@@ -9,7 +9,7 @@ qualified_name: "payments.exportedInvoice"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xaed0cbd9"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.PaymentsExportedInvoice`.
 ## Relationships
 
 - Result family: [`payments.ExportedInvoice`](/reference/telegram/types/results/payments-exported-invoice/)
-- Returned by: [`payments.exportInvoice`](/reference/telegram/functions/payments/export-invoice/)
+- Returned by: [`payments.exportInvoice()`](/reference/telegram/functions/payments/export-invoice/)
 
 [Schema sources](/reference/telegram/#provenance)

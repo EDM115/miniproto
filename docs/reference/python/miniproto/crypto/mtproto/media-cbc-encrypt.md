@@ -12,7 +12,7 @@ aliases: ["miniproto.crypto.media_cbc_encrypt"]
 module: "miniproto.crypto.mtproto"
 ---
 
-## `miniproto.crypto.mtproto.media_cbc_encrypt`
+## `miniproto.crypto.mtproto.media_cbc_encrypt()`
 
 ```python
 media_cbc_encrypt(plaintext: bytes, key: bytes, iv: bytes) -> bytes

@@ -9,7 +9,7 @@ qualified_name: "400:COLLECTIBLE_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified collectible is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.updateEmojiStatus`](/reference/telegram/functions/account/update-emoji-status/), [`fragment.getCollectibleInfo`](/reference/telegram/functions/fragment/get-collectible-info/)
+- mapped methods: [`account.updateEmojiStatus()`](/reference/telegram/functions/account/update-emoji-status/), [`fragment.getCollectibleInfo()`](/reference/telegram/functions/fragment/get-collectible-info/)
 
 ## Python error class
 

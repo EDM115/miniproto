@@ -9,7 +9,7 @@ qualified_name: "onrampAvailability"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf9c84973"
 ---
@@ -58,6 +58,6 @@ Public access: `miniproto.raw.types.OnrampAvailability`.
 ## Relationships
 
 - Result family: [`OnrampAvailability`](/reference/telegram/types/results/onramp-availability/)
-- Returned by: [`payments.getOnrampAvailability`](/reference/telegram/functions/payments/get-onramp-availability/)
+- Returned by: [`payments.getOnrampAvailability()`](/reference/telegram/functions/payments/get-onramp-availability/)
 
 [Schema sources](/reference/telegram/#provenance)

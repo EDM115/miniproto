@@ -9,7 +9,7 @@ qualified_name: "inputWebFileAudioAlbumThumbLocation"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf46fe924"
 ---
@@ -59,6 +59,6 @@ Public access: `miniproto.raw.types.InputWebFileAudioAlbumThumbLocation`.
 
 - Result family: [`InputWebFileLocation`](/reference/telegram/types/results/input-web-file-location/)
 - Related constructors: [`inputWebFileGeoPointLocation`](/reference/telegram/types/base/input-web-file-geo-point-location/), [`inputWebFileLocation`](/reference/telegram/types/base/input-web-file-location/)
-- Accepted by: [`upload.getWebFile`](/reference/telegram/functions/upload/get-web-file/)
+- Accepted by: [`upload.getWebFile()`](/reference/telegram/functions/upload/get-web-file/)
 
 [Schema sources](/reference/telegram/#provenance)

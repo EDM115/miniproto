@@ -9,7 +9,7 @@ qualified_name: "bots.previewInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "bots"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x0ca71d64"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.BotsPreviewInfo`.
 ## Relationships
 
 - Result family: [`bots.PreviewInfo`](/reference/telegram/types/results/bots-preview-info/)
-- Returned by: [`bots.getPreviewInfo`](/reference/telegram/functions/bots/get-preview-info/)
+- Returned by: [`bots.getPreviewInfo()`](/reference/telegram/functions/bots/get-preview-info/)
 
 [Schema sources](/reference/telegram/#provenance)

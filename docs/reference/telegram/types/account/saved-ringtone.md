@@ -9,7 +9,7 @@ qualified_name: "account.savedRingtone"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb7263f6d"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.AccountSavedRingtone`.
 
 - Result family: [`account.SavedRingtone`](/reference/telegram/types/results/account-saved-ringtone/)
 - Related constructors: [`account.savedRingtoneConverted`](/reference/telegram/types/account/saved-ringtone-converted/)
-- Returned by: [`account.saveRingtone`](/reference/telegram/functions/account/save-ringtone/)
+- Returned by: [`account.saveRingtone()`](/reference/telegram/functions/account/save-ringtone/)
 
 [Schema sources](/reference/telegram/#provenance)

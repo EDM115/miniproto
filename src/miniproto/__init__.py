@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from miniproto import event_loop
-    from miniproto.auth import AuthKeyExchange, AuthKeyExchangeResult, AuthService
+    from miniproto.auth import AuthKeyExchange, AuthKeyExchangeResult, AuthService, LoginStage, PhoneLogin
     from miniproto.client import Client
     from miniproto.config import ClientConfig, DeviceInfo, TransportConfig, UpdateQueueOverflowPolicy
     from miniproto.connection.sender import QuickAckReceipt
@@ -49,11 +49,13 @@ if TYPE_CHECKING:
     )
     from miniproto.media import (
         CdnIntegrityError,
+        MediaBudget,
         MediaDownloadResult,
         MediaIntegrityError,
         MediaUploadResult,
         iter_download,
     )
+    from miniproto.media.references import AsyncFileReferenceRefresher, FileReferenceSource
     from miniproto.observability import (
         InMemoryMetrics,
         LogFormat,
@@ -86,6 +88,7 @@ if TYPE_CHECKING:
 
 _MODULES = {
     "AmbiguousRpcResult": "miniproto.errors",
+    "AsyncFileReferenceRefresher": "miniproto.media.references",
     "AuthError": "miniproto.errors",
     "AuthKey": "miniproto.session.models",
     "AuthKeyExchange": "miniproto.auth",
@@ -93,6 +96,8 @@ _MODULES = {
     "AuthKeyNotFound": "miniproto.errors",
     "AuthKeyRegenerationRequired": "miniproto.errors",
     "AuthService": "miniproto.auth",
+    "LoginStage": "miniproto.auth",
+    "PhoneLogin": "miniproto.auth",
     "BadRequest": "miniproto.errors",
     "CdnIntegrityError": "miniproto.media",
     "Client": "miniproto.client",
@@ -103,6 +108,7 @@ _MODULES = {
     "DecodedFileId": "miniproto.file_id",
     "DeviceInfo": "miniproto.config",
     "EncryptedSQLiteSessionStorage": "miniproto.session.storage",
+    "FileReferenceSource": "miniproto.media.references",
     "FILE_ID_PREFIX": "miniproto.file_id",
     "FloodWait": "miniproto.errors",
     "Forbidden": "miniproto.errors",
@@ -114,6 +120,7 @@ _MODULES = {
     "InvokeError": "miniproto.errors",
     "LogFormat": "miniproto.observability",
     "Media": "miniproto.types",
+    "MediaBudget": "miniproto.media.scheduler",
     "MediaDownloadResult": "miniproto.media",
     "MediaIntegrityError": "miniproto.media",
     "MediaUploadResult": "miniproto.media",
@@ -200,6 +207,7 @@ _SUBMODULES = frozenset(
 __all__ = [
     "FILE_ID_PREFIX",
     "AmbiguousRpcResult",
+    "AsyncFileReferenceRefresher",
     "AuthError",
     "AuthKey",
     "AuthKeyExchange",
@@ -217,6 +225,7 @@ __all__ = [
     "DecodedFileId",
     "DeviceInfo",
     "EncryptedSQLiteSessionStorage",
+    "FileReferenceSource",
     "FloodWait",
     "Forbidden",
     "InMemoryMetrics",
@@ -226,7 +235,9 @@ __all__ = [
     "InvalidDatacenter",
     "InvokeError",
     "LogFormat",
+    "LoginStage",
     "Media",
+    "MediaBudget",
     "MediaDownloadResult",
     "MediaIntegrityError",
     "MediaUploadResult",
@@ -242,6 +253,7 @@ __all__ = [
     "Peer",
     "PeerCacheEntry",
     "PendingRpcLimitExceeded",
+    "PhoneLogin",
     "QuickAckReceipt",
     "RequestTimeout",
     "ResourceSnapshot",

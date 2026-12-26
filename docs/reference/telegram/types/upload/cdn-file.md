@@ -9,7 +9,7 @@ qualified_name: "upload.cdnFile"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "upload"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa99fca4f"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.UploadCdnFile`.
 
 - Result family: [`upload.CdnFile`](/reference/telegram/types/results/upload-cdn-file/)
 - Related constructors: [`upload.cdnFileReuploadNeeded`](/reference/telegram/types/upload/cdn-file-reupload-needed/)
-- Returned by: [`upload.getCdnFile`](/reference/telegram/functions/upload/get-cdn-file/)
+- Returned by: [`upload.getCdnFile()`](/reference/telegram/functions/upload/get-cdn-file/)
 
 [Schema sources](/reference/telegram/#provenance)

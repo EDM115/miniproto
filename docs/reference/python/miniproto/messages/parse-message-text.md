@@ -11,7 +11,7 @@ source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/messa
 module: "miniproto.messages"
 ---
 
-## `miniproto.messages.parse_message_text`
+## `miniproto.messages.parse_message_text()`
 
 ```python
 parse_message_text(text: str, parse_mode: str | None = None) -> ParsedMessageText
@@ -26,7 +26,7 @@ Render the supported lightweight Markdown delimiters into MTProto entities.
 
 **Returns:**
 
-- <code>[ParsedMessageText](/reference/python/miniproto/messages/parsedmessagetext/)</code> – Rendered text and entities whose offsets and lengths use UTF-16 code units.
+- <code>[ParsedMessageText](/reference/python/miniproto/messages/parsedmessagetext/)</code> – Rendered text and entities whose offsets and lengths use UTF-16 code units. Trailing whitespace remains in the text but is excluded from each entity's length.
 
 **Raises:**
 

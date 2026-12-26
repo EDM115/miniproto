@@ -9,7 +9,7 @@ qualified_name: "aicompose.tones"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "aicompose"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6c9d0efe"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.AicomposeTones`.
 
 - Result family: [`aicompose.Tones`](/reference/telegram/types/results/aicompose-tones/)
 - Related constructors: [`aicompose.tonesNotModified`](/reference/telegram/types/aicompose/tones-not-modified/)
-- Returned by: [`aicompose.getTone`](/reference/telegram/functions/aicompose/get-tone/), [`aicompose.getTones`](/reference/telegram/functions/aicompose/get-tones/)
+- Returned by: [`aicompose.getTone()`](/reference/telegram/functions/aicompose/get-tone/), [`aicompose.getTones()`](/reference/telegram/functions/aicompose/get-tones/)
 
 [Schema sources](/reference/telegram/#provenance)

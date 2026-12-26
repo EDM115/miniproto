@@ -649,6 +649,15 @@
       "qualified_name": "account.reportProfilePhoto"
     },
     {
+      "constructor_id": "0x012573e2",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.AccountReportSimBindDiagnostics",
+      "python_import": "from miniproto.raw.functions import AccountReportSimBindDiagnostics",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "AccountReportSimBindDiagnostics",
+      "qualified_name": "account.reportSimBindDiagnostics"
+    },
+    {
       "constructor_id": "0x7a7f2a15",
       "kind": "function",
       "public_access": "miniproto.raw.functions.AccountResendPasswordEmail",
@@ -1594,6 +1603,24 @@
       "qualified_name": "bots.editPreviewMedia"
     },
     {
+      "constructor_id": "0xfcc22359",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.BotsEditProfileWidgetChatData",
+      "python_import": "from miniproto.raw.functions import BotsEditProfileWidgetChatData",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "BotsEditProfileWidgetChatData",
+      "qualified_name": "bots.editProfileWidgetChatData"
+    },
+    {
+      "constructor_id": "0x35ff9572",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.BotsEditProfileWidgetData",
+      "python_import": "from miniproto.raw.functions import BotsEditProfileWidgetData",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "BotsEditProfileWidgetData",
+      "qualified_name": "bots.editProfileWidgetData"
+    },
+    {
       "constructor_id": "0xbd0d99eb",
       "kind": "function",
       "public_access": "miniproto.raw.functions.BotsExportBotToken",
@@ -1682,6 +1709,24 @@
       "python_module": "miniproto.raw.functions",
       "python_name": "BotsGetPreviewMedias",
       "qualified_name": "bots.getPreviewMedias"
+    },
+    {
+      "constructor_id": "0x72a0d773",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.BotsGetProfileWidgetPublicData",
+      "python_import": "from miniproto.raw.functions import BotsGetProfileWidgetPublicData",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "BotsGetProfileWidgetPublicData",
+      "qualified_name": "bots.getProfileWidgetPublicData"
+    },
+    {
+      "constructor_id": "0x85748074",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.BotsGetProfileWidgetQueryAnswer",
+      "python_import": "from miniproto.raw.functions import BotsGetProfileWidgetQueryAnswer",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "BotsGetProfileWidgetQueryAnswer",
+      "qualified_name": "bots.getProfileWidgetQueryAnswer"
     },
     {
       "constructor_id": "0xbf25b7f3",
@@ -1963,6 +2008,15 @@
       "qualified_name": "channels.editBanned"
     },
     {
+      "constructor_id": "0xd704f985",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.ChannelsEditChannelNews",
+      "python_import": "from miniproto.raw.functions import ChannelsEditChannelNews",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "ChannelsEditChannelNews",
+      "qualified_name": "channels.editChannelNews"
+    },
+    {
       "constructor_id": "0x58e63f6d",
       "kind": "function",
       "public_access": "miniproto.raw.functions.ChannelsEditLocation",
@@ -2125,7 +2179,7 @@
       "qualified_name": "channels.inviteToChannel"
     },
     {
-      "constructor_id": "0x7f6a1e22",
+      "constructor_id": "0x416cb50c",
       "kind": "function",
       "public_access": "miniproto.raw.functions.ChannelsJoinChannel",
       "python_import": "from miniproto.raw.functions import ChannelsJoinChannel",
@@ -2906,6 +2960,141 @@
       "python_module": "miniproto.raw.functions",
       "python_name": "EphemeralSendMessage",
       "qualified_name": "ephemeral.sendMessage"
+    },
+    {
+      "constructor_id": "0x4d70175c",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedDislikePost",
+      "python_import": "from miniproto.raw.functions import FeedDislikePost",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedDislikePost",
+      "qualified_name": "feed.dislikePost"
+    },
+    {
+      "constructor_id": "0x9be28f71",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedGetFeed",
+      "python_import": "from miniproto.raw.functions import FeedGetFeed",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedGetFeed",
+      "qualified_name": "feed.getFeed"
+    },
+    {
+      "constructor_id": "0x33b8e5eb",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedGetForYou",
+      "python_import": "from miniproto.raw.functions import FeedGetForYou",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedGetForYou",
+      "qualified_name": "feed.getForYou"
+    },
+    {
+      "constructor_id": "0xed7bf82b",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedGetHiddenChannels",
+      "python_import": "from miniproto.raw.functions import FeedGetHiddenChannels",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedGetHiddenChannels",
+      "qualified_name": "feed.getHiddenChannels"
+    },
+    {
+      "constructor_id": "0xba7a1dba",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedGetInterestCategories",
+      "python_import": "from miniproto.raw.functions import FeedGetInterestCategories",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedGetInterestCategories",
+      "qualified_name": "feed.getInterestCategories"
+    },
+    {
+      "constructor_id": "0xc840bdc7",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedGetSettings",
+      "python_import": "from miniproto.raw.functions import FeedGetSettings",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedGetSettings",
+      "qualified_name": "feed.getSettings"
+    },
+    {
+      "constructor_id": "0x87af16d4",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedGetSponsoredMessages",
+      "python_import": "from miniproto.raw.functions import FeedGetSponsoredMessages",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedGetSponsoredMessages",
+      "qualified_name": "feed.getSponsoredMessages"
+    },
+    {
+      "constructor_id": "0x1b4b627e",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedLikePost",
+      "python_import": "from miniproto.raw.functions import FeedLikePost",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedLikePost",
+      "qualified_name": "feed.likePost"
+    },
+    {
+      "constructor_id": "0xb436c1ff",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedReadFeed",
+      "python_import": "from miniproto.raw.functions import FeedReadFeed",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedReadFeed",
+      "qualified_name": "feed.readFeed"
+    },
+    {
+      "constructor_id": "0x1e9646f1",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedSetChannelHidden",
+      "python_import": "from miniproto.raw.functions import FeedSetChannelHidden",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedSetChannelHidden",
+      "qualified_name": "feed.setChannelHidden"
+    },
+    {
+      "constructor_id": "0xd09bf9b7",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedSetExpandedView",
+      "python_import": "from miniproto.raw.functions import FeedSetExpandedView",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedSetExpandedView",
+      "qualified_name": "feed.setExpandedView"
+    },
+    {
+      "constructor_id": "0xde270467",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedSetForYouSettings",
+      "python_import": "from miniproto.raw.functions import FeedSetForYouSettings",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedSetForYouSettings",
+      "qualified_name": "feed.setForYouSettings"
+    },
+    {
+      "constructor_id": "0x9f2958dc",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedSetInterestCategories",
+      "python_import": "from miniproto.raw.functions import FeedSetInterestCategories",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedSetInterestCategories",
+      "qualified_name": "feed.setInterestCategories"
+    },
+    {
+      "constructor_id": "0xfc22dbd8",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedSetSelectedTab",
+      "python_import": "from miniproto.raw.functions import FeedSetSelectedTab",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedSetSelectedTab",
+      "qualified_name": "feed.setSelectedTab"
+    },
+    {
+      "constructor_id": "0xe6d7795e",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.FeedTranslatePosts",
+      "python_import": "from miniproto.raw.functions import FeedTranslatePosts",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "FeedTranslatePosts",
+      "qualified_name": "feed.translatePosts"
     },
     {
       "constructor_id": "0x6847d0ab",
@@ -4708,6 +4897,15 @@
       "qualified_name": "messages.getUnreadReactions"
     },
     {
+      "constructor_id": "0x208de40b",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.MessagesGetVoipModels",
+      "python_import": "from miniproto.raw.functions import MessagesGetVoipModels",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "MessagesGetVoipModels",
+      "qualified_name": "messages.getVoipModels"
+    },
+    {
       "constructor_id": "0x8d9692a3",
       "kind": "function",
       "public_access": "miniproto.raw.functions.MessagesGetWebPage",
@@ -4996,6 +5194,15 @@
       "qualified_name": "messages.reportEncryptedSpam"
     },
     {
+      "constructor_id": "0xe4a2d5d0",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.MessagesReportFeedEvents",
+      "python_import": "from miniproto.raw.functions import MessagesReportFeedEvents",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "MessagesReportFeedEvents",
+      "qualified_name": "messages.reportFeedEvents"
+    },
+    {
       "constructor_id": "0x5a6d7395",
       "kind": "function",
       "public_access": "miniproto.raw.functions.MessagesReportMessagesDelivery",
@@ -5012,6 +5219,15 @@
       "python_module": "miniproto.raw.functions",
       "python_name": "MessagesReportMusicListen",
       "qualified_name": "messages.reportMusicListen"
+    },
+    {
+      "constructor_id": "0xcbc097bb",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.MessagesReportNotSpam",
+      "python_import": "from miniproto.raw.functions import MessagesReportNotSpam",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "MessagesReportNotSpam",
+      "qualified_name": "messages.reportNotSpam"
     },
     {
       "constructor_id": "0x3f64c076",
@@ -6137,6 +6353,15 @@
       "python_module": "miniproto.raw.functions",
       "python_name": "PaymentsGetResaleStarGifts",
       "qualified_name": "payments.getResaleStarGifts"
+    },
+    {
+      "constructor_id": "0x6d2df2ad",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.PaymentsGetResaleStarGiftsMerged",
+      "python_import": "from miniproto.raw.functions import PaymentsGetResaleStarGiftsMerged",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "PaymentsGetResaleStarGiftsMerged",
+      "qualified_name": "payments.getResaleStarGiftsMerged"
     },
     {
       "constructor_id": "0x227d824b",
@@ -7795,6 +8020,15 @@
       "qualified_name": "wallet.getProofChallenge"
     },
     {
+      "constructor_id": "0xa75d90fb",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.WalletGetStakingInfo",
+      "python_import": "from miniproto.raw.functions import WalletGetStakingInfo",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "WalletGetStakingInfo",
+      "qualified_name": "wallet.getStakingInfo"
+    },
+    {
       "constructor_id": "0xab83b33a",
       "kind": "function",
       "public_access": "miniproto.raw.functions.WalletGetState",
@@ -7865,6 +8099,15 @@
       "python_module": "miniproto.raw.functions",
       "python_name": "WalletSetCardStickers",
       "qualified_name": "wallet.setCardStickers"
+    },
+    {
+      "constructor_id": "0x321d6b4f",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.WalletStake",
+      "python_import": "from miniproto.raw.functions import WalletStake",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "WalletStake",
+      "qualified_name": "wallet.stake"
     },
     {
       "constructor_id": "0x66b57b41",
@@ -7946,6 +8189,15 @@
       "python_module": "miniproto.raw.functions",
       "python_name": "WalletTonConnectSubmitResponse",
       "qualified_name": "wallet.tonConnectSubmitResponse"
+    },
+    {
+      "constructor_id": "0xf46f432c",
+      "kind": "function",
+      "public_access": "miniproto.raw.functions.WalletUnstake",
+      "python_import": "from miniproto.raw.functions import WalletUnstake",
+      "python_module": "miniproto.raw.functions",
+      "python_name": "WalletUnstake",
+      "qualified_name": "wallet.unstake"
     },
     {
       "constructor_id": "0x4679b65f",
@@ -8234,6 +8486,15 @@
       "python_module": "miniproto.raw.types",
       "python_name": "AccountSentEmailCode",
       "qualified_name": "account.sentEmailCode"
+    },
+    {
+      "constructor_id": "0x0ea80490",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.AccountSimBindState",
+      "python_import": "from miniproto.raw.types import AccountSimBindState",
+      "python_module": "miniproto.raw.types",
+      "python_name": "AccountSimBindState",
+      "qualified_name": "account.simBindState"
     },
     {
       "constructor_id": "0x4dba4501",
@@ -9134,6 +9395,15 @@
       "python_module": "miniproto.raw.types",
       "python_name": "BotPreviewMedia",
       "qualified_name": "botPreviewMedia"
+    },
+    {
+      "constructor_id": "0x7c1a8022",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.BotProfileWidget",
+      "python_import": "from miniproto.raw.types import BotProfileWidget",
+      "python_module": "miniproto.raw.types",
+      "python_name": "BotProfileWidget",
+      "qualified_name": "botProfileWidget"
     },
     {
       "constructor_id": "0xf72e0ed9",
@@ -11251,6 +11521,132 @@
       "qualified_name": "factCheck"
     },
     {
+      "constructor_id": "0xb5704d14",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedFeedMessages",
+      "python_import": "from miniproto.raw.types import FeedFeedMessages",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedFeedMessages",
+      "qualified_name": "feed.feedMessages"
+    },
+    {
+      "constructor_id": "0xc7a196e2",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedFeedMessagesNotModified",
+      "python_import": "from miniproto.raw.types import FeedFeedMessagesNotModified",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedFeedMessagesNotModified",
+      "qualified_name": "feed.feedMessagesNotModified"
+    },
+    {
+      "constructor_id": "0xbea16ebd",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedForYouFeed",
+      "python_import": "from miniproto.raw.types import FeedForYouFeed",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedForYouFeed",
+      "qualified_name": "feed.forYouFeed"
+    },
+    {
+      "constructor_id": "0xb1e5b0c4",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedHiddenChannel",
+      "python_import": "from miniproto.raw.types import FeedHiddenChannel",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedHiddenChannel",
+      "qualified_name": "feed.hiddenChannel"
+    },
+    {
+      "constructor_id": "0x0a5c48fa",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedHiddenChannels",
+      "python_import": "from miniproto.raw.types import FeedHiddenChannels",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedHiddenChannels",
+      "qualified_name": "feed.hiddenChannels"
+    },
+    {
+      "constructor_id": "0xecb62fa0",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedInterestCategories",
+      "python_import": "from miniproto.raw.types import FeedInterestCategories",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedInterestCategories",
+      "qualified_name": "feed.interestCategories"
+    },
+    {
+      "constructor_id": "0x79cf2195",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedInterestCategoriesNotModified",
+      "python_import": "from miniproto.raw.types import FeedInterestCategoriesNotModified",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedInterestCategoriesNotModified",
+      "qualified_name": "feed.interestCategoriesNotModified"
+    },
+    {
+      "constructor_id": "0x6c4666e3",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedInterestCategory",
+      "python_import": "from miniproto.raw.types import FeedInterestCategory",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedInterestCategory",
+      "qualified_name": "feed.interestCategory"
+    },
+    {
+      "constructor_id": "0x6be7187b",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedItemInterestCategories",
+      "python_import": "from miniproto.raw.types import FeedItemInterestCategories",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedItemInterestCategories",
+      "qualified_name": "feedItemInterestCategories"
+    },
+    {
+      "constructor_id": "0x7e73b3a5",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedItemMessage",
+      "python_import": "from miniproto.raw.types import FeedItemMessage",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedItemMessage",
+      "qualified_name": "feedItemMessage"
+    },
+    {
+      "constructor_id": "0x652f4c71",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedItemMessageGroup",
+      "python_import": "from miniproto.raw.types import FeedItemMessageGroup",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedItemMessageGroup",
+      "qualified_name": "feedItemMessageGroup"
+    },
+    {
+      "constructor_id": "0x5059dc73",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedPosition",
+      "python_import": "from miniproto.raw.types import FeedPosition",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedPosition",
+      "qualified_name": "feedPosition"
+    },
+    {
+      "constructor_id": "0x721251fe",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedSettings",
+      "python_import": "from miniproto.raw.types import FeedSettings",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedSettings",
+      "qualified_name": "feedSettings"
+    },
+    {
+      "constructor_id": "0x13e71cbc",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.FeedSourcesSettings",
+      "python_import": "from miniproto.raw.types import FeedSourcesSettings",
+      "python_module": "miniproto.raw.types",
+      "python_name": "FeedSourcesSettings",
+      "qualified_name": "feedSourcesSettings"
+    },
+    {
       "constructor_id": "0xf39b035c",
       "kind": "type",
       "public_access": "miniproto.raw.types.FileHash",
@@ -12439,6 +12835,33 @@
       "qualified_name": "inputEncryptedFileUploaded"
     },
     {
+      "constructor_id": "0x6f89170e",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.InputFeedEvent",
+      "python_import": "from miniproto.raw.types import InputFeedEvent",
+      "python_module": "miniproto.raw.types",
+      "python_name": "InputFeedEvent",
+      "qualified_name": "inputFeedEvent"
+    },
+    {
+      "constructor_id": "0x86083459",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.InputFeedPost",
+      "python_import": "from miniproto.raw.types import InputFeedPost",
+      "python_module": "miniproto.raw.types",
+      "python_name": "InputFeedPost",
+      "qualified_name": "inputFeedPost"
+    },
+    {
+      "constructor_id": "0xebbccfce",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.InputFeedPostText",
+      "python_import": "from miniproto.raw.types import InputFeedPostText",
+      "python_module": "miniproto.raw.types",
+      "python_name": "InputFeedPostText",
+      "qualified_name": "inputFeedPostText"
+    },
+    {
       "constructor_id": "0xf52ff27f",
       "kind": "type",
       "public_access": "miniproto.raw.types.InputFile",
@@ -12961,7 +13384,7 @@
       "qualified_name": "inputMessagePinned"
     },
     {
-      "constructor_id": "0x402b4495",
+      "constructor_id": "0xea8fc40d",
       "kind": "type",
       "public_access": "miniproto.raw.types.InputMessageReadMetric",
       "python_import": "from miniproto.raw.types import InputMessageReadMetric",
@@ -13931,6 +14354,33 @@
       "python_module": "miniproto.raw.types",
       "python_name": "InputShareThemeGift",
       "qualified_name": "inputShareThemeGift"
+    },
+    {
+      "constructor_id": "0xca57b6f6",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.InputSimBindDiagnosticEvent",
+      "python_import": "from miniproto.raw.types import InputSimBindDiagnosticEvent",
+      "python_module": "miniproto.raw.types",
+      "python_name": "InputSimBindDiagnosticEvent",
+      "qualified_name": "inputSimBindDiagnosticEvent"
+    },
+    {
+      "constructor_id": "0x24ece61c",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.InputSimBindDiagnosticSubscription",
+      "python_import": "from miniproto.raw.types import InputSimBindDiagnosticSubscription",
+      "python_module": "miniproto.raw.types",
+      "python_name": "InputSimBindDiagnosticSubscription",
+      "qualified_name": "inputSimBindDiagnosticSubscription"
+    },
+    {
+      "constructor_id": "0xaa73cfff",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.InputSimInfo",
+      "python_import": "from miniproto.raw.types import InputSimInfo",
+      "python_module": "miniproto.raw.types",
+      "python_name": "InputSimInfo",
+      "qualified_name": "inputSimInfo"
     },
     {
       "constructor_id": "0x1cc6e91f",
@@ -16651,7 +17101,7 @@
       "qualified_name": "messages.sentEncryptedMessage"
     },
     {
-      "constructor_id": "0xffda656d",
+      "constructor_id": "0x9aa4ce9f",
       "kind": "type",
       "public_access": "miniproto.raw.types.MessagesSponsoredMessages",
       "python_import": "from miniproto.raw.types import MessagesSponsoredMessages",
@@ -21457,6 +21907,33 @@
       "qualified_name": "updateBotPrecheckoutQuery"
     },
     {
+      "constructor_id": "0x8ecbfbed",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.UpdateBotProfileWidget",
+      "python_import": "from miniproto.raw.types import UpdateBotProfileWidget",
+      "python_module": "miniproto.raw.types",
+      "python_name": "UpdateBotProfileWidget",
+      "qualified_name": "updateBotProfileWidget"
+    },
+    {
+      "constructor_id": "0xe8c61aa8",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.UpdateBotProfileWidgetData",
+      "python_import": "from miniproto.raw.types import UpdateBotProfileWidgetData",
+      "python_module": "miniproto.raw.types",
+      "python_name": "UpdateBotProfileWidgetData",
+      "qualified_name": "updateBotProfileWidgetData"
+    },
+    {
+      "constructor_id": "0xa9e0f526",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.UpdateBotProfileWidgetQuery",
+      "python_import": "from miniproto.raw.types import UpdateBotProfileWidgetQuery",
+      "python_module": "miniproto.raw.types",
+      "python_name": "UpdateBotProfileWidgetQuery",
+      "qualified_name": "updateBotProfileWidgetQuery"
+    },
+    {
       "constructor_id": "0x283bd312",
       "kind": "type",
       "public_access": "miniproto.raw.types.UpdateBotPurchasedPaidMedia",
@@ -21592,7 +22069,7 @@
       "qualified_name": "updateChannelReadMessagesContents"
     },
     {
-      "constructor_id": "0x0f4e4e5a",
+      "constructor_id": "0x97926e24",
       "kind": "type",
       "public_access": "miniproto.raw.types.UpdateChannelTooLong",
       "python_import": "from miniproto.raw.types import UpdateChannelTooLong",
@@ -21950,6 +22427,15 @@
       "python_module": "miniproto.raw.types",
       "python_name": "UpdateFolderPeers",
       "qualified_name": "updateFolderPeers"
+    },
+    {
+      "constructor_id": "0xb61725ae",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.UpdateForYouSettings",
+      "python_import": "from miniproto.raw.types import UpdateForYouSettings",
+      "python_module": "miniproto.raw.types",
+      "python_name": "UpdateForYouSettings",
+      "qualified_name": "updateForYouSettings"
     },
     {
       "constructor_id": "0x871fb939",
@@ -22474,6 +22960,15 @@
       "qualified_name": "updateReadFeaturedStickers"
     },
     {
+      "constructor_id": "0x74585fb1",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.UpdateReadFeed",
+      "python_import": "from miniproto.raw.types import UpdateReadFeed",
+      "python_module": "miniproto.raw.types",
+      "python_name": "UpdateReadFeed",
+      "qualified_name": "updateReadFeed"
+    },
+    {
       "constructor_id": "0x9e84bc99",
       "kind": "type",
       "public_access": "miniproto.raw.types.UpdateReadHistoryInbox",
@@ -22661,6 +23156,15 @@
       "python_module": "miniproto.raw.types",
       "python_name": "UpdateShortSentMessage",
       "qualified_name": "updateShortSentMessage"
+    },
+    {
+      "constructor_id": "0xc5adbac5",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.UpdateSimBindState",
+      "python_import": "from miniproto.raw.types import UpdateSimBindState",
+      "python_module": "miniproto.raw.types",
+      "python_name": "UpdateSimBindState",
+      "qualified_name": "updateSimBindState"
     },
     {
       "constructor_id": "0xf16269d4",
@@ -23104,7 +23608,7 @@
       "qualified_name": "userEmpty"
     },
     {
-      "constructor_id": "0xb90c2afd",
+      "constructor_id": "0x12c774ad",
       "kind": "type",
       "public_access": "miniproto.raw.types.UserFull",
       "python_import": "from miniproto.raw.types import UserFull",
@@ -23282,6 +23786,15 @@
       "python_module": "miniproto.raw.types",
       "python_name": "VideoSizeStickerMarkup",
       "qualified_name": "videoSizeStickerMarkup"
+    },
+    {
+      "constructor_id": "0x1736aece",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.VoipModel",
+      "python_import": "from miniproto.raw.types import VoipModel",
+      "python_module": "miniproto.raw.types",
+      "python_name": "VoipModel",
+      "qualified_name": "voipModel"
     },
     {
       "constructor_id": "0xa437c3ed",
@@ -23527,6 +24040,51 @@
       "qualified_name": "walletOwnershipProof"
     },
     {
+      "constructor_id": "0x55b9ed3b",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.WalletStakingActionDeposit",
+      "python_import": "from miniproto.raw.types import WalletStakingActionDeposit",
+      "python_module": "miniproto.raw.types",
+      "python_name": "WalletStakingActionDeposit",
+      "qualified_name": "walletStakingActionDeposit"
+    },
+    {
+      "constructor_id": "0x0f18bd73",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.WalletStakingActionWithdraw",
+      "python_import": "from miniproto.raw.types import WalletStakingActionWithdraw",
+      "python_module": "miniproto.raw.types",
+      "python_name": "WalletStakingActionWithdraw",
+      "qualified_name": "walletStakingActionWithdraw"
+    },
+    {
+      "constructor_id": "0x34e46ca8",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.WalletStakingActionWithdrawPending",
+      "python_import": "from miniproto.raw.types import WalletStakingActionWithdrawPending",
+      "python_module": "miniproto.raw.types",
+      "python_name": "WalletStakingActionWithdrawPending",
+      "qualified_name": "walletStakingActionWithdrawPending"
+    },
+    {
+      "constructor_id": "0xd90a0d4a",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.WalletStakingInfo",
+      "python_import": "from miniproto.raw.types import WalletStakingInfo",
+      "python_module": "miniproto.raw.types",
+      "python_name": "WalletStakingInfo",
+      "qualified_name": "walletStakingInfo"
+    },
+    {
+      "constructor_id": "0x3ea23faf",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.WalletStakingPrepared",
+      "python_import": "from miniproto.raw.types import WalletStakingPrepared",
+      "python_module": "miniproto.raw.types",
+      "python_name": "WalletStakingPrepared",
+      "qualified_name": "walletStakingPrepared"
+    },
+    {
       "constructor_id": "0x95c5346b",
       "kind": "type",
       "public_access": "miniproto.raw.types.WalletState",
@@ -23588,6 +24146,15 @@
       "python_module": "miniproto.raw.types",
       "python_name": "WalletTransactionPeerOnramp",
       "qualified_name": "walletTransactionPeerOnramp"
+    },
+    {
+      "constructor_id": "0x9f7783f7",
+      "kind": "type",
+      "public_access": "miniproto.raw.types.WalletTransactionPeerStaking",
+      "python_import": "from miniproto.raw.types import WalletTransactionPeerStaking",
+      "python_module": "miniproto.raw.types",
+      "python_name": "WalletTransactionPeerStaking",
+      "qualified_name": "walletTransactionPeerStaking"
     },
     {
       "constructor_id": "0xf4729499",
@@ -30352,6 +30919,6 @@
       "python_name": "TranslationTimeout"
     }
   ],
-  "layer": 234,
+  "layer": 238,
   "schema_version": 1
 }

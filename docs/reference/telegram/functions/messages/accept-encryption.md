@@ -1,6 +1,6 @@
 ---
 title: "messages.acceptEncryption"
-description: "Telegram function messages.acceptEncryption returning EncryptedChat."
+description: "Telegram function messages.acceptEncryption() returning EncryptedChat."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.acceptEncryption"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3dbc0415"
 ---
@@ -66,7 +66,7 @@ Known selected constructors: [`encryptedChat`](/reference/telegram/types/base/en
 
 ## Related methods
 
-[`messages.readEncryptedHistory`](/reference/telegram/functions/messages/read-encrypted-history/), [`messages.reportEncryptedSpam`](/reference/telegram/functions/messages/report-encrypted-spam/), [`messages.requestEncryption`](/reference/telegram/functions/messages/request-encryption/), [`messages.sendEncrypted`](/reference/telegram/functions/messages/send-encrypted/), [`messages.sendEncryptedFile`](/reference/telegram/functions/messages/send-encrypted-file/), [`messages.sendEncryptedService`](/reference/telegram/functions/messages/send-encrypted-service/), [`messages.setEncryptedTyping`](/reference/telegram/functions/messages/set-encrypted-typing/), [`messages.uploadEncryptedFile`](/reference/telegram/functions/messages/upload-encrypted-file/)
+[`messages.readEncryptedHistory()`](/reference/telegram/functions/messages/read-encrypted-history/), [`messages.reportEncryptedSpam()`](/reference/telegram/functions/messages/report-encrypted-spam/), [`messages.requestEncryption()`](/reference/telegram/functions/messages/request-encryption/), [`messages.sendEncrypted()`](/reference/telegram/functions/messages/send-encrypted/), [`messages.sendEncryptedFile()`](/reference/telegram/functions/messages/send-encrypted-file/), [`messages.sendEncryptedService()`](/reference/telegram/functions/messages/send-encrypted-service/), [`messages.setEncryptedTyping()`](/reference/telegram/functions/messages/set-encrypted-typing/), [`messages.uploadEncryptedFile()`](/reference/telegram/functions/messages/upload-encrypted-file/)
 
 ## Availability evidence
 

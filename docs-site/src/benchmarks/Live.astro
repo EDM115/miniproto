@@ -1,0 +1,43 @@
+---
+import sample from './live.json';
+const trials = [
+  {method:'help.getNearestDc()',values:sample.nearest},
+  {method:'help.getConfig()',values:sample.config},
+].map(row=>({...row,median:row.values.toSorted((a,b)=>a-b)[Math.floor(row.values.length/2)]}));
+const top=Math.ceil(Math.max(...trials.flatMap(t=>t.values))/20)*20;
+---
+<figure class="frame live">
+  <figcaption class="top"><strong>Time to a checked reply</strong><span class="mp-caption">Telegram DC {sample.dc} · {sample.date} UTC</span></figcaption>
+  <div class="legend">{trials.map(row=><span><code>{row.method}</code> <b>{row.median.toFixed(1)} ms</b> median</span>)}</div>
+  <div class="panel" role="img" aria-label="Round trips for eleven pairs of calls. Both methods slowed down in the second half of the run.">
+    {Array.from({length:5},(_,i)=><div class="rule" style={`bottom:${i*25}%`}><span>{i*top/4}</span></div>)}
+    {sample.nearest.map((_,i)=><div class="trial">
+      {trials.map(row=><div class="bar" style={`height:${row.values[i]/top*100}%`} title={row.method+' · '+row.values[i].toFixed(2)+' ms'}/>)}
+      <small>{i+1}</small>
+    </div>)}
+  </div>
+  <p class="insight">The vertical scale shows milliseconds. Each pair is two successive requests. Both took longer later in the run, even though the client and connection stayed the same.</p>
+  <details><summary>All 22 warm calls, in order</summary><table>
+    <thead><tr><th>Pair</th>{trials.map(row=><th>{row.method}</th>)}</tr></thead>
+    <tbody>{sample.nearest.map((_,i)=><tr><td>{i+1}</td>{trials.map(row=><td>{row.values[i].toFixed(3)} ms</td>)}</tr>)}</tbody>
+  </table></details>
+</figure>
+<style>
+  .legend,.legend span,.panel,.trial{display:flex;align-items:center;}
+  .legend{flex-wrap:wrap;gap:.8rem 2rem;font-size:.88rem;margin:1.75rem 0 2.4rem;}
+  .legend span{gap:.5rem;flex-wrap:wrap;}
+  code{font-size:.94em;}
+  .legend span::before{content:"";width:.7rem;height:.7rem;background:var(--sl-color-accent);}
+  .legend span+span::before,.bar+.bar{background:var(--second);}
+  .panel{position:relative;align-items:end;justify-content:space-around;height:clamp(12rem,22vw,17rem);margin:2rem .2rem 3.25rem 2.5rem;}
+  .rule{position:absolute;width:100%;border-top:1px solid var(--mp-seam);}
+  .rule span,small{position:absolute;color:var(--mp-text-faint);font:.8rem var(--sl-font-mono);}
+  .rule span{right:calc(100% + .7rem);transform:translateY(-56%);}
+  small{bottom:-1.85rem;}
+  .trial{position:relative;width:6%;height:100%;align-items:end;justify-content:center;gap:7%;}
+  .bar{background:var(--sl-color-accent);width:45%;max-width:1.75rem;border-radius:.2rem .2rem 0 0;}
+  details{margin-top:1.25rem;} summary{cursor:pointer;}
+  table{width:100%;margin-top:1rem;font-variant-numeric:tabular-nums;}
+  td,th{text-align:right;border-bottom:1px solid var(--mp-seam);padding:.5rem;overflow-wrap:anywhere;}
+  @media(max-width:35rem){table{table-layout:fixed;font-size:.78rem;}td,th{padding:.32rem .15rem;}td:first-child,th:first-child{width:2.4rem;}.panel{margin-left:1.85rem;}.rule span,small{font-size:.67rem;}}
+</style>

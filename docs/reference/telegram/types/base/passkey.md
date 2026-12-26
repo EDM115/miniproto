@@ -9,7 +9,7 @@ qualified_name: "passkey"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x98613ebf"
 ---
@@ -58,6 +58,6 @@ Public access: `miniproto.raw.types.Passkey`.
 
 - Result family: [`Passkey`](/reference/telegram/types/results/passkey/)
 - Accepted by: [`account.passkeys`](/reference/telegram/types/account/passkeys/)
-- Returned by: [`account.registerPasskey`](/reference/telegram/functions/account/register-passkey/)
+- Returned by: [`account.registerPasskey()`](/reference/telegram/functions/account/register-passkey/)
 
 [Schema sources](/reference/telegram/#provenance)

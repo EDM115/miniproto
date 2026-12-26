@@ -9,7 +9,7 @@ qualified_name: "messages.historyImportParsed"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5e0fb7b9"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.MessagesHistoryImportParsed`.
 ## Relationships
 
 - Result family: [`messages.HistoryImportParsed`](/reference/telegram/types/results/messages-history-import-parsed/)
-- Returned by: [`messages.checkHistoryImport`](/reference/telegram/functions/messages/check-history-import/)
+- Returned by: [`messages.checkHistoryImport()`](/reference/telegram/functions/messages/check-history-import/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -295,12 +295,41 @@ def _module_page(
         Generated module index page.
     """
     source_path, source_url = _source_provenance(module, source_root=source_root, repository_url=repository_url)
-    links = ["## Public objects", ""]
-    if members:
-        for display_name, member in members:
-            links.append(f"- [`{display_name}`]({_module_member_link(module, member)}) — {_summary(member)}")
-    else:
-        links.append("This module does not define a separate public object.")
+    topics = {
+        "Client and configuration": ("client", "config", "event_loop"),
+        "Messages, peers and updates": ("types", "messages", "peers", "updates"),
+        "Authentication": ("auth",),
+        "Sessions and storage": ("session",),
+        "Files and transfers": ("media", "file_id"),
+        "Transport": ("connection", "mtproto", "tl", "crypto"),
+        "Metrics and logging": ("observability",),
+        "Errors": ("errors",),
+    }
+    groups: dict[str, list[str]] = {}
+    for display_name, member in members:
+        if module.path == "miniproto":
+            owner = member.path.removeprefix("miniproto.").split(".")[0]
+            category = next((name for name, modules in topics.items() if owner in modules), "Other exports")
+        elif isinstance(member, Function):
+            category = "Functions"
+        elif isinstance(member, Class):
+            category = "Classes"
+        elif isinstance(member, Module):
+            category = "Modules"
+        else:
+            category = "Types and constants"
+        suffix = "()" if isinstance(member, Function) else ""
+        groups.setdefault(category, []).append(
+            f"- [`{display_name}{suffix}`]({_module_member_link(module, member)}) — {_summary(member)}"
+        )
+    links = []
+    for category in dict.fromkeys([*topics, *groups]):
+        if category in groups:
+            if links:
+                links.append("")
+            links.extend((f"## {category}", "", *groups[category]))
+    if not groups:
+        links.extend(("## Public objects", "", "This module does not define a separate public object."))
     body = f"{_render(module)}\n\n" + "\n".join(links)
     return ReferencePage(
         path=_module_page_path(module),
@@ -330,6 +359,15 @@ def _object_pages(obj: Object, *, source_root: Path, repository_url: str) -> lis
     """
     module = obj.module
     source_path, source_url = _source_provenance(obj, source_root=source_root, repository_url=repository_url)
+    members = list(_public_members(obj)) if isinstance(obj, Class) else []
+    body = _render(obj)
+    if members:
+        links = []
+        for name, member in members:
+            suffix = "()" if isinstance(member, Function) else ""
+            link = f"/reference/{_object_page_path(member).removesuffix('.md')}/"
+            links.append(f"- [`{name}{suffix}`]({link}) — {_summary(member)}")
+        body += "\n\n## Public members\n\n" + "\n".join(links)
     page = ReferencePage(
         path=_object_page_path(obj),
         title=obj.path,
@@ -339,14 +377,13 @@ def _object_pages(obj: Object, *, source_root: Path, repository_url: str) -> lis
         qualified_name=obj.path,
         source_path=source_path,
         source_url=source_url,
-        body=_render(obj),
+        body=body,
         module=module.path,
         aliases=_public_alias_paths(obj),
     )
     pages = [page]
-    if isinstance(obj, Class):
-        for _, member in _public_members(obj):
-            pages.extend(_object_pages(member, source_root=source_root, repository_url=repository_url))
+    for _, member in members:
+        pages.extend(_object_pages(member, source_root=source_root, repository_url=repository_url))
     return pages
 
 
@@ -483,7 +520,10 @@ def _render(obj: Object) -> str:
         if not source:
             raise ValueError(f"selected Python type alias lacks static source: {obj.path}")
         return f"## `{obj.path}`\n\n```python\n{source}\n```"
-    return render_object_docs(obj, config=_RENDER_CONFIG, format_md=False).strip()
+    rendered = render_object_docs(obj, config=_RENDER_CONFIG, format_md=False).strip()
+    if isinstance(obj, Function):
+        rendered = rendered.replace(f"## `{obj.path}`", f"## `{obj.path}()`", 1)
+    return rendered
 
 
 def _slug(value: str) -> str:

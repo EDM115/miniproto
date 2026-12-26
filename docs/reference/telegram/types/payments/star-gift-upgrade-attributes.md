@@ -9,7 +9,7 @@ qualified_name: "payments.starGiftUpgradeAttributes"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x46c6e36f"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.PaymentsStarGiftUpgradeAttributes`.
 ## Relationships
 
 - Result family: [`payments.StarGiftUpgradeAttributes`](/reference/telegram/types/results/payments-star-gift-upgrade-attributes/)
-- Returned by: [`payments.getStarGiftUpgradeAttributes`](/reference/telegram/functions/payments/get-star-gift-upgrade-attributes/)
+- Returned by: [`payments.getStarGiftUpgradeAttributes()`](/reference/telegram/functions/payments/get-star-gift-upgrade-attributes/)
 
 [Schema sources](/reference/telegram/#provenance)

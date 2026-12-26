@@ -9,7 +9,7 @@ qualified_name: "messageRange"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x0ae30253"
 ---
@@ -46,7 +46,7 @@ Public access: `miniproto.raw.types.MessageRange`.
 ## Relationships
 
 - Result family: [`MessageRange`](/reference/telegram/types/results/message-range/)
-- Accepted by: [`invokeWithMessagesRange`](/reference/telegram/functions/base/invoke-with-messages-range/), [`channelMessagesFilter`](/reference/telegram/types/base/channel-messages-filter/)
-- Returned by: [`messages.getSplitRanges`](/reference/telegram/functions/messages/get-split-ranges/)
+- Accepted by: [`invokeWithMessagesRange()`](/reference/telegram/functions/base/invoke-with-messages-range/), [`channelMessagesFilter`](/reference/telegram/types/base/channel-messages-filter/)
+- Returned by: [`messages.getSplitRanges()`](/reference/telegram/functions/messages/get-split-ranges/)
 
 [Schema sources](/reference/telegram/#provenance)

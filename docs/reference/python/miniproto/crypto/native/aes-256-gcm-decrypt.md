@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.aes_256_gcm_decrypt"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L961"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L989"
 aliases: ["miniproto.crypto.aes_256_gcm_decrypt"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.aes_256_gcm_decrypt`
+## `miniproto.crypto.native.aes_256_gcm_decrypt()`
 
 ```python
 aes_256_gcm_decrypt(ciphertext_and_tag: bytes, key: bytes, nonce: bytes, associated_data: bytes) -> bytes

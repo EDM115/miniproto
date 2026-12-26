@@ -9,7 +9,7 @@ qualified_name: "400:BOT_ONESIDE_NOT_AVAIL"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Bots can't pin messages in PM just for themselves.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.updatePinnedMessage`](/reference/telegram/functions/messages/update-pinned-message/)
+- mapped methods: [`messages.updatePinnedMessage()`](/reference/telegram/functions/messages/update-pinned-message/)
 
 ## Python error class
 

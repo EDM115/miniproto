@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.send_message"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L637"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L990"
 aliases: ["miniproto.Client.send_message"]
 module: "miniproto.client"
 ---
 
-## `miniproto.client.Client.send_message`
+## `miniproto.client.Client.send_message()`
 
 ```python
 send_message(peer: Peer | str | int, text: str, *, parse_mode: str | None = None, random_id: int | None = None, entities: Iterable[object] | None = None, request_timeout: float | None = None, flood_sleep_threshold: int | None = None, retry: bool | None = None, quick_ack: bool = False, quick_ack_callback: Callable[[QuickAckReceipt], None] | None = None, **kwargs: Any) -> Message

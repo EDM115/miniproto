@@ -7,14 +7,14 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::tl::register"
 source_path: "rust/miniproto/src/tl.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L96"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L109"
 python_visible: false
 ---
 
 ## Provenance
 
 - Rust visibility: `public`
-- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L96)
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L109)
 - Python exposure: Not evidenced by static PyO3 attributes.
 
 ## Signature
@@ -27,13 +27,13 @@ fn register(m: &_) -> _
 
 - `m`: The Python extension module receiving the TL callables.
 
-### `register`
+### `register()`
 
 ```rust
 fn register(m: &Bound<'_, pyo3::types::PyModule>) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:96-120`*
+*Defined in `rust/miniproto/src/tl.rs:109-134`*
 
 Registers the fallback-compatible `tl_*` Python functions on `miniproto._native`.
 

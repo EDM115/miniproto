@@ -1,6 +1,6 @@
 ---
 title: "wallet.getState"
-description: "Telegram function wallet.getState returning WalletState."
+description: "Telegram function wallet.getState() returning WalletState."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "wallet.getState"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xab83b33a"
 ---
@@ -58,6 +58,6 @@ Known selected constructors: [`walletState`](/reference/telegram/types/base/wall
 
 ## Related methods
 
-[`wallet.disableBackup`](/reference/telegram/functions/wallet/disable-backup/), [`wallet.enableBackup`](/reference/telegram/functions/wallet/enable-backup/), [`wallet.replaceWallet`](/reference/telegram/functions/wallet/replace-wallet/)
+[`wallet.disableBackup()`](/reference/telegram/functions/wallet/disable-backup/), [`wallet.enableBackup()`](/reference/telegram/functions/wallet/enable-backup/), [`wallet.replaceWallet()`](/reference/telegram/functions/wallet/replace-wallet/)
 
 [Schema sources](/reference/telegram/#provenance)

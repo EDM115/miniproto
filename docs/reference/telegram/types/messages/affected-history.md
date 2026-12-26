@@ -9,7 +9,7 @@ qualified_name: "messages.affectedHistory"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb45c69d1"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesAffectedHistory`.
 ## Relationships
 
 - Result family: [`messages.AffectedHistory`](/reference/telegram/types/results/messages-affected-history/)
-- Returned by: [`channels.deleteParticipantHistory`](/reference/telegram/functions/channels/delete-participant-history/), [`messages.deleteHistory`](/reference/telegram/functions/messages/delete-history/), [`messages.deleteSavedHistory`](/reference/telegram/functions/messages/delete-saved-history/), [`messages.deleteTopicHistory`](/reference/telegram/functions/messages/delete-topic-history/), [`messages.readMentions`](/reference/telegram/functions/messages/read-mentions/), [`messages.readPollVotes`](/reference/telegram/functions/messages/read-poll-votes/), [`messages.readReactions`](/reference/telegram/functions/messages/read-reactions/), [`messages.unpinAllMessages`](/reference/telegram/functions/messages/unpin-all-messages/)
+- Returned by: [`channels.deleteParticipantHistory()`](/reference/telegram/functions/channels/delete-participant-history/), [`messages.deleteHistory()`](/reference/telegram/functions/messages/delete-history/), [`messages.deleteSavedHistory()`](/reference/telegram/functions/messages/delete-saved-history/), [`messages.deleteTopicHistory()`](/reference/telegram/functions/messages/delete-topic-history/), [`messages.readMentions()`](/reference/telegram/functions/messages/read-mentions/), [`messages.readPollVotes()`](/reference/telegram/functions/messages/read-poll-votes/), [`messages.readReactions()`](/reference/telegram/functions/messages/read-reactions/), [`messages.unpinAllMessages()`](/reference/telegram/functions/messages/unpin-all-messages/)
 
 [Schema sources](/reference/telegram/#provenance)

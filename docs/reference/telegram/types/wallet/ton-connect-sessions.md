@@ -9,7 +9,7 @@ qualified_name: "wallet.tonConnectSessions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x0e1f6896"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.WalletTonConnectSessions`.
 ## Relationships
 
 - Result family: [`wallet.TonConnectSessions`](/reference/telegram/types/results/wallet-ton-connect-sessions/)
-- Returned by: [`wallet.tonConnectGetSessions`](/reference/telegram/functions/wallet/ton-connect-get-sessions/)
+- Returned by: [`wallet.tonConnectGetSessions()`](/reference/telegram/functions/wallet/ton-connect-get-sessions/)
 
 [Schema sources](/reference/telegram/#provenance)

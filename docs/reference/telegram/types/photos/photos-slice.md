@@ -9,7 +9,7 @@ qualified_name: "photos.photosSlice"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "photos"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x15051f54"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.PhotosPhotosSlice`.
 
 - Result family: [`photos.Photos`](/reference/telegram/types/results/photos-photos/)
 - Related constructors: [`photos.photos`](/reference/telegram/types/photos/photos/)
-- Returned by: [`photos.getUserPhotos`](/reference/telegram/functions/photos/get-user-photos/)
+- Returned by: [`photos.getUserPhotos()`](/reference/telegram/functions/photos/get-user-photos/)
 
 [Schema sources](/reference/telegram/#provenance)

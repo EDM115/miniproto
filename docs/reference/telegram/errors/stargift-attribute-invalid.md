@@ -9,7 +9,7 @@ qualified_name: "400:STARGIFT_ATTRIBUTE_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ One of the specified star gift attributes is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`payments.getResaleStarGifts`](/reference/telegram/functions/payments/get-resale-star-gifts/)
+- mapped methods: [`payments.getResaleStarGifts()`](/reference/telegram/functions/payments/get-resale-star-gifts/)
 
 ## Python error class
 

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.scrypt_derive"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L984"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L1012"
 aliases: ["miniproto.crypto.scrypt_derive"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.scrypt_derive`
+## `miniproto.crypto.native.scrypt_derive()`
 
 ```python
 scrypt_derive(password: bytes, salt: bytes, n: int, r: int, p: int, length: int) -> bytes

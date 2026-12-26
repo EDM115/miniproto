@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.manager.UpdateManager.on"
 source_path: "src/miniproto/updates/manager.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L413"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L915"
 aliases: ["miniproto.updates.UpdateManager.on"]
 module: "miniproto.updates.manager"
 ---
 
-## `miniproto.updates.manager.UpdateManager.on`
+## `miniproto.updates.manager.UpdateManager.on()`
 
 ```python
 on(update_type: type[UpdateT], handler: UpdateHandler[UpdateT] | None = None) -> UpdateHandler[UpdateT] | Callable[[UpdateHandler[UpdateT]], UpdateHandler[UpdateT]]

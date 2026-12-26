@@ -9,7 +9,7 @@ qualified_name: "peerSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2441c84b"
 ---
@@ -17,7 +17,7 @@ constructor_id: "0x2441c84b"
 ## Signature
 
 ```tl
-peerSettings#2441c84b flags:# report_spam:flags.0?true add_contact:flags.1?true block_contact:flags.2?true share_contact:flags.3?true need_contacts_exception:flags.4?true report_geo:flags.5?true autoarchived:flags.7?true invite_members:flags.8?true request_chat_broadcast:flags.10?true business_bot_paused:flags.11?true business_bot_can_reply:flags.12?true geo_distance:flags.6?int request_chat_title:flags.9?string request_chat_date:flags.9?int business_bot_id:flags.13?long business_bot_manage_url:flags.13?string charge_paid_message_stars:flags.14?long registration_month:flags.15?string phone_country:flags.16?string name_change_date:flags.17?int photo_change_date:flags.18?int bot_inviter_id:flags.19?long bot_owner_id:flags.20?long = PeerSettings;
+peerSettings#2441c84b flags:# report_spam:flags.0?true add_contact:flags.1?true block_contact:flags.2?true share_contact:flags.3?true need_contacts_exception:flags.4?true report_geo:flags.5?true autoarchived:flags.7?true invite_members:flags.8?true request_chat_broadcast:flags.10?true business_bot_paused:flags.11?true business_bot_can_reply:flags.12?true spam:flags.21?true geo_distance:flags.6?int request_chat_title:flags.9?string request_chat_date:flags.9?int business_bot_id:flags.13?long business_bot_manage_url:flags.13?string charge_paid_message_stars:flags.14?long registration_month:flags.15?string phone_country:flags.16?string name_change_date:flags.17?int photo_change_date:flags.18?int bot_inviter_id:flags.19?long bot_owner_id:flags.20?long = PeerSettings;
 ```
 
 ## Result type
@@ -40,6 +40,7 @@ peerSettings#2441c84b flags:# report_spam:flags.0?true add_contact:flags.1?true 
 | request_chat_broadcast | flags.10?true | flags.10 | — |  |
 | business_bot_paused | flags.11?true | flags.11 | — |  |
 | business_bot_can_reply | flags.12?true | flags.12 | — |  |
+| spam | flags.21?true | flags.21 | — |  |
 | geo_distance | flags.6?int | flags.6 | — |  |
 | request_chat_title | flags.9?string | flags.9 | — |  |
 | request_chat_date | flags.9?int | flags.9 | — |  |
@@ -68,6 +69,7 @@ peerSettings#2441c84b flags:# report_spam:flags.0?true add_contact:flags.1?true 
 | request_chat_broadcast | 10 | Controlled by `flags`; present when this bit is set. |
 | business_bot_paused | 11 | Controlled by `flags`; present when this bit is set. |
 | business_bot_can_reply | 12 | Controlled by `flags`; present when this bit is set. |
+| spam | 21 | Controlled by `flags`; present when this bit is set. |
 | geo_distance | 6 | Controlled by `flags`; present when this bit is set. |
 | request_chat_title | 9 | Controlled by `flags`; present when this bit is set. |
 | request_chat_date | 9 | Controlled by `flags`; present when this bit is set. |

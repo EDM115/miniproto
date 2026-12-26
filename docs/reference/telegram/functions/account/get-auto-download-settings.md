@@ -1,6 +1,6 @@
 ---
 title: "account.getAutoDownloadSettings"
-description: "Telegram function account.getAutoDownloadSettings returning account.AutoDownloadSettings."
+description: "Telegram function account.getAutoDownloadSettings() returning account.AutoDownloadSettings."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getAutoDownloadSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x56da0b3f"
 ---

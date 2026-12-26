@@ -9,7 +9,7 @@ qualified_name: "account.paidMessagesRevenue"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x1e109708"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.AccountPaidMessagesRevenue`.
 ## Relationships
 
 - Result family: [`account.PaidMessagesRevenue`](/reference/telegram/types/results/account-paid-messages-revenue/)
-- Returned by: [`account.getPaidMessagesRevenue`](/reference/telegram/functions/account/get-paid-messages-revenue/)
+- Returned by: [`account.getPaidMessagesRevenue()`](/reference/telegram/functions/account/get-paid-messages-revenue/)
 
 [Schema sources](/reference/telegram/#provenance)

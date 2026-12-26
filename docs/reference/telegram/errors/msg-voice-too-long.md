@@ -9,7 +9,7 @@ qualified_name: "400:MSG_VOICE_TOO_LONG"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified voice message is too long to be transcribed.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.transcribeAudio`](/reference/telegram/functions/messages/transcribe-audio/)
+- mapped methods: [`messages.transcribeAudio()`](/reference/telegram/functions/messages/transcribe-audio/)
 
 ## Python error class
 

@@ -9,7 +9,7 @@ qualified_name: "403:NOT_ELIGIBLE"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The current user is not eligible to join the Peer-to-Peer Login Program.
 
 - code: 403
 - parameterized: no
-- mapped methods: [`smsjobs.isEligibleToJoin`](/reference/telegram/functions/smsjobs/is-eligible-to-join/)
+- mapped methods: [`smsjobs.isEligibleToJoin()`](/reference/telegram/functions/smsjobs/is-eligible-to-join/)
 
 ## Python error class
 

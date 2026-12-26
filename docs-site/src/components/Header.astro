@@ -1,0 +1,44 @@
+---
+import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
+import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
+import Icon from './Icon.astro';
+import Search from './Search.astro';
+import QuickLinks from './QuickLinks.astro';
+import Brand from './Brand.astro';
+---
+<div class="mp-bar">
+  <Brand />
+  <div class="mp-pages"><QuickLinks /></div>
+  <div class="mp-actions">
+    <Search />
+    <div class="mp-tools"><SocialIcons /><ThemeSelect /></div>
+    <button class="mp-sections" type="button" aria-label="Documentation menu" popovertarget="mp-menu"><Icon name="menu" size={21}/><Icon name="close" size={21}/></button>
+  </div>
+</div>
+<style>
+  .mp-bar, .mp-actions, .mp-tools {display:flex;align-items:center;}
+  .mp-bar {gap:clamp(1rem,4vw,4rem);height:100%;margin:auto;}
+  :global(html:not([data-has-sidebar])) .mp-bar {max-width:var(--mp-wide);}
+  .mp-actions {margin-inline-start:auto;gap:1.45rem;}
+  .mp-tools {gap:1.3rem;}
+  .mp-tools :global(a) {color:var(--sl-color-white);display:grid;place-items:center;}
+  .mp-tools :global(a:hover) {color:var(--sl-color-accent);}
+  .mp-tools :global(starlight-theme-select) {border-left:1px solid var(--mp-seam-strong);padding-left:1.25rem;}
+  .mp-tools :global(select) {font-size:.86rem;font-weight:500;margin-inline-end:0;}
+  .mp-sections {display:none;place-items:center;width:2.75rem;height:2.75rem;color:var(--sl-color-white);background:none;border:none;cursor:pointer;padding:0;}
+  .mp-sections :global(svg+svg),:global(body:has(#mp-menu:popover-open)) .mp-sections :global(svg:first-child) {display:none;}
+  :global(body:has(#mp-menu:popover-open)) .mp-sections :global(svg+svg){display:block;}
+  @media(max-width:70rem){
+    .mp-bar{gap:2.25rem;} .mp-actions,.mp-tools{gap:1rem;}
+    .mp-tools :global(starlight-theme-select){padding-left:.9rem;}
+  }
+  @media(width<59rem){
+    .mp-pages{display:none;}
+    :global(html:not([data-has-sidebar])) .mp-sections{display:grid;}
+    :global(html:not([data-has-sidebar])) .mp-tools{display:none;}
+  }
+  @media(width<50rem){
+    .mp-tools{display:none;} .mp-sections{display:grid;}
+    .mp-bar{gap:.6rem;}.mp-actions{gap:.2rem;}
+  }
+</style>

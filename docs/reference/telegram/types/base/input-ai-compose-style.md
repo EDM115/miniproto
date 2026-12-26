@@ -9,7 +9,7 @@ qualified_name: "inputAiComposeStyle"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa82101f0"
 ---
@@ -58,6 +58,6 @@ Public access: `miniproto.raw.types.InputAiComposeStyle`.
 ## Relationships
 
 - Result family: [`InputAiComposeStyle`](/reference/telegram/types/results/input-ai-compose-style/)
-- Accepted by: [`aicompose.setChatStyle`](/reference/telegram/functions/aicompose/set-chat-style/), [`draftMessage`](/reference/telegram/types/base/draft-message/), [`draftMessageEmpty`](/reference/telegram/types/base/draft-message-empty/)
+- Accepted by: [`aicompose.setChatStyle()`](/reference/telegram/functions/aicompose/set-chat-style/), [`draftMessage`](/reference/telegram/types/base/draft-message/), [`draftMessageEmpty`](/reference/telegram/types/base/draft-message-empty/)
 
 [Schema sources](/reference/telegram/#provenance)

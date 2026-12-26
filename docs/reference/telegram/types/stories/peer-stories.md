@@ -9,7 +9,7 @@ qualified_name: "stories.peerStories"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stories"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xcae68768"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.StoriesPeerStories`.
 ## Relationships
 
 - Result family: [`stories.PeerStories`](/reference/telegram/types/results/stories-peer-stories/)
-- Returned by: [`stories.getPeerStories`](/reference/telegram/functions/stories/get-peer-stories/)
+- Returned by: [`stories.getPeerStories()`](/reference/telegram/functions/stories/get-peer-stories/)
 
 [Schema sources](/reference/telegram/#provenance)

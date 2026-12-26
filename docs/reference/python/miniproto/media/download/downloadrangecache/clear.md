@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.download.DownloadRangeCache.clear"
 source_path: "src/miniproto/media/download.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L374"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L434"
 aliases: ["miniproto.media.DownloadRangeCache.clear"]
 module: "miniproto.media.download"
 ---
 
-## `miniproto.media.download.DownloadRangeCache.clear`
+## `miniproto.media.download.DownloadRangeCache.clear()`
 
 ```python
 clear() -> None

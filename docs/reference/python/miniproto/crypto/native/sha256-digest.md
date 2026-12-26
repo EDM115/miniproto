@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.sha256_digest"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L584"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L586"
 aliases: ["miniproto.crypto.sha256_digest"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.sha256_digest`
+## `miniproto.crypto.native.sha256_digest()`
 
 ```python
 sha256_digest(data: bytes) -> bytes

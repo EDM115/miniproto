@@ -9,7 +9,7 @@ qualified_name: "400:TEXTDRAFT_PEER_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ sendMessageTextDraftAction can only be used in private 1-on-1 chats.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.setTyping`](/reference/telegram/functions/messages/set-typing/)
+- mapped methods: [`messages.setTyping()`](/reference/telegram/functions/messages/set-typing/)
 
 ## Python error class
 

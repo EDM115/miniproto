@@ -1,6 +1,6 @@
 ---
 title: "messages.composeMessageWithAI"
-description: "Telegram function messages.composeMessageWithAI returning messages.ComposedMessageWithAI."
+description: "Telegram function messages.composeMessageWithAI() returning messages.ComposedMessageWithAI."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.composeMessageWithAI"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xdaecc589"
 ---
@@ -79,7 +79,7 @@ Known selected constructors: [`messages.composedMessageWithAI`](/reference/teleg
 
 ## Related methods
 
-[`aicompose.deleteTone`](/reference/telegram/functions/aicompose/delete-tone/), [`aicompose.getTone`](/reference/telegram/functions/aicompose/get-tone/), [`aicompose.getToneExample`](/reference/telegram/functions/aicompose/get-tone-example/), [`aicompose.saveTone`](/reference/telegram/functions/aicompose/save-tone/), [`aicompose.updateTone`](/reference/telegram/functions/aicompose/update-tone/), [`bots.setCustomVerification`](/reference/telegram/functions/bots/set-custom-verification/), [`contacts.addContact`](/reference/telegram/functions/contacts/add-contact/), [`contacts.updateContactNote`](/reference/telegram/functions/contacts/update-contact-note/), [`messages.composeRichMessageWithAI`](/reference/telegram/functions/messages/compose-rich-message-with-ai/), [`messages.editFactCheck`](/reference/telegram/functions/messages/edit-fact-check/), [`messages.summarizeText`](/reference/telegram/functions/messages/summarize-text/), [`messages.translateText`](/reference/telegram/functions/messages/translate-text/), [`payments.buyStarGiftOnchain`](/reference/telegram/functions/payments/buy-star-gift-onchain/), [`phone.sendGroupCallMessage`](/reference/telegram/functions/phone/send-group-call-message/)
+[`aicompose.deleteTone()`](/reference/telegram/functions/aicompose/delete-tone/), [`aicompose.getTone()`](/reference/telegram/functions/aicompose/get-tone/), [`aicompose.getToneExample()`](/reference/telegram/functions/aicompose/get-tone-example/), [`aicompose.saveTone()`](/reference/telegram/functions/aicompose/save-tone/), [`aicompose.updateTone()`](/reference/telegram/functions/aicompose/update-tone/), [`bots.setCustomVerification()`](/reference/telegram/functions/bots/set-custom-verification/), [`contacts.addContact()`](/reference/telegram/functions/contacts/add-contact/), [`contacts.updateContactNote()`](/reference/telegram/functions/contacts/update-contact-note/), [`messages.composeRichMessageWithAI()`](/reference/telegram/functions/messages/compose-rich-message-with-ai/), [`messages.editFactCheck()`](/reference/telegram/functions/messages/edit-fact-check/), [`messages.summarizeText()`](/reference/telegram/functions/messages/summarize-text/), [`messages.translateText()`](/reference/telegram/functions/messages/translate-text/), [`payments.buyStarGiftOnchain()`](/reference/telegram/functions/payments/buy-star-gift-onchain/), [`phone.sendGroupCallMessage()`](/reference/telegram/functions/phone/send-group-call-message/)
 
 ## Availability evidence
 

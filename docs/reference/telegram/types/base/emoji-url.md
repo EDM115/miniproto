@@ -9,7 +9,7 @@ qualified_name: "emojiURL"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa575739d"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.EmojiURL`.
 ## Relationships
 
 - Result family: [`EmojiURL`](/reference/telegram/types/results/emoji-url/)
-- Returned by: [`messages.getEmojiURL`](/reference/telegram/functions/messages/get-emoji-url/)
+- Returned by: [`messages.getEmojiURL()`](/reference/telegram/functions/messages/get-emoji-url/)
 
 [Schema sources](/reference/telegram/#provenance)

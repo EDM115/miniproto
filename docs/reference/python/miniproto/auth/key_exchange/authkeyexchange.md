@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.auth.key_exchange.AuthKeyExchange"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L473"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L487"
 aliases: ["miniproto.AuthKeyExchange","miniproto.auth.AuthKeyExchange"]
 module: "miniproto.auth.key_exchange"
 ---
@@ -43,3 +43,7 @@ Validate trusted keys and initialize exchange-specific dependencies.
 **Raises:**
 
 - <code>ValueError</code> – If no trusted Telegram RSA key was supplied.
+
+## Public members
+
+- [`create_auth_key()`](/reference/python/miniproto/auth/key_exchange/authkeyexchange/create-auth-key/) — Execute one complete Telegram authorization-key exchange.

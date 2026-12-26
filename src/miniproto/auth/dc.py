@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable, Mapping
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from miniproto.session.models import DCOption
+
+if TYPE_CHECKING:
+    from miniproto.config import TransportConfig
 
 
 class RawDCOption(Protocol):
@@ -98,6 +101,7 @@ def dc_options_from_raw(raw_options: Iterable[RawDCOption]) -> tuple[DCOption, .
                 tcpo_only=bool(getattr(raw, "tcpo_only", False)),
                 static=bool(getattr(raw, "static", False)),
                 secret=getattr(raw, "secret", None),
+                this_port_only=bool(getattr(raw, "this_port_only", False)),
             )
         )
     return tuple(options)
@@ -108,8 +112,10 @@ def select_dc_option(
     dc_id: int,
     *,
     prefer_ipv6: bool = False,
+    prefer_static: bool = False,
     allow_media_only: bool = False,
     require_cdn: bool = False,
+    transport: TransportConfig | None = None,
 ) -> DCOption:
     """Choose the best endpoint for a data center.
 
@@ -117,30 +123,45 @@ def select_dc_option(
         options: Candidate connection options.
         dc_id: Required Telegram data-center identifier.
         prefer_ipv6: Prefer an IPv6 candidate when one is available.
-        allow_media_only: Allow connections to endpoints reserved for media.
+        prefer_static: Favor static DC addresses when connecting through a proxy.
+        allow_media_only: Prefer dedicated media endpoints, falling back to regular ones.
         require_cdn: Restrict candidates to endpoints explicitly marked as CDN servers.
+        transport: Optional connection policy for obfuscated-only endpoints, proxy addresses and web port restrictions.
 
     Returns:
-        The first candidate matching the IPv4/IPv6 preference after CDN and media filtering.
+        The best eligible endpoint, prioritizing the requested role before IP family.
 
     Raises:
         ValueError: If no endpoint matches ``dc_id`` and the optional CDN requirement.
     """
-    fallback = None
+    allow_tcpo = transport is not None and transport.protocol == "tcp" and transport.obfuscated
+    if transport is not None and transport.proxy is not None:
+        prefer_static = True
+        allow_tcpo &= not transport.proxy.lower().startswith("mtproxy://")
+    web_ip = transport is not None and transport.protocol in {"http", "ws"}
+    best = None
+    best_score = -1
     for option in options:
         if (
             option.id != dc_id
-            or option.tcpo_only
+            or (option.tcpo_only and not allow_tcpo)
+            or (web_ip and option.this_port_only and option.port != 80)
             or option.cdn != require_cdn
             or (option.media_only and not allow_media_only)
         ):
             continue
-        if option.ipv6 == prefer_ipv6:
+        score = (
+            8 * int(option.media_only == allow_media_only)
+            + 4 * int(not prefer_ipv6 or option.ipv6)
+            + 2 * int(not prefer_static or option.static)
+            + int(option.ipv6 == prefer_ipv6)
+        )
+        if score == 15:
             return option
-        if fallback is None:
-            fallback = option
-    if fallback is not None:
-        return fallback
+        if score > best_score:
+            best, best_score = option, score
+    if best is not None:
+        return best
     kind = "CDN DC option" if require_cdn else "DC option"
     raise ValueError(f"no {kind} for dc_id={dc_id}")
 

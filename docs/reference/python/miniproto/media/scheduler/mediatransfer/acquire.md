@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.scheduler.MediaTransfer.acquire"
 source_path: "src/miniproto/media/scheduler.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L609"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L760"
 module: "miniproto.media.scheduler"
 ---
 
-## `miniproto.media.scheduler.MediaTransfer.acquire`
+## `miniproto.media.scheduler.MediaTransfer.acquire()`
 
 ```python
 acquire(requested_bytes: int, *, priority: MediaPriority | None = None) -> MediaPermit
@@ -26,5 +26,5 @@ Acquire a charged byte reservation, optionally overriding request priority.
 
 **Raises:**
 
-- <code>RuntimeError</code> – If this transfer has been closed.
-- <code>ValueError</code> – If `requested_bytes` is non-positive or its rounded charge exceeds the scheduler's byte limit.
+- <code>RuntimeError</code> – If this transfer has been closed or its shared budget is active on another event loop.
+- <code>ValueError</code> – If `priority` is invalid, `requested_bytes` is non-positive or its rounded charge exceeds the per-DC or shared byte limit.

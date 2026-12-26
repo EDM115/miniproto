@@ -19,6 +19,8 @@ ENV NODE_OPTIONS=${NODE_OPTIONS}
 ENV ASTRO_TELEMETRY_DISABLED=1
 
 COPY docs/ ./docs/
+COPY LICENSE ./
+COPY examples/ ./examples/
 COPY docs-site/ ./docs-site/
 RUN pnpm --dir docs-site build
 
@@ -26,7 +28,7 @@ FROM alpine:3 AS artifact
 
 WORKDIR /site
 COPY docs-site/dist/ ./
-RUN test -f index.html && test -f start/installation/index.html && test -f pagefind/pagefind.js && ! grep -q 'href="/miniproto/' index.html
+RUN test -f index.html && test -f start/installation/index.html && test -f tutorial/index.html && test -f examples/checklist_bot.py && test -f pagefind/pagefind.js && test -f index.md && test -f llms-full.txt && test -f og.jpg && test -f blog/rss.xml && test -f benchmarks/index.html && test -f benchmarks/miniproto-benchmarks.zip && test -f reference/navigation.json && ! grep -q 'href="/miniproto/' index.html
 
 FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime-base
 
@@ -37,6 +39,9 @@ LABEL org.opencontainers.image.source="https://github.com/EDM115/miniproto.git"
 LABEL org.opencontainers.image.title="miniproto documentation"
 LABEL org.opencontainers.image.url="https://miniproto.edm115.dev"
 
+USER root
+RUN sed -i '1iload_module /usr/lib/nginx/modules/ngx_http_js_module.so;' /etc/nginx/nginx.conf
+COPY docs-site/scripts/markdown.js /etc/nginx/markdown.js
 COPY docs-site/nginx.conf /etc/nginx/conf.d/default.conf
 
 USER 101

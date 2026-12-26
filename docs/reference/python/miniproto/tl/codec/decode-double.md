@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.decode_double"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L188"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L296"
 aliases: ["miniproto.tl.decode_double"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.decode_double`
+## `miniproto.tl.codec.decode_double()`
 
 ```python
 decode_double(data: bytes | memoryview, offset: int = 0) -> tuple[float, int]

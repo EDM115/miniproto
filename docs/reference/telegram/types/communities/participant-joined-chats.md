@@ -9,7 +9,7 @@ qualified_name: "communities.participantJoinedChats"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "communities"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8d78512a"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.CommunitiesParticipantJoinedChats`.
 ## Relationships
 
 - Result family: [`communities.ParticipantJoinedChats`](/reference/telegram/types/results/communities-participant-joined-chats/)
-- Returned by: [`communities.getParticipantJoinedChats`](/reference/telegram/functions/communities/get-participant-joined-chats/)
+- Returned by: [`communities.getParticipantJoinedChats()`](/reference/telegram/functions/communities/get-participant-joined-chats/)
 
 [Schema sources](/reference/telegram/#provenance)

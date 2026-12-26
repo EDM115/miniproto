@@ -9,7 +9,7 @@ qualified_name: "help.countriesList"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x87d0759e"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.HelpCountriesList`.
 
 - Result family: [`help.CountriesList`](/reference/telegram/types/results/help-countries-list/)
 - Related constructors: [`help.countriesListNotModified`](/reference/telegram/types/help/countries-list-not-modified/)
-- Returned by: [`help.getCountriesList`](/reference/telegram/functions/help/get-countries-list/)
+- Returned by: [`help.getCountriesList()`](/reference/telegram/functions/help/get-countries-list/)
 
 [Schema sources](/reference/telegram/#provenance)

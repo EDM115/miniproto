@@ -9,7 +9,7 @@ qualified_name: "400:WEBPAGE_CURL_FAILED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Failure while fetching the webpage with cURL.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.sendInlineBotResult`](/reference/telegram/functions/messages/send-inline-bot-result/), [`messages.sendMedia`](/reference/telegram/functions/messages/send-media/), [`messages.uploadMedia`](/reference/telegram/functions/messages/upload-media/)
+- mapped methods: [`messages.sendInlineBotResult()`](/reference/telegram/functions/messages/send-inline-bot-result/), [`messages.sendMedia()`](/reference/telegram/functions/messages/send-media/), [`messages.uploadMedia()`](/reference/telegram/functions/messages/upload-media/)
 
 ## Python error class
 

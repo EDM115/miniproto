@@ -1,0 +1,97 @@
+---
+import info from '../measurements.json';
+import {labels} from './clients';
+type View = {
+  title:string;
+  unit:string;
+  higher?:boolean;
+  values:Record<string,number>;
+  digits?:number;
+  note?:string;
+  tuned?:boolean;
+};
+interface Props {
+  name:string;
+  options: [string, string[]][];
+  views: View[];
+  rows?: Record<string,[string,string]>;
+}
+const {options,views,name,rows=labels}=Astro.props;
+const versions:Record<string,string>=info.versions;
+const count=options.reduce((n,[,choices])=>n*choices.length,1);
+if(count!==views.length)throw new Error('Each benchmark setting needs a measured result for '+name);
+function sorted(view:View){
+  const max=Math.max(...Object.values(view.values));
+  const order=view.higher?-1:1;
+  return Object.entries(view.values).toSorted(([,a],[,b])=>order*(a-b)).map(([key,v])=>({
+    label:rows[key]![0]+(key==='pyroblack'&&view.tuned?' (tuned)':''), platform:rows[key]![1],key, version:versions[key]??"",
+    width:100*v/max, display:v.toLocaleString('en-US',{maximumFractionDigits:view.digits??2,minimumFractionDigits:view.digits??2}),
+  }));
+}
+---
+<div class="comparison frame" data-compare>
+  <div class="settings" hidden>
+    {options.map(([label,choices])=><div role="group" aria-label={label} class="switches">
+      {choices.map((choice,j)=><button type="button" aria-pressed={j===0} data-pick={j}>{choice}</button>)}
+    </div>)}
+  </div>
+  <div aria-live="polite">
+    {views.map((view,i)=><figure hidden={i!==0}>
+      <figcaption class="top">
+        <strong>{view.title}</strong>
+        <span class="mp-caption">{view.higher?'Higher':'Lower'} is better</span>
+      </figcaption>
+      <ol aria-label={view.title}>
+        {sorted(view).map(row=><li class:list={{ours:row.key==='miniproto'}}>
+          <span class="label" title={row.label+' '+row.version}>{row.label}<small>{row.platform}</small></span>
+          <div class="rail" aria-hidden="true"><div style={`width:${row.width}%`}></div></div>
+          <span class="value">{row.display} <small>{view.unit}</small></span>
+        </li>)}
+      </ol>
+      {view.note && <p class="insight">{view.note}</p>}
+    </figure>)}
+  </div>
+</div>
+
+<script>
+  for(const frame of document.querySelectorAll<HTMLElement>('[data-compare]')){
+    const sets = frame.querySelectorAll<HTMLElement>('[role=group]');
+    const views = frame.querySelectorAll('figure');
+    for (const set of sets) {
+      const buttons = set.querySelectorAll('button');
+      for(const button of buttons)button.addEventListener('click',()=>{
+        for(const other of buttons)other.setAttribute('aria-pressed',String(other===button));
+        let index=0;
+        for(const group of sets){
+          const selected=group.querySelector<HTMLElement>('[aria-pressed=true]')!;
+          index=index*group.childElementCount+Number(selected.dataset.pick);
+        }
+        views.forEach((v,i)=>{v.hidden=i!==index;});
+      });
+    }
+    frame.querySelector<HTMLElement>('.settings')!.hidden=false;
+  }
+</script>
+
+<style>
+  .settings:not([hidden]) {display:flex;align-items:center;gap:.92rem 1.4rem;flex-wrap:wrap; border-bottom:1px solid var(--mp-seam);padding-bottom:1.55rem;margin-bottom:1.4rem;}
+  figcaption strong {font-weight:600;}
+  ol {display:grid; list-style:none; padding:0;gap:1.05rem;margin-top:1.65rem;}
+  li {display:grid;grid-template-columns: minmax(10rem, 13rem) minmax(0,1fr) 9.3rem; gap:1.4rem; align-items:center; color:var(--mp-text-soft);}
+  .label {display:flex; align-items:baseline; gap:.65rem; font-size:.954rem; font-weight:550; letter-spacing:-.02em;}
+  small { font-size:.78rem; font-weight:420; color:var(--mp-text-faint); }
+  .label small {font-size:.77rem; letter-spacing:0;}
+  .ours .label, .ours .value {color:var(--sl-color-text-accent);}
+  .rail { height:1.05rem; width:100%; border-left:1px solid var(--mp-seam-strong); background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),var(--mp-seam) calc(25% - 1px),var(--mp-seam) 25%); }
+  .rail div {background:var(--second); height:100%;border-radius:0 3px 3px 0;}
+  .ours .rail div {background:var(--sl-color-accent);}
+  .value {font:525 .94rem var(--sl-font-mono);text-align:right;color:var(--sl-color-white);white-space:nowrap;letter-spacing:-.02em;}
+  @media(max-width:50rem){
+    li {grid-template-columns:minmax(0,1fr) auto; gap:.44rem .5rem;}
+    .rail {grid-column:1/-1; grid-row:2; height:.7rem; }
+    .label {font-size:.88rem;}
+    .value {font-size:.83rem;}
+    small {font-size:.71rem;}
+  }
+  @media(max-width:33rem){.label small{display:none;}}
+</style>

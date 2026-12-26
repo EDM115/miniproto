@@ -1,4 +1,4 @@
-//! Stateful native codecs for Telegram TCP abridged, intermediate and padded-intermediate frames.
+//! Stateful native codecs for Telegram TCP abridged, intermediate, padded-intermediate and full frames.
 //!
 //! `miniproto._native.TransportCodec` accepts fragmented input and emits payload, quick-ACK and transport-error events. Its framing validation raises `ValueError`, which the Python adapter converts to `ProtocolValidationError` on receive and `TransportError` on encode. PyO3 conversion errors propagate unchanged.
 //! `FramePump` uses no Python objects. Its Python wrappers remain attached during parsing, encoding and result conversion, holding the GIL on GIL-enabled builds. Quick-ACK hashing can detach for large packets.
@@ -6,9 +6,11 @@
 use pyo3::IntoPyObjectExt;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::sync::MutexExt;
 use pyo3::types::{PyBytes, PyModule};
 use pyo3::wrap_pyfunction;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::crypto::{
     detach_if_large, mtproto_auth_key_id_raw, mtproto_decrypt_payload_raw,
@@ -23,10 +25,12 @@ const QUICK_ACK_MASK: u32 = 0x8000_0000;
 const PADDED_QUICK_ACK_MARKER: [u8; 4] = [0xff; 4];
 /// Maximum random padding bytes allowed by padded-intermediate TCP framing.
 const MAX_TRANSPORT_PADDING: usize = 15;
+/// Full framing adds the total length, sequence number and CRC32
+const FULL_OVERHEAD: usize = 12;
 /// Largest drained receive-buffer allocation retained for later chunks.
 const RETAINED_BUFFER_LIMIT: usize = 1024 * 1024;
 /// Python `feed_data` event tuple: kind, payload, numeric detail, quick-ACK request flag.
-type PythonFrameEvent = (u8, Vec<u8>, i64, bool);
+type PythonFrameEvent<'py> = (u8, Bound<'py, PyBytes>, i64, bool);
 
 /// Registers Python `TransportCodec` and `quick_ack_token` on `miniproto._native`.
 ///
@@ -102,6 +106,8 @@ enum TransportMode {
     Intermediate,
     /// Intermediate framing with up to 15 random padding bytes.
     PaddedIntermediate,
+    /// Full framing with per-direction sequence numbers and CRC32
+    Full,
 }
 
 impl TransportMode {
@@ -117,6 +123,7 @@ impl TransportMode {
             "tcp_abridged" => Ok(Self::Abridged),
             "tcp_intermediate" => Ok(Self::Intermediate),
             "tcp_padded_intermediate" => Ok(Self::PaddedIntermediate),
+            "tcp_full" => Ok(Self::Full),
             _ => Err(PyValueError::new_err(format!(
                 "unsupported transport mode: {value:?}"
             ))),
@@ -126,11 +133,11 @@ impl TransportMode {
 
 /// One native frame-pump result before it is converted to a Python return shape.
 #[derive(Debug, Eq, PartialEq)]
-enum FrameEvent {
+enum FrameEvent<T> {
     /// A complete MTProto payload and whether the peer requested a quick ACK.
     Payload {
         /// Complete transport payload with padding removed where relevant.
-        payload: Vec<u8>,
+        payload: T,
         /// Whether the inbound header requested a quick-ACK response.
         quick_ack_requested: bool,
     },
@@ -144,12 +151,28 @@ enum FrameEvent {
     TransportError(i32),
 }
 
+/// Result of inspecting the current frame at the front of a receive chunk
+enum Parsed<'a> {
+    /// The parser must wait for more bytes
+    Incomplete(
+        /// Minimum total byte count required to inspect the next field or complete the frame
+        usize,
+    ),
+    /// A complete frame passed all validation
+    Complete(
+        /// Validated event borrowing bytes from the current input
+        FrameEvent<&'a [u8]>,
+        /// Exact number of wire bytes consumed
+        usize,
+    ),
+}
+
 /// Python-visible incremental TCP framing codec, exported as `miniproto._native.TransportCodec`.
 #[pyclass(frozen, module = "miniproto._native")]
 struct TransportCodec {
     /// Stateful native parser and encoder backing this Python object.
     decoder: Mutex<FramePump>,
-    /// Immutable outgoing transport framing parameters.
+    /// Outgoing framing state, independent of the receive lock
     encoder: FrameEncoder,
 }
 
@@ -171,25 +194,48 @@ impl TransportCodec {
         let mode = TransportMode::parse(mode)?;
         Ok(Self {
             decoder: Mutex::new(FramePump::new(mode, max_payload_size, server_side)?),
-            encoder: FrameEncoder {
-                mode,
-                max_payload_size,
-            },
+            encoder: FrameEncoder::new(mode, max_payload_size),
         })
     }
 
     /// Encodes Python `encode_packet(payload, quick_ack=False)` into a single TCP frame.
     ///
-    /// Returns `ValueError` for oversized payloads, invalid abridged alignment, length overflow,
-    /// or operating-system randomness failure in padded mode.
+    /// Returns `ValueError` for empty, misaligned or oversized payloads, an unsupported quick ACK, length overflow or operating-system randomness failure in padded mode.
     ///
     /// # Arguments
     ///
+    /// - `py`: Attached interpreter used to allocate the contiguous output.
     /// - `payload`: Complete MTProto payload to frame.
     /// - `quick_ack`: Whether to set the outbound quick-ACK request bit where the mode supports it.
     #[pyo3(signature = (payload, quick_ack=false))]
-    fn encode_packet(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>> {
-        self.encoder.encode_packet(payload, quick_ack)
+    fn encode_packet<'py>(
+        &self,
+        py: Python<'py>,
+        payload: &[u8],
+        quick_ack: bool,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        self.encoder.encode_bytes(py, payload, quick_ack)
+    }
+
+    /// Return the framing bytes on either side of an immutable payload for a vectored write
+    ///
+    /// Shares all validation and TCP sequence state with `encode_packet`.
+    ///
+    /// # Arguments
+    ///
+    /// - `py`: Attached interpreter used to allocate only the header and trailer.
+    /// - `payload`: Unframed MTProto packet whose bytes will be written between the returned parts.
+    /// - `quick_ack`: Whether to request an early transport acknowledgement.
+    #[pyo3(signature = (payload, quick_ack=false))]
+    fn encode_envelope<'py>(
+        &self,
+        py: Python<'py>,
+        payload: &[u8],
+        quick_ack: bool,
+    ) -> PyResult<(Bound<'py, PyBytes>, Bound<'py, PyBytes>)> {
+        self.encoder.frame(payload, quick_ack, |header, trailer| {
+            Ok((PyBytes::new(py, header), PyBytes::new(py, trailer)))
+        })
     }
 
     /// Feeds Python `feed_data(data)` and returns tagged native event tuples.
@@ -199,66 +245,58 @@ impl TransportCodec {
     ///
     /// # Arguments
     ///
-    /// - `data`: Newly received TCP bytes to append to this codec's buffered stream.
-    fn feed_data(&self, data: &[u8]) -> PyResult<Vec<PythonFrameEvent>> {
-        self.parse(data).map(|events| {
-            events
-                .into_iter()
-                .map(|event| match event {
+    /// - `py`: Attached interpreter used to copy complete payloads into immutable Python bytes.
+    /// - `data`: Newly received TCP bytes, possibly ending mid-frame.
+    fn feed_data<'py>(&self, py: Python<'py>, data: &[u8]) -> PyResult<Vec<PythonFrameEvent<'py>>> {
+        self.decoder
+            .lock_py_attached(py)
+            .map_err(|_| PyValueError::new_err("transport decoder lock poisoned"))?
+            .feed(data, |event| {
+                Ok(match event {
                     FrameEvent::Payload {
                         payload,
                         quick_ack_requested,
-                    } => (0, payload, 0, quick_ack_requested),
-                    FrameEvent::QuickAck(token) => (1, Vec::new(), i64::from(token), false),
-                    FrameEvent::TransportError(code) => (2, Vec::new(), i64::from(code), false),
+                    } => (0, PyBytes::new(py, payload), 0, quick_ack_requested),
+                    FrameEvent::QuickAck(token) => {
+                        (1, PyBytes::new(py, &[]), i64::from(token), false)
+                    }
+                    FrameEvent::TransportError(code) => {
+                        (2, PyBytes::new(py, &[]), i64::from(code), false)
+                    }
                 })
-                .collect()
-        })
-    }
-
-    /// Feeds compatibility `feed_transport_data(data)` and returns bytes or integer Python events.
-    ///
-    /// The GIL token is used only for object conversion after native parsing; malformed framing
-    /// returns a Python exception.
-    ///
-    /// # Arguments
-    ///
-    /// - `py`: The acquired GIL token used to build Python `bytes` and integer events.
-    /// - `data`: Newly received TCP bytes to append to this codec's buffered stream.
-    fn feed_transport_data(&self, py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyAny>>> {
-        self.parse(data)?
-            .into_iter()
-            .map(|event| match event {
-                FrameEvent::Payload { payload, .. } => {
-                    Ok(PyBytes::new(py, &payload).into_any().unbind())
-                }
-                FrameEvent::QuickAck(token) => token.into_py_any(py),
-                FrameEvent::TransportError(code) => code.into_py_any(py),
             })
-            .collect()
     }
-}
 
-impl TransportCodec {
-    /// Lock the incremental parser only while consuming a receive chunk.
+    /// Feeds client-side `feed_transport_data(data)` and returns bytes or integer Python events
     ///
     /// # Arguments
     ///
-    /// - `data`: Next slice of received framed bytes.
-    fn parse(&self, data: &[u8]) -> PyResult<Vec<FrameEvent>> {
+    /// - `py`: Attached interpreter used to create each event directly from its validated wire slice.
+    /// - `data`: Newly received TCP bytes, possibly ending mid-frame.
+    fn feed_transport_data<'py>(
+        &self,
+        py: Python<'py>,
+        data: &[u8],
+    ) -> PyResult<Vec<Bound<'py, PyAny>>> {
         self.decoder
-            .lock()
+            .lock_py_attached(py)
             .map_err(|_| PyValueError::new_err("transport decoder lock poisoned"))?
-            .feed_data(data)
+            .feed(data, |event| match event {
+                FrameEvent::Payload { payload, .. } => Ok(PyBytes::new(py, payload).into_any()),
+                FrameEvent::QuickAck(token) => token.into_bound_py_any(py),
+                FrameEvent::TransportError(code) => code.into_bound_py_any(py),
+            })
     }
 }
 
-/// Immutable inputs used to frame outgoing packets.
+/// Outgoing framing parameters and per-connection sequence state
 struct FrameEncoder {
     /// TCP framing mode selected for this connection.
     mode: TransportMode,
     /// Upper bound for the unframed payload size.
     max_payload_size: usize,
+    /// Next full frame number, independent of MTProto message sequence numbers
+    next_sequence: AtomicU32,
 }
 
 /// Parser retaining incomplete input without accessing Python objects
@@ -271,8 +309,10 @@ struct FramePump {
     server_side: bool,
     /// Accumulated unconsumed receive bytes.
     buffer: Vec<u8>,
-    /// Leading consumed byte count within `buffer`.
-    offset: usize,
+    /// Number of bytes needed in a partial frame before another parse can make progress
+    required: usize,
+    /// Expected inbound full frame number for this TCP connection
+    next_sequence: u32,
 }
 
 impl FramePump {
@@ -294,247 +334,338 @@ impl FramePump {
             max_payload_size,
             server_side,
             buffer: Vec::new(),
-            offset: 0,
+            required: 0,
+            next_sequence: 0,
         })
-    }
-
-    /// Encode a test fixture frame using the same parameters as the receive pump.
-    ///
-    /// # Arguments
-    ///
-    /// - `payload`: Application bytes to frame.
-    /// - `quick_ack`: Whether this frame should request a receipt.
-    #[cfg(test)]
-    fn encode_packet(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>> {
-        FrameEncoder {
-            mode: self.mode,
-            max_payload_size: self.max_payload_size,
-        }
-        .encode_packet(payload, quick_ack)
     }
 }
 
 impl FrameEncoder {
-    /// Encodes one payload using the pump's configured TCP transport mode.
-    ///
-    /// Returns `ValueError` for size/alignment violations or downstream frame construction errors.
+    /// Initialize a fresh connection with outbound sequence number zero
     ///
     /// # Arguments
     ///
-    /// - `payload`: Complete MTProto payload to frame.
-    /// - `quick_ack`: Whether to set the outbound quick-ACK request bit where allowed.
-    fn encode_packet(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>> {
+    /// - `mode`: Transport mode selected for this connection.
+    /// - `max_payload_size`: Upper bound in bytes before adding framing or transport padding.
+    fn new(mode: TransportMode, max_payload_size: usize) -> Self {
+        Self {
+            mode,
+            max_payload_size,
+            next_sequence: AtomicU32::new(0),
+        }
+    }
+
+    /// Build the complete frame in its Python output allocation
+    ///
+    /// # Arguments
+    ///
+    /// - `py`: Attached interpreter owning the output bytes.
+    /// - `payload`: Unframed MTProto packet.
+    /// - `quick_ack`: Whether to request an early acknowledgement for this packet.
+    fn encode_bytes<'py>(
+        &self,
+        py: Python<'py>,
+        payload: &[u8],
+        quick_ack: bool,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        self.frame(payload, quick_ack, |header, trailer| {
+            let trailer_start = header.len() + payload.len();
+            PyBytes::new_with(py, trailer_start + trailer.len(), |output| {
+                output[..header.len()].copy_from_slice(header);
+                output[header.len()..trailer_start].copy_from_slice(payload);
+                output[trailer_start..].copy_from_slice(trailer);
+                Ok(())
+            })
+        })
+    }
+
+    /// Validate one packet and produce its wire prefix and suffix without copying the payload
+    ///
+    /// # Arguments
+    ///
+    /// - `T`: Output representation chosen by the caller.
+    /// - `payload`: Unframed MTProto packet.
+    /// - `quick_ack`: Whether to request an acknowledgement where supported.
+    /// - `finish`: Constructs a complete frame or separate framing bytes from the same envelope.
+    fn frame<T>(
+        &self,
+        payload: &[u8],
+        quick_ack: bool,
+        finish: impl FnOnce(&[u8], &[u8]) -> PyResult<T>,
+    ) -> PyResult<T> {
         if payload.len() > self.max_payload_size {
             return Err(PyValueError::new_err(
                 "transport payload exceeds configured maximum",
             ));
         }
+        if payload.is_empty() || !payload.len().is_multiple_of(4) {
+            return Err(PyValueError::new_err(
+                "transport payload length must be positive and divisible by 4",
+            ));
+        }
         match self.mode {
-            TransportMode::Abridged => self.encode_abridged(payload, quick_ack),
-            TransportMode::Intermediate => self.encode_intermediate(payload, quick_ack),
-            TransportMode::PaddedIntermediate => {
-                self.encode_padded_intermediate(payload, quick_ack)
+            TransportMode::Abridged => {
+                let words = payload.len() / 4;
+                if words > 0xff_ffff {
+                    return Err(PyValueError::new_err("tcp abridged payload is too large"));
+                }
+                let flag = if quick_ack { 0x80 } else { 0 };
+                if words < usize::from(ABRIDGED_LONG_MARKER) {
+                    finish(&[words as u8 | flag], &[])
+                } else {
+                    let header = ((words as u32) << 8) | u32::from(ABRIDGED_LONG_MARKER | flag);
+                    finish(&header.to_le_bytes(), &[])
+                }
+            }
+            TransportMode::Intermediate | TransportMode::PaddedIntermediate => {
+                let mut random = [0_u8; MAX_TRANSPORT_PADDING + 1];
+                if self.mode == TransportMode::PaddedIntermediate {
+                    // Reserve the first byte for length so padding bytes stay independent of it
+                    getrandom::fill(&mut random).map_err(|error| {
+                        PyValueError::new_err(format!("OS random failed: {error}"))
+                    })?;
+                }
+                let padding_length = usize::from(random[0] & MAX_TRANSPORT_PADDING as u8);
+                let length = payload
+                    .len()
+                    .checked_add(padding_length)
+                    .filter(|&value| value <= i32::MAX as usize)
+                    .ok_or_else(|| {
+                        PyValueError::new_err("tcp intermediate payload is too large")
+                    })?;
+                let header = length as u32 | if quick_ack { QUICK_ACK_MASK } else { 0 };
+                finish(&header.to_le_bytes(), &random[1..1 + padding_length])
+            }
+            TransportMode::Full => {
+                if quick_ack {
+                    return Err(PyValueError::new_err(
+                        "tcp_full does not support quick ACKs",
+                    ));
+                }
+                let length = payload
+                    .len()
+                    .checked_add(FULL_OVERHEAD)
+                    .and_then(|value| u32::try_from(value).ok())
+                    .ok_or_else(|| PyValueError::new_err("tcp full payload is too large"))?;
+                let mut header = [0_u8; 8];
+                header[..4].copy_from_slice(&length.to_le_bytes());
+                let sequence = self.next_sequence.fetch_add(1, Ordering::Relaxed);
+                header[4..].copy_from_slice(&sequence.to_le_bytes());
+                let mut checksum = crc32fast::Hasher::new();
+                checksum.update(&header);
+                checksum.update(payload);
+                finish(&header, &checksum.finalize().to_le_bytes())
             }
         }
     }
 
-    /// Encodes an abridged frame with a one- or four-byte word-count header.
-    ///
-    /// Returns `ValueError` unless `payload` is four-byte aligned and representable on the wire.
-    ///
-    /// # Arguments
-    ///
-    /// - `payload`: Four-byte-aligned MTProto payload to frame.
-    /// - `quick_ack`: Whether to set abridged's quick-ACK request bit.
-    fn encode_abridged(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>> {
-        if !payload.len().is_multiple_of(4) {
-            return Err(PyValueError::new_err(
-                "tcp abridged payload length must be divisible by 4",
-            ));
-        }
-        let length_words = payload.len() / 4;
-        if length_words > 0xff_ffff {
-            return Err(PyValueError::new_err("tcp abridged payload is too large"));
-        }
-        let header_length: usize = if length_words < usize::from(ABRIDGED_LONG_MARKER) {
-            1
-        } else {
-            4
-        };
-        let total_length = header_length
-            .checked_add(payload.len())
-            .ok_or_else(|| PyValueError::new_err("tcp abridged frame length overflow"))?;
-        let mut output = vec![0; total_length];
-        if header_length == 1 {
-            let length = u8::try_from(length_words)
-                .map_err(|_| PyValueError::new_err("tcp abridged payload is too large"))?;
-            output[0] = length | if quick_ack { 0x80 } else { 0 };
-        } else {
-            output[0] = if quick_ack {
-                0xff
-            } else {
-                ABRIDGED_LONG_MARKER
-            };
-            let length_bytes = (length_words as u32).to_le_bytes();
-            output[1..4].copy_from_slice(&length_bytes[..3]);
-        }
-        output[header_length..].copy_from_slice(payload);
-        Ok(output)
-    }
-
-    /// Encodes an intermediate frame with a flagged four-byte byte-count header.
-    ///
-    /// Returns `ValueError` for unrepresentable transport lengths.
-    ///
-    /// # Arguments
-    ///
-    /// - `payload`: MTProto payload to frame.
-    /// - `quick_ack`: Whether to set intermediate's quick-ACK request bit.
-    fn encode_intermediate(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>> {
-        let payload_length = u32::try_from(payload.len())
-            .map_err(|_| PyValueError::new_err("tcp intermediate payload is too large"))?;
-        if payload_length > i32::MAX as u32 {
-            return Err(PyValueError::new_err(
-                "tcp intermediate payload is too large",
-            ));
-        }
-        encode_length_prefixed(payload, payload_length, quick_ack)
-    }
-
-    /// Encodes an intermediate frame with random zero-to-fifteen-byte padding.
-    ///
-    /// Returns `ValueError` for arithmetic, size or operating-system randomness failures.
-    ///
-    /// # Arguments
-    ///
-    /// - `payload`: MTProto payload to frame before random transport padding.
-    /// - `quick_ack`: Whether to set the intermediate quick-ACK request bit.
-    fn encode_padded_intermediate(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>> {
-        let mut random = [0_u8; 1];
-        getrandom::fill(&mut random)
-            .map_err(|error| PyValueError::new_err(format!("OS random failed: {error}")))?;
-        let padding_length = usize::from(random[0] & MAX_TRANSPORT_PADDING as u8);
-        let frame_length = payload.len().checked_add(padding_length).ok_or_else(|| {
-            PyValueError::new_err("tcp padded intermediate frame length overflow")
-        })?;
-        let encoded_length = u32::try_from(frame_length)
-            .map_err(|_| PyValueError::new_err("tcp padded intermediate payload is too large"))?;
-        if encoded_length > i32::MAX as u32 {
-            return Err(PyValueError::new_err(
-                "tcp padded intermediate payload is too large",
-            ));
-        }
-        let mut output = encode_length_prefixed(payload, encoded_length, quick_ack)?;
-        let old_length = output.len();
-        output.resize(old_length + padding_length, 0);
-        if padding_length > 0 {
-            getrandom::fill(&mut output[old_length..])
-                .map_err(|error| PyValueError::new_err(format!("OS random failed: {error}")))?;
-        }
-        Ok(output)
+    /// Exercise the production Python output path in native round-trip tests
+    #[cfg(test)]
+    fn encode_packet(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>> {
+        Python::initialize();
+        Python::attach(|py| {
+            self.encode_bytes(py, payload, quick_ack)
+                .map(|frame| frame.as_bytes().to_vec())
+        })
     }
 }
 
 impl FramePump {
-    /// Buffers `data`, parses every complete frame and retains a partial suffix for later input.
-    ///
-    /// Returns parsed events or a Python exception for allocation, overflow or invalid framing.
+    /// Read complete frames directly from the input, copying only an unfinished frame across calls
     ///
     /// # Arguments
     ///
-    /// - `data`: Newly received TCP bytes to append before parsing complete frames.
-    fn feed_data(&mut self, data: &[u8]) -> PyResult<Vec<FrameEvent>> {
-        self.buffer
-            .try_reserve(data.len())
-            .map_err(|_| PyValueError::new_err("failed to allocate transport frame buffer"))?;
-        self.buffer.extend_from_slice(data);
+    /// - `T`: Owned representation of one event returned to the caller.
+    /// - `data`: Newly received TCP bytes.
+    /// - `convert`: Materializes the caller's event before its underlying bytes are released.
+    fn feed<T>(
+        &mut self,
+        mut data: &[u8],
+        mut convert: impl FnMut(FrameEvent<&[u8]>) -> PyResult<T>,
+    ) -> PyResult<Vec<T>> {
         let mut events = Vec::new();
-        while let Some((event, consumed)) = self.parse_one()? {
-            self.offset = self
-                .offset
-                .checked_add(consumed)
-                .ok_or_else(|| PyValueError::new_err("transport frame offset overflow"))?;
-            events.push(event);
+        while !data.is_empty() {
+            let frame = if self.buffer.is_empty() {
+                data
+            } else {
+                // Stop at the next header or body boundary so following frames stay in the original input
+                let take = data.len().min(self.required - self.buffer.len());
+                self.append(&data[..take])?;
+                data = &data[take..];
+                if self.buffer.len() < self.required {
+                    break;
+                }
+                &self.buffer
+            };
+
+            match self.parse_one(frame)? {
+                Parsed::Incomplete(required) => {
+                    self.required = required;
+                    if self.buffer.is_empty() {
+                        self.append(data)?;
+                        break;
+                    }
+                }
+                Parsed::Complete(event, consumed) => {
+                    events.push(convert(event)?);
+                    if self.mode == TransportMode::Full {
+                        self.next_sequence = self.next_sequence.wrapping_add(1);
+                    }
+                    if self.buffer.is_empty() {
+                        data = &data[consumed..];
+                    } else {
+                        debug_assert_eq!(consumed, self.buffer.len());
+                        if self.buffer.capacity() > RETAINED_BUFFER_LIMIT {
+                            self.buffer = Vec::new();
+                        } else {
+                            self.buffer.clear();
+                        }
+                    }
+                }
+            }
         }
-        self.compact();
         Ok(events)
     }
 
-    /// Attempts to parse one complete frame without mutating the receive buffer.
-    ///
-    /// Returns `None` for an incomplete frame or a Python exception for malformed framing.
-    fn parse_one(&self) -> PyResult<Option<(FrameEvent, usize)>> {
-        match self.mode {
-            TransportMode::Abridged => self.parse_abridged(),
-            TransportMode::Intermediate => self.parse_intermediate(false),
-            TransportMode::PaddedIntermediate => self.parse_intermediate(true),
-        }
-    }
-
-    /// Parses one abridged frame or client-side quick-ACK response from buffered input.
-    ///
-    /// Returns `None` while incomplete and `ValueError` for oversized or overflowing frames.
-    fn parse_abridged(&self) -> PyResult<Option<(FrameEvent, usize)>> {
-        let available = self.buffer.len().saturating_sub(self.offset);
-        if available < 1 {
-            return Ok(None);
-        }
-        let mut first = self.buffer[self.offset];
-        let quick_ack_requested = first & 0x80 != 0;
-        if quick_ack_requested && !self.server_side {
-            if available < 4 {
-                return Ok(None);
-            }
-            let bytes = self.read_fixed::<4>(self.offset)?;
-            return Ok(Some((FrameEvent::QuickAck(u32::from_be_bytes(bytes)), 4)));
-        }
-        if quick_ack_requested {
-            first &= 0x7f;
-        }
-        let (header_length, payload_length): (usize, usize) = if first < ABRIDGED_LONG_MARKER {
-            (1, usize::from(first) * 4)
-        } else {
-            if available < 4 {
-                return Ok(None);
-            }
-            let bytes = self.read_slice(self.offset + 1, 3)?;
-            let words = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], 0]);
-            (
-                4,
-                usize::try_from(words)
-                    .unwrap_or(usize::MAX)
-                    .saturating_mul(4),
-            )
-        };
-        self.validate_frame_length(payload_length, false)?;
-        let frame_length = header_length
-            .checked_add(payload_length)
-            .ok_or_else(|| PyValueError::new_err("transport frame length overflow"))?;
-        if available < frame_length {
-            return Ok(None);
-        }
-        let payload_start = self.offset + header_length;
-        let payload = self.read_slice(payload_start, payload_length)?.to_vec();
-        Ok(Some((
-            self.payload_event(payload, false, quick_ack_requested)?,
-            frame_length,
-        )))
-    }
-
-    /// Parses one intermediate or padded-intermediate frame from buffered input.
-    ///
-    /// `padded` selects padded payload processing. Returns `None` while incomplete or `ValueError`
-    /// for invalid lengths and protocol-incompatible quick-ACK forms.
+    /// Append only bytes already received, avoiding allocations based solely on a declared payload length
     ///
     /// # Arguments
     ///
-    /// - `padded`: Whether the wire payload carries padded-intermediate transport suffix bytes.
-    fn parse_intermediate(&self, padded: bool) -> PyResult<Option<(FrameEvent, usize)>> {
-        let available = self.buffer.len().saturating_sub(self.offset);
-        if available < 4 {
-            return Ok(None);
+    /// - `fragment`: Received part of the one incomplete frame retained across calls.
+    fn append(&mut self, fragment: &[u8]) -> PyResult<()> {
+        let capacity = self.buffer.capacity();
+        if fragment.len() > capacity - self.buffer.len() {
+            // Once over half the frame has arrived, cap the last growth at its validated boundary
+            let reserve = if capacity > self.required / 2 {
+                self.buffer
+                    .try_reserve_exact(self.required - self.buffer.len())
+            } else {
+                self.buffer.try_reserve(fragment.len())
+            };
+            reserve
+                .map_err(|_| PyValueError::new_err("failed to allocate transport frame buffer"))?;
         }
-        let raw_length = u32::from_le_bytes(self.read_fixed::<4>(self.offset)?);
+        self.buffer.extend_from_slice(fragment);
+        Ok(())
+    }
+
+    /// Materialize owned events for native tests using the same parser as the Python entry points
+    #[cfg(test)]
+    fn feed_data(&mut self, data: &[u8]) -> PyResult<Vec<FrameEvent<Vec<u8>>>> {
+        self.feed(data, |event| {
+            Ok(match event {
+                FrameEvent::Payload {
+                    payload,
+                    quick_ack_requested,
+                } => FrameEvent::Payload {
+                    payload: payload.to_vec(),
+                    quick_ack_requested,
+                },
+                FrameEvent::QuickAck(token) => FrameEvent::QuickAck(token),
+                FrameEvent::TransportError(code) => FrameEvent::TransportError(code),
+            })
+        })
+    }
+
+    /// Inspect input starting at a frame boundary without advancing the TCP sequence number
+    ///
+    /// # Arguments
+    ///
+    /// - `data`: Nonempty slice beginning with a transport header.
+    fn parse_one<'a>(&self, data: &'a [u8]) -> PyResult<Parsed<'a>> {
+        match self.mode {
+            TransportMode::Abridged => self.parse_abridged(data),
+            TransportMode::Intermediate => self.parse_intermediate(data, false),
+            TransportMode::PaddedIntermediate => self.parse_intermediate(data, true),
+            TransportMode::Full => self.parse_full(data),
+        }
+    }
+
+    /// Parse the compact or extended word count, including client-side quick ACKs
+    ///
+    /// # Arguments
+    ///
+    /// - `data`: Nonempty bytes beginning with an abridged length marker or acknowledgement.
+    fn parse_abridged<'a>(&self, data: &'a [u8]) -> PyResult<Parsed<'a>> {
+        let first = data[0];
+        let quick_ack_requested = first & 0x80 != 0;
+        if quick_ack_requested && !self.server_side {
+            let Some(token) = data.first_chunk::<4>() else {
+                return Ok(Parsed::Incomplete(4));
+            };
+            return Ok(Parsed::Complete(
+                FrameEvent::QuickAck(u32::from_be_bytes(*token)),
+                4,
+            ));
+        }
+        let marker = first & 0x7f;
+        let (header_length, payload_length) = if marker < ABRIDGED_LONG_MARKER {
+            (1, usize::from(marker) * 4)
+        } else {
+            let Some(&[_, a, b, c]) = data.first_chunk::<4>() else {
+                return Ok(Parsed::Incomplete(4));
+            };
+            let words = u32::from_le_bytes([a, b, c, 0]);
+            if words < u32::from(ABRIDGED_LONG_MARKER) {
+                return Err(PyValueError::new_err("noncanonical tcp abridged length"));
+            }
+            (4, (words as usize) * 4)
+        };
+        self.validate_frame_length(payload_length, false)?;
+        let frame_length = header_length + payload_length;
+        if data.len() < frame_length {
+            return Ok(Parsed::Incomplete(frame_length));
+        }
+        let event = self.payload_event(
+            &data[header_length..frame_length],
+            false,
+            quick_ack_requested,
+        )?;
+        Ok(Parsed::Complete(event, frame_length))
+    }
+
+    /// Verify length and sequence as soon as available, then CRC32 before delivering the full payload
+    ///
+    /// # Arguments
+    ///
+    /// - `data`: Input beginning with a full frame's total-length field.
+    fn parse_full<'a>(&self, data: &'a [u8]) -> PyResult<Parsed<'a>> {
+        let Some(length) = data.first_chunk::<4>() else {
+            return Ok(Parsed::Incomplete(4));
+        };
+        let length = u32::from_le_bytes(*length) as usize;
+        self.validate_frame_length(length.saturating_sub(FULL_OVERHEAD), false)?;
+        let Some(sequence) = data[4..].first_chunk::<4>() else {
+            return Ok(Parsed::Incomplete(8));
+        };
+        if u32::from_le_bytes(*sequence) != self.next_sequence {
+            return Err(PyValueError::new_err("invalid tcp full sequence number"));
+        }
+        if data.len() < length {
+            return Ok(Parsed::Incomplete(length));
+        }
+        let contents = &data[..length - 4];
+        let checksum = u32::from_le_bytes(to_fixed(&data[length - 4..length])?);
+        if crc32fast::hash(contents) != checksum {
+            return Err(PyValueError::new_err("invalid tcp full CRC32"));
+        }
+        Ok(Parsed::Complete(
+            self.payload_event(&contents[8..], false, false)?,
+            length,
+        ))
+    }
+
+    /// Decode intermediate framing with optional transport padding and quick-ACK request flags
+    ///
+    /// # Arguments
+    ///
+    /// - `data`: Bytes beginning with the intermediate length word or acknowledgement.
+    /// - `padded`: Whether to allow and remove random transport padding.
+    fn parse_intermediate<'a>(&self, data: &'a [u8], padded: bool) -> PyResult<Parsed<'a>> {
+        let Some(header) = data.first_chunk::<4>() else {
+            return Ok(Parsed::Incomplete(4));
+        };
+        let raw_length = u32::from_le_bytes(*header);
         let has_quick_ack_bit = raw_length & QUICK_ACK_MASK != 0;
         if has_quick_ack_bit && !self.server_side {
             if padded {
@@ -542,70 +673,62 @@ impl FramePump {
                     "tcp padded intermediate server frame has the quick-ACK request bit set",
                 ));
             }
-            return Ok(Some((FrameEvent::QuickAck(raw_length), 4)));
+            return Ok(Parsed::Complete(FrameEvent::QuickAck(raw_length), 4));
         }
-        let payload_length_u32 = if has_quick_ack_bit {
-            raw_length & !QUICK_ACK_MASK
-        } else {
-            raw_length
-        };
-        let payload_length = usize::try_from(payload_length_u32)
-            .map_err(|_| PyValueError::new_err("transport frame length overflow"))?;
+        let payload_length = (raw_length & !QUICK_ACK_MASK) as usize;
         self.validate_frame_length(payload_length, padded)?;
-        let frame_length = 4_usize
-            .checked_add(payload_length)
-            .ok_or_else(|| PyValueError::new_err("transport frame length overflow"))?;
-        if available < frame_length {
-            return Ok(None);
+        let frame_length = 4 + payload_length;
+        if data.len() < frame_length {
+            return Ok(Parsed::Incomplete(frame_length));
         }
-        let payload = self.read_slice(self.offset + 4, payload_length)?.to_vec();
-        Ok(Some((
-            self.payload_event(payload, padded, has_quick_ack_bit)?,
-            frame_length,
-        )))
+        let event = self.payload_event(&data[4..frame_length], padded, has_quick_ack_bit)?;
+        Ok(Parsed::Complete(event, frame_length))
     }
 
     /// Converts a complete raw transport payload to an application, ACK or error event.
     ///
-    /// Removes padded-intermediate suffix bytes after checking the packet shape and padding length. Invalid shape or excess payload length returns `ValueError`. Random padding byte values are unrestricted.
+    /// Removes padded-intermediate suffix bytes using the plain body length or encrypted block alignment. Invalid shape or excess payload length returns `ValueError`. Random padding byte values are unrestricted.
     ///
     /// # Arguments
     ///
     /// - `payload`: Complete raw payload after its transport frame prefix.
     /// - `padded`: Whether to classify and remove padded-intermediate suffix bytes.
     /// - `quick_ack_requested`: Whether the inbound frame header requested a quick ACK.
-    fn payload_event(
+    fn payload_event<'a>(
         &self,
-        mut payload: Vec<u8>,
+        mut payload: &'a [u8],
         padded: bool,
         quick_ack_requested: bool,
-    ) -> PyResult<FrameEvent> {
+    ) -> PyResult<FrameEvent<&'a [u8]>> {
         if padded {
-            if (8..=16).contains(&payload.len()) && payload.starts_with(&PADDED_QUICK_ACK_MARKER) {
-                let token = u32::from_le_bytes(to_fixed::<4>(&payload[4..8])?);
-                return Ok(FrameEvent::QuickAck(token));
-            }
             if (4..=4 + MAX_TRANSPORT_PADDING).contains(&payload.len()) {
+                if payload.starts_with(&PADDED_QUICK_ACK_MARKER) {
+                    if self.server_side
+                        || !(8..=16).contains(&payload.len())
+                        || payload[7] & 0x80 == 0
+                    {
+                        return Err(PyValueError::new_err(
+                            "invalid padded intermediate quick ACK",
+                        ));
+                    }
+                    let token = u32::from_le_bytes(to_fixed::<4>(&payload[4..8])?);
+                    return Ok(FrameEvent::QuickAck(token));
+                }
                 let code = i32::from_le_bytes(to_fixed::<4>(&payload[..4])?);
                 if code < 0 {
                     return Ok(FrameEvent::TransportError(code));
                 }
             }
-            let packet_length = padded_packet_length(&payload)?;
-            let padding_length = payload.len() - packet_length;
-            if padding_length > MAX_TRANSPORT_PADDING {
-                return Err(PyValueError::new_err(
-                    "padded intermediate frame has too much transport padding",
-                ));
-            }
+            let packet_length = padded_packet_length(payload)?;
+            // Plain handshake replies may include extra filler before the transport suffix
             if packet_length > self.max_payload_size {
                 return Err(PyValueError::new_err(
                     "transport payload exceeds configured maximum",
                 ));
             }
-            payload.truncate(packet_length);
+            payload = &payload[..packet_length];
         } else if payload.len() == 4 {
-            let code = i32::from_le_bytes(to_fixed::<4>(&payload)?);
+            let code = i32::from_le_bytes(to_fixed::<4>(payload)?);
             if code < 0 {
                 return Ok(FrameEvent::TransportError(code));
             }
@@ -634,81 +757,11 @@ impl FramePump {
                 "transport frame length exceeds configured maximum",
             ));
         }
+        if payload_length < 4 || (!padded && !payload_length.is_multiple_of(4)) {
+            return Err(PyValueError::new_err("invalid transport frame length"));
+        }
         Ok(())
     }
-
-    /// Borrows a checked range from the accumulated receive buffer.
-    ///
-    /// Returns `ValueError` rather than panicking on overflow or a truncated frame.
-    ///
-    /// # Arguments
-    ///
-    /// - `offset`: Absolute buffered-stream offset at which the range begins.
-    /// - `length`: Number of bytes to borrow.
-    fn read_slice(&self, offset: usize, length: usize) -> PyResult<&[u8]> {
-        let end = offset
-            .checked_add(length)
-            .ok_or_else(|| PyValueError::new_err("transport frame offset overflow"))?;
-        self.buffer
-            .get(offset..end)
-            .ok_or_else(|| PyValueError::new_err("transport frame ended unexpectedly"))
-    }
-
-    /// Reads an exactly `N`-byte receive-buffer field at `offset`.
-    ///
-    /// Returns `ValueError` for missing bytes.
-    ///
-    /// # Arguments
-    ///
-    /// - `N`: Compile-time field width to read.
-    /// - `offset`: Absolute buffered-stream offset at which the field begins.
-    fn read_fixed<const N: usize>(&self, offset: usize) -> PyResult<[u8; N]> {
-        to_fixed(self.read_slice(offset, N)?)
-    }
-
-    /// Discards consumed bytes and releases oversized capacity when the buffer is fully drained
-    fn compact(&mut self) {
-        if self.offset == 0 {
-            return;
-        }
-        if self.offset == self.buffer.len() {
-            if self.buffer.capacity() > RETAINED_BUFFER_LIMIT {
-                self.buffer = Vec::new();
-            } else {
-                self.buffer.clear();
-            }
-            self.offset = 0;
-            return;
-        }
-        if self.offset >= RETAINED_BUFFER_LIMIT || self.offset >= self.buffer.len() / 2 {
-            self.buffer.drain(..self.offset);
-            self.offset = 0;
-        }
-    }
-}
-
-/// Encodes a four-byte little-endian length prefix and payload, optionally setting quick-ACK bit.
-///
-/// Returns `ValueError` if header-plus-payload length overflows `usize`.
-///
-/// # Arguments
-///
-/// - `payload`: Bytes to follow the four-byte header.
-/// - `payload_length`: Already validated wire length, excluding the header.
-/// - `quick_ack`: Whether to set the intermediate quick-ACK request bit.
-fn encode_length_prefixed(
-    payload: &[u8],
-    payload_length: u32,
-    quick_ack: bool,
-) -> PyResult<Vec<u8>> {
-    let encoded_length = payload_length | if quick_ack { QUICK_ACK_MASK } else { 0 };
-    let total_length = 4_usize
-        .checked_add(payload.len())
-        .ok_or_else(|| PyValueError::new_err("transport frame length overflow"))?;
-    let mut output = vec![0; total_length];
-    output[..4].copy_from_slice(&encoded_length.to_le_bytes());
-    output[4..].copy_from_slice(payload);
-    Ok(output)
 }
 
 /// Determines the embedded MTProto packet length within a padded-intermediate payload.
@@ -776,8 +829,9 @@ mod tests {
             TransportMode::Abridged,
             TransportMode::Intermediate,
             TransportMode::PaddedIntermediate,
+            TransportMode::Full,
         ] {
-            let encoder = FramePump::new(mode, 1024, false).unwrap();
+            let encoder = FrameEncoder::new(mode, 1024);
             let encoded = encoder.encode_packet(&PAYLOAD, false).unwrap();
             for split in 0..=encoded.len() {
                 let mut decoder = FramePump::new(mode, 1024, false).unwrap();
@@ -819,7 +873,7 @@ mod tests {
             TransportMode::Intermediate,
             TransportMode::PaddedIntermediate,
         ] {
-            let encoder = FramePump::new(mode, 1024, false).unwrap();
+            let encoder = FrameEncoder::new(mode, 1024);
             let encoded = encoder.encode_packet(&PAYLOAD, true).unwrap();
             let mut decoder = FramePump::new(mode, 1024, true).unwrap();
             assert_eq!(
@@ -864,7 +918,7 @@ mod tests {
     fn abridged_does_not_peek_for_errors_inside_payload() {
         let mut payload = PAYLOAD;
         payload[..4].copy_from_slice(&(-429_i32).to_le_bytes());
-        let encoder = FramePump::new(TransportMode::Abridged, 1024, false).unwrap();
+        let encoder = FrameEncoder::new(TransportMode::Abridged, 1024);
         let encoded = encoder.encode_packet(&payload, false).unwrap();
         let mut decoder = FramePump::new(TransportMode::Abridged, 1024, false).unwrap();
         assert_eq!(
@@ -877,22 +931,66 @@ mod tests {
     }
 
     #[test]
+    /// Full transport counters wrap independently at the end of the unsigned 32-bit wire range
+    fn full_sequence_wraps_in_both_directions() {
+        let encoder = FrameEncoder::new(TransportMode::Full, 4);
+        encoder.next_sequence.store(u32::MAX, Ordering::Relaxed);
+        let mut decoder = FramePump::new(TransportMode::Full, 4, false).unwrap();
+        decoder.next_sequence = u32::MAX;
+        for sequence in [u32::MAX, 0] {
+            let frame = encoder.encode_packet(b"ping", false).unwrap();
+            assert_eq!(frame[4..8], sequence.to_le_bytes());
+            assert_eq!(
+                decoder.feed_data(&frame).unwrap(),
+                vec![FrameEvent::Payload {
+                    payload: b"ping".to_vec(),
+                    quick_ack_requested: false,
+                }]
+            );
+        }
+        assert_eq!(decoder.next_sequence, 1);
+    }
+
+    #[test]
     /// Ensures declared oversized frame length fails before payload accumulation.
     fn rejects_oversized_frame_at_header() {
+        Python::initialize();
         let mut decoder = FramePump::new(TransportMode::Intermediate, 4, false).unwrap();
         let error = decoder.feed_data(&8_u32.to_le_bytes()).unwrap_err();
         assert!(error.to_string().contains("exceeds configured maximum"));
     }
 
     #[test]
-    /// Ensures a drained oversized receive allocation is dropped rather than retained.
-    fn releases_oversized_receive_buffer_after_drain() {
-        let payload = vec![7; RETAINED_BUFFER_LIMIT + 16];
-        let encoder = FramePump::new(TransportMode::Intermediate, payload.len(), false).unwrap();
+    /// Completing a fragmented packet must not buffer a following coalesced burst
+    fn buffers_only_the_unfinished_frame() {
+        let payload = vec![7; 512 * 1024];
+        let encoder = FrameEncoder::new(TransportMode::Intermediate, payload.len());
         let encoded = encoder.encode_packet(&payload, false).unwrap();
         let mut decoder =
             FramePump::new(TransportMode::Intermediate, payload.len(), false).unwrap();
-        let events = decoder.feed_data(&encoded).unwrap();
+        assert_eq!(decoder.feed_data(&encoded).unwrap().len(), 1);
+        assert_eq!(decoder.buffer.capacity(), 0);
+        let short = encoder.encode_packet(b"ping", false).unwrap();
+        assert!(decoder.feed_data(&short[..1]).unwrap().is_empty());
+        let burst = [&short[1..], encoded.as_slice(), &short[..3]].concat();
+        assert_eq!(decoder.feed_data(&burst).unwrap().len(), 2);
+        assert_eq!(decoder.buffer, &short[..3]);
+        assert!(decoder.buffer.capacity() < payload.len());
+        assert_eq!(decoder.feed_data(&short[3..]).unwrap().len(), 1);
+    }
+
+    #[test]
+    /// Release a large incomplete frame's allocation as soon as the last byte arrives
+    fn releases_oversized_receive_buffer_after_drain() {
+        let payload = vec![7; RETAINED_BUFFER_LIMIT + 16];
+        let encoder = FrameEncoder::new(TransportMode::Intermediate, payload.len());
+        let encoded = encoder.encode_packet(&payload, false).unwrap();
+        let mut decoder =
+            FramePump::new(TransportMode::Intermediate, payload.len(), false).unwrap();
+        let split = encoded.len() - 1;
+        assert!(decoder.feed_data(&encoded[..split]).unwrap().is_empty());
+        assert!(decoder.buffer.capacity() > RETAINED_BUFFER_LIMIT);
+        let events = decoder.feed_data(&encoded[split..]).unwrap();
         assert_eq!(events.len(), 1);
         assert!(decoder.buffer.is_empty());
         assert_eq!(decoder.buffer.capacity(), 0);

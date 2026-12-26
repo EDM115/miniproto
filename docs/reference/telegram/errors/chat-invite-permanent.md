@@ -9,7 +9,7 @@ qualified_name: "400:CHAT_INVITE_PERMANENT"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You can't set an expiration date on permanent invite links.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.editExportedChatInvite`](/reference/telegram/functions/messages/edit-exported-chat-invite/)
+- mapped methods: [`messages.editExportedChatInvite()`](/reference/telegram/functions/messages/edit-exported-chat-invite/)
 
 ## Python error class
 

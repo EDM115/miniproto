@@ -9,7 +9,7 @@ qualified_name: "toncenter.streamingUrl"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "toncenter"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x19887601"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ToncenterStreamingUrl`.
 ## Relationships
 
 - Result family: [`toncenter.StreamingUrl`](/reference/telegram/types/results/toncenter-streaming-url/)
-- Returned by: [`toncenter.getStreamingUrl`](/reference/telegram/functions/toncenter/get-streaming-url/)
+- Returned by: [`toncenter.getStreamingUrl()`](/reference/telegram/functions/toncenter/get-streaming-url/)
 
 [Schema sources](/reference/telegram/#provenance)

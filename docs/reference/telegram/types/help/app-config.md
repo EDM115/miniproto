@@ -9,7 +9,7 @@ qualified_name: "help.appConfig"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xdd18782e"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.HelpAppConfig`.
 
 - Result family: [`help.AppConfig`](/reference/telegram/types/results/help-app-config/)
 - Related constructors: [`help.appConfigNotModified`](/reference/telegram/types/help/app-config-not-modified/)
-- Returned by: [`help.getAppConfig`](/reference/telegram/functions/help/get-app-config/)
+- Returned by: [`help.getAppConfig()`](/reference/telegram/functions/help/get-app-config/)
 
 [Schema sources](/reference/telegram/#provenance)

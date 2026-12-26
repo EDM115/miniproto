@@ -11,18 +11,13 @@ from dataclasses import replace
 from typing import Any, Protocol, runtime_checkable
 
 from miniproto.auth.dc import dc_options_from_raw, select_dc_option
+from miniproto.auth.login import PhoneLogin
 from miniproto.auth.password import compute_check_password
 from miniproto.config import ClientConfig
-from miniproto.errors import (
-    DatacenterMigration,
-    InvalidDatacenter,
-    PasswordRequired,
-    RpcError,
-    SignUpRequired,
-    classify_rpc_error,
-)
+from miniproto.errors import DatacenterMigration, InvalidDatacenter, PasswordRequired, RpcError, classify_rpc_error
 from miniproto.observability import emit_event, get_logger, record_metric
 from miniproto.raw import functions, types
+from miniproto.session.cache import _CachedSessionStorage, _load_without_peers
 from miniproto.session.models import DCOption, PeerCacheEntry, SessionRecord, UpdateState, UserIdentity
 from miniproto.session.storage import SessionStorage
 
@@ -84,41 +79,38 @@ class AuthService:
         """
         started = time.perf_counter()
         try:
-            record = await self._load_record()
-            tokens = _future_auth_tokens(record.metadata)
-            path = "code"
-            try:
-                sent = await self._invoke_auth(
-                    functions.AuthSendCode(
-                        phone_number=phone,
-                        api_id=self.config.api_id,
-                        api_hash=self.config.api_hash,
-                        settings=types.CodeSettings(logout_tokens=tuple(tokens) or None),
-                    )
-                )
-                if isinstance(sent, types.AuthSentCodeSuccess):
-                    authorization = sent.authorization
-                    path = "sent_code_success"
-                elif isinstance(sent, types.AuthSentCode):
-                    code = await _resolve_callback(code_callback)
-                    authorization = await self._invoke_auth(
-                        functions.AuthSignIn(phone_number=phone, phone_code_hash=sent.phone_code_hash, phone_code=code)
-                    )
-                else:
-                    raise RpcError("auth.sendCode returned an unexpected result", request="auth.sendCode")
-            except PasswordRequired:
-                authorization = await self._sign_in_password(password_callback)
-                path = "password"
-            if isinstance(authorization, types.AuthAuthorizationSignUpRequired):
-                raise SignUpRequired("phone number requires sign-up before sign-in")
-            if not isinstance(authorization, types.AuthAuthorization):
-                raise RpcError("auth.signIn returned an unexpected result", request="auth.signIn")
-            await self._persist_authorization(authorization, phone=phone, is_bot=False)
+            login = await self.begin_phone_login(phone)
+            result = await login._with_callbacks(code_callback, password_callback)
         except BaseException as exc:
             _emit_auth_event("auth.sign_in_phone", started, outcome="error", error_type=type(exc).__name__)
             raise
-        _emit_auth_event("auth.sign_in_phone", started, outcome="success", path=path)
-        return authorization
+        _emit_auth_event("auth.sign_in_phone", started, outcome="success")
+        return result
+
+    async def begin_phone_login(
+        self,
+        phone: str,
+        *,
+        active: Callable[[], bool] | None = None,
+        on_complete: Callable[[object], Awaitable[None]] | None = None,
+    ) -> PhoneLogin:
+        """Begin a login with saved future tokens, letting Telegram choose the next challenge.
+
+        Args:
+            phone: Phone number with international country code.
+            active: Optional guard against a superseded login.
+            on_complete: Optional callback receiving the stored Telegram authorization.
+        """
+        login = PhoneLogin(self, phone, active=active, on_complete=on_complete)
+        tokens = _future_auth_tokens((await self._load_record()).metadata)
+        request = functions.AuthSendCode(
+            phone_number=phone,
+            api_id=self.config.api_id,
+            api_hash=self.config.api_hash,
+            settings=types.CodeSettings(logout_tokens=tuple(tokens) or None),
+        )
+        await login._accept(await login._send(request))
+        return login
 
     async def sign_in_bot(self, token: str) -> object:
         """Authorize a bot token and persist the authenticated bot identity.
@@ -194,7 +186,12 @@ class AuthService:
         """
         raw_options = getattr(raw_config, "dc_options", ())
         dc_options = dc_options_from_raw(raw_options if isinstance(raw_options, Iterable) else ())
-        raw_dc_id = getattr(raw_config, "this_dc", None)
+        if not dc_options:
+            raise InvalidDatacenter("help.getConfig returned no data center routes")
+        if getattr(raw_config, "test_mode", self.config.test_mode) != self.config.test_mode:
+            raise InvalidDatacenter("help.getConfig returned routes for the wrong environment")
+        expires = getattr(raw_config, "expires", None)
+        date = getattr(raw_config, "date", None)
 
         def persist(payload: Mapping[str, Any] | None) -> SessionRecord:
             """Merge the fetched DC configuration into the latest stored session record.
@@ -203,9 +200,20 @@ class AuthService:
                 payload: Latest stored session mapping supplied by ``storage.mutate``.
             """
             current = _session_record_from_payload(payload, self.config.dc_id)
-            return replace(current, dc_id=int(raw_dc_id or current.dc_id or self.config.dc_id), dc_options=dc_options)
+            # this_dc identifies the answering server, only a successful migration can move the account
+            select_dc_option(dc_options, current.dc_id or self.config.dc_id, transport=self.config.transport)
+            metadata = dict(current.metadata)
+            if isinstance(expires, int) and isinstance(date, int):
+                metadata["dc_options_expires_at"] = int(time.time()) + max(0, expires - date)
+            for name in ("webfile_dc_id", "tmp_sessions", "force_try_ipv6"):
+                if hasattr(raw_config, name):
+                    metadata[name] = getattr(raw_config, name)
+            return replace(current, dc_options=dc_options, metadata=metadata)
 
-        await self.storage.mutate(persist)
+        if isinstance(self.storage, _CachedSessionStorage):
+            await self.storage._commit_update(persist, preserve_peers=True)
+        else:
+            await self.storage.mutate(persist)
         return dc_options
 
     async def select_current_dc(self) -> DCOption:
@@ -219,7 +227,12 @@ class AuthService:
         dc_id = record.dc_id or self.config.dc_id
         if not record.dc_options:
             raise InvalidDatacenter(f"no DC options stored for dc_id={dc_id}")
-        return select_dc_option(record.dc_options, dc_id)
+        return select_dc_option(
+            record.dc_options,
+            dc_id,
+            prefer_ipv6=bool(record.metadata.get("force_try_ipv6")),
+            transport=self.config.transport,
+        )
 
     async def handle_dc_migration(self, error: DatacenterMigration) -> types.AuthExportedAuthorization | None:
         """Prepare Telegram's requested DC migration without changing the active session.
@@ -255,11 +268,17 @@ class AuthService:
         if password_callback is None:
             raise PasswordRequired("account requires a 2FA password callback")
         password = await _resolve_callback(password_callback)
-        password_state = await self._invoke_auth(functions.AccountGetPassword())
-        if not isinstance(password_state, types.AccountPassword):
-            raise RpcError("account.getPassword returned an unexpected result", request="account.getPassword")
-        check = await asyncio.to_thread(compute_check_password, password, password_state)
-        return await self._invoke_auth(functions.AuthCheckPassword(password=check))
+        for attempt in range(2):
+            password_state = await self._invoke_auth(functions.AccountGetPassword())
+            if not isinstance(password_state, types.AccountPassword):
+                raise RpcError("account.getPassword returned an unexpected result", request="account.getPassword")
+            check = await asyncio.to_thread(compute_check_password, password, password_state)
+            try:
+                return await self._invoke_auth(functions.AuthCheckPassword(password=check))
+            except RpcError as exc:
+                if attempt or exc.message not in {"SRP_ID_INVALID", "SRP_PASSWORD_CHANGED"}:
+                    raise
+        raise AssertionError("unreachable SRP retry")
 
     async def _invoke_auth(self, request: object) -> object:
         """Invoke one authorization request and classify Telegram RPC failures.
@@ -271,7 +290,10 @@ class AuthService:
             result = self._invoke(request)
             return await result if inspect.isawaitable(result) else result
         except RpcError as exc:
-            raise classify_rpc_error(exc) from exc
+            classified = classify_rpc_error(exc)
+            if classified is exc:
+                raise
+            raise classified from exc
 
     async def _persist_authorization(
         self, authorization: types.AuthAuthorization, *, phone: str | None, is_bot: bool
@@ -293,8 +315,10 @@ class AuthService:
                 payload: Latest stored session mapping supplied by ``storage.mutate``.
             """
             record = _session_record_from_payload(payload, self.config.dc_id)
-            peers = _upsert_self_peer(record.peers, user)
-            metadata = dict(record.metadata)
+            # Access hashes, foreign credentials and update cursors belong to one login, even for the same user ID
+            metadata = _login_metadata(record.metadata)
+            if authorization.tmp_sessions is not None:
+                metadata["tmp_sessions"] = authorization.tmp_sessions
             if isinstance(future_auth_token, bytes) and future_auth_token:
                 tokens = [token for token in _future_auth_tokens(metadata) if token != future_auth_token]
                 metadata.pop("future_auth_token", None)
@@ -303,8 +327,8 @@ class AuthService:
                 record,
                 dc_id=record.dc_id or self.config.dc_id,
                 user=user,
-                peers=peers,
-                update_state=record.update_state or UpdateState(),
+                peers=_upsert_self_peer((), user),
+                update_state=UpdateState(),
                 metadata=metadata,
             )
 
@@ -312,7 +336,33 @@ class AuthService:
 
     async def _load_record(self) -> SessionRecord:
         """Load the persisted session as the current structured record."""
-        return _session_record_from_payload(await self.storage.load(), self.config.dc_id)
+        return _session_record_from_payload(await _load_without_peers(self.storage), self.config.dc_id)
+
+
+def _login_metadata(
+    metadata: Mapping[str, Any], *, logged_out: bool = False, future_token: bytes | None = None
+) -> dict[str, Any]:
+    """Keep routes and future login tokens while detaching credentials from the previous account
+
+    Args:
+        metadata: Existing session metadata from the storage transaction.
+        logged_out: Remove the salt for the active key and clock information after logout.
+        future_token: Optional login token to retain among the twenty newest distinct tokens.
+    """
+    retained = dict(metadata)
+    for name in ("dc_auth", "updates", "update_state_bootstrap_required", "session_import_format", "authorized"):
+        retained.pop(name, None)
+    if logged_out:
+        for name in ("auth_key_created_at", "time_offset", "server_salt", "tmp_sessions"):
+            retained.pop(name, None)
+    tokens = _future_auth_tokens(metadata)
+    if future_token:
+        tokens = [token for token in tokens if token != future_token]
+        tokens.append(future_token)
+    retained.pop("future_auth_token", None)
+    if tokens:
+        retained["future_auth_tokens"] = tokens[-20:]
+    return retained
 
 
 def _future_auth_tokens(metadata: Mapping[str, Any]) -> list[bytes]:
@@ -346,6 +396,7 @@ def _identity_from_authorization(
         id=int(user.id),
         access_hash=_optional_int(getattr(user, "access_hash", None)),
         is_bot=bool(getattr(user, "bot", False)) or is_bot,
+        is_premium=bool(getattr(user, "premium", False)),
         username=_optional_str(getattr(user, "username", None)),
         phone=_optional_str(getattr(user, "phone", None)) or phone,
         first_name=_optional_str(getattr(user, "first_name", None)),

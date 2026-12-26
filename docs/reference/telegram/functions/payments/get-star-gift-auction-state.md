@@ -1,6 +1,6 @@
 ---
 title: "payments.getStarGiftAuctionState"
-description: "Telegram function payments.getStarGiftAuctionState returning payments.StarGiftAuctionState."
+description: "Telegram function payments.getStarGiftAuctionState() returning payments.StarGiftAuctionState."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "payments.getStarGiftAuctionState"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5c9ff4d6"
 ---

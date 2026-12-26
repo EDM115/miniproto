@@ -9,7 +9,7 @@ qualified_name: "400:MESSAGE_REQUIRED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ A non-empty list of IDs must be passed to `id`.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.report`](/reference/telegram/functions/messages/report/)
+- mapped methods: [`messages.report()`](/reference/telegram/functions/messages/report/)
 
 ## Python error class
 

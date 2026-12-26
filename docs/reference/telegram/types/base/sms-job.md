@@ -9,7 +9,7 @@ qualified_name: "smsJob"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe6a1eeb8"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.SmsJob`.
 ## Relationships
 
 - Result family: [`SmsJob`](/reference/telegram/types/results/sms-job/)
-- Returned by: [`smsjobs.getSmsJob`](/reference/telegram/functions/smsjobs/get-sms-job/)
+- Returned by: [`smsjobs.getSmsJob()`](/reference/telegram/functions/smsjobs/get-sms-job/)
 
 [Schema sources](/reference/telegram/#provenance)

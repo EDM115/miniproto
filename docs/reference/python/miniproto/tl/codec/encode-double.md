@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.encode_double"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L176"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L284"
 aliases: ["miniproto.tl.encode_double"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.encode_double`
+## `miniproto.tl.codec.encode_double()`
 
 ```python
 encode_double(value: float) -> bytes

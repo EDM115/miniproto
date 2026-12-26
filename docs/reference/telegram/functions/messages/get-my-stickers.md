@@ -1,6 +1,6 @@
 ---
 title: "messages.getMyStickers"
-description: "Telegram function messages.getMyStickers returning messages.MyStickers."
+description: "Telegram function messages.getMyStickers() returning messages.MyStickers."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getMyStickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xd0b5e1fc"
 ---

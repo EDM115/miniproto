@@ -1,6 +1,6 @@
 ---
 title: "auth.exportLoginToken"
-description: "Telegram function auth.exportLoginToken returning auth.LoginToken."
+description: "Telegram function auth.exportLoginToken() returning auth.LoginToken."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "auth.exportLoginToken"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb7e085fe"
 ---
@@ -65,7 +65,7 @@ Known selected constructors: [`auth.loginToken`](/reference/telegram/types/auth/
 
 ## Related methods
 
-[`auth.importLoginToken`](/reference/telegram/functions/auth/import-login-token/)
+[`auth.importLoginToken()`](/reference/telegram/functions/auth/import-login-token/)
 
 ## Availability evidence
 

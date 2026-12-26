@@ -9,7 +9,7 @@ qualified_name: "dialogFilterChatlist"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x96537bd7"
 ---
@@ -63,6 +63,6 @@ Public access: `miniproto.raw.types.DialogFilterChatlist`.
 
 - Result family: [`DialogFilter`](/reference/telegram/types/results/dialog-filter/)
 - Related constructors: [`dialogFilter`](/reference/telegram/types/base/dialog-filter/), [`dialogFilterDefault`](/reference/telegram/types/base/dialog-filter-default/)
-- Accepted by: [`messages.updateDialogFilter`](/reference/telegram/functions/messages/update-dialog-filter/), [`chatlists.exportedChatlistInvite`](/reference/telegram/types/chatlists/exported-chatlist-invite/), [`dialogFilterSuggested`](/reference/telegram/types/base/dialog-filter-suggested/), [`messages.dialogFilters`](/reference/telegram/types/messages/dialog-filters/), [`updateDialogFilter`](/reference/telegram/types/base/update-dialog-filter/)
+- Accepted by: [`messages.updateDialogFilter()`](/reference/telegram/functions/messages/update-dialog-filter/), [`chatlists.exportedChatlistInvite`](/reference/telegram/types/chatlists/exported-chatlist-invite/), [`dialogFilterSuggested`](/reference/telegram/types/base/dialog-filter-suggested/), [`messages.dialogFilters`](/reference/telegram/types/messages/dialog-filters/), [`updateDialogFilter`](/reference/telegram/types/base/update-dialog-filter/)
 
 [Schema sources](/reference/telegram/#provenance)

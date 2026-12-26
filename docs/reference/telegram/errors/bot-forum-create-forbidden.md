@@ -9,7 +9,7 @@ qualified_name: "403:BOT_FORUM_CREATE_FORBIDDEN"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Since the bot's user.bot_forum_can_manage_topics flag is **not** set, the user c
 
 - code: 403
 - parameterized: no
-- mapped methods: [`messages.createForumTopic`](/reference/telegram/functions/messages/create-forum-topic/)
+- mapped methods: [`messages.createForumTopic()`](/reference/telegram/functions/messages/create-forum-topic/)
 
 ## Python error class
 

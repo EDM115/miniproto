@@ -54,6 +54,9 @@ Project-URL: Security, https://github.com/EDM115/miniproto/security/policy
 Requires-Dist: cryptography==50.0.0
 Requires-Dist: uvloop==0.22.1; sys_platform == 'linux' or sys_platform == 'darwin'
 Requires-Dist: winloop==0.6.3; sys_platform == 'win32'
+Provides-Extra: web
+Requires-Dist: h11~=0.16.0; extra == 'web'
+Requires-Dist: wsproto~=1.3.2; extra == 'web'
 
 miniproto
 """
@@ -289,6 +292,7 @@ def test_wheel_inspection_requires_python_sources_and_native_extension_without_p
     assert result["pth_files"] == []
     assert result["console_scripts"] == []
     assert result["metadata"]["runtime_dependencies"] == ["cryptography", "uvloop", "winloop"]
+    assert result["metadata"]["extras"] == ["web"]
 
     bad = tmp_path / "bad.whl"
     _write_release_wheel(bad, extra_files={"miniproto.pth": "C:/checkout/src"})
@@ -328,7 +332,15 @@ def test_wheel_inspection_rejects_incomplete_release_metadata_with_complete_publ
 
 
 @pytest.mark.parametrize(
-    "header", ["Provides-Extra: docs", "Requires-Dist: griffe; extra=='docs'", "Requires-Dist: poethepoet"]
+    "header",
+    [
+        "Provides-Extra: docs",
+        "Requires-Dist: griffe; extra=='docs'",
+        "Requires-Dist: poethepoet",
+        "Requires-Dist: h11",
+        "Requires-Dist: griffe; extra=='web'",
+        "Requires-Dist: wsproto; extra=='web' or sys_platform=='darwin'",
+    ],
 )
 def test_wheel_inspection_rejects_development_requirements(tmp_path: Path, header: str) -> None:
     wheel = tmp_path / "candidate.whl"
@@ -352,7 +364,7 @@ def test_wheel_inspection_requires_python_315_classifier(tmp_path: Path) -> None
     [
         ("darwin", "x86_64", False),
         ("darwin", "arm64", True),
-        ("win32", "ARM64", False),
+        ("win32", "ARM64", True),
         ("win32", "AMD64", True),
         ("linux", "x86_64", True),
     ],
@@ -414,7 +426,7 @@ def test_artifact_inspection_rejects_forbidden_sdist_residue(tmp_path: Path) -> 
         inspect_artifacts(tmp_path)
 
 
-def test_clean_import_verifies_wheel_and_sdist_in_separate_environments(
+def test_clean_import_verifies_wheel_sdist_and_web_extra_in_separate_environments(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     artifacts = tmp_path / "artifacts"
@@ -438,7 +450,12 @@ def test_clean_import_verifies_wheel_and_sdist_in_separate_environments(
     venv_commands = [command for command in calls if command[:2] == ("uv", "venv")]
     install_commands = [command for command in calls if command[:3] == ("uv", "pip", "install")]
     smoke_commands = [command for command in calls if "-I" in command]
-    assert len(venv_commands) == 2
-    assert len({command[-1] for command in venv_commands}) == 2
-    assert {Path(command[-1]).name for command in install_commands} == {wheel.name, sdist.name}
-    assert len(smoke_commands) == 2
+    assert len(venv_commands) == 3
+    assert len({command[-1] for command in venv_commands}) == 3
+    assert {command[-1] for command in install_commands} == {
+        str(wheel.resolve()),
+        str(sdist.resolve()),
+        f"miniproto[web] @ {wheel.resolve().as_uri()}",
+    }
+    assert len(smoke_commands) == 3
+    assert {command[0] for command in smoke_commands} == {command[4] for command in install_commands}

@@ -9,7 +9,7 @@ qualified_name: "406:PAYMENT_UNSUPPORTED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ A detailed description of the error will be received separately as described [he
 
 - code: 406
 - parameterized: no
-- mapped methods: [`messages.forwardMessages`](/reference/telegram/functions/messages/forward-messages/), [`messages.sendMessage`](/reference/telegram/functions/messages/send-message/)
+- mapped methods: [`messages.forwardMessages()`](/reference/telegram/functions/messages/forward-messages/), [`messages.sendMessage()`](/reference/telegram/functions/messages/send-message/)
 
 ## Python error class
 

@@ -405,6 +405,7 @@ def generate_rust_pages(
                 qualified_name=title,
                 item=item,
                 children=children.get(item_id, ()),
+                index=index,
                 qualified_names=qualified_names,
                 rendered_markdown=rendered_markdown[item_id],
                 source_path=source_path,
@@ -863,6 +864,7 @@ def _module_body(
     qualified_name: str,
     item: Mapping[str, Any],
     children: Sequence[str],
+    index: Mapping[str, Mapping[str, Any]],
     qualified_names: Mapping[str, str],
     rendered_markdown: str,
     source_path: str,
@@ -875,6 +877,7 @@ def _module_body(
         qualified_name: Stable Rust module identity.
         item: Rustdoc module record providing visibility metadata.
         children: Selected direct child identifiers linked from this index.
+        index: Rustdoc records used to distinguish callable items from types.
         qualified_names: Stable Rust names for each selected child.
         rendered_markdown: Complete cargo-docs-md module body before unpublished-link filtering.
         source_path: Repository-relative module source path.
@@ -890,7 +893,8 @@ def _module_body(
     )
     filtered_markdown = _filter_unpublished_module_links(markdown, published_child_slugs=published_child_slugs)
     item_links = "\n".join(
-        f"- [`{qualified_names[child]}`](./{_slug(qualified_names[child].rsplit('::', 1)[-1])}/)" for child in children
+        f"- [`{qualified_names[child]}{'()' if _function(index[child]) is not None else ''}`](./{_slug(qualified_names[child].rsplit('::', 1)[-1])}/)"
+        for child in children
     )
     if not item_links:
         item_links = "- No selected public or PyO3-visible items are defined directly in this module."
@@ -915,6 +919,10 @@ def _normalize_cargo_headings(markdown: str) -> str:
     sections = markdown.strip().split("```")
     for index in range(0, len(sections), 2):
         prose = re.sub(r"(?m)^# (?:Module|Crate) `[^`]+`\s*\n", "", sections[index])
+        if index + 1 < len(sections) and re.match(
+            r"rust\s+(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s", sections[index + 1]
+        ):
+            prose = re.sub(r"(?m)^(#+ `[\w:]+)`(\s*)\Z", r"\1()`\2", prose)
         sections[index] = re.sub(r"(?m)^# ", "#### ", prose)
     return "```".join(sections).strip()
 
@@ -1046,7 +1054,8 @@ def _file_index_pages(
         kind_summary = ", ".join(f"{count} {kind}" for kind, count in sorted(kind_counts.items()))
         lines = ["## Documented declarations", ""]
         for item_id in ordered_ids:
-            lines.append(f"- `{qualified_names[item_id]}` — `{_item_kind(index[item_id])}`")
+            suffix = "()" if _function(index[item_id]) is not None else ""
+            lines.append(f"- `{qualified_names[item_id]}{suffix}` — `{_item_kind(index[item_id])}`")
         pages.append(
             ReferencePage(
                 path=f"rust/{_slug(crate)}/files/{_slug(source_path.removesuffix('.rs').replace('/', '-'))}.md",

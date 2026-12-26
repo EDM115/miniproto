@@ -9,7 +9,7 @@ qualified_name: "400:AICOMPOSE_FLOOD_PREMIUM"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You've reached the daily limit of AI text transformations, upgrade to [Telegram 
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.composeMessageWithAI`](/reference/telegram/functions/messages/compose-message-with-ai/)
+- mapped methods: [`messages.composeMessageWithAI()`](/reference/telegram/functions/messages/compose-message-with-ai/)
 
 ## Python error class
 

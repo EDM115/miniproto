@@ -9,7 +9,7 @@ qualified_name: "400:ENCRYPTION_ID_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The provided secret chat ID is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.discardEncryption`](/reference/telegram/functions/messages/discard-encryption/), [`messages.sendEncryptedService`](/reference/telegram/functions/messages/send-encrypted-service/)
+- mapped methods: [`messages.discardEncryption()`](/reference/telegram/functions/messages/discard-encryption/), [`messages.sendEncryptedService()`](/reference/telegram/functions/messages/send-encrypted-service/)
 
 ## Python error class
 

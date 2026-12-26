@@ -9,7 +9,7 @@ qualified_name: "inputPasskeyCredentialPublicKey"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3c27b78f"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.InputPasskeyCredentialPublicKey`.
 ## Relationships
 
 - Result family: [`InputPasskeyCredential`](/reference/telegram/types/results/input-passkey-credential/)
-- Accepted by: [`account.registerPasskey`](/reference/telegram/functions/account/register-passkey/), [`auth.finishPasskeyLogin`](/reference/telegram/functions/auth/finish-passkey-login/)
+- Accepted by: [`account.registerPasskey()`](/reference/telegram/functions/account/register-passkey/), [`auth.finishPasskeyLogin()`](/reference/telegram/functions/auth/finish-passkey-login/)
 
 [Schema sources](/reference/telegram/#provenance)

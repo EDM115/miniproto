@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.server_salt"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L897"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L1022"
 aliases: ["miniproto.auth.server_salt"]
 module: "miniproto.auth.key_exchange"
 ---
 
-## `miniproto.auth.key_exchange.server_salt`
+## `miniproto.auth.key_exchange.server_salt()`
 
 ```python
 server_salt(new_nonce: int, server_nonce: int) -> int

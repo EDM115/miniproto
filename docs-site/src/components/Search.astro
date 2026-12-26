@@ -1,7 +1,6 @@
 ---
 import DefaultSearch from '@astrojs/starlight/components/Search.astro';
 ---
-
 <div class="mp-search"><DefaultSearch {...Astro.props} /></div>
 
 <script>
@@ -9,6 +8,13 @@ import DefaultSearch from '@astrojs/starlight/components/Search.astro';
   const dialog = searchRoot?.querySelector<HTMLDialogElement>("dialog");
 
   if (searchRoot && dialog) {
+    // Keep the shortcut visible without duplicating it in the button's name
+    const opener = searchRoot.querySelector<HTMLButtonElement>('[data-open-modal]');
+    const shortcut = opener?.querySelector('kbd');
+    if (opener && shortcut) {
+      const shortcutText = shortcut.textContent?.replace(/\s+/gu,' ').trim();
+      if(shortcutText) opener.setAttribute('aria-label','Search '+shortcutText);
+    }
     const focusInsertedInput = () => {
       const input = searchRoot.querySelector<HTMLInputElement>("input.pagefind-ui__search-input");
       if (!input) return;
@@ -22,8 +28,12 @@ import DefaultSearch from '@astrojs/starlight/components/Search.astro';
 </script>
 
 <style>
-  .mp-search { display: contents; }
-  :global(.mp-search button[data-open-modal]) { border-color: var(--mp-seam-strong); background: var(--mp-surface-raised); }
+  .mp-search { width:clamp(10rem,18vw,17rem); }
+  @media(max-width:70rem) { .mp-search{width:10rem;} }
+  @media(max-width:64rem) { .mp-search {width:2.55rem;} :global(.mp-search button[data-open-modal] :is(kbd,span)){display:none !important;} }
+  @media(min-width:50rem){ :global(.mp-search button[data-open-modal]) { padding-inline:.72rem; color:var(--mp-text-faint); border:1px solid var(--mp-seam); background:var(--mp-surface-raised); border-radius:.6rem; } }
+  :global(.mp-search button[data-open-modal]:hover) { color:var(--sl-color-white);border-color:var(--mp-seam-strong); }
   :global(.mp-search dialog) { border-color: var(--mp-seam-strong); background: var(--mp-surface); }
-  :global(.mp-search #starlight__search) { --pagefind-ui-primary: var(--mp-lime); --pagefind-ui-border: var(--mp-seam-strong); --pagefind-ui-tag: var(--mp-teal-700); }
+  :global(.mp-search #starlight__search) { --pagefind-ui-primary: var(--sl-color-text-accent); --pagefind-ui-border: var(--mp-seam-strong); --pagefind-ui-tag: var(--sl-color-accent-low); }
+  :global(.mp-search input.pagefind-ui__search-input) { font-size: max(1rem, 16px); }
 </style>

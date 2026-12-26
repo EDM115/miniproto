@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.sender.MTProtoSender.request"
 source_path: "src/miniproto/connection/sender.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L364"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L685"
 aliases: ["miniproto.connection.MTProtoSender.request"]
 module: "miniproto.connection.sender"
 ---
 
-## `miniproto.connection.sender.MTProtoSender.request`
+## `miniproto.connection.sender.MTProtoSender.request()`
 
 ```python
 request(body: bytes | object, *, content_related: bool = True, retry_safe: bool = False, request_timeout: float | None = None, quick_ack: bool = False, quick_ack_callback: Callable[[QuickAckReceipt], None] | None = None) -> object
@@ -23,8 +23,7 @@ Send one RPC and await its decoded result with safe retry controls.
 **Parameters:**
 
 - **body** (<code>bytes | object</code>) – Encoded MTProto bytes or a serializable TL request object.
-- **content_related** (<code>bool</code>) – Allocate a content-related sequence number;
-defaults to `True`.
+- **content_related** (<code>bool</code>) – Allocate a content-related sequence number, defaulting to `True`. An API query remains content-related when compressed.
 - **retry_safe** (<code>bool</code>) – Permit automatic resend with a fresh message ID after a
 transport loss; defaults to `False` to avoid duplicating
 unknown-side-effect RPCs.
@@ -43,6 +42,7 @@ ACK. Callback failures are isolated and recorded.
 **Raises:**
 
 - <code>[PendingRpcLimitExceeded](/reference/python/miniproto/errors/pendingrpclimitexceeded/)</code> – If `max_pending_rpcs` capacity is full.
+- <code>ValueError</code> – This message requires a different transport, a different sequence class or the one-way `send` method.
 - <code>TimeoutError</code> – If `request_timeout` expires; its pending aliases
 and quick-ACK registrations are removed.
 - <code>[AmbiguousRpcResult](/reference/python/miniproto/errors/ambiguousrpcresult/)</code> – If an unsafe request loses transport after it may
@@ -57,5 +57,6 @@ removed without cancelling other requests.
 
 Calls may run concurrently. Sending and message ID allocation are
 serialized internally, while futures resolve independently.
+Cancelling or timing out after a send requests that Telegram stop delivering that answer when the current connection is still available. Execution of the method itself may continue.
 
 </details>

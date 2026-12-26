@@ -9,7 +9,7 @@ qualified_name: "400:CHATLINKS_TOO_MUCH"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Too many [business chat links](https://core.telegram.org/api/business#business-c
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.createBusinessChatLink`](/reference/telegram/functions/account/create-business-chat-link/)
+- mapped methods: [`account.createBusinessChatLink()`](/reference/telegram/functions/account/create-business-chat-link/)
 
 ## Python error class
 

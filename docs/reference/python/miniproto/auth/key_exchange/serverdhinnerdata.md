@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.auth.key_exchange.ServerDHInnerData"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L294"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L306"
 aliases: ["miniproto.auth.ServerDHInnerData"]
 module: "miniproto.auth.key_exchange"
 ---
@@ -28,3 +28,8 @@ Decoded plaintext DH parameters, validated separately by the key exchange.
 - **dh_prime** (<code>bytes</code>) – Big-endian 2048-bit Telegram safe-prime modulus.
 - **g_a** (<code>bytes</code>) – Big-endian server DH public value.
 - **server_time** (<code>int</code>) – Server Unix time used to calculate client time offset.
+
+## Public members
+
+- [`deserialize()`](/reference/python/miniproto/auth/key_exchange/serverdhinnerdata/deserialize/) — Decode a complete `server_DH_inner_data` payload.
+- [`serialize()`](/reference/python/miniproto/auth/key_exchange/serverdhinnerdata/serialize/) — Serialize this DH inner payload for protocol fixtures.

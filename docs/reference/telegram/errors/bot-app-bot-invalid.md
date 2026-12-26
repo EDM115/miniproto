@@ -9,7 +9,7 @@ qualified_name: "400:BOT_APP_BOT_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The bot_id passed in the inputBotAppShortName constructor is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.getBotApp`](/reference/telegram/functions/messages/get-bot-app/), [`messages.requestAppWebView`](/reference/telegram/functions/messages/request-app-web-view/)
+- mapped methods: [`messages.getBotApp()`](/reference/telegram/functions/messages/get-bot-app/), [`messages.requestAppWebView()`](/reference/telegram/functions/messages/request-app-web-view/)
 
 ## Python error class
 

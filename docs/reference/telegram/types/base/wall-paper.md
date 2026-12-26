@@ -9,7 +9,7 @@ qualified_name: "wallPaper"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa437c3ed"
 ---
@@ -66,6 +66,6 @@ Public access: `miniproto.raw.types.WallPaper`.
 - Result family: [`WallPaper`](/reference/telegram/types/results/wall-paper/)
 - Related constructors: [`wallPaperNoFile`](/reference/telegram/types/base/wall-paper-no-file/)
 - Accepted by: [`account.wallPapers`](/reference/telegram/types/account/wall-papers/), [`channelAdminLogEventActionChangeWallpaper`](/reference/telegram/types/base/channel-admin-log-event-action-change-wallpaper/), [`channelFull`](/reference/telegram/types/base/channel-full/), [`messageActionSetChatWallPaper`](/reference/telegram/types/base/message-action-set-chat-wall-paper/), [`themeSettings`](/reference/telegram/types/base/theme-settings/), [`updatePeerWallpaper`](/reference/telegram/types/base/update-peer-wallpaper/), [`userFull`](/reference/telegram/types/base/user-full/)
-- Returned by: [`account.getMultiWallPapers`](/reference/telegram/functions/account/get-multi-wall-papers/), [`account.getWallPaper`](/reference/telegram/functions/account/get-wall-paper/), [`account.uploadWallPaper`](/reference/telegram/functions/account/upload-wall-paper/)
+- Returned by: [`account.getMultiWallPapers()`](/reference/telegram/functions/account/get-multi-wall-papers/), [`account.getWallPaper()`](/reference/telegram/functions/account/get-wall-paper/), [`account.uploadWallPaper()`](/reference/telegram/functions/account/upload-wall-paper/)
 
 [Schema sources](/reference/telegram/#provenance)

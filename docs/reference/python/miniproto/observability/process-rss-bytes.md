@@ -12,7 +12,7 @@ aliases: ["miniproto.process_rss_bytes"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.process_rss_bytes`
+## `miniproto.observability.process_rss_bytes()`
 
 ```python
 process_rss_bytes() -> int | None

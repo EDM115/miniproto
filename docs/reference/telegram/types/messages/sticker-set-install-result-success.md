@@ -9,7 +9,7 @@ qualified_name: "messages.stickerSetInstallResultSuccess"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x38641628"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.MessagesStickerSetInstallResultSuccess`.
 
 - Result family: [`messages.StickerSetInstallResult`](/reference/telegram/types/results/messages-sticker-set-install-result/)
 - Related constructors: [`messages.stickerSetInstallResultArchive`](/reference/telegram/types/messages/sticker-set-install-result-archive/)
-- Returned by: [`messages.installStickerSet`](/reference/telegram/functions/messages/install-sticker-set/)
+- Returned by: [`messages.installStickerSet()`](/reference/telegram/functions/messages/install-sticker-set/)
 
 [Schema sources](/reference/telegram/#provenance)

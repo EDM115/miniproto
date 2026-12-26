@@ -9,7 +9,7 @@ qualified_name: "messages.messageViews"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb6c4f543"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesMessageViews`.
 ## Relationships
 
 - Result family: [`messages.MessageViews`](/reference/telegram/types/results/messages-message-views/)
-- Returned by: [`messages.getMessagesViews`](/reference/telegram/functions/messages/get-messages-views/)
+- Returned by: [`messages.getMessagesViews()`](/reference/telegram/functions/messages/get-messages-views/)
 
 [Schema sources](/reference/telegram/#provenance)

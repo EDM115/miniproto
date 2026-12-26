@@ -9,7 +9,7 @@ qualified_name: "exportedContactToken"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x41bf109b"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ExportedContactToken`.
 ## Relationships
 
 - Result family: [`ExportedContactToken`](/reference/telegram/types/results/exported-contact-token/)
-- Returned by: [`contacts.exportContactToken`](/reference/telegram/functions/contacts/export-contact-token/)
+- Returned by: [`contacts.exportContactToken()`](/reference/telegram/functions/contacts/export-contact-token/)
 
 [Schema sources](/reference/telegram/#provenance)

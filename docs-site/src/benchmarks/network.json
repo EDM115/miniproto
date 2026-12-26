@@ -1,0 +1,174 @@
+{
+  "local": {
+    "calls1": {
+      "miniproto": 11304,
+      "pyroblack": 3314,
+      "telethon": 7755,
+      "auragram": 19175,
+      "mtcute": 16007,
+      "grammers": 26192
+    },
+    "time1": {
+      "miniproto": 0.088,
+      "pyroblack": 0.302,
+      "telethon": 0.129,
+      "auragram": 0.052,
+      "mtcute": 0.062,
+      "grammers": 0.038
+    },
+    "cpu1": {
+      "miniproto": 50.7,
+      "pyroblack": 237.3,
+      "telethon": 63.7,
+      "auragram": 19.0,
+      "mtcute": 50.0,
+      "grammers": 12.3
+    },
+    "calls16": {
+      "miniproto": 51801,
+      "pyroblack": 4860,
+      "telethon": 20317,
+      "auragram": 108980,
+      "mtcute": 49103
+    },
+    "cpu16": {
+      "miniproto": 19.1,
+      "pyroblack": 205.1,
+      "telethon": 37.5,
+      "auragram": 8.4,
+      "mtcute": 29.6
+    },
+    "download1": {
+      "miniproto": 424.82,
+      "pyroblack": 90.14,
+      "telethon": 52.84,
+      "auragram": 270.11,
+      "mtcute": 165.04,
+      "grammers": 377.42
+    },
+    "cpudownload1": {
+      "miniproto": 1.31,
+      "pyroblack": 10.19,
+      "telethon": 18.11,
+      "auragram": 2.7,
+      "mtcute": 6.42,
+      "grammers": 1.64
+    },
+    "upload1": {
+      "miniproto": 427.8,
+      "pyroblack": 90.78,
+      "telethon": 32.1,
+      "auragram": 268.63,
+      "mtcute": 157.89,
+      "grammers": 64.91
+    },
+    "cpuupload1": {
+      "miniproto": 1.19,
+      "pyroblack": 10.02,
+      "telethon": 30.51,
+      "auragram": 2.65,
+      "mtcute": 7.14,
+      "grammers": 14.5
+    }
+  },
+  "delayed": {
+    "calls1": {
+      "miniproto": 19,
+      "pyroblack": 19,
+      "telethon": 19,
+      "auragram": 19,
+      "mtcute": 19,
+      "grammers": 19
+    },
+    "time1": {
+      "miniproto": 52.448,
+      "pyroblack": 52.718,
+      "telethon": 52.352,
+      "auragram": 52.26,
+      "mtcute": 52.617,
+      "grammers": 52.198
+    },
+    "cpu1": {
+      "miniproto": 276.7,
+      "pyroblack": 702.6,
+      "telethon": 329.2,
+      "auragram": 71.5,
+      "mtcute": 705.2,
+      "grammers": 62.7
+    },
+    "calls16": {
+      "miniproto": 306,
+      "pyroblack": 301,
+      "telethon": 303,
+      "auragram": 306,
+      "mtcute": 303
+    },
+    "cpu16": {
+      "miniproto": 69.6,
+      "pyroblack": 402.1,
+      "telethon": 96.0,
+      "auragram": 21.6,
+      "mtcute": 166.1
+    },
+    "download1": {
+      "miniproto": 9.18,
+      "pyroblack": 8.19,
+      "telethon": 7.65,
+      "auragram": 8.97,
+      "mtcute": 8.57,
+      "grammers": 9.14
+    },
+    "cpudownload1": {
+      "miniproto": 2.8,
+      "pyroblack": 16.43,
+      "telethon": 24.99,
+      "auragram": 5.2,
+      "mtcute": 12.61,
+      "grammers": 2.87
+    },
+    "download4": {
+      "miniproto": 36.26,
+      "pyroblack": 32.83,
+      "telethon": 30.79,
+      "auragram": 31.73,
+      "mtcute": 35.59
+    },
+    "cpudownload4": {
+      "miniproto": 2.18,
+      "pyroblack": 13.47,
+      "telethon": 18.08,
+      "auragram": 4.27,
+      "mtcute": 8.45
+    },
+    "upload1": {
+      "miniproto": 9.18,
+      "pyroblack": 8.36,
+      "telethon": 7.35,
+      "auragram": 8.91,
+      "mtcute": 8.54,
+      "grammers": 7.98
+    },
+    "cpuupload1": {
+      "miniproto": 2.6,
+      "pyroblack": 13.8,
+      "telethon": 31.26,
+      "auragram": 5.92,
+      "mtcute": 14.96,
+      "grammers": 19.56
+    },
+    "upload4": {
+      "miniproto": 36.52,
+      "pyroblack": 33.25,
+      "telethon": 28.21,
+      "auragram": 36.13,
+      "mtcute": 35.47
+    },
+    "cpuupload4": {
+      "miniproto": 2.16,
+      "pyroblack": 13.17,
+      "telethon": 30.39,
+      "auragram": 3.9,
+      "mtcute": 8.57
+    }
+  }
+}

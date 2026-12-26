@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.build_sender_from_session"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L544"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L577"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.build_sender_from_session`
+## `miniproto.invoke.build_sender_from_session()`
 
 ```python
 build_sender_from_session(config: ClientConfig, storage: SessionStorage, factory: SenderFactory | None = None, *, fresh_session_id: bool = False, server_salt_override: int | None = None, on_salt_change: Callable[[int], None] | None = None, dc_id_override: int | None = None, auth_key_override: bytes | None = None, allow_media_only: bool = False, require_cdn: bool = False) -> RawSender

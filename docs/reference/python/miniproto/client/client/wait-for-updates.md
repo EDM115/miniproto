@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.wait_for_updates"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L1901"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L2652"
 aliases: ["miniproto.Client.wait_for_updates"]
 module: "miniproto.client"
 ---
 
-## `miniproto.client.Client.wait_for_updates`
+## `miniproto.client.Client.wait_for_updates()`
 
 ```python
 wait_for_updates() -> None

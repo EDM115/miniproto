@@ -9,7 +9,7 @@ qualified_name: "channels.channelParticipantsNotModified"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "channels"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf0173fe9"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ChannelsChannelParticipantsNotModified`.
 
 - Result family: [`channels.ChannelParticipants`](/reference/telegram/types/results/channels-channel-participants/)
 - Related constructors: [`channels.channelParticipants`](/reference/telegram/types/channels/channel-participants/)
-- Returned by: [`channels.getParticipants`](/reference/telegram/functions/channels/get-participants/)
+- Returned by: [`channels.getParticipants()`](/reference/telegram/functions/channels/get-participants/)
 
 [Schema sources](/reference/telegram/#provenance)

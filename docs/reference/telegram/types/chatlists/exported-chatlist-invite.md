@@ -9,7 +9,7 @@ qualified_name: "chatlists.exportedChatlistInvite"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "chatlists"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x10e6e3a6"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ChatlistsExportedChatlistInvite`.
 ## Relationships
 
 - Result family: [`chatlists.ExportedChatlistInvite`](/reference/telegram/types/results/chatlists-exported-chatlist-invite/)
-- Returned by: [`chatlists.exportChatlistInvite`](/reference/telegram/functions/chatlists/export-chatlist-invite/)
+- Returned by: [`chatlists.exportChatlistInvite()`](/reference/telegram/functions/chatlists/export-chatlist-invite/)
 
 [Schema sources](/reference/telegram/#provenance)

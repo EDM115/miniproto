@@ -1,6 +1,6 @@
 ---
 title: "langpack.getStrings"
-description: "Telegram function langpack.getStrings returning Vector<LangPackString>."
+description: "Telegram function langpack.getStrings() returning Vector<LangPackString>."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "langpack.getStrings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "langpack"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xefea3803"
 ---

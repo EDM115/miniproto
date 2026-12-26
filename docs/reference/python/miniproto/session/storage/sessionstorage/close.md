@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.storage.SessionStorage.close"
 source_path: "src/miniproto/session/storage.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L114"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L142"
 aliases: ["miniproto.SessionStorage.close","miniproto.session.SessionStorage.close"]
 module: "miniproto.session.storage"
 ---
 
-## `miniproto.session.storage.SessionStorage.close`
+## `miniproto.session.storage.SessionStorage.close()`
 
 ```python
 close() -> None

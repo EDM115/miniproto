@@ -74,6 +74,7 @@ def test_python_reference_resolves_public_reexports_to_canonical_pages(tmp_path:
     assert set(by_name) == {"fixture", "fixture.api.Widget", "fixture.api.Widget.activate"}
     widget = by_name["fixture.api.Widget"]
     method = by_name["fixture.api.Widget.activate"]
+    assert method.route in widget.body
     assert widget.path == "python/fixture/api/widget.md"
     assert widget.aliases == ("fixture.ExportedWidget", "fixture.PublicWidget", "fixture.bridge.Widget")
     assert method.aliases == (

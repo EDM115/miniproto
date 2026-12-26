@@ -20,7 +20,7 @@ Plain native strings, Telethon strings and Pyrogram strings are bearer encodings
 they are validated for shape and may carry a checksum, but do not authenticate a
 holder or protect their contained authorization key.
 
-## Public objects
+## Types and constants
 
 - [`SessionStringFormat`](./sessionstringformat/) — Public attribute `miniproto.session.strings.SessionStringFormat`.
 - [`NATIVE_SESSION_PREFIX`](./native-session-prefix/) — Public attribute `miniproto.session.strings.NATIVE_SESSION_PREFIX`.
@@ -28,6 +28,12 @@ holder or protect their contained authorization key.
 - [`MAX_SESSION_STRING_CHARS`](./max-session-string-chars/) — Public attribute `miniproto.session.strings.MAX_SESSION_STRING_CHARS`.
 - [`MAX_DC_OPTIONS`](./max-dc-options/) — Public attribute `miniproto.session.strings.MAX_DC_OPTIONS`.
 - [`MAX_PEERS`](./max-peers/) — Public attribute `miniproto.session.strings.MAX_PEERS`.
+
+## Classes
+
 - [`SessionString`](./sessionstring/) — Session contents with a redacted `repr`.
-- [`export_session_string`](./export-session-string/) — Export a typed or decoded session record in a portable bearer format.
-- [`import_session_string`](./import-session-string/) — Import a native, Telethon v1 or Pyrogram string into a validated record.
+
+## Functions
+
+- [`export_session_string()`](./export-session-string/) — Export a typed or decoded session record in a portable bearer format.
+- [`import_session_string()`](./import-session-string/) — Import a native, Telethon v1 or Pyrogram string into a validated record.

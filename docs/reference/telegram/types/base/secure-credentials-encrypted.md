@@ -9,7 +9,7 @@ qualified_name: "secureCredentialsEncrypted"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x33f0ea47"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.SecureCredentialsEncrypted`.
 ## Relationships
 
 - Result family: [`SecureCredentialsEncrypted`](/reference/telegram/types/results/secure-credentials-encrypted/)
-- Accepted by: [`account.acceptAuthorization`](/reference/telegram/functions/account/accept-authorization/), [`messageActionSecureValuesSentMe`](/reference/telegram/types/base/message-action-secure-values-sent-me/)
+- Accepted by: [`account.acceptAuthorization()`](/reference/telegram/functions/account/accept-authorization/), [`messageActionSecureValuesSentMe`](/reference/telegram/types/base/message-action-secure-values-sent-me/)
 
 [Schema sources](/reference/telegram/#provenance)

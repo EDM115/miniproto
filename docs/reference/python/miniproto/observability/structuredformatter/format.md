@@ -12,7 +12,7 @@ aliases: ["miniproto.StructuredFormatter.format"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.StructuredFormatter.format`
+## `miniproto.observability.StructuredFormatter.format()`
 
 ```python
 format(record: logging.LogRecord) -> str

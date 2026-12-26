@@ -9,7 +9,7 @@ qualified_name: "400:START_PARAM_EMPTY"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The start parameter is empty.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.setInlineBotResults`](/reference/telegram/functions/messages/set-inline-bot-results/), [`messages.startBot`](/reference/telegram/functions/messages/start-bot/)
+- mapped methods: [`messages.setInlineBotResults()`](/reference/telegram/functions/messages/set-inline-bot-results/), [`messages.startBot()`](/reference/telegram/functions/messages/start-bot/)
 
 ## Python error class
 

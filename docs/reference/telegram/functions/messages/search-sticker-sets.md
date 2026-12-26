@@ -1,6 +1,6 @@
 ---
 title: "messages.searchStickerSets"
-description: "Telegram function messages.searchStickerSets returning messages.FoundStickerSets."
+description: "Telegram function messages.searchStickerSets() returning messages.FoundStickerSets."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.searchStickerSets"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x35705b8a"
 ---
@@ -70,7 +70,7 @@ Known selected constructors: [`messages.foundStickerSets`](/reference/telegram/t
 
 ## Related methods
 
-[`messages.searchEmojiStickerSets`](/reference/telegram/functions/messages/search-emoji-sticker-sets/)
+[`messages.searchEmojiStickerSets()`](/reference/telegram/functions/messages/search-emoji-sticker-sets/)
 
 ## Availability evidence
 

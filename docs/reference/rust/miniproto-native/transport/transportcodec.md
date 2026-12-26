@@ -7,7 +7,7 @@ language: "rust"
 kind: "struct"
 qualified_name: "miniproto_native::transport::TransportCodec"
 source_path: "rust/miniproto/src/transport.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L149"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L172"
 aliases: ["miniproto._native.TransportCodec"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L149)
+- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L172)
 - Python exposure: `miniproto._native.TransportCodec` (confirmed from adjacent PyO3 attributes)
 
 ### `TransportCodec`
@@ -27,7 +27,7 @@ struct TransportCodec {
 }
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:149-154`*
+*Defined in `rust/miniproto/src/transport.rs:172-177`*
 
 Python-visible incremental TCP framing codec, exported as `miniproto._native.TransportCodec`.
 
@@ -39,7 +39,7 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
 - **`encoder`**: `FrameEncoder`
 
-  Immutable outgoing transport framing parameters.
+  Outgoing framing state, independent of the receive lock
 
 #### Implementations
 
@@ -65,15 +65,13 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
     being interpreted as quick-ACK response frames.
 
-- <span id="transportcodec-encode-packet"></span>`fn encode_packet(&self, payload: &[u8], quick_ack: bool) -> PyResult<Vec<u8>>`
+- <span id="transportcodec-encode-packet"></span>`fn encode_packet<'py>(&self, py: Python<'py>, payload: &[u8], quick_ack: bool) -> PyResult<Bound<'py, PyBytes>>`
 
   Encodes Python `encode_packet(payload, quick_ack=False)` into a single TCP frame.
 
   
 
-  Returns `ValueError` for oversized payloads, invalid abridged alignment, length overflow,
-
-  or operating-system randomness failure in padded mode.
+  Returns `ValueError` for empty, misaligned or oversized payloads, an unsupported quick ACK, length overflow or operating-system randomness failure in padded mode.
 
   
 
@@ -81,11 +79,33 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
   
 
+  - `py`: Attached interpreter used to allocate the contiguous output.
+
   - `payload`: Complete MTProto payload to frame.
 
   - `quick_ack`: Whether to set the outbound quick-ACK request bit where the mode supports it.
 
-- <span id="transportcodec-feed-data"></span>`fn feed_data(&self, data: &[u8]) -> PyResult<Vec<(u8, Vec<u8>, i64, bool)>>`
+- <span id="transportcodec-encode-envelope"></span>`fn encode_envelope<'py>(&self, py: Python<'py>, payload: &[u8], quick_ack: bool) -> PyResult<(Bound<'py, PyBytes>, Bound<'py, PyBytes>)>`
+
+  Return the framing bytes on either side of an immutable payload for a vectored write
+
+  
+
+  Shares all validation and TCP sequence state with `encode_packet`.
+
+  
+
+  # Arguments
+
+  
+
+  - `py`: Attached interpreter used to allocate only the header and trailer.
+
+  - `payload`: Unframed MTProto packet whose bytes will be written between the returned parts.
+
+  - `quick_ack`: Whether to request an early transport acknowledgement.
+
+- <span id="transportcodec-feed-data"></span>`fn feed_data<'py>(&self, py: Python<'py>, data: &[u8]) -> PyResult<Vec<(u8, Bound<'py, pyo3::types::PyBytes>, i64, bool)>>`
 
   Feeds Python `feed_data(data)` and returns tagged native event tuples.
 
@@ -101,17 +121,13 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
   
 
-  - `data`: Newly received TCP bytes to append to this codec's buffered stream.
+  - `py`: Attached interpreter used to copy complete payloads into immutable Python bytes.
 
-- <span id="transportcodec-feed-transport-data"></span>`fn feed_transport_data(&self, py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyAny>>>`
+  - `data`: Newly received TCP bytes, possibly ending mid-frame.
 
-  Feeds compatibility `feed_transport_data(data)` and returns bytes or integer Python events.
+- <span id="transportcodec-feed-transport-data"></span>`fn feed_transport_data<'py>(&self, py: Python<'py>, data: &[u8]) -> PyResult<Vec<Bound<'py, PyAny>>>`
 
-  
-
-  The GIL token is used only for object conversion after native parsing; malformed framing
-
-  returns a Python exception.
+  Feeds client-side `feed_transport_data(data)` and returns bytes or integer Python events
 
   
 
@@ -119,9 +135,9 @@ Python-visible incremental TCP framing codec, exported as `miniproto._native.Tra
 
   
 
-  - `py`: The acquired GIL token used to build Python `bytes` and integer events.
+  - `py`: Attached interpreter used to create each event directly from its validated wire slice.
 
-  - `data`: Newly received TCP bytes to append to this codec's buffered stream.
+  - `data`: Newly received TCP bytes, possibly ending mid-frame.
 
 #### Trait Implementations
 

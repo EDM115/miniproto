@@ -9,7 +9,7 @@ qualified_name: "stories.foundStories"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stories"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe2de7737"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.StoriesFoundStories`.
 ## Relationships
 
 - Result family: [`stories.FoundStories`](/reference/telegram/types/results/stories-found-stories/)
-- Returned by: [`stories.searchPosts`](/reference/telegram/functions/stories/search-posts/)
+- Returned by: [`stories.searchPosts()`](/reference/telegram/functions/stories/search-posts/)
 
 [Schema sources](/reference/telegram/#provenance)

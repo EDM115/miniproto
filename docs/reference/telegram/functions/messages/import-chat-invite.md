@@ -1,6 +1,6 @@
 ---
 title: "messages.importChatInvite"
-description: "Telegram function messages.importChatInvite returning messages.ChatInviteJoinResult."
+description: "Telegram function messages.importChatInvite() returning messages.ChatInviteJoinResult."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.importChatInvite"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xde91436e"
 ---
@@ -76,7 +76,7 @@ Known selected constructors: [`messages.chatInviteJoinResultOk`](/reference/tele
 
 ## Related methods
 
-[`channels.joinChannel`](/reference/telegram/functions/channels/join-channel/)
+[`channels.joinChannel()`](/reference/telegram/functions/channels/join-channel/)
 
 ## Availability evidence
 

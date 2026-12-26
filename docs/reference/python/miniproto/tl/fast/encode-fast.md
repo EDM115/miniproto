@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.fast.encode_fast"
 source_path: "src/miniproto/tl/fast.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/fast.py#L19"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/fast.py#L86"
 module: "miniproto.tl.fast"
 ---
 
-## `miniproto.tl.fast.encode_fast`
+## `miniproto.tl.fast.encode_fast()`
 
 ```python
 encode_fast(constructor_id: int, values: tuple[object, ...], *, boxed: bool = True) -> bytes | None

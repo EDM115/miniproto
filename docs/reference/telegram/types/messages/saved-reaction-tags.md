@@ -9,7 +9,7 @@ qualified_name: "messages.savedReactionTags"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3259950a"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesSavedReactionTags`.
 
 - Result family: [`messages.SavedReactionTags`](/reference/telegram/types/results/messages-saved-reaction-tags/)
 - Related constructors: [`messages.savedReactionTagsNotModified`](/reference/telegram/types/messages/saved-reaction-tags-not-modified/)
-- Returned by: [`messages.getSavedReactionTags`](/reference/telegram/functions/messages/get-saved-reaction-tags/)
+- Returned by: [`messages.getSavedReactionTags()`](/reference/telegram/functions/messages/get-saved-reaction-tags/)
 
 [Schema sources](/reference/telegram/#provenance)

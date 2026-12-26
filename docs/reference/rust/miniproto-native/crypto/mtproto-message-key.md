@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::crypto::mtproto_message_key"
 source_path: "rust/miniproto/src/crypto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L148"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L178"
 aliases: ["miniproto._native.mtproto_message_key"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L148)
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L178)
 - Python exposure: `miniproto._native.mtproto_message_key` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -31,13 +31,13 @@ fn mtproto_message_key(py: _, auth_key: _, plaintext_with_padding: _, client_to_
 - `plaintext_with_padding`: Inner plaintext including padding, with no alignment or padding validation here
 - `client_to_server`: Selects the directional MTProto key offset.
 
-### `mtproto_message_key`
+### `mtproto_message_key()`
 
 ```rust
-fn mtproto_message_key(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, plaintext_with_padding: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<Vec<u8>>
+fn mtproto_message_key(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, plaintext_with_padding: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<[u8; 16]>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:148-163`*
+*Defined in `rust/miniproto/src/crypto.rs:178-193`*
 
 Computes Python `mtproto_message_key` for padded plaintext and one MTProto direction.
 

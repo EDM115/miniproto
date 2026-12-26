@@ -9,7 +9,7 @@ qualified_name: "help.passportConfig"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa098d6af"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.HelpPassportConfig`.
 
 - Result family: [`help.PassportConfig`](/reference/telegram/types/results/help-passport-config/)
 - Related constructors: [`help.passportConfigNotModified`](/reference/telegram/types/help/passport-config-not-modified/)
-- Returned by: [`help.getPassportConfig`](/reference/telegram/functions/help/get-passport-config/)
+- Returned by: [`help.getPassportConfig()`](/reference/telegram/functions/help/get-passport-config/)
 
 [Schema sources](/reference/telegram/#provenance)

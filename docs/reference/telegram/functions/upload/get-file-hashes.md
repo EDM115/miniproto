@@ -1,6 +1,6 @@
 ---
 title: "upload.getFileHashes"
-description: "Telegram function upload.getFileHashes returning Vector<FileHash>."
+description: "Telegram function upload.getFileHashes() returning Vector<FileHash>."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "upload.getFileHashes"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "upload"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9156982a"
 ---
@@ -63,6 +63,6 @@ Known selected constructors: [`fileHash`](/reference/telegram/types/base/file-ha
 
 ## Related methods
 
-[`upload.getCdnFileHashes`](/reference/telegram/functions/upload/get-cdn-file-hashes/), [`upload.getFile`](/reference/telegram/functions/upload/get-file/), [`upload.reuploadCdnFile`](/reference/telegram/functions/upload/reupload-cdn-file/)
+[`upload.getCdnFileHashes()`](/reference/telegram/functions/upload/get-cdn-file-hashes/), [`upload.getFile()`](/reference/telegram/functions/upload/get-file/), [`upload.reuploadCdnFile()`](/reference/telegram/functions/upload/reupload-cdn-file/)
 
 [Schema sources](/reference/telegram/#provenance)

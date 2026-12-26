@@ -9,7 +9,7 @@ qualified_name: "400:CONNECTION_APP_VERSION_EMPTY"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ App version is empty.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`help.getConfig`](/reference/telegram/functions/help/get-config/)
+- mapped methods: [`help.getConfig()`](/reference/telegram/functions/help/get-config/)
 
 ## Python error class
 

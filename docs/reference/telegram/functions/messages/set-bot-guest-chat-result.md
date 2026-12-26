@@ -1,6 +1,6 @@
 ---
 title: "messages.setBotGuestChatResult"
-description: "Telegram function messages.setBotGuestChatResult returning InputBotInlineMessageID."
+description: "Telegram function messages.setBotGuestChatResult() returning InputBotInlineMessageID."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.setBotGuestChatResult"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb8f106e3"
 ---
@@ -64,7 +64,7 @@ Known selected constructors: [`inputBotInlineMessageID`](/reference/telegram/typ
 
 ## Related methods
 
-[`messages.editInlineBotMessage`](/reference/telegram/functions/messages/edit-inline-bot-message/), [`messages.editInlineBotMessageWidgetData`](/reference/telegram/functions/messages/edit-inline-bot-message-widget-data/), [`messages.getInlineGameHighScores`](/reference/telegram/functions/messages/get-inline-game-high-scores/), [`messages.savePreparedInlineMessage`](/reference/telegram/functions/messages/save-prepared-inline-message/), [`messages.sendWebViewResultMessage`](/reference/telegram/functions/messages/send-web-view-result-message/), [`messages.setInlineBotResults`](/reference/telegram/functions/messages/set-inline-bot-results/), [`messages.setInlineGameScore`](/reference/telegram/functions/messages/set-inline-game-score/)
+[`messages.editInlineBotMessage()`](/reference/telegram/functions/messages/edit-inline-bot-message/), [`messages.editInlineBotMessageWidgetData()`](/reference/telegram/functions/messages/edit-inline-bot-message-widget-data/), [`messages.getInlineGameHighScores()`](/reference/telegram/functions/messages/get-inline-game-high-scores/), [`messages.savePreparedInlineMessage()`](/reference/telegram/functions/messages/save-prepared-inline-message/), [`messages.sendWebViewResultMessage()`](/reference/telegram/functions/messages/send-web-view-result-message/), [`messages.setInlineBotResults()`](/reference/telegram/functions/messages/set-inline-bot-results/), [`messages.setInlineGameScore()`](/reference/telegram/functions/messages/set-inline-game-score/)
 
 ## Availability evidence
 

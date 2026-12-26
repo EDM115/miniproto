@@ -9,7 +9,7 @@ qualified_name: "paidReactionPrivacyAnonymous"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x1f0c1ad9"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.PaidReactionPrivacyAnonymous`.
 
 - Result family: [`PaidReactionPrivacy`](/reference/telegram/types/results/paid-reaction-privacy/)
 - Related constructors: [`paidReactionPrivacyDefault`](/reference/telegram/types/base/paid-reaction-privacy-default/), [`paidReactionPrivacyPeer`](/reference/telegram/types/base/paid-reaction-privacy-peer/)
-- Accepted by: [`messages.sendPaidReaction`](/reference/telegram/functions/messages/send-paid-reaction/), [`messages.togglePaidReactionPrivacy`](/reference/telegram/functions/messages/toggle-paid-reaction-privacy/), [`updatePaidReactionPrivacy`](/reference/telegram/types/base/update-paid-reaction-privacy/)
+- Accepted by: [`messages.sendPaidReaction()`](/reference/telegram/functions/messages/send-paid-reaction/), [`messages.togglePaidReactionPrivacy()`](/reference/telegram/functions/messages/toggle-paid-reaction-privacy/), [`updatePaidReactionPrivacy`](/reference/telegram/types/base/update-paid-reaction-privacy/)
 
 [Schema sources](/reference/telegram/#provenance)

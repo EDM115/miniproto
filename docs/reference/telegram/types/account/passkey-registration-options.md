@@ -9,7 +9,7 @@ qualified_name: "account.passkeyRegistrationOptions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe16b5ce1"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.AccountPasskeyRegistrationOptions`.
 ## Relationships
 
 - Result family: [`account.PasskeyRegistrationOptions`](/reference/telegram/types/results/account-passkey-registration-options/)
-- Returned by: [`account.initPasskeyRegistration`](/reference/telegram/functions/account/init-passkey-registration/)
+- Returned by: [`account.initPasskeyRegistration()`](/reference/telegram/functions/account/init-passkey-registration/)
 
 [Schema sources](/reference/telegram/#provenance)

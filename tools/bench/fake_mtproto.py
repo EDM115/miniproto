@@ -31,13 +31,27 @@ from miniproto.auth.key_exchange import (
 from miniproto.config import TransportConfig
 from miniproto.connection.framing import PayloadFrame, TransportErrorFrame
 from miniproto.connection.tcp_abridged import TcpAbridgedTransport
+from miniproto.connection.tcp_full import TcpFullTransport
 from miniproto.connection.tcp_intermediate import TcpIntermediateTransport, TcpPaddedIntermediateTransport
 from miniproto.connection.transport import ConnectionEndpoint
 from miniproto.crypto.native import aes_256_ige_decrypt, sha1_digest, sha256_digest, xor_bytes
 from miniproto.mtproto.codec import (
+    BadMsgNotification,
+    BadServerSalt,
     DecodedEncryptedMessage,
+    FutureSalt,
+    FutureSalts,
+    GetFutureSalts,
     MessageContainer,
+    MessageCopy,
+    MsgDetailedInfo,
     MsgsAck,
+    MsgsAllInfo,
+    MsgsStateInfo,
+    Pong,
+    RpcAnswerUnknown,
+    RpcDropAnswer,
+    RpcResult,
     decode_encrypted_message,
     decode_message_body,
     decode_unencrypted_message,
@@ -49,6 +63,51 @@ from miniproto.mtproto.state import MTProtoState
 from miniproto.tl.codec import decode_bytes, decode_constructor_id, decode_int128, decode_long
 
 FakeHandler = Callable[[DecodedEncryptedMessage], Awaitable[bytes | object | None] | bytes | object | None]
+
+
+def benchmark_service_reply(message: DecodedEncryptedMessage) -> Pong | FutureSalts | RpcResult | None:
+    """Answer periodic housekeeping without weakening exact application request checks in long runs.
+
+    Args:
+        message: A non-content-related request from a benchmark sender.
+    """
+    body = decode_message_body(message.body)
+    if isinstance(body, MsgsAck):
+        return None
+    if isinstance(body, tuple) and body[0] in {"ping", "ping_delay_disconnect"}:
+        return Pong(message.msg_id, body[1])
+    if isinstance(body, GetFutureSalts):
+        now = int(time.time())
+        return FutureSalts(message.msg_id, now, (FutureSalt(now - 1, now + 1800, message.server_salt),))
+    if isinstance(body, RpcDropAnswer):
+        return RpcResult(message.msg_id, RpcAnswerUnknown())
+    raise TypeError(f"unexpected benchmark service message: {type(body).__name__}")
+
+
+def _reply_sequence(state: MTProtoState, response: object) -> int:
+    """Allocate a reply sequence number consistent with its content and nested messages.
+
+    Args:
+        state: Session whose content-related sequence counter advances.
+        response: Encrypted response body, which may contain individually sequenced children.
+    """
+    if isinstance(response, MessageContainer | MessageCopy):
+        children = response.messages if isinstance(response, MessageContainer) else (response.orig_message,)
+        highest = max((item.seq_no for item in children), default=0)
+        state._content_related_count = max(state._content_related_count, (highest + 1) // 2)
+        return state.next_seq_no(content_related=False)
+    service = isinstance(
+        response,
+        BadMsgNotification
+        | BadServerSalt
+        | FutureSalts
+        | MsgDetailedInfo
+        | MsgsAck
+        | MsgsAllInfo
+        | MsgsStateInfo
+        | Pong,
+    )
+    return state.next_seq_no(content_related=not service)
 
 
 @dataclass(slots=True)
@@ -211,7 +270,7 @@ class FakeMTProtoServer:
                     if state is None:
                         raise RuntimeError("fake server state missing")
                     msg_id = state.next_msg_id() | 1
-                    seq_no = state.next_seq_no(content_related=True)
+                    seq_no = _reply_sequence(state, response)
                     await transport.send_packet(
                         encode_encrypted_message(
                             self.auth_key,
@@ -269,7 +328,7 @@ class FakeMTProtoServer:
 
 @dataclass(slots=True)
 class FakeAuthMTProtoServer:
-    """Socket fake that performs one real MTProto auth-key exchange, then serves encrypted RPCs.
+    """Socket fake that performs sequential MTProto key exchanges and serves RPCs with the latest key.
 
     The fixture advertises an exponent-one RSA key so tests can reverse Telegram's
     RSA_PAD envelope without embedding a private production/test key. All DH,
@@ -278,11 +337,11 @@ class FakeAuthMTProtoServer:
 
     Args:
         config: Transport framing mode and bounds used by the loopback server.
-        handler: Synchronous or asynchronous response function for encrypted
-            request leaves after the exchange.
+        handler: Response function for encrypted request leaves after the exchange. Returning a ``TransportErrorFrame`` sends its error code and closes the stream.
         host: Loopback bind host; defaults to ``127.0.0.1``.
         rsa_key: Deterministic exponent-one fixture key; it is deliberately not a
             production or secret private key.
+        expected_key_lifetimes: Ordered handshake expectations, using ``None`` for a permanent key and seconds for temporary keys. Defaults to a single permanent exchange.
 
     Attributes:
         config: Loopback transport framing configuration.
@@ -292,6 +351,7 @@ class FakeAuthMTProtoServer:
         auth_key: Derived fixture authorization key after one completed handshake.
         server_salt: Derived fixture salt after one completed handshake.
         auth_handshakes: Number of accepted auth-key exchanges.
+        exchanged_key_ids: Key identifiers in successful handshake order.
         encrypted_connections: Number of encrypted connections after authentication.
         encrypted_requests: Number of encrypted request leaves served.
         acks_received: Nested acknowledgment IDs consumed by the fixture.
@@ -310,9 +370,11 @@ class FakeAuthMTProtoServer:
     handler: FakeHandler
     host: str = "127.0.0.1"
     rsa_key: RSAKey = field(default_factory=lambda: RSAKey(modulus=(1 << 2048) - 159, exponent=1))
+    expected_key_lifetimes: tuple[int | None, ...] = field(default=(None,), kw_only=True)
     auth_key: bytes | None = field(default=None, init=False, repr=False)
     server_salt: int | None = field(default=None, init=False)
     auth_handshakes: int = field(default=0, init=False)
+    exchanged_key_ids: list[bytes] = field(default_factory=list, init=False)
     encrypted_connections: int = field(default=0, init=False)
     encrypted_requests: int = field(default=0, init=False)
     acks_received: list[int] = field(default_factory=list)
@@ -384,13 +446,13 @@ class FakeAuthMTProtoServer:
             await writer.wait_closed()
 
     async def _handle_auth_exchange(self, transport: _ServerTransport, first_packet: bytes) -> None:
-        """Perform the deterministic single auth-key exchange and retain its session state.
+        """Perform the next expected auth-key exchange and retain its session state.
 
         Args:
             transport: Framed local transport carrying this handshake.
             first_packet: Already-read unencrypted ``req_pq_multi`` packet.
         """
-        if self.auth_key is not None:
+        if self.auth_handshakes >= len(self.expected_key_lifetimes):
             raise ValueError("fake auth server received a duplicate auth-key exchange")
         req_pq = decode_unencrypted_message(first_packet)
         constructor_id, offset = decode_constructor_id(req_pq.body, 0)
@@ -442,6 +504,7 @@ class FakeAuthMTProtoServer:
         self.auth_key = pow(g_b, private_a, dh_prime).to_bytes(256, "big")
         self.server_salt = server_salt(new_nonce, server_nonce)
         self._state = MTProtoState(auth_key=self.auth_key, server_salt=self.server_salt, session_id=0x5555666677778888)
+        self.exchanged_key_ids.append(self._state.auth_key_id)
         self.auth_handshakes += 1
         await self._send_unencrypted(
             transport, serialize_dh_gen_ok(nonce, server_nonce, compute_new_nonce_hash(new_nonce, self.auth_key, 1))
@@ -474,8 +537,9 @@ class FakeAuthMTProtoServer:
             raise ValueError("req_DH_params RSA fingerprint mismatch")
         inner = _reverse_exponent_one_rsa_pad(bytes(encrypted_data))
         constructor_id, cursor = decode_constructor_id(inner, 0)
-        if constructor_id != 0xA9F55F95:
-            raise ValueError("fake auth server expected p_q_inner_data_dc")
+        lifetime = self.expected_key_lifetimes[self.auth_handshakes]
+        if constructor_id != (0xA9F55F95 if lifetime is None else 0x56FDDF88):
+            raise ValueError("unexpected permanent or temporary authorization key request")
         _pq, cursor = decode_bytes(inner, cursor)
         _p, cursor = decode_bytes(inner, cursor)
         _q, cursor = decode_bytes(inner, cursor)
@@ -484,6 +548,8 @@ class FakeAuthMTProtoServer:
         new_nonce = int.from_bytes(inner[cursor : cursor + 32], "little")
         if inner_nonce != nonce or inner_server_nonce != server_nonce:
             raise ValueError("p_q_inner_data_dc nonce mismatch")
+        if lifetime is not None and struct.unpack_from("<i", inner, cursor + 36)[0] != lifetime:
+            raise ValueError("temporary key lifetime mismatch")
         return new_nonce
 
     @staticmethod
@@ -539,6 +605,9 @@ class FakeAuthMTProtoServer:
                     response = await response
                 if response is None:
                     continue
+                if isinstance(response, TransportErrorFrame):
+                    await transport.send_packet(struct.pack("<i", response.code))
+                    return
                 state = self._state
                 if state is None:
                     raise RuntimeError("fake auth server state missing")
@@ -548,7 +617,7 @@ class FakeAuthMTProtoServer:
                         incoming.server_salt,
                         incoming.session_id,
                         state.next_msg_id() | 1,
-                        state.next_seq_no(content_related=True),
+                        _reply_sequence(state, response),
                         response,
                         client_to_server=False,
                     )
@@ -641,6 +710,8 @@ class _ServerTransport:
         match config.mode:
             case "tcp_abridged":
                 self._codec = TcpAbridgedTransport(ConnectionEndpoint("127.0.0.1", 1), config, server_side=True)
+            case "tcp_full":
+                self._codec = TcpFullTransport(ConnectionEndpoint("127.0.0.1", 1), config, server_side=True)
             case "tcp_intermediate":
                 self._codec = TcpIntermediateTransport(ConnectionEndpoint("127.0.0.1", 1), config, server_side=True)
             case "tcp_padded_intermediate":

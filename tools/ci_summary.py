@@ -133,6 +133,21 @@ def benchmark_smoke_summary(directory: Path, *, label: str, outcome: str) -> str
         else:
             result = "Report unavailable"
         lines.append(f"| {name} | {result} |")
+    for name in ("delivery", "session-storage"):
+        report = _read_report(directory / f"{name}.json")
+        if not report:
+            lines.append(f"| {name} | Report unavailable |")
+            continue
+        lines.append(f"| {name} | {len(report['failures'])} failure(s) · {len(report['results'])} cases |")
+        for case in report["results"]:
+            if name == "delivery":
+                context = f"peers={case['peers']:,} · messages/op={case['messages_per_operation']}"
+            elif case["name"] == "cursor_commit":
+                context = f"{case['backend']} · {case['cache_state']} · {report['configuration']['peers']:,} peers"
+            else:
+                continue
+            median = _number(case["statistics_ms"]["median"], digits=4)
+            lines.append(f"| `{case['name']}` ({context}) | median {median} ms/op |")
     if scheduler := _read_report(directory / "media-scheduler.json"):
         aggregate = scheduler["aggregate"]
         rate = aggregate.get("permits_per_second")

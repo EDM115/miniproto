@@ -138,13 +138,14 @@ def assemble_download_parts(
     try:
         for part_path in part_paths:
             with part_path.open("rb") as part:
-                while chunk := part.read(4 * MIB):
+                while chunk := part.read(MIB):
                     accepted = output.write(chunk)
                     if accepted != len(chunk):
                         raise RuntimeError(
                             f"destination write at offset {written} expected {len(chunk)} bytes but wrote {accepted}"
                         )
                     written += len(chunk)
+                    del chunk
         if written != expected_size:
             raise RuntimeError(f"assembled download size mismatch: expected {expected_size}, wrote {written}")
         output.flush()

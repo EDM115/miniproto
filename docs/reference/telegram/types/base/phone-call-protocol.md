@@ -9,7 +9,7 @@ qualified_name: "phoneCallProtocol"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xfc878fc8"
 ---
@@ -57,6 +57,6 @@ Public access: `miniproto.raw.types.PhoneCallProtocol`.
 ## Relationships
 
 - Result family: [`PhoneCallProtocol`](/reference/telegram/types/results/phone-call-protocol/)
-- Accepted by: [`phone.acceptCall`](/reference/telegram/functions/phone/accept-call/), [`phone.confirmCall`](/reference/telegram/functions/phone/confirm-call/), [`phone.requestCall`](/reference/telegram/functions/phone/request-call/), [`phoneCall`](/reference/telegram/types/base/phone-call/), [`phoneCallAccepted`](/reference/telegram/types/base/phone-call-accepted/), [`phoneCallRequested`](/reference/telegram/types/base/phone-call-requested/), [`phoneCallWaiting`](/reference/telegram/types/base/phone-call-waiting/)
+- Accepted by: [`phone.acceptCall()`](/reference/telegram/functions/phone/accept-call/), [`phone.confirmCall()`](/reference/telegram/functions/phone/confirm-call/), [`phone.requestCall()`](/reference/telegram/functions/phone/request-call/), [`phoneCall`](/reference/telegram/types/base/phone-call/), [`phoneCallAccepted`](/reference/telegram/types/base/phone-call-accepted/), [`phoneCallRequested`](/reference/telegram/types/base/phone-call-requested/), [`phoneCallWaiting`](/reference/telegram/types/base/phone-call-waiting/)
 
 [Schema sources](/reference/telegram/#provenance)

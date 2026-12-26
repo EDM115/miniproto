@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.bootstrap.telegram_rsa_public_keys"
 source_path: "src/miniproto/auth/bootstrap.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/bootstrap.py#L174"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/bootstrap.py#L186"
 module: "miniproto.auth.bootstrap"
 ---
 
-## `miniproto.auth.bootstrap.telegram_rsa_public_keys`
+## `miniproto.auth.bootstrap.telegram_rsa_public_keys()`
 
 ```python
 telegram_rsa_public_keys(*, test_mode: bool) -> tuple[RSAKey, ...]

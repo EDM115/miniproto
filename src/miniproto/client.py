@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import inspect
 import logging
 import mimetypes
@@ -10,7 +11,7 @@ import os
 import random
 import tempfile
 import time
-from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable, Mapping
+from collections.abc import AsyncGenerator, Awaitable, Callable, Coroutine, Iterable, Mapping
 from contextlib import suppress
 from dataclasses import replace
 from functools import partial
@@ -25,31 +26,39 @@ from miniproto.auth.bootstrap import (
 )
 from miniproto.auth.dc import select_dc_option
 from miniproto.auth.key_exchange import AuthKeyExchange
+from miniproto.auth.login import PhoneLogin
+from miniproto.auth.routes import _DcRoutes
 from miniproto.auth.service import AuthService
-from miniproto.config import ClientConfig
-from miniproto.connection.sender import MTProtoSender, QuickAckReceipt
+from miniproto.auth.temporary import _RejectedPermanentKey, _TemporarySender
+from miniproto.config import ClientConfig, DeviceInfo
+from miniproto.connection.sender import MTProtoSender, QuickAckReceipt, _EnvelopeWorkers
 from miniproto.connection.transport import ConnectionEndpoint, TransportError
 from miniproto.errors import (
     AmbiguousRpcResult,
     AuthKeyNotFound,
     AuthKeyRegenerationRequired,
+    ClientDisconnected,
     DatacenterMigration,
     FloodWait,
     InvalidDatacenter,
+    PasswordRequired,
     ProtocolValidationError,
     RpcError,
     TransportFlood,
     Unauthorized,
     classify_rpc_error,
 )
-from miniproto.file_id import decode_file_id, input_media_from_file_id, is_file_id, media_from_file_id
+from miniproto.file_id import decode_file_id, is_file_id, media_from_file_id
 from miniproto.invoke import (
+    INIT_CONNECTION_ENVELOPES,
     MethodFloodWaitCache,
     QuickAckRawSender,
     RawSender,
     SenderFactory,
+    _innermost_request,
     _sender_fatal_pending,
     _sender_is_usable,
+    _unwrap_query,
     build_sender_from_session,
     clear_invalid_auth_key,
     decode_rpc_response,
@@ -69,6 +78,7 @@ from miniproto.media import (
     DEFAULT_DOWNLOAD_PART_SIZE,
     MAX_DOWNLOAD_CHUNK_SIZE,
     Destination,
+    DownloadRangeCache,
     FileSource,
     MediaDownloadError,
     MediaDownloadResult,
@@ -79,8 +89,8 @@ from miniproto.media import (
 from miniproto.media import download_media as download_media_file
 from miniproto.media import iter_download_media as iter_download_media_file
 from miniproto.media._io import run_io
-from miniproto.media.download import _download_location_identity
-from miniproto.media.lanes import _media_request_weight, _MediaInvokeContext, _MediaSenderPool
+from miniproto.media.download import _download_location_identity, _is_input_web_file_location
+from miniproto.media.lanes import _media_request_weight, _MediaInvokeContext, _MediaRouteChanged, _MediaSenderPool
 from miniproto.media.multi_session import (
     download_session_count,
     finish_staged_download,
@@ -88,13 +98,14 @@ from miniproto.media.multi_session import (
     plan_download_ranges,
     prepare_staging_directory,
 )
+from miniproto.media.references import AsyncFileReferenceRefresher, FileReferenceCache, FileReferenceSource
 from miniproto.media.scheduler import (
     DEFAULT_DOWNLOAD_LARGE_LIMIT,
     DEFAULT_DOWNLOAD_SMALL_LIMIT,
     MediaSchedulerRegistry,
     MediaTransfer,
 )
-from miniproto.media.upload import DEFAULT_UPLOAD_CONCURRENCY
+from miniproto.media.upload import DEFAULT_UPLOAD_CONCURRENCY, _UploadReplay
 from miniproto.messages import (
     make_random_id,
     message_from_send_result,
@@ -105,6 +116,8 @@ from miniproto.messages import (
 from miniproto.mtproto.codec import (
     DEFAULT_GZIP_MAX_OUTPUT_SIZE,
     MAX_GZIP_WRAPPER_DEPTH,
+    DestroyAuthKey,
+    DestroyAuthKeyResult,
     GzipPacked,
     decode_message_body,
 )
@@ -112,18 +125,28 @@ from miniproto.observability import emit_event, get_logger, get_metrics_sink, re
 from miniproto.peers import PeerCache, input_channel_from_peer, input_peer_from_peer
 from miniproto.raw import functions, types
 from miniproto.session.cache import _CachedSessionStorage, _complete_storage_operation
-from miniproto.session.models import AuthKey, SessionRecord
-from miniproto.session.storage import EncryptedSQLiteSessionStorage, SessionPayload, SessionStorage
+from miniproto.session.models import AuthKey, DCOption, SessionRecord
+from miniproto.session.storage import EncryptedSQLiteSessionStorage
 from miniproto.session.strings import SessionString, SessionStringFormat
 from miniproto.session.strings import export_session_string as export_loaded_session_string
 from miniproto.session.strings import import_session_string as parse_session_string
-from miniproto.tl.codec import TLCodecError, decode_object
+from miniproto.tl.codec import TLCodecError, UnknownConstructorError, decode_object
 from miniproto.types import Media, Message, NewMessage, Peer, Update, User
-from miniproto.updates.manager import UpdateHandler, UpdateManager
+from miniproto.updates.manager import UpdateHandler, UpdateManager, filter_logged_out_updates
 
 UpdateT = TypeVar("UpdateT", bound=Update)
 _LOGGER = get_logger("client")
 _SALT_PERSIST_DELAY = 1.0
+_REFERENCE_ERRORS = frozenset(
+    {
+        "FILE_REFERENCE_EMPTY",
+        "FILE_REFERENCE_EXPIRED",
+        "FILE_REFERENCE_INVALID",
+        "FILE_REFERENCE_%d_EMPTY",
+        "FILE_REFERENCE_%d_EXPIRED",
+        "FILE_REFERENCE_%d_INVALID",
+    }
+)
 
 
 async def _complete_migration_cleanup(operation: Awaitable[None], *, primary_error: BaseException | None) -> None:
@@ -207,21 +230,40 @@ class Client:
             if config.session_storage is not None
             else EncryptedSQLiteSessionStorage(config.session_path)
         )
-        self._storage: SessionStorage = _CachedSessionStorage(self._session_storage_backend)
+        self._storage = _CachedSessionStorage(self._session_storage_backend)
         self._updates_enabled = _updates_enabled
         self._bot_token = config.bot_token
         self._connected = False
         self._session_generation = 0
+        self._logged_out = False
+        self._require_temporary_keys = config.perfect_forward_secrecy
+        self._renewal_timer: asyncio.TimerHandle | None = None
+        self._maintenance_tasks: set[asyncio.Task[None]] = set()
+        self._login_update = asyncio.Event()
+        self._login_attempt = 0
+        self._managed_auth_requests: set[int] = set()
         self._connect_lock = asyncio.Lock()
         self._migration_lock = asyncio.Lock()
         self._peer_cache = PeerCache(config, self._storage, self.invoke)
+        self._routes = _DcRoutes(self)
+        self._file_references = FileReferenceCache()
+        self._range_cache: DownloadRangeCache | None = None
         self._update_manager = UpdateManager(config, self._storage, self.invoke)
+        self._update_manager.on_config_change = self._routes.notify
+        self._update_manager.on_business_connection = self._routes.remember_business
+        self._update_manager.on_delivery_report = self._report_delivery
+        self._update_manager.on_raw_update = self._file_references.observe_update
+        self._update_manager._observe_short_sent = self._file_references.observe_short_sent
+        self._update_manager._observe_chats = self._file_references.observe_chats
+        self._update_manager._prepare_message = self._protect_message
         self._sender: RawSender | None = None
         self._sender_factory: SenderFactory | None = None
         self._sender_lock = asyncio.Lock()
         self._media_pools: dict[tuple[str, int], _MediaSenderPool] = {}
         self._media_pools_lock = asyncio.Lock()
+        self._media_workers = _EnvelopeWorkers.for_client(config.media_crypto_workers)
         self._media_schedulers = MediaSchedulerRegistry(
+            budget=config.media_budget,
             download_max_bytes=config.media_download_max_in_flight_bytes_per_dc,
             upload_max_bytes=config.media_upload_max_in_flight_bytes_per_dc,
             download_small_limit=config.media_download_small_queue_limit or DEFAULT_DOWNLOAD_SMALL_LIMIT,
@@ -230,6 +272,8 @@ class Client:
         # Cache each foreign media DC's auth key and server salt
         self._dc_auth_cache: dict[int, tuple[bytes, int]] = {}
         self._dc_auth_lock = asyncio.Lock()
+        self._media_import_locks: dict[int, asyncio.Lock] = {}
+        self._authorized_media_keys: dict[int, bytes] = {}
         self._cdn_senders: dict[int, RawSender] = {}
         self._cdn_auth_cache: dict[int, tuple[bytes, int]] = {}
         self._cdn_sender_lock = asyncio.Lock()
@@ -361,6 +405,10 @@ class Client:
     async def _reset_session_runtime(self) -> None:
         """Drain old account resources before committing a replacement session"""
         self._session_generation += 1
+        self._clear_media_caches()
+        self._require_temporary_keys = self.config.perfect_forward_secrecy
+        self._logged_out = True
+        self._cancel_renewal()
         self._latest_server_salt = None
         self._salt_dirty = False
         salt_task = self._salt_persist_task
@@ -370,6 +418,7 @@ class Client:
             with suppress(asyncio.CancelledError):
                 await salt_task
         results = await asyncio.gather(
+            self._routes.close(),
             self._update_manager._reset_session_state(),
             self._drop_sender(),
             self._close_media_pools(),
@@ -380,6 +429,8 @@ class Client:
         )
         async with self._dc_auth_lock:
             self._dc_auth_cache.clear()
+            self._authorized_media_keys.clear()
+            self._media_import_locks.clear()
         async with self._cdn_sender_lock:
             self._cdn_auth_cache.clear()
         self._app_config_hash = 0
@@ -407,12 +458,21 @@ class Client:
             already_connected = self._connected
             self._connected = True
             try:
+                if not already_connected:
+                    initial = await self._session_without_peers()
+                    self._logged_out = not _has_login(initial)
+                    self._require_temporary_keys = (
+                        self.config.perfect_forward_secrecy or (initial.metadata.get("tmp_sessions") or 0) > 1
+                    )
+                    await self._routes.start()
                 if self._updates_enabled:
                     await self._update_manager.start()
                     if not already_connected:
                         await self._bootstrap_imported_update_state()
             except BaseException:
                 self._connected = False
+                self._cancel_renewal()
+                await self._routes.close()
                 if self._updates_enabled:
                     with suppress(BaseException):
                         await self._update_manager.stop()
@@ -434,7 +494,16 @@ class Client:
         started = time.perf_counter()
         async with self._connect_lock:
             self._connected = False
+            self._session_generation += 1
+            self._clear_media_caches()
             errors: list[BaseException] = []
+            self._login_attempt += 1
+            self._login_update.set()
+            self._cancel_renewal()
+            try:
+                await self._routes.close()
+            except BaseException as exc:
+                errors.append(exc)
             if self._updates_enabled:
                 try:
                     await self._update_manager.stop()
@@ -474,6 +543,8 @@ class Client:
             except BaseException as exc:
                 errors.append(exc)
             try:
+                if self._maintenance_tasks:
+                    await asyncio.gather(*tuple(self._maintenance_tasks), return_exceptions=True)
                 await self._storage.close()
             except BaseException as exc:
                 errors.append(exc)
@@ -482,18 +553,21 @@ class Client:
                 raise errors[0]
         _emit_client_event("client.disconnect", started, outcome="success")
 
+    async def _session_without_peers(self) -> SessionRecord:
+        """Read the login, routing and cursor state without materializing the peer cache"""
+        return load_session_record(await self._storage._load_without_peers(), self.config.dc_id)
+
     async def _bootstrap_imported_update_state(self) -> None:
         """Initialize imported sessions or resume the common update stream for a signed-in account."""
-        payload = await self._storage.load()
-        record = load_session_record(payload, self.config.dc_id)
+        record = await self._session_without_peers()
         if record.metadata.get("update_state_bootstrap_required") is not True:
-            if record.auth_key is not None:
+            if _has_login(record):
                 if record.update_state.pts:
                     self._update_manager._request_difference()
                 elif record.user is not None:
-                    await self._update_manager.sync_state()
+                    await self._update_manager.sync_state(include_entities=False)
             return
-        await self._update_manager.sync_state()
+        await self._update_manager.sync_state(include_entities=False)
 
         def clear_bootstrap_marker(current: Mapping[str, Any] | None) -> SessionRecord:
             """Remove the persisted one-time update-bootstrap marker.
@@ -506,18 +580,288 @@ class Client:
             metadata.pop("update_state_bootstrap_required", None)
             return replace(current_record, metadata=metadata)
 
-        await self._storage.mutate(clear_bootstrap_marker)
+        await self._storage._commit_update(clear_bootstrap_marker, preserve_peers=True)
+        self._logged_out = False
 
     async def is_authorized(self) -> bool:
-        """Return whether local session storage contains an auth key or cached user identity.
+        """Return whether the stored key has a known account login.
 
-        This check makes no Telegram request. An MTProto auth key can exist before account sign-in. Stored state also cannot confirm that Telegram still accepts the authorization.
+        This local check requires both the key and an account identity or a validated imported login. Use ``get_me(refresh=True)`` to check Telegram's current view.
         """
-        state = await self._storage.load()
-        if state is None:
-            return False
-        record = load_session_record(state, self.config.dc_id)
-        return record.auth_key is not None or record.user is not None
+        return _has_login(await self._session_without_peers())
+
+    async def log_out(self) -> None:
+        """End this Telegram authorization and discard login-scoped state, retaining future authentication tokens.
+
+        This operation invalidates the signed-in session. Use ``disconnect`` to close connections while retaining the login.
+        """
+        await self.invoke(functions.AuthLogOut(), retry=False)
+
+    def _background(self, operation: Coroutine[Any, Any, None]) -> None:
+        """Own background connection work through shutdown and observe any failure
+
+        Args:
+            operation: Connection maintenance coroutine owned by the client.
+        """
+        task = asyncio.create_task(operation)
+        self._maintenance_tasks.add(task)
+
+        def finish(completed: asyncio.Task[None]) -> None:
+            """Release the completed task and record only the exception class on failure
+
+            Args:
+                completed: Finished maintenance operation to remove from the active set.
+            """
+            self._maintenance_tasks.discard(completed)
+            if not completed.cancelled() and (error := completed.exception()) is not None:
+                record_metric("client.maintenance_errors", 1, attributes={"error_type": type(error).__name__})
+
+        task.add_done_callback(finish)
+
+    def _cancel_renewal(self) -> None:
+        """Disarm the current key renewal when a sender leaves the client"""
+        if self._renewal_timer is not None:
+            self._renewal_timer.cancel()
+            self._renewal_timer = None
+
+    def _schedule_renewal(self, sender: RawSender) -> None:
+        """Rebind an active main connection before its temporary key expires
+
+        Args:
+            sender: Connection instance associated with this operation.
+        """
+        self._cancel_renewal()
+        if not isinstance(sender, _TemporarySender) or not self._connected:
+            return
+
+        async def renew() -> None:
+            """Allow in-flight RPCs to settle before refreshing the active session and its update stream"""
+            if self._sender is not sender or not self._connected:
+                return
+            if sender.sender_state.pending_count and time.monotonic() < sender.renew_at + 10:
+                self._renewal_timer = asyncio.get_running_loop().call_later(1, begin)
+                return
+            try:
+                await self._ensure_sender()
+                if self._updates_enabled and not self._logged_out:
+                    self._update_manager._request_difference()
+            except (OSError, RpcError):
+                if self._connected and self._sender is None:
+                    self._update_manager._request_difference()
+                raise
+
+        def begin() -> None:
+            """Start renewal on the client loop and retain the task through shutdown"""
+            self._renewal_timer = None
+            self._background(renew())
+
+        self._renewal_timer = asyncio.get_running_loop().call_later(
+            max(0.01, sender.renew_at - time.monotonic()), begin
+        )
+
+    def _clear_media_caches(self) -> None:
+        """Detach this login's caches immediately and drain the implicit cache's producers during shutdown."""
+        self._file_references.clear()
+        cache, self._range_cache = self._range_cache, None
+        if cache is not None:
+            self._background(cache.clear())
+
+    def _login_changed(self, *, signed_in: bool) -> None:
+        """Detach data from the old login before subsequent calls can use those credentials
+
+        Args:
+            signed_in: Whether the transition completed a new login or ended the previous one.
+        """
+        self._session_generation += 1
+        self._clear_media_caches()
+        self._logged_out = not signed_in
+        self._update_manager._invalidate_login()
+        self._routes.reset_business()
+        self._peer_cache._invalidate_login()
+        self._dc_auth_cache.clear()
+        self._authorized_media_keys.clear()
+        self._media_import_locks.clear()
+        self._cdn_auth_cache.clear()
+        self._app_config_hash = 0
+        self._upload_limit_parts_cache = None
+        self._method_flood_wait_cache = MethodFloodWaitCache(self.config.method_flood_cache_size)
+        if not signed_in:
+            self._bot_token = None
+            self._latest_server_salt = None
+            self._salt_dirty = False
+            self._cancel_renewal()
+        elif isinstance(self._sender, MTProtoSender) and not isinstance(self._sender, _TemporarySender):
+            self._sender.on_salt_change = partial(self._on_salt_change, session_generation=self._session_generation)
+        pools, self._media_pools = self._media_pools, {}
+        cdn, self._cdn_senders = self._cdn_senders, {}
+        auxiliaries, self._auxiliary_download_clients = self._auxiliary_download_clients, {}
+        if pools or cdn or auxiliaries:
+            # An authorization rejection may arrive while the current lane owns its own construction lock
+            async def close_old() -> None:
+                """Settle detached connections without blocking the lane that reported invalid authorization"""
+                await asyncio.gather(
+                    *(pool.close() for pool in pools.values()),
+                    *(sender.disconnect() for sender in cdn.values()),
+                    *(client.disconnect() for client in auxiliaries.values()),
+                    return_exceptions=True,
+                )
+
+            self._background(close_old())
+
+    def _report_delivery(self, raw_peer: object, ids: tuple[int, ...]) -> None:
+        """Report requested Gateway delivery without changing read state or delaying application callbacks
+
+        Args:
+            raw_peer: Telegram peer that received the verification messages.
+            ids: Message IDs whose delivery Telegram requested for this peer.
+        """
+        generation = self._session_generation
+
+        async def report() -> None:
+            """Resolve the original peer and send the receipt only while the same account is active"""
+            if isinstance(raw_peer, types.PeerUser):
+                peer = Peer(id=raw_peer.user_id, kind="user")
+            elif isinstance(raw_peer, types.PeerChannel):
+                peer = Peer(id=raw_peer.channel_id, kind="channel")
+            elif isinstance(raw_peer, types.PeerChat):
+                peer = Peer(id=raw_peer.chat_id, kind="chat")
+            else:
+                return
+            if generation != self._session_generation or not self._connected:
+                return
+            target = await self._peer_cache.resolve_input_peer(peer)
+            if generation == self._session_generation and self._connected:
+                await self.invoke(functions.MessagesReportMessagesDelivery(peer=target, id=ids))
+
+        self._background(report())
+
+    async def _login_completed(self, authorization: object) -> None:
+        """Activate a fresh login only after the authorization and identity were persisted
+
+        Args:
+            authorization: Successful Telegram authorization paired with the persisted identity.
+        """
+        self._login_changed(signed_in=True)
+        if isinstance(authorization, types.AuthAuthorization) and (authorization.tmp_sessions or 0) > 1:
+            self._require_temporary_keys = True
+        if self._updates_enabled:
+            await self._update_manager.sync_state(include_entities=False)
+
+    async def begin_phone_login(self, phone: str) -> PhoneLogin:
+        """Start a step-by-step login for an interactive UI or a command-line prompt.
+
+        Args:
+            phone: International phone number including the country code.
+
+        Returns:
+            The active ``PhoneLogin``. Inspect its stage before asking for a code. Telegram may authorize a saved future token immediately, request two-step verification, or require email setup.
+        """
+        await self.connect()
+        await self._ensure_authorization_key()
+        self._login_attempt += 1
+        self._login_update.set()
+        attempt = self._login_attempt
+        generation = self._session_generation
+        service = AuthService(self.config, self._storage, self._invoke_auth_request)
+        return await service.begin_phone_login(
+            phone,
+            active=lambda: (
+                self._connected and self._login_attempt == attempt and self._session_generation == generation
+            ),
+            on_complete=self._login_completed,
+        )
+
+    async def sign_in_qr(
+        self,
+        on_token: Callable[[str, int], Awaitable[None] | None],
+        *,
+        except_ids: Iterable[int] = (),
+        password_callback: Callable[[], Awaitable[str] | str] | None = None,
+        timeout: float | None = None,  # noqa: ASYNC109 - covers the entire login across token rotations
+    ) -> types.AuthAuthorization:
+        """Show rotating login tokens until a signed-in device approves this client.
+
+        Args:
+            on_token: Callable receiving a private ``tg://login`` URL and its expiry in Unix seconds. Display it as a QR code locally. Never log the URL or send it to an external QR service.
+            except_ids: Account IDs that the authorizing device should exclude.
+            password_callback: Optional two-step verification password provider.
+            timeout: Optional overall deadline in seconds, including token refresh and approval.
+
+        Returns:
+            The stored authorization once Telegram confirms the login.
+
+        Raises:
+            TimeoutError: The caller's deadline elapsed.
+            PasswordRequired: Two-step verification is required and no provider was supplied.
+            RpcError: Telegram rejected the operation or returned an unexpected challenge.
+        """
+        if not self._updates_enabled:
+            raise RuntimeError("QR login requires updates")
+        if timeout is not None and (isinstance(timeout, bool) or not 0 < timeout < float("inf")):
+            raise ValueError("QR login timeout must be positive")
+        async with asyncio.timeout(timeout):
+            await self.connect()
+            if await self.is_authorized():
+                raise RuntimeError("QR login requires a signed-out client")
+            await self._ensure_authorization_key()
+            self._login_attempt += 1
+            self._login_update.set()
+            attempt = self._login_attempt
+            service = AuthService(self.config, self._storage, self._invoke_auth_request)
+            export = functions.AuthExportLoginToken(
+                api_id=self.config.api_id, api_hash=self.config.api_hash, except_ids=tuple(except_ids)
+            )
+            while True:
+                self._login_update.clear()
+                if attempt != self._login_attempt or not self._connected:
+                    raise RuntimeError("QR login was superseded or its client was disconnected")
+                try:
+                    reply = await self._invoke_auth_request(export)
+                    visited: set[int] = set()
+                    while isinstance(reply, types.AuthLoginTokenMigrateTo):
+                        if reply.dc_id in visited or len(visited) >= 5:
+                            raise InvalidDatacenter("QR login migration loop")
+                        visited.add(reply.dc_id)
+                        async with self._migration_lock:
+                            if reply.dc_id != await self._current_dc_id():
+                                sender = await self._ensure_sender()
+                                await self._migrate_main_session(sender, DatacenterMigration(reply.dc_id, kind="USER"))
+                                await self._drop_sender(sender)
+                        reply = await self._invoke_auth_request(functions.AuthImportLoginToken(token=reply.token))
+                    if isinstance(reply, types.AuthLoginToken):
+                        encoded = base64.urlsafe_b64encode(reply.token).rstrip(b"=").decode("ascii")
+                        if not encoded:
+                            raise RpcError("Telegram returned an empty login token")
+                        session = await self._session_without_peers()
+                        clock_offset = float(session.metadata.get("time_offset") or 0)
+                        if reply.expires > time.time() + clock_offset:
+                            displayed = on_token(f"tg://login?token={encoded}", reply.expires)
+                            if inspect.isawaitable(displayed):
+                                await displayed
+                            remaining = reply.expires - time.time() - clock_offset
+                            if remaining > 0:
+                                with suppress(TimeoutError):
+                                    await asyncio.wait_for(self._login_update.wait(), timeout=remaining)
+                        else:
+                            await asyncio.sleep(0.1)
+                        continue
+                    if not isinstance(reply, types.AuthLoginTokenSuccess):
+                        raise RpcError("auth.exportLoginToken returned an unexpected result")
+                    authorization = reply.authorization
+                except PasswordRequired:
+                    authorization = await service._sign_in_password(password_callback)
+                except RpcError as exc:
+                    if exc.message == "AUTH_TOKEN_EXPIRED":
+                        await asyncio.sleep(0.1)
+                        continue
+                    raise
+                if not isinstance(authorization, types.AuthAuthorization):
+                    raise RpcError("QR login did not return an authorization")
+                if attempt != self._login_attempt or not self._connected:
+                    raise RuntimeError("QR login is no longer active")
+                await service._persist_authorization(authorization, phone=None, is_bot=False)
+                await self._login_completed(authorization)
+                return authorization
 
     async def sign_in_phone(
         self,
@@ -539,13 +883,9 @@ class Client:
             Callbacks are invoked only by the authorization service; avoid logging their returned credentials.
         """
         started = time.perf_counter()
-        await self.connect()
-        await self._ensure_authorization_key()
         try:
-            result = await AuthService(self.config, self._storage, self._invoke_auth_request).sign_in_phone(
-                phone, code_callback, password_callback
-            )
-            await self._update_manager.sync_state()
+            login = await self.begin_phone_login(phone)
+            result = await login._with_callbacks(code_callback, password_callback)
         except BaseException as exc:
             _emit_client_event(
                 "client.sign_in_phone", started, outcome="error", error_type=type(exc).__name__, dc_id=self.config.dc_id
@@ -567,13 +907,14 @@ class Client:
             The token is retained in memory for auxiliary bot download sessions; callers must keep it secret.
         """
         started = time.perf_counter()
-        self._bot_token = token
+        self._login_attempt += 1
+        self._login_update.set()
         await self.connect()
         await self._ensure_authorization_key()
         try:
             result = await AuthService(self.config, self._storage, self._invoke_auth_request).sign_in_bot(token)
-            if self._updates_enabled:
-                await self._update_manager.sync_state()
+            self._bot_token = token
+            await self._login_completed(result)
         except BaseException as exc:
             _emit_client_event(
                 "client.sign_in_bot", started, outcome="error", error_type=type(exc).__name__, dc_id=self.config.dc_id
@@ -592,11 +933,9 @@ class Client:
             Unauthorized: If no authorized session is available.
         """
         started = time.perf_counter()
-        if not await self.is_authorized():
-            _emit_client_event("client.get_me", started, outcome="error", error_type="Unauthorized", refresh=refresh)
-            raise Unauthorized("get_me requires an authorized session")
         try:
-            user = await self._peer_cache.get_me(refresh=refresh)
+            user = await self._peer_cache.get_me(refresh=refresh, require_auth_key=True)
+            self._logged_out = False
         except BaseException as exc:
             _emit_client_event(
                 "client.get_me", started, outcome="error", error_type=type(exc).__name__, refresh=refresh
@@ -609,7 +948,7 @@ class Client:
         """Resolve a peer object, numeric ID, username, self alias or cached phone number.
 
         Args:
-            peer: Existing peer, signed numeric ID, username or t.me URL, self alias such as ``"me"``, or phone reference beginning with ``+``. Phone lookup requires cached data. Missing numeric IDs trigger a lookup of up to 100 unpinned dialogs.
+            peer: Existing peer, signed numeric ID, username or t.me URL, self alias such as ``"me"``, or phone reference beginning with ``+``. Phone lookup requires cached data. For numeric misses, user accounts look up up to 100 dialogs. Bots require an explicit peer kind or a signed chat ID.
 
         Returns:
             A ``Peer`` identifying the conversation. Numeric and username lookup can return a peer without an access hash. Input-peer conversion rejects users/channels without one.
@@ -633,6 +972,20 @@ class Client:
             "client.resolve_peer", started, outcome="success", input_type=type(peer).__name__, peer_kind=resolved.kind
         )
         return resolved
+
+    async def resolve_peer_photo_location(
+        self, peer: Peer | str | int, photo_id: int, *, big: bool = False
+    ) -> types.InputPeerPhotoFileLocation:
+        """Resolve a profile photo using the strongest permitted peer reference.
+
+        Args:
+            peer: The owner of the profile picture.
+            photo_id: Telegram's identifier for the picture.
+            big: Request the larger variant.
+
+        The returned location can be passed directly to ``download_media``. An access hash from a minimal peer is restricted to this photo lookup.
+        """
+        return await self._peer_cache.resolve_peer_photo_location(peer, photo_id, big=big)
 
     async def send_message(
         self,
@@ -674,13 +1027,14 @@ class Client:
         """
         started = time.perf_counter()
         options = _send_message_options(kwargs)
+        request_id = _message_random_id(random_id)
         resolved_peer = await self._peer_cache.resolve_peer(peer)
         parsed = parse_message_text(text, parse_mode) if entities is None else parse_message_text(text, None)
         request_entities = parsed.entities if entities is None else tuple(entities)
         request = functions.MessagesSendMessage(
             peer=input_peer_from_peer(resolved_peer),
             message=parsed.text,
-            random_id=make_random_id() if random_id is None else int(random_id),
+            random_id=request_id,
             entities=request_entities or None,
             **options,
         )
@@ -693,9 +1047,16 @@ class Client:
                 quick_ack=quick_ack,
                 quick_ack_callback=quick_ack_callback,
             )
-            await self._peer_cache.remember_raw_entities(result)
+            if getattr(self.invoke, "__func__", None) is not Client.invoke:
+                await self._peer_cache.remember_raw_entities(result)
             message = message_from_send_result(
-                result, peer=resolved_peer, text=parsed.text, entities=request_entities, random_id=request.random_id
+                result,
+                peer=resolved_peer,
+                text=parsed.text,
+                entities=request_entities,
+                random_id=request.random_id,
+                schedule_date=request.schedule_date,
+                quick_reply_shortcut=request.quick_reply_shortcut,
             )
         except BaseException as exc:
             _emit_client_event(
@@ -715,6 +1076,18 @@ class Client:
             text_length=len(parsed.text),
             message_id=message.id,
         )
+        return self._protect_message(message, restricted=request.noforwards)
+
+    def _protect_message(self, message: Message, *, restricted: bool = False) -> Message:
+        """Carry known message and conversation restrictions into high-level attachment helpers
+
+        Args:
+            message: Normalized Telegram message, including the original source when available.
+            restricted: Protection requested by the sender that a short reply may omit.
+        """
+        media = message.media
+        if media is not None and not media.protected and (restricted or self._file_references.is_protected(message)):
+            return replace(message, media=replace(media, protected=True))
         return message
 
     async def get_history(
@@ -771,7 +1144,8 @@ class Client:
             result = await self.invoke(
                 request, request_timeout=request_timeout, flood_sleep_threshold=flood_sleep_threshold, retry=retry
             )
-            await self._peer_cache.remember_raw_entities(result)
+            if getattr(self.invoke, "__func__", None) is not Client.invoke:
+                await self._peer_cache.remember_raw_entities(result)
             messages = messages_from_history_result(result, fallback_peer=resolved_peer)
         except BaseException as exc:
             _emit_client_event(
@@ -791,13 +1165,100 @@ class Client:
             limit=limit,
             result_count=len(messages),
         )
+        if any(message.media is not None for message in messages):
+            return tuple(self._protect_message(message) for message in messages)
         return messages
+
+    async def iter_history(
+        self,
+        peer: Peer | str | int,
+        *,
+        limit: int | None = None,
+        offset_id: int = 0,
+        offset_date: int = 0,
+        max_id: int = 0,
+        min_id: int = 0,
+        page_size: int = 100,
+        request_timeout: float | None = None,
+        flood_sleep_threshold: int | None = None,
+        retry: bool | None = None,
+    ) -> AsyncGenerator[Message]:
+        """Yield concrete messages from newest to oldest, fetching a page only when the caller needs it.
+
+        Args:
+            peer: Conversation to read using a user account.
+            limit: Maximum messages to yield. Omit for all available history, or pass zero to make no requests.
+            offset_id: Start before this message ID. Zero starts at the latest message.
+            offset_date: Optional Unix time for the first page.
+            max_id: Exclude this ID and newer messages.
+            min_id: Exclude this ID and older messages.
+            page_size: Maximum messages to fetch at once, from 1 to 100.
+            request_timeout: Optional timeout in seconds for each request.
+            flood_sleep_threshold: Highest server wait the client may sleep through.
+            retry: Optional retry override for each history request.
+
+        Empty messages and service entries advance the pagination cursor without consuming the caller's limit. An overlapping page cannot emit an earlier message twice.
+        """
+        if limit is not None and (type(limit) is not int or limit < 0):
+            raise ValueError("history limit must be a nonnegative integer or None")
+        if type(page_size) is not int or not 1 <= page_size <= 100:
+            raise ValueError("page_size must be between 1 and 100")
+        if any(type(bound) is not int or bound < 0 for bound in (offset_id, offset_date, max_id, min_id)):
+            raise ValueError("history offsets and ID bounds must be nonnegative integers")
+        cursor = min(offset_id, max_id) if offset_id and max_id else offset_id or max_id
+        if limit == 0 or (cursor and cursor <= min_id + 1):
+            return
+        resolved = await self._peer_cache.resolve_peer(peer)
+        input_peer = input_peer_from_peer(resolved)
+        emitted = 0
+        while limit is None or emitted < limit:
+            count = page_size if limit is None else min(page_size, limit - emitted)
+            request = functions.MessagesGetHistory(
+                peer=input_peer,
+                offset_id=cursor,
+                offset_date=offset_date,
+                add_offset=0,
+                limit=count,
+                max_id=max_id,
+                min_id=min_id,
+                hash=0,
+            )
+            result = await self.invoke(
+                request, request_timeout=request_timeout, flood_sleep_threshold=flood_sleep_threshold, retry=retry
+            )
+            if getattr(self.invoke, "__func__", None) is not Client.invoke:
+                await self._peer_cache.remember_raw_entities(result)
+            raw_page = _iter_result_messages(result)
+            if not raw_page:
+                return
+            lower = cursor
+            for entry in raw_page:
+                entry_id = getattr(entry, "id", None)
+                if isinstance(entry_id, int) and entry_id > 0 and (not lower or entry_id < lower):
+                    lower = entry_id
+            for message in messages_from_history_result(result, fallback_peer=resolved):
+                if message.id <= min_id or (cursor and message.id >= cursor):
+                    continue
+                cursor = message.id
+                emitted += 1
+                yield self._protect_message(message)
+                if emitted == limit:
+                    return
+            if (
+                not lower
+                or lower <= min_id + 1
+                or lower >= request.offset_id > 0
+                or isinstance(result, types.MessagesMessages)
+            ):
+                return
+            cursor = lower
+            offset_date = 0
 
     async def edit_message(
         self,
         peer: Peer | str | int,
         message_id: int,
-        text: str,
+        text: str | None = None,
         *,
         parse_mode: str | None = None,
         entities: Iterable[object] | None = None,
@@ -806,7 +1267,9 @@ class Client:
         media: object | None = None,
         reply_markup: object | None = None,
         schedule_date: int | None = None,
+        schedule_repeat_period: int | None = None,
         quick_reply_shortcut_id: int | None = None,
+        rich_message: object | None = None,
         request_timeout: float | None = None,
         flood_sleep_threshold: int | None = None,
         retry: bool | None = None,
@@ -818,7 +1281,7 @@ class Client:
         Args:
             peer: Conversation containing the target message.
             message_id: Telegram message ID to edit within ``peer``.
-            text: Replacement source text.
+            text: Replacement text. Omit it for a media, markup or schedule-only edit.
             parse_mode: Optional parser for ``text`` when explicit entities are absent.
             entities: Optional low-level formatting entities that bypass ``parse_mode``.
             no_webpage: Whether Telegram should suppress an automatic webpage preview.
@@ -826,41 +1289,48 @@ class Client:
             media: Optional replacement raw input-media object.
             reply_markup: Optional replacement raw reply-markup object.
             schedule_date: Optional Unix timestamp for scheduled editing where Telegram permits it.
+            schedule_repeat_period: Optional interval in seconds for a recurring scheduled message.
             quick_reply_shortcut_id: Optional quick-reply shortcut context identifier.
+            rich_message: Optional raw Telegram rich message document.
             request_timeout: Optional per-request timeout overriding client configuration.
             flood_sleep_threshold: Optional maximum flood-wait seconds to sleep automatically.
             retry: Whether to force or suppress retry eligibility.
 
         Returns:
-            The first concrete message in the response, or an ID-``0`` fallback with submitted text and current UTC time if Telegram returns no message object.
+            The matching edited message. When Telegram omits it, the fallback keeps the requested message ID, submitted text and current UTC time.
         """
         started = time.perf_counter()
         resolved_peer = await self._peer_cache.resolve_peer(peer)
-        parsed = parse_message_text(text, parse_mode) if entities is None else parse_message_text(text, None)
+        parsed = parse_message_text(text or "", parse_mode if entities is None else None)
         request_entities = parsed.entities if entities is None else tuple(entities)
         request = functions.MessagesEditMessage(
             no_webpage=bool(no_webpage),
             invert_media=bool(invert_media),
             peer=input_peer_from_peer(resolved_peer),
             id=int(message_id),
-            message=parsed.text,
+            message=parsed.text if text is not None else None,
             media=media,
             reply_markup=reply_markup,
             entities=request_entities or None,
             schedule_date=schedule_date,
+            schedule_repeat_period=schedule_repeat_period,
             quick_reply_shortcut_id=quick_reply_shortcut_id,
+            rich_message=rich_message,
         )
         try:
             result = await self.invoke(
                 request, request_timeout=request_timeout, flood_sleep_threshold=flood_sleep_threshold, retry=retry
             )
-            await self._peer_cache.remember_raw_entities(result)
+            if getattr(self.invoke, "__func__", None) is not Client.invoke:
+                await self._peer_cache.remember_raw_entities(result)
             message = message_from_update_result(
                 result,
                 fallback_peer=resolved_peer,
                 fallback_text=parsed.text,
                 entities=request_entities,
                 message_id=request.id,
+                schedule_date=request.schedule_date,
+                quick_reply_shortcut_id=request.quick_reply_shortcut_id,
             )
         except BaseException as exc:
             _emit_client_event(
@@ -875,7 +1345,7 @@ class Client:
         _emit_client_event(
             "client.edit_message", started, outcome="success", peer_kind=resolved_peer.kind, message_id=message_id
         )
-        return message
+        return self._protect_message(message)
 
     async def delete_messages(
         self,
@@ -889,7 +1359,7 @@ class Client:
     ) -> object:
         """Delete one or more messages and return Telegram's raw affected-history result.
 
-        Channel messages use Telegram's channel deletion method; other peers use the regular method and honor ``revoke``. Empty ``message_ids`` are rejected.
+        Channel deletions are scoped to the supplied channel. Private chats and basic groups share an ID sequence. Telegram's regular deletion method receives only the IDs, so the supplied peer cannot protect a message from another chat if the IDs are wrong. Use the separate raw scheduled or quick-reply deletion methods for those message boxes.
 
         Args:
             peer: Conversation containing the messages.
@@ -933,6 +1403,8 @@ class Client:
 
         ``file`` accepts local, in-memory or streaming sources and reusable file IDs. Uploads default to ``DEFAULT_CHUNK_SIZE``, ``DEFAULT_UPLOAD_CONCURRENCY`` and two media lanes. Configured media defaults fill omitted ``concurrency`` and ``max_buffer_size`` values. Unknown-size streams may be spooled to disk before upload.
 
+        If Telegram reports a missing file part on the final send, the client can restore that part from the original upload and repeat the same request. Each part is repaired at most once, up to ``max_retries`` repairs per send. This requires an unchanged replayable source and a single uploaded file. Streaming, reusable file IDs, separate thumbnails, video covers and ``retry=False`` disable this recovery.
+
         Args:
             peer: Destination peer object, numeric ID or username.
             file: Uploadable source or an existing miniproto file ID to reuse without uploading bytes.
@@ -944,76 +1416,95 @@ class Client:
         """
         started = time.perf_counter()
         self._apply_media_config_defaults(kwargs)
+        generation = self._session_generation
         upload_flood_threshold_given = "flood_sleep_threshold" in kwargs
         file_options = _send_file_options(kwargs)
+        request_id = _message_random_id(file_options["random_id"])
+        if file_options["streaming"] and (file_options["as_photo"] or is_file_id(file)):
+            raise ValueError("streaming requires a new document upload")
+        if file_options["video_cover"] is not None and file_options["ttl_seconds"]:
+            raise ValueError("self-destructing videos cannot have a video_cover")
         resolved_peer = await self._peer_cache.resolve_peer(peer)
         file_id_source = file if is_file_id(file) else None
         decoded_file_id = decode_file_id(file_id_source) if file_id_source is not None else None
         try:
-            uploaded = None
-            if decoded_file_id is None:
-                async with _MediaInvokeContext(
-                    self,
-                    _media_lane_count(file_options["media_lanes"], file_options["concurrency"]),
-                    kind="upload",
-                    defer_transfer=True,
-                ) as media_invoke:
-                    upload_kwargs: dict[str, Any] = {}
-                    if upload_flood_threshold_given:
-                        upload_kwargs["flood_sleep_threshold"] = file_options["flood_sleep_threshold"]
-                    upload_limit_parts = file_options["upload_limit_parts"]
-                    if upload_limit_parts == "app_config":
-                        upload_kwargs["max_file_parts"] = await self._upload_limit_parts_from_app_config()
-                    elif upload_limit_parts is not None:
-                        upload_kwargs["max_file_parts"] = int(upload_limit_parts)
-                    uploaded = await upload_file(
-                        media_invoke,
-                        file,
-                        file_name=file_options["file_name"],
-                        part_size=file_options["part_size"],
-                        concurrency=file_options["concurrency"],
-                        progress=file_options["progress"],
-                        file_id=file_options["file_id"],
-                        max_retries=file_options["max_retries"],
-                        max_buffer_size=file_options["max_buffer_size"],
-                        request_timeout=file_options["request_timeout"],
-                        **upload_kwargs,
+            repair = (
+                decoded_file_id is None
+                and file_options["retry"] is not False
+                and file_options["max_retries"] > 0
+                and not file_options["streaming"]
+                and file_options["thumb"] is None
+                and file_options["video_cover"] is None
+            )
+            async with _UploadReplay() as replay:
+                uploaded = None
+                if decoded_file_id is None:
+                    async with _MediaInvokeContext(
+                        self,
+                        _media_lane_count(file_options["media_lanes"], file_options["concurrency"]),
+                        kind="upload",
+                        defer_transfer=True,
+                    ) as media_invoke:
+                        upload_kwargs: dict[str, Any] = {}
+                        if file_options["streaming"]:
+                            upload_kwargs["streaming"] = True
+                        elif repair:
+                            upload_kwargs["_replay"] = replay
+                        if upload_flood_threshold_given:
+                            upload_kwargs["flood_sleep_threshold"] = file_options["flood_sleep_threshold"]
+                        upload_limit_parts = file_options["upload_limit_parts"]
+                        if upload_limit_parts == "app_config":
+                            upload_kwargs["max_file_parts"] = await self._upload_limit_parts_from_app_config()
+                        elif upload_limit_parts is not None:
+                            upload_kwargs["max_file_parts"] = int(upload_limit_parts)
+                        uploaded = await upload_file(
+                            media_invoke,
+                            file,
+                            file_name=file_options["file_name"],
+                            part_size=file_options["part_size"],
+                            concurrency=file_options["concurrency"],
+                            progress=file_options["progress"],
+                            file_id=file_options["file_id"],
+                            max_retries=file_options["max_retries"],
+                            max_buffer_size=file_options["max_buffer_size"],
+                            request_timeout=file_options["request_timeout"],
+                            **upload_kwargs,
+                        )
+                    input_media = _uploaded_input_media(uploaded.input_file, file_options)
+                else:
+                    input_media = decoded_file_id.to_input_media(
+                        spoiler=bool(file_options["spoiler"]),
+                        ttl_seconds=file_options["ttl_seconds"],
+                        video_cover=file_options["video_cover"],
+                        video_timestamp=file_options["video_timestamp"],
                     )
-                input_media = _uploaded_input_media(uploaded.input_file, file_options)
-            else:
-                assert file_id_source is not None
-                input_media = input_media_from_file_id(
-                    file_id_source,
-                    spoiler=bool(file_options["spoiler"]),
-                    ttl_seconds=file_options["ttl_seconds"],
-                    video_cover=file_options["video_cover"],
-                    video_timestamp=file_options["video_timestamp"],
+                parsed = (
+                    parse_message_text(file_options["caption"], file_options["parse_mode"])
+                    if file_options["entities"] is None
+                    else parse_message_text(file_options["caption"], None)
                 )
-            parsed = (
-                parse_message_text(file_options["caption"], file_options["parse_mode"])
-                if file_options["entities"] is None
-                else parse_message_text(file_options["caption"], None)
-            )
-            request_entities = parsed.entities if file_options["entities"] is None else tuple(file_options["entities"])
-            request = functions.MessagesSendMedia(
-                peer=input_peer_from_peer(resolved_peer),
-                media=input_media,
-                message=parsed.text,
-                random_id=make_random_id() if file_options["random_id"] is None else int(file_options["random_id"]),
-                entities=request_entities or None,
-                **file_options["send_options"],
-            )
-            result = await self.invoke(
-                request,
-                request_timeout=file_options["request_timeout"],
-                flood_sleep_threshold=file_options["flood_sleep_threshold"],
-                retry=file_options["retry"],
-                quick_ack=file_options["quick_ack"],
-                quick_ack_callback=file_options["quick_ack_callback"],
-            )
-            await self._peer_cache.remember_raw_entities(result)
+                request_entities = (
+                    parsed.entities if file_options["entities"] is None else tuple(file_options["entities"])
+                )
+                request = functions.MessagesSendMedia(
+                    peer=input_peer_from_peer(resolved_peer),
+                    media=input_media,
+                    message=parsed.text,
+                    random_id=request_id,
+                    entities=request_entities or None,
+                    **file_options["send_options"],
+                )
+                result = await self._send_media_request(request, file_options, replay if repair else None, generation)
+            if getattr(self.invoke, "__func__", None) is not Client.invoke:
+                await self._peer_cache.remember_raw_entities(result)
             message = message_from_send_result(
-                result, peer=resolved_peer, text=parsed.text, entities=request_entities, random_id=request.random_id
+                result,
+                peer=resolved_peer,
+                text=parsed.text,
+                entities=request_entities,
+                random_id=request.random_id,
+                schedule_date=request.schedule_date,
+                quick_reply_shortcut=request.quick_reply_shortcut,
             )
         except BaseException as exc:
             _emit_client_event(
@@ -1039,7 +1530,87 @@ class Client:
             reused_file_id=decoded_file_id is not None,
             message_id=message.id,
         )
-        return message
+        return self._protect_message(message, restricted=request.noforwards or bool(file_options["ttl_seconds"]))
+
+    async def _send_media_request(
+        self,
+        request: functions.MessagesSendMedia,
+        options: Mapping[str, Any],
+        replay: _UploadReplay | None,
+        generation: int,
+    ) -> object:
+        """Repeat an explicitly rejected send with its original random ID after restoring missing parts or references
+
+        Args:
+            request: One final send request, including the original upload reference and deduplication ID.
+            options: Normalized upload, retry and acknowledgement settings.
+            replay: Source of the exact uploaded part bytes when repair is safe and enabled.
+            generation: Login under which the peer was resolved and any upload was started.
+        """
+        repaired: set[int] = set()
+        renewed = False
+        callback = options["quick_ack_callback"]
+
+        def acknowledge(receipt: QuickAckReceipt) -> None:
+            """Deliver a single receipt across all send attempts
+
+            Args:
+                receipt: Quick acknowledgement of a final send attempt.
+            """
+            nonlocal callback
+            if callback is not None:
+                notify, callback = callback, None
+                notify(receipt)
+
+        while True:
+            if generation != self._session_generation:
+                raise Unauthorized("login changed while preparing media")
+            try:
+                return await self.invoke(
+                    request,
+                    request_timeout=options["request_timeout"],
+                    flood_sleep_threshold=options["flood_sleep_threshold"],
+                    retry=options["retry"],
+                    refresh_file_references=False,
+                    quick_ack=options["quick_ack"],
+                    quick_ack_callback=acknowledge if callback is not None else None,
+                )
+            except RpcError as exc:
+                if exc.code != 400 or generation != self._session_generation or options["retry"] is False:
+                    raise
+                error = classify_rpc_error(exc)
+                if (
+                    not renewed
+                    and error.rpc_error_name
+                    in {"FILE_REFERENCE_EMPTY", "FILE_REFERENCE_INVALID", "FILE_REFERENCE_EXPIRED"}
+                    and options["max_retries"] > 0
+                    and not request.allow_paid_stars
+                    and not request.allow_paid_floodskip
+                ):
+                    media = await self._file_references.refresh_media(
+                        request.media, self.invoke, self._peer_cache.resolve_peer
+                    )
+                    if media is request.media:
+                        raise
+                    request = replace(cast(Any, request), media=media)
+                    renewed = True
+                    record_metric("media.send.reference_renewed", 1)
+                    continue
+                if replay is None or len(repaired) >= options["max_retries"]:
+                    raise
+                index = getattr(error, "value", None)
+                if error.rpc_error_name != "FILE_PART_%d_MISSING" or type(index) is not int or index in repaired:
+                    raise
+                async with _MediaInvokeContext(
+                    self,
+                    min(1, _media_lane_count(options["media_lanes"], options["concurrency"])),
+                    kind="upload",
+                    defer_transfer=True,
+                ) as invoke:
+                    if not await replay.resend(invoke, index):
+                        raise
+                repaired.add(index)
+                record_metric("media.upload.parts_restored", 1)
 
     async def download_media(
         self, media: object, destination: Destination = None, **kwargs: Any
@@ -1057,7 +1628,7 @@ class Client:
             Download metadata, with ``data`` containing bytes when ``destination`` is omitted.
 
         Lifecycle:
-            Range caches own shared producers and read-ahead work, which may outlive this call. Keep their client available or await the supplied cache's ``clear`` method before disconnecting it.
+            Range caches own producers and read-ahead work, which may outlive this call. ``range_cache=True`` selects a cache tied to this login and cleared on disconnect. Explicit cache instances remain caller-owned. Await their ``clear`` method before disconnecting the producer.
 
         Raises:
             TypeError: If unsupported keyword options are provided.
@@ -1066,6 +1637,10 @@ class Client:
         started = time.perf_counter()
         self._apply_media_config_defaults(kwargs)
         options = _download_media_options(kwargs)
+        if self._file_references.is_protected(media):
+            if destination is not None:
+                raise MediaDownloadError("protected media cannot be saved to a destination")
+            options.update(multi_session=False, range_cache=False, range_cache_key=None, read_ahead_bytes=0)
         try:
             use_multi_session = bool(options.pop("multi_session"))
             total_size = _resolve_download_total_size(media, options.get("total_size"))
@@ -1122,6 +1697,8 @@ class Client:
         options = _download_media_options(kwargs)
         if options.pop("multi_session"):
             raise ValueError("multi_session is not supported by iter_download")
+        if self._file_references.is_protected(media):
+            options.update(range_cache=False, range_cache_key=None, read_ahead_bytes=0)
         if options.pop("resume"):
             raise ValueError("resume is not supported by iter_download; pass an explicit offset instead")
         media_lanes = options.pop("media_lanes")
@@ -1132,13 +1709,14 @@ class Client:
             self,
             _media_lane_count(media_lanes, options["concurrency"]),
             kind="download",
-            dc_id=_resolve_media_dc_id(media),
+            dc_id=await self._download_dc_id(media, options),
             total_size=total_size,
         ) as media_invoke:
             iterator = iter_download_media_file(media_invoke, media, **options)
             try:
                 async for payload in iterator:
                     yield payload
+                    del payload
             finally:
                 await iterator.aclose()
 
@@ -1160,10 +1738,38 @@ class Client:
             self,
             _media_lane_count(options["media_lanes"], options["concurrency"]),
             kind="download",
-            dc_id=_resolve_media_dc_id(media),
+            dc_id=await self._download_dc_id(media, download_options),
             total_size=_resolve_download_total_size(media, download_options.get("total_size")),
         ) as media_invoke:
             return await download_media_file(media_invoke, media, destination, **download_options)
+
+    async def _download_dc_id(self, media: object, options: dict[str, Any]) -> int | None:
+        """Route web locations through Telegram's configured webfile DC and keep bot traffic on origin servers
+
+        Args:
+            media: Raw or normalized media source to route to an origin or webfile endpoint.
+            options: Mutable download options whose CDN setting may be restricted by account type.
+        """
+        candidate = media.media if isinstance(media, Message | types.Message) else media
+        if isinstance(candidate, Media):
+            candidate = candidate.location if candidate.location is not None else candidate.raw
+        web = isinstance(candidate, types.WebDocument) or _is_input_web_file_location(candidate)
+        if web or options.get("cdn_supported"):
+            record = await self._session_without_peers()
+            if record.user is not None and record.user.is_bot:
+                if web:
+                    raise MediaDownloadError("upload.getWebFile is available only to user accounts")
+                options["cdn_supported"] = False
+            if web:
+                dc_id = record.metadata.get("webfile_dc_id")
+                if type(dc_id) is not int or dc_id <= 0:
+                    await self.refresh_dc_options()
+                    record = await self._session_without_peers()
+                    dc_id = record.metadata.get("webfile_dc_id")
+                if type(dc_id) is not int or dc_id <= 0:
+                    raise InvalidDatacenter("help.getConfig did not provide a webfile data center")
+                return dc_id
+        return _resolve_media_dc_id(media)
 
     async def _can_use_multi_session_download(self, options: Mapping[str, Any], total_size: int | None) -> bool:
         """Return whether the current bot session can safely use parallel sibling sessions.
@@ -1172,7 +1778,7 @@ class Client:
             options: Validated download options checked for a complete, non-resumed range.
             total_size: Known positive total byte size required to plan worker ranges.
         """
-        record = load_session_record(await self._storage.load(), self.config.dc_id)
+        record = await self._session_without_peers()
         if record.user is None or not record.user.is_bot:
             _emit_multi_session_ignored("account_is_not_bot")
             return False
@@ -1362,7 +1968,7 @@ class Client:
         Args:
             session_count: Total desired worker sessions including the primary client.
         """
-        primary_record = load_session_record(await self._storage.load(), self.config.dc_id)
+        primary_record = await self._session_without_peers()
         primary_user = primary_record.user
         if primary_user is None or not primary_user.is_bot:
             return ()
@@ -1384,7 +1990,7 @@ class Client:
                 cleanup_required = True
                 stop_adding_auxiliaries = False
                 try:
-                    auxiliary_record = load_session_record(await auxiliary._storage.load(), self.config.dc_id)
+                    auxiliary_record = await auxiliary._session_without_peers()
                     if auxiliary_record.user is not None and (
                         not auxiliary_record.user.is_bot or auxiliary_record.user.id != primary_user.id
                     ):
@@ -1409,9 +2015,7 @@ class Client:
                                 )
                                 stop_adding_auxiliaries = True
                             if not stop_adding_auxiliaries:
-                                auxiliary_record = load_session_record(
-                                    await auxiliary._storage.load(), self.config.dc_id
-                                )
+                                auxiliary_record = await auxiliary._session_without_peers()
                                 if (
                                     auxiliary_record.auth_key is None
                                     or auxiliary_record.user is None
@@ -1476,16 +2080,26 @@ class Client:
                         auxiliary_dc_id=client.config.dc_id,
                     )
 
-    async def _upload_limit_parts_from_app_config(self) -> int | None:
-        """Fetch and cache Telegram's upload part limit while updating scheduler queue limits."""
-        if self._upload_limit_parts_cache is not None:
+    async def _upload_limit_parts_from_app_config(self, *, refresh: bool = False) -> int | None:
+        """Fetch and cache Telegram's upload part limit while updating scheduler queue limits.
+
+        Args:
+            refresh: Ask Telegram to revalidate the cached settings hash.
+        """
+        if not refresh and self._upload_limit_parts_cache is not None:
             return self._upload_limit_parts_cache
         result = await self.invoke(functions.HelpGetAppConfig(hash=self._app_config_hash))
         if isinstance(result, types.HelpAppConfig):
             self._app_config_hash = result.hash
-            value = _json_object_int(result.config, "upload_max_fileparts")
-            if value is not None:
-                self._upload_limit_parts_cache = value
+            record = await self._session_without_peers()
+            premium = record.user is not None and record.user.is_premium
+            value = _json_object_int(result.config, "upload_max_fileparts_premium") if premium else None
+            value = (
+                value
+                or _json_object_int(result.config, "upload_max_fileparts_default")
+                or _json_object_int(result.config, "upload_max_fileparts")
+            )
+            self._upload_limit_parts_cache = value
             dynamic_small = _json_object_int(result.config, "small_queue_max_active_operations_count")
             dynamic_large = _json_object_int(result.config, "large_queue_max_active_operations_count")
             small_limit = self.config.media_download_small_queue_limit or dynamic_small or DEFAULT_DOWNLOAD_SMALL_LIMIT
@@ -1496,49 +2110,26 @@ class Client:
             return self._upload_limit_parts_cache
         return None
 
-    def _message_file_reference_refresher(self, media: object) -> Callable[[object], Awaitable[object]] | None:
-        """Build a refresher for media originating from a raw Telegram message, if available.
+    def file_reference_refresher(self, source: FileReferenceSource) -> AsyncFileReferenceRefresher:
+        """Create a one-use lookup for a specific file source that the automatic cache omits.
+
+        Pass the callback as ``file_reference_refresher`` to ``download_media`` or ``iter_download`` on this client. Creating the callback makes no request. A rejected reference can trigger a targeted Telegram read, without purchasing media, fetching a URL directly or adding the source to the automatic cache. Discard unused callbacks when the operation ends.
 
         Args:
-            media: Raw or normalized media from which a retained raw source message may be recovered.
+            source: An observed WebPage, a message with already revealed paid media, or a request for a single admin-log event or Stars transaction belonging to this login.
+
+        Returns:
+            Async callback bound to the client's current login, for a single download.
         """
-        raw_message = _raw_message_from_media(media)
-        if raw_message is None:
-            return None
+        return self._file_references.explicit_refresher(source, self.invoke, self._peer_cache.resolve_peer)
 
-        async def refresh(_location: object) -> object:
-            """Refetch the source message and return its current download location.
-
-            Args:
-                _location: Stale location supplied by the download layer and intentionally ignored because the message is reloaded by ID.
-            """
-            refreshed = await self._refresh_message_media(raw_message)
-            return download_location_from_media(refreshed)
-
-        return refresh
-
-    async def _refresh_message_media(self, message: types.Message) -> object:
-        """Refetch ``message`` and return the matching raw message with refreshed references.
-
-        Raises:
-            RpcError: If Telegram's response does not contain the requested message.
+    def _message_file_reference_refresher(self, media: object) -> AsyncFileReferenceRefresher | None:
+        """Renew a rejected reference from one of the recorded sources for the same file
 
         Args:
-            message: Raw Telegram message whose file reference is refreshed by fetching it again.
+            media: Raw or normalized media, detached location or locally encoded reusable file ID.
         """
-        input_message = types.InputMessageID(id=message.id)
-        peer_id = message.peer_id
-        if isinstance(peer_id, types.PeerChannel):
-            peer = await self._peer_cache.resolve_peer(Peer(id=peer_id.channel_id, kind="channel"))
-            request: object = functions.ChannelsGetMessages(channel=input_channel_from_peer(peer), id=(input_message,))
-        else:
-            request = functions.MessagesGetMessages(id=(input_message,))
-        result = await self.invoke(request)
-        await self._peer_cache.remember_raw_entities(result)
-        for candidate in _iter_result_messages(result):
-            if isinstance(candidate, types.Message) and candidate.id == message.id:
-                return candidate
-        raise RpcError("refreshed message did not include the requested media", request="messages.getMessages")
+        return self._file_references.refresher(media, self.invoke, self._peer_cache.resolve_peer)
 
     def _apply_media_config_defaults(self, kwargs: dict[str, Any]) -> None:
         """Set omitted media concurrency and buffer options from client configuration.
@@ -1551,6 +2142,20 @@ class Client:
         if "max_buffer_size" not in kwargs and self.config.media_max_buffer_size is not None:
             kwargs["max_buffer_size"] = self.config.media_max_buffer_size
 
+    async def get_business_connection(self, connection_id: str) -> types.BotBusinessConnection:
+        """Return a bot's current business connection, including rights, disabled state and target DC.
+
+        Connections are cached for this login. The client requests unknown IDs once and applies subsequent changes from Telegram updates. A disabled descriptor can be inspected but cannot be used to send a request.
+
+        Args:
+            connection_id: Opaque business connection ID from a bot update.
+
+        Raises:
+            ConnectionError: If the client is disconnected or the login changes during lookup.
+            RpcError: If Telegram rejects the lookup or omits the requested descriptor.
+        """
+        return await self._routes.business(connection_id)
+
     async def invoke(
         self,
         raw_request: object,
@@ -1558,10 +2163,11 @@ class Client:
         request_timeout: float | None = None,
         flood_sleep_threshold: int | None = None,
         retry: bool | None = None,
+        refresh_file_references: bool = True,
         quick_ack: bool = False,
         quick_ack_callback: Callable[[QuickAckReceipt], None] | None = None,
     ) -> object:
-        """Invoke a low-level Telegram request through the main sender.
+        """Invoke a low-level Telegram request on the appropriate datacenter.
 
         Default replay permits known read requests and selected writes deduplicated by ``random_id``. ``messages.getBotCallbackAnswer`` is excluded because it triggers a bot callback.
 
@@ -1570,6 +2176,7 @@ class Client:
             request_timeout: Timeout for each sender request attempt, defaulting to ``ClientConfig.request_timeout``. Repeated attempts and flood-wait sleeps can exceed this duration in total.
             flood_sleep_threshold: Maximum flood-wait seconds to sleep. ``None`` inherits configuration, whose default disables sleeping, ``0`` surfaces positive waits.
             retry: ``None`` uses the request's retry-safety classification, ``True`` permits replay, ``False`` suppresses ambiguous transport replay and transient-error retries. Server-rejected flood waits and datacenter migrations can still retry.
+            refresh_file_references: On an explicit file-reference rejection, renew the indicated attachment using this login's known sources. Plain calls only, once per rejected position within the request retry limit. Disabled by ``retry=False`` and for calls authorizing paid delivery.
             quick_ack: Request a quick acknowledgement from transports that support it.
             quick_ack_callback: Optional callback invoked at most once with that acknowledgement. Supplying it also requests quick acknowledgement delivery. A receipt confirms transport acceptance, not RPC completion.
 
@@ -1587,21 +2194,100 @@ class Client:
             DatacenterMigration: For a raw file request that requires another DC. The high-level media API follows these redirects.
 
         Lifecycle:
-            Phone, network and user migrations can update the main session and retry even when ``retry=False``. Statistics requests follow a server redirect once on a separate authorized connection. Dedicated media lanes route file migrations. RPC-result decompression uses ``config.transport.max_payload_size`` as its output bound.
+            Phone, network and user migrations can update the main session and retry even when ``retry=False``. Statistics requests follow a server redirect once on a separate authorized connection. Requests wrapped in ``invokeWithBusinessConnection`` use the connection's advertised DC without moving the bot login. Dedicated media lanes route file migrations. RPC-result decompression uses ``config.transport.max_payload_size`` as its output bound.
         """
-        result = await self._invoke_via_sender(
-            raw_request,
-            ensure_sender=self._ensure_sender,
-            drop_sender=self._drop_sender,
-            request_timeout=request_timeout,
-            flood_sleep_threshold=flood_sleep_threshold,
-            retry=retry,
-            quick_ack=quick_ack,
-            quick_ack_callback=quick_ack_callback,
-        )
-        if self._updates_enabled:
-            await self._update_manager._feed_rpc_result(raw_request, result)
+        generation = self._session_generation
+        pool = None
+        business_id = None
+        if getattr(type(raw_request), "QUALNAME", "") in INIT_CONNECTION_ENVELOPES:
+            _, business_id = _unwrap_query(raw_request)
+            if business_id is not None:
+                connection = await self.get_business_connection(business_id)
+                if connection.disabled:
+                    raise classify_rpc_error(RpcError("BUSINESS_CONNECTION_INVALID", code=400))
+                if connection.dc_id <= 0:
+                    raise InvalidDatacenter("business connection has no target datacenter")
+                if connection.dc_id != await self._current_dc_id():
+                    pool = await self._get_media_pool(kind="stats", lane_count=1, dc_id=connection.dc_id)
+                if generation != self._session_generation:
+                    raise ConnectionError("login changed before the business request could be sent")
+        if pool is None:
+            result = await self._invoke_via_sender(
+                raw_request,
+                ensure_sender=self._ensure_sender,
+                drop_sender=self._drop_sender,
+                request_timeout=request_timeout,
+                flood_sleep_threshold=flood_sleep_threshold,
+                retry=retry,
+                quick_ack=quick_ack,
+                quick_ack_callback=quick_ack_callback,
+                migrate_session=business_id is None,
+                refresh_file_references=refresh_file_references,
+            )
+        else:
+            result = await pool.invoke(
+                raw_request,
+                request_timeout=request_timeout,
+                flood_sleep_threshold=flood_sleep_threshold,
+                retry=retry,
+                quick_ack=quick_ack,
+                quick_ack_callback=quick_ack_callback,
+            )
+        if type(result) is not bool and self._connected and generation == self._session_generation:
+            await self._observe_rpc_result(raw_request, result, generation)
         return result
+
+    async def _observe_rpc_result(self, raw_request: object, result: object, generation: int) -> None:
+        """Associate returned peers, authorization and sequence counters with the calling login
+
+        Args:
+            raw_request: Request whose result is being reconciled with local state.
+            result: Decoded Telegram reply or update envelope.
+            generation: Login generation captured before the asynchronous operation.
+        """
+        request = _innermost_request(raw_request)
+        result_type = getattr(type(result), "RESULT_TYPE", "")
+        if result_type in {"auth.Authorization", "auth.LoginToken", "auth.SentCode"} and isinstance(
+            result, types.AuthAuthorization | types.AuthLoginTokenSuccess | types.AuthSentCodeSuccess
+        ):
+            if id(raw_request) not in self._managed_auth_requests:
+                authorization = result if isinstance(result, types.AuthAuthorization) else result.authorization
+                if isinstance(authorization, types.AuthAuthorization):
+                    await AuthService(self.config, self._storage, self.invoke)._persist_authorization(
+                        authorization, phone=None, is_bot=isinstance(request, functions.AuthImportBotAuthorization)
+                    )
+                    await self._login_completed(authorization)
+            return
+        if raw_request is request:
+            self._file_references.observe(request, result)
+        if self._updates_enabled:
+            handled = await self._update_manager._feed_rpc_result(request, result, plain_request=raw_request is request)
+            if generation != self._session_generation:
+                return
+            if handled:
+                self._peer_cache._mark_observed(request)
+                return
+        if result_type == "Updates" and isinstance(request, functions.AccountGetBotBusinessConnection):
+            self._routes.remember_lookup(request.connection_id, result)
+        if self._updates_enabled and result_type in {"Updates", "updates.Difference", "updates.ChannelDifference"}:
+            return
+        if not self._peer_cache.is_resolving_peer(request):
+            await self._peer_cache.remember_raw_entities(result)
+
+    async def _invoke_media_origin(self, request: object, transfer: MediaTransfer, **kwargs: Any) -> object:
+        """Charge origin file traffic per wire attempt, including each retry after a flood wait
+
+        Args:
+            request: File transfer method for the current home datacenter.
+            transfer: Per-DC budget shared by the parts of this transfer.
+            **kwargs: Invocation overrides such as request deadlines and retry policy.
+        """
+        if getattr(self.invoke, "__func__", None) is not Client.invoke:
+            async with await transfer.acquire(_media_request_weight(request)):
+                return await self.invoke(request, **kwargs)
+        return await self._invoke_via_sender(
+            request, ensure_sender=self._ensure_sender, drop_sender=self._drop_sender, media_transfer=transfer, **kwargs
+        )
 
     async def _invoke_via_sender(
         self,
@@ -1618,6 +2304,7 @@ class Client:
         migrate_session: bool = True,
         cdn_auth: bool = False,
         media_transfer: MediaTransfer | None = None,
+        refresh_file_references: bool = False,
     ) -> object:
         """Run a raw request through a supplied sender lifecycle with retries and telemetry.
 
@@ -1634,6 +2321,7 @@ class Client:
             migrate_session: Whether a datacenter migration may update the main session rather than be re-raised.
             cdn_auth: Whether this sender belongs exclusively to the runtime CDN credential domain.
             media_transfer: Optional transfer reserving the actual wire weight for each sender attempt.
+            refresh_file_references: Whether to repair a plain raw call after a server rejection. Managed file transfers use their own repair policy.
         """
         if not self.is_connected:
             raise ConnectionError("client must be connected before invoking raw requests")
@@ -1643,24 +2331,17 @@ class Client:
         retryable = is_retryable_request(raw_request, retry)
         attempts = 0
         migration_attempts = 0
+        renewed_positions: set[int | None] | None = None
         slept_so_far = 0.0
         request_name = _request_name(raw_request)
-        quick_ack_delivered = False
-
-        def deliver_quick_ack(receipt: QuickAckReceipt) -> None:
-            """Forward the first receipt only, shielding callers from duplicate transport acknowledgements.
-
-            Args:
-                receipt: Transport quick-ack record delivered by the sender.
-            """
-            nonlocal quick_ack_delivered
-            if quick_ack_delivered:
-                return
-            quick_ack_delivered = True
-            if quick_ack_callback is not None:
-                quick_ack_callback(receipt)
+        if quick_ack_callback is not None:
+            quick_ack_callback = _first_ack(quick_ack_callback)
+        transfer_dc = media_transfer.dc_id if media_transfer is not None else None
+        login_generation = self._session_generation
 
         while True:
+            if login_generation != self._session_generation or not self._connected:
+                raise ClientDisconnected("login or connection changed before retry", request=raw_request)
             cached_flood_wait = self._method_flood_wait_cache.get(raw_request)
             if cached_flood_wait is not None:
                 should_sleep = (
@@ -1699,10 +2380,31 @@ class Client:
                 raise cached_flood_wait
             sender = await ensure_sender()
             sender_auth = _sender_auth_identity(sender)
-            wrapped_request = self._prepare_sender_request(sender, raw_request, without_updates=without_updates)
+            if request_name == "auth.logOut" and sender_auth is None and sender is self._sender:
+                login = await self._session_without_peers()
+                if login.auth_key is not None:
+                    sender_auth = (login.auth_key.dc_id, login.auth_key.key)
+            wrapped_request = self._prepare_sender_request(
+                sender, raw_request, without_updates=without_updates, cdn=cdn_auth
+            )
             try:
                 permit = await media_transfer.acquire(_media_request_weight(raw_request)) if media_transfer is not None else None  # fmt: skip
                 try:
+                    if media_transfer is not None and transfer_dc != media_transfer.dc_id:
+                        raise _MediaRouteChanged
+                    # Connecting or queuing for a permit can outlast the login or another RPC's flood response
+                    if not self._connected:
+                        raise ClientDisconnected("connection closed before send", request=raw_request)
+                    if login_generation != self._session_generation and not (
+                        # Rebinding after a permanent-key rejection can still complete anonymous DC discovery
+                        self._logged_out
+                        and sender is self._sender
+                        and isinstance(sender, _TemporarySender)
+                        and request_name in {"help.getConfig", "help.getNearestDc"}
+                    ):
+                        raise ClientDisconnected("login or connection changed before send", request=raw_request)
+                    if self._method_flood_wait_cache and self._method_flood_wait_cache.get(raw_request) is not None:
+                        continue
                     if quick_ack or quick_ack_callback is not None:
                         raw_result = await cast(QuickAckRawSender, sender).request(
                             wrapped_request,
@@ -1710,18 +2412,26 @@ class Client:
                             retry_safe=retryable,
                             request_timeout=timeout,
                             quick_ack=True,
-                            quick_ack_callback=deliver_quick_ack,
+                            quick_ack_callback=quick_ack_callback,
                         )
                     else:
                         raw_result = await sender.request(
                             wrapped_request, content_related=True, retry_safe=retryable, request_timeout=timeout
                         )
-                    if not isinstance(sender, MTProtoSender):
+                    if not isinstance(sender, MTProtoSender) and sender_needs_init(sender):
                         mark_sender_initialized(sender)
                     result = decode_rpc_response(raw_result, raw_request, max_output_size=self.config.transport.max_payload_size)  # fmt: skip
                 finally:
                     if permit is not None:
                         permit.release()
+                if request_name == "auth.logOut" and isinstance(result, types.AuthLoggedOut):
+                    await _complete_storage_operation(
+                        self._finish_logout(sender, sender_auth, result.future_auth_token), lambda _result: None
+                    )
+                elif request_name == "account.deleteAccount" and (result is True or isinstance(result, types.BoolTrue)):
+                    await _complete_storage_operation(
+                        self._finish_logout(sender, sender_auth, None), lambda _result: None
+                    )
                 _emit_rpc_event(
                     started, outcome="success", request=request_name, attempts=attempts + 1, retryable=retryable
                 )
@@ -1730,6 +2440,15 @@ class Client:
                 _emit_rpc_event(
                     started, outcome="cancelled", request=request_name, attempts=attempts + 1, retryable=retryable
                 )
+                raise
+            except UnknownConstructorError:
+                # An older-layer response needs fresh initConnection and update reconciliation
+                await drop_sender(sender)
+                if self._updates_enabled and migrate_session:
+                    self._update_manager._request_difference()
+                if retryable and attempts < self.config.max_request_retries:
+                    attempts += 1
+                    continue
                 raise
             except TransportFlood as exc:
                 await drop_sender(sender)
@@ -1796,7 +2515,7 @@ class Client:
                         flood_sleep_threshold=threshold,
                         retry=retry,
                         quick_ack=quick_ack,
-                        quick_ack_callback=deliver_quick_ack if quick_ack_callback is not None else None,
+                        quick_ack_callback=quick_ack_callback,
                     )
                 if (
                     not migrate_session
@@ -1832,38 +2551,62 @@ class Client:
                     error_type=type(exc).__name__,
                 )
                 raise
-            except AuthKeyRegenerationRequired:
-                await drop_sender(sender)
-                _emit_rpc_event(
-                    started,
-                    outcome="error",
-                    request=request_name,
-                    attempts=attempts + 1,
-                    retryable=retryable,
-                    error_type="AuthKeyRegenerationRequired",
-                )
-                raise
-            except AuthKeyNotFound:
-                try:
-                    await self._invalidate_sender_auth(sender_auth, cdn=cdn_auth)
-                finally:
-                    await drop_sender(sender)
-                _emit_rpc_event(
-                    started,
-                    outcome="error",
-                    request=request_name,
-                    attempts=attempts + 1,
-                    retryable=retryable,
-                    error_type="AuthKeyInvalid",
-                )
-                raise
             except RpcError as exc:
                 typed = classify_rpc_error(exc)
-                if isinstance(typed, AuthKeyNotFound):
+                if (
+                    refresh_file_references
+                    and retry is not False
+                    and attempts < self.config.max_request_retries
+                    and typed.code == 400
+                    and typed.rpc_error_name in _REFERENCE_ERRORS
+                    and ("%d" in typed.rpc_error_name) == (type(typed.value) is int)
+                    and self._connected
+                    and login_generation == self._session_generation
+                    and (renewed_positions is None or typed.value not in renewed_positions)
+                ):
+                    from miniproto.media._reference_requests import renew_request
+
+                    refreshed = await renew_request(
+                        raw_request, typed.value, self._file_references, self.invoke, self._peer_cache.resolve_peer
+                    )
+                    if refreshed is not raw_request:
+                        if renewed_positions is None:
+                            renewed_positions = set()
+                        renewed_positions.add(typed.value)
+                        raw_request = refreshed
+                        attempts += 1
+                        record_metric("rpc.file_reference_renewed", 1, attributes={"request": request_name})
+                        continue
+                invalid_key = isinstance(typed, AuthKeyNotFound | AuthKeyRegenerationRequired)
+                revoked = typed.message in {
+                    "SESSION_EXPIRED",
+                    "SESSION_REVOKED",
+                    "USER_DEACTIVATED",
+                    "USER_DEACTIVATED_BAN",
+                }
+                if invalid_key or revoked:
                     try:
-                        await self._invalidate_sender_auth(sender_auth, cdn=cdn_auth)
+                        if revoked or not isinstance(sender, _TemporarySender):
+                            await self._invalidate_sender_auth(sender_auth, cdn=cdn_auth)
                     finally:
                         await drop_sender(sender)
+                    if (
+                        invalid_key
+                        and isinstance(sender, _TemporarySender)
+                        and retryable
+                        and attempts < self.config.max_request_retries
+                    ):
+                        attempts += 1
+                        continue
+                elif not cdn_auth and typed.code == 401 and self._forget_media_authorization(sender_auth):
+                    await drop_sender(sender)
+                if (
+                    typed.message == "MSG_WAIT_TIMEOUT"
+                    and isinstance(raw_request, functions.InvokeAfterMsg | functions.InvokeAfterMsgs)
+                    and attempts < self.config.max_request_retries
+                ):
+                    attempts += 1
+                    continue
                 if retryable and should_retry_rpc_error(typed) and attempts < self.config.max_request_retries:
                     # Server-side 5xx/timeouts are retried on the same connection; dropping
                     # the sender here would fail every other in-flight request on the lane.
@@ -1884,6 +2627,14 @@ class Client:
                 # A per-request failure must not tear down the shared connection. Genuine
                 # transport failures are detected by the sender's receive loop, which
                 # reconnects internally; dead senders are replaced lazily by ensure_sender.
+                if (
+                    isinstance(exc, TransportError)
+                    and exc.code == 404
+                    and (cdn_auth or isinstance(sender, _TemporarySender))
+                ):
+                    if cdn_auth:
+                        await self._invalidate_sender_auth(sender_auth, cdn=True)
+                    await drop_sender(sender)
                 typed = wrap_transport_failure(exc, raw_request, connected=self.is_connected and sender.is_connected)
                 if self.is_connected and retryable and attempts < self.config.max_request_retries:
                     attempts += 1
@@ -1993,11 +2744,29 @@ class Client:
         """
         await self._update_manager.feed_raw_update(raw_update)
 
+    def _origin_config(self) -> ClientConfig:
+        """Retain the server's PFS requirement through key replacement and an in-progress migration"""
+        if self._require_temporary_keys and not self.config.perfect_forward_secrecy:
+            return replace(self.config, perfect_forward_secrecy=True)
+        return self.config
+
+    def _origin_sender_usable(self, sender: RawSender) -> bool:
+        """Check connection health and honor a newly advertised temporary-key requirement
+
+        Args:
+            sender: Connection instance associated with this operation.
+        """
+        return _sender_is_usable(sender) and (
+            not self._require_temporary_keys
+            or not isinstance(sender, MTProtoSender)
+            or isinstance(sender, _TemporarySender)
+        )
+
     async def _ensure_sender(self) -> RawSender:
         """Return the usable main sender, lazily rebuilding it after fatal disconnection."""
         session_generation = self._session_generation
         sender = self._sender
-        if sender is not None and _sender_is_usable(sender) and not _sender_fatal_pending(sender):
+        if sender is not None and self._origin_sender_usable(sender) and not _sender_fatal_pending(sender):
             return sender
         async with self._sender_lock:
             sender = self._sender
@@ -2006,7 +2775,7 @@ class Client:
                 take_fatal = getattr(sender, "take_fatal_error", None)
                 if callable(take_fatal):
                     fatal = take_fatal()
-                if fatal is None and _sender_is_usable(sender):
+                if fatal is None and self._origin_sender_usable(sender):
                     # A momentarily-disconnected sender self-heals on the next
                     # request; rebuilding it here would churn sessions every time
                     # Telegram sheds a connection.
@@ -2020,24 +2789,68 @@ class Client:
                     # silently rebuilding; the follow-up call reconnects cleanly.
                     raise fatal
             if self._sender is None:
-                self._sender = await build_sender_from_session(
-                    self.config,
-                    self._storage,
-                    self._sender_factory,
-                    server_salt_override=self._latest_server_salt,
-                    on_salt_change=lambda salt: self._on_salt_change(salt, session_generation=session_generation),
-                )
+                try:
+                    self._sender = await build_sender_from_session(
+                        self._origin_config(),
+                        self._storage,
+                        self._sender_factory,
+                        server_salt_override=self._latest_server_salt,
+                        on_salt_change=lambda salt: self._on_salt_change(salt, session_generation=session_generation),
+                    )
+                except _RejectedPermanentKey as exc:
+                    await self._invalidate_sender_auth(exc.identity, cdn=False)
+                    await ensure_auth_key(self.config, self._storage)
+                    self._sender = await build_sender_from_session(
+                        self._origin_config(), self._storage, self._sender_factory
+                    )
+                self._schedule_renewal(self._sender)
                 record_metric("client.sender_builds", 1)
                 if self._updates_enabled:
                     self._start_receive_dispatch(self._sender)
             return self._sender
 
-    async def _invalidate_sender_auth(self, identity: tuple[int, bytes] | None, *, cdn: bool) -> None:
+    def _forget_media_authorization(self, identity: tuple[int, bytes] | None) -> bool:
+        """Forget a rejected foreign authorization without touching a newer key for the same DC
+
+        Args:
+            identity: Data center and key captured before dispatch, or None if provenance is unknown.
+        """
+        if identity is None or self._authorized_media_keys.get(identity[0]) != identity[1]:
+            return False
+        del self._authorized_media_keys[identity[0]]
+        return True
+
+    async def _finish_logout(self, sender: RawSender, identity: tuple[int, bytes] | None, token: bytes | None) -> None:
+        """Commit confirmed logout before best-effort cleanup of the revoked connection
+
+        Args:
+            sender: Connection instance associated with this operation.
+            identity: Data center and key captured before dispatch, or None if provenance is unknown.
+            token: Optional future authentication token returned by Telegram.
+        """
+        try:
+            await self._invalidate_sender_auth(identity, cdn=False, future_token=token)
+            if isinstance(sender, MTProtoSender) and not isinstance(sender, _TemporarySender):
+                try:
+                    response = await sender._request_service(
+                        DestroyAuthKey(), request_timeout=self.config.request_timeout
+                    )
+                    if not isinstance(response, DestroyAuthKeyResult) or response.status == "fail":
+                        record_metric("client.auth_key_destroy_failed", 1)
+                except (OSError, RpcError, ValueError):
+                    record_metric("client.auth_key_destroy_failed", 1)
+        finally:
+            await self._drop_sender(sender)
+
+    async def _invalidate_sender_auth(
+        self, identity: tuple[int, bytes] | None, *, cdn: bool, future_token: bytes | None = None
+    ) -> None:
         """Invalidate only the rejected sender's snapshotted key in its credential domain.
 
         Args:
             identity: Sender DC and encryption key captured before dispatch, or absent for unknown provenance.
             cdn: Whether credentials belong exclusively to the runtime CDN cache.
+            future_token: Optional future authentication token from a successful logout.
         """
         if identity is None:
             return
@@ -2049,14 +2862,37 @@ class Client:
                     self._cdn_auth_cache.pop(dc_id)
             return
         async with self._dc_auth_lock:
+            self._forget_media_authorization(identity)
             cached = self._dc_auth_cache.get(dc_id)
             if cached is not None and cached[0] == key:
                 self._dc_auth_cache.pop(dc_id)
-            await clear_invalid_auth_key(self._storage, self.config, expected_auth_key=AuthKey(dc_id=dc_id, key=key))
+            cleared = await clear_invalid_auth_key(
+                self._storage,
+                self.config,
+                expected_auth_key=AuthKey(dc_id=dc_id, key=key),
+                forget_login=True,
+                future_token=future_token,
+            )
+            if cleared:
+                self._login_changed(signed_in=False)
 
     async def _ensure_authorization_key(self) -> None:
         """Ensure the current session has an MTProto authorization key."""
         await ensure_auth_key(self.config, self._storage)
+        if self.is_connected:
+            await self._routes.start()
+
+    async def refresh_dc_options(self) -> tuple[DCOption, ...]:
+        """Fetch current Telegram data center routes and atomically persist them without changing accounts.
+
+        Simultaneous callers share a request. Explicit refresh also works when automatic discovery is disabled.
+
+        Raises:
+            ConnectionError: The client is disconnected.
+            InvalidDatacenter: Telegram returned a missing or incompatible configuration.
+            ValueError: The response has no usable endpoint for the active DC.
+        """
+        return await self._routes.refresh()
 
     async def _invoke_auth_request(self, raw_request: object) -> object:
         """Invoke an authentication request without ambiguous transport replay.
@@ -2064,7 +2900,11 @@ class Client:
         Args:
             raw_request: Authentication-related generated TL request to send through the main client.
         """
-        return await self.invoke(raw_request, retry=False)
+        self._managed_auth_requests.add(id(raw_request))
+        try:
+            return await self.invoke(raw_request, retry=False)
+        finally:
+            self._managed_auth_requests.discard(id(raw_request))
 
     async def _migrate_main_session(self, sender: RawSender, error: DatacenterMigration) -> None:
         """Create and authorize a target-DC key before activating a migrated session.
@@ -2076,11 +2916,11 @@ class Client:
             error: Telegram migration response identifying the target datacenter.
         """
         started = time.perf_counter()
-        before = load_session_record(await self._storage.load(), self.config.dc_id)
+        before = await self._session_without_peers()
         exported = await AuthService(self.config, self._storage, self.invoke).handle_dc_migration(error)
         target_key, target_salt = await self._ensure_media_dc_auth(error.dc_id, allow_media_only=False)
         target_sender = await build_sender_from_session(
-            self.config,
+            self._origin_config(),
             self._storage,
             self._sender_factory,
             fresh_session_id=True,
@@ -2099,7 +2939,7 @@ class Client:
         finally:
             await _complete_migration_cleanup(target_sender.disconnect(), primary_error=primary_error)
 
-        def activate(payload: Mapping[str, Any] | None) -> SessionPayload:
+        def activate(payload: Mapping[str, Any] | None) -> SessionRecord:
             """Activate the target key while retaining the source key by DC.
 
             Args:
@@ -2119,7 +2959,7 @@ class Client:
 
         target_activated = False
 
-        def reconcile_target(_committed: Mapping[str, Any] | None) -> None:
+        def reconcile_target(_committed: bool | None) -> None:
             """Record successful activation before any deferred cancellation propagates.
 
             Args:
@@ -2130,7 +2970,9 @@ class Client:
             target_activated = True
 
         try:
-            await _complete_storage_operation(self._storage.mutate(activate), reconcile_target)
+            await _complete_storage_operation(
+                self._storage._commit_update(activate, preserve_peers=True), reconcile_target
+            )
         except asyncio.CancelledError as exc:
             if target_activated:
                 await _complete_migration_cleanup(self._drop_sender(sender), primary_error=exc)
@@ -2151,6 +2993,7 @@ class Client:
                 record_metric("client.sender_drop_skipped", 1)
                 return
             self._sender = None
+            self._cancel_renewal()
         if sender is not None:
             await self._stop_receive_dispatch(for_sender=sender)
             await sender.disconnect()
@@ -2167,6 +3010,7 @@ class Client:
             return
         if isinstance(sender, MTProtoSender):
             sender.on_new_session = self._update_manager._request_difference
+            sender.on_incoming_dropped = self._update_manager._request_difference
         self._dispatch_sender = sender
         self._receive_dispatch_task = asyncio.create_task(self._receive_dispatch_loop(sender))
 
@@ -2205,18 +3049,44 @@ class Client:
             message = await recv_message()
             try:
                 raw_update = _decode_pushed_payload(message.body, max_output_size=self.config.transport.max_payload_size)  # fmt: skip
+            except UnknownConstructorError:
+                record_metric("client.unknown_update_constructor", 1)
+                self._background(self._recover_layer(sender))
+                return
             except (TLCodecError, ValueError) as exc:
                 record_metric("client.update_decode_errors", 1, attributes={"error_type": type(exc).__name__})
                 self._update_manager._request_difference()
                 continue
+            finally:
+                del message
             if raw_update is None:
                 continue
+            if self._logged_out:
+                raw_update = filter_logged_out_updates(raw_update)
+                if raw_update is None:
+                    continue
+                if any(isinstance(unit.raw, types.UpdateLoginToken) for unit in getattr(raw_update, "units", ())):
+                    self._login_update.set()
             record_metric("client.raw_updates_dispatched", 1)
             try:
                 await self._update_manager.feed_raw_update(raw_update)
             except asyncio.QueueFull:
                 record_metric("client.receive_dispatch_errors", 1, attributes={"error_type": "QueueFull"})
                 self._update_manager._request_difference()
+            finally:
+                del raw_update
+
+    async def _recover_layer(self, sender: RawSender) -> None:
+        """Replace an outdated application layer after the old dispatch task has returned
+
+        Args:
+            sender: Connection instance associated with this operation.
+        """
+        if sender is not self._sender or not self._connected:
+            return
+        await self._drop_sender(sender)
+        if self._connected and not self._logged_out:
+            self._update_manager._request_difference()
 
     def _on_salt_change(self, server_salt: int, *, session_generation: int | None = None) -> None:
         """Record a changed main-session salt and schedule debounced persistence.
@@ -2260,7 +3130,7 @@ class Client:
         if salt is None or not self._salt_dirty:
             return
 
-        def persist(payload: Mapping[str, Any] | None) -> SessionPayload:
+        def persist(payload: Mapping[str, Any] | None) -> SessionRecord:
             """Replace session metadata with the latest persisted server salt.
 
             Args:
@@ -2271,10 +3141,28 @@ class Client:
             metadata["server_salt"] = salt
             return replace(record, metadata=metadata)
 
-        await self._storage.mutate(persist)
+        await self._storage._commit_update(persist, preserve_peers=True)
         if self._latest_server_salt == salt:
             self._salt_dirty = False
         record_metric("client.server_salt_persisted", 1)
+
+    async def _transfer_pool(self, *, kind: str, lane_count: int, dc_id: int) -> _MediaSenderPool | None:
+        """Parallelize only dedicated file endpoints, sharing the regular connection otherwise
+
+        Args:
+            kind: Transfer direction used for the dedicated file pool.
+            lane_count: Requested number of connections to a file-only endpoint.
+            dc_id: Logical Telegram data center identifier.
+        """
+        if self._sender_factory is None:
+            record = await self._session_without_peers()
+            option = await self._routes.option(record, dc_id, media=True)
+            if not option.media_only:
+                if dc_id == (record.dc_id or self.config.dc_id):
+                    return None
+                # All regular calls to a foreign DC share its single authorized RPC connection
+                kind, lane_count = "stats", 1
+        return await self._get_media_pool(kind=kind, lane_count=lane_count, dc_id=dc_id)
 
     async def _get_media_pool(self, *, kind: str, lane_count: int, dc_id: int | None = None) -> _MediaSenderPool:
         """Return the grow-only sender pool for a transfer direction and datacenter.
@@ -2288,6 +3176,9 @@ class Client:
         # Pools are keyed by (kind, dc) only: asking for a different lane count
         # resizes the existing pool instead of building a disjoint socket set.
         key = (kind, target_dc)
+        if key not in self._media_pools:
+            record = await self._session_without_peers()
+            await self._routes.option(record, target_dc, media=kind != "stats")
         async with self._media_pools_lock:
             pool = self._media_pools.get(key)
             if pool is not None:
@@ -2298,15 +3189,13 @@ class Client:
                     attributes={"kind": kind, "dc_id": target_dc, "lanes": lane_count},
                 )
                 return pool
-            record = load_session_record(await self._storage.load(), self.config.dc_id)
-            select_dc_option(record.dc_options, target_dc, allow_media_only=kind != "stats")
             pool = _MediaSenderPool(self, lane_count, kind=kind, dc_id=target_dc)
             self._media_pools[key] = pool
             return pool
 
     async def _current_dc_id(self) -> int:
         """Return the session's migrated datacenter ID or the configured initial value."""
-        record = load_session_record(await self._storage.load(), self.config.dc_id)
+        record = await self._session_without_peers()
         return record.dc_id or self.config.dc_id
 
     async def _close_media_pools(self) -> None:
@@ -2408,9 +3297,11 @@ class Client:
         )
         if not rsa_keys:
             raise InvalidDatacenter(f"no CDN public key for dc_id={dc_id}")
-        record = load_session_record(await self._storage.load(), self.config.dc_id)
-        option = select_dc_option(record.dc_options, dc_id, allow_media_only=True, require_cdn=True)
-        transport = UnencryptedAuthKeyTransport(ConnectionEndpoint(option.ip_address, option.port), self.config)
+        record = await self._session_without_peers()
+        option = await self._routes.option(record, dc_id, media=True, cdn=True)
+        transport = UnencryptedAuthKeyTransport(
+            ConnectionEndpoint.from_dc(option, test_mode=self.config.test_mode), self.config
+        )
         try:
             result = await AuthKeyExchange(
                 transport,
@@ -2436,17 +3327,23 @@ class Client:
         session_dc = await self._current_dc_id()
         if dc_id == session_dc:
             return await build_sender_from_session(
-                self.config,
+                self._origin_config(),
                 self._storage,
                 self._sender_factory,
                 fresh_session_id=True,
+                allow_media_only=True,
                 server_salt_override=self._latest_server_salt,
                 on_salt_change=lambda salt: self._on_salt_change(salt, session_generation=session_generation),
             )
         return await self._build_foreign_media_sender(dc_id, session_generation=session_generation)
 
     async def _build_foreign_media_sender(
-        self, dc_id: int, *, session_generation: int | None = None, allow_media_only: bool = True
+        self,
+        dc_id: int,
+        *,
+        session_generation: int | None = None,
+        allow_media_only: bool = True,
+        regenerate: bool = True,
     ) -> RawSender:
         """Build a foreign-DC sender with its own auth key and imported authorization.
 
@@ -2456,6 +3353,7 @@ class Client:
             dc_id: Foreign media datacenter requiring its own key and imported authorization.
             session_generation: Account generation captured before resolving the media DC
             allow_media_only: Whether the sender may connect to an endpoint reserved for files.
+            regenerate: Allow one fresh permanent key exchange after an old binding is explicitly rejected.
         """
         auth_key_override: bytes | None = None
         server_salt: int | None = None
@@ -2463,23 +3361,73 @@ class Client:
             session_generation = self._session_generation
         if self._sender_factory is None:
             auth_key_override, server_salt = await self._ensure_media_dc_auth(dc_id, allow_media_only=allow_media_only)
-        sender = await build_sender_from_session(
-            self.config,
-            self._storage,
-            self._sender_factory,
-            fresh_session_id=True,
-            server_salt_override=server_salt,
-            on_salt_change=lambda salt: self._on_media_dc_salt(dc_id, salt, session_generation=session_generation),
-            dc_id_override=dc_id,
-            auth_key_override=auth_key_override,
-            allow_media_only=allow_media_only,
-        )
+            if allow_media_only and self._authorized_media_keys.get(dc_id) != auth_key_override:
+                record = await self._session_without_peers()
+                if select_dc_option(
+                    record.dc_options,
+                    dc_id,
+                    allow_media_only=True,
+                    prefer_ipv6=bool(record.metadata.get("force_try_ipv6")),
+                    transport=self.config.transport,
+                ).media_only and any(
+                    item.id == dc_id and not (item.cdn or item.media_only or item.tcpo_only)
+                    for item in record.dc_options
+                ):
+                    # Authorize on the foreign RPC endpoint before issuing file-only traffic
+                    pool = await self._get_media_pool(kind="stats", lane_count=1, dc_id=dc_id)
+                    await pool._lanes[0].ensure_sender()
+                    auth_key_override, server_salt = await self._ensure_media_dc_auth(dc_id)
         try:
-            await self._import_media_authorization(sender, dc_id)
+            sender = await build_sender_from_session(
+                self._origin_config(),
+                self._storage,
+                self._sender_factory,
+                fresh_session_id=True,
+                server_salt_override=server_salt,
+                on_salt_change=lambda salt: self._on_media_dc_salt(
+                    dc_id, salt, session_generation=session_generation, auth_key=auth_key_override
+                ),
+                dc_id_override=dc_id,
+                auth_key_override=auth_key_override,
+                allow_media_only=allow_media_only,
+            )
+        except _RejectedPermanentKey as exc:
+            await self._invalidate_sender_auth(exc.identity, cdn=False)
+            if not regenerate or session_generation != self._session_generation:
+                raise
+            return await self._build_foreign_media_sender(
+                dc_id, session_generation=session_generation, allow_media_only=allow_media_only, regenerate=False
+            )
+        try:
+            if auth_key_override is None:
+                # Custom senders need not share a key across connections
+                await self._import_media_authorization(sender, dc_id)
+            else:
+                lock = self._media_import_locks.setdefault(dc_id, asyncio.Lock())
+                async with lock:
+                    self._check_media_key(dc_id, auth_key_override, session_generation)
+                    if self._authorized_media_keys.get(dc_id) != auth_key_override:
+                        await self._import_media_authorization(sender, dc_id)
+                        self._check_media_key(dc_id, auth_key_override, session_generation)
+                        self._authorized_media_keys[dc_id] = auth_key_override
+                    else:
+                        record_metric("client.media_auth_reused", 1, attributes={"target_dc_id": dc_id})
         except BaseException as exc:
             await _complete_migration_cleanup(sender.disconnect(), primary_error=exc)
             raise
         return sender
+
+    def _check_media_key(self, dc_id: int, auth_key: bytes, generation: int) -> None:
+        """Reject a lane overtaken by key invalidation or session replacement during authorization
+
+        Args:
+            dc_id: Logical Telegram data center identifier.
+            auth_key: Foreign key associated with the sender under construction.
+            generation: Login generation captured before the asynchronous operation.
+        """
+        cached = self._dc_auth_cache.get(dc_id)
+        if self._session_generation != generation or cached is None or cached[0] != auth_key:
+            raise AuthKeyNotFound("foreign authorization key changed during lane setup")
 
     async def _ensure_media_dc_auth(self, dc_id: int, *, allow_media_only: bool = True) -> tuple[bytes, int]:
         """Return persisted or newly exchanged auth material for a foreign media datacenter.
@@ -2493,11 +3441,15 @@ class Client:
         cached = self._dc_auth_cache.get(dc_id)
         if cached is not None:
             return cached
+        # A refresh can invalidate a rejected origin key, so never await it while holding the auth lock
+        record = await self._session_without_peers()
+        if record.dc_options and self._sender_factory is None and _stored_dc_auth(record.metadata, dc_id) is None:
+            await self._routes.option(record, dc_id, media=allow_media_only)
         async with self._dc_auth_lock:
             cached = self._dc_auth_cache.get(dc_id)
             if cached is not None:
                 return cached
-            record = load_session_record(await self._storage.load(), self.config.dc_id)
+            record = await self._session_without_peers()
             stored = _stored_dc_auth(record.metadata, dc_id)
             if stored is not None:
                 self._dc_auth_cache[dc_id] = stored
@@ -2505,9 +3457,27 @@ class Client:
                 return stored
             if not record.dc_options:
                 raise InvalidDatacenter(f"no DC options stored for dc_id={dc_id}")
-            option = select_dc_option(record.dc_options, dc_id, allow_media_only=allow_media_only)
+            try:
+                option = select_dc_option(
+                    record.dc_options,
+                    dc_id,
+                    prefer_ipv6=bool(record.metadata.get("force_try_ipv6")),
+                    transport=self.config.transport,
+                )
+            except ValueError:
+                if not allow_media_only:
+                    raise
+                option = select_dc_option(
+                    record.dc_options,
+                    dc_id,
+                    allow_media_only=True,
+                    prefer_ipv6=bool(record.metadata.get("force_try_ipv6")),
+                    transport=self.config.transport,
+                )
             started = time.perf_counter()
-            transport = UnencryptedAuthKeyTransport(ConnectionEndpoint(option.ip_address, option.port), self.config)
+            transport = UnencryptedAuthKeyTransport(
+                ConnectionEndpoint.from_dc(option, test_mode=self.config.test_mode), self.config
+            )
             try:
                 result = await AuthKeyExchange(
                     transport,
@@ -2520,7 +3490,7 @@ class Client:
                 await transport.close()
             auth = (result.auth_key, result.server_salt)
 
-            def persist(payload: Mapping[str, Any] | None) -> SessionPayload:
+            def persist(payload: Mapping[str, Any] | None) -> SessionRecord:
                 """Persist foreign-DC auth material alongside existing session metadata.
 
                 Args:
@@ -2529,11 +3499,11 @@ class Client:
                 current = load_session_record(payload, self.config.dc_id)
                 metadata = dict(current.metadata)
                 dc_auth = dict(cast(Mapping[str, Any], metadata.get("dc_auth") or {}))
-                dc_auth[str(dc_id)] = {"key": result.auth_key, "salt": result.server_salt}
+                dc_auth[str(dc_id)] = {"key": result.auth_key, "salt": result.server_salt, "created_at": time.time()}
                 metadata["dc_auth"] = dc_auth
                 return replace(current, metadata=metadata)
 
-            await self._storage.mutate(persist)
+            await self._storage._commit_update(persist, preserve_peers=True)
             self._dc_auth_cache[dc_id] = auth
             _emit_client_event("client.media_dc_auth", started, outcome="success", target_dc_id=dc_id)
             return auth
@@ -2567,40 +3537,81 @@ class Client:
         )
         if not isinstance(sender, MTProtoSender):
             mark_sender_initialized(sender)
-        decode_rpc_response(raw_result, request, max_output_size=self.config.transport.max_payload_size)
+        authorization = decode_rpc_response(raw_result, request, max_output_size=self.config.transport.max_payload_size)
+        if not isinstance(authorization, types.AuthAuthorization):
+            raise Unauthorized("foreign authorization import did not authorize the sender")
         record_metric("client.media_auth_imports", 1, attributes={"target_dc_id": dc_id})
         _emit_client_event("client.media_auth_import", started, outcome="success", target_dc_id=dc_id)
 
-    def _prepare_sender_request(self, sender: RawSender, request: object, *, without_updates: bool) -> object:
+    def _prepare_sender_request(
+        self, sender: RawSender, request: object, *, without_updates: bool, cdn: bool = False
+    ) -> object:
         """Prepare initialization for custom senders or install the per-connection initializer on managed senders.
 
         Args:
             sender: Sender that will transmit the request.
             request: Raw Telegram method or invocation envelope.
             without_updates: Whether this connection should suppress update delivery.
+            cdn: Omit personal device details and wrapper methods unsupported by CDN endpoints.
         """
-        suppress_updates = without_updates or not self._updates_enabled
-        if isinstance(sender, MTProtoSender):
-            if sender.prepare_request is None:
-                sender.prepare_request = partial(wrap_raw_request, config=self.config, without_updates=suppress_updates)
+        managed = isinstance(sender, MTProtoSender)
+        if (managed and sender.prepare_request is not None) or (not managed and not sender_needs_init(sender)):
             return request
-        return wrap_raw_request(
-            request, self.config, needs_init=sender_needs_init(sender), without_updates=suppress_updates
+        suppress_updates = not cdn and (without_updates or not self._updates_enabled)
+        config = (
+            replace(self.config, device=DeviceInfo(device_model="n/a", system_version="n/a", app_version="0"))
+            if cdn
+            else self.config
         )
+        if managed:
+            sender.prepare_request = partial(wrap_raw_request, config=config, without_updates=suppress_updates)
+            return request
+        return wrap_raw_request(request, config, without_updates=suppress_updates)
 
-    def _on_media_dc_salt(self, dc_id: int, server_salt: int, *, session_generation: int | None = None) -> None:
+    def _on_media_dc_salt(
+        self, dc_id: int, server_salt: int, *, session_generation: int | None = None, auth_key: bytes | None = None
+    ) -> None:
         """Update the in-memory salt for an already cached foreign media key.
 
         Args:
             dc_id: Foreign media datacenter whose cached key may be present.
             server_salt: Newly observed salt associated with that datacenter's key.
             session_generation: Sender's account generation, when called by a sender callback
+            auth_key: Key used by the sender, if managed by this client.
         """
         if session_generation is not None and session_generation != self._session_generation:
             return
         cached = self._dc_auth_cache.get(dc_id)
-        if cached is not None:
+        if cached is not None and (auth_key is None or cached[0] == auth_key):
             self._dc_auth_cache[dc_id] = (cached[0], server_salt)
+
+
+def _has_login(record: SessionRecord) -> bool:
+    """Distinguish a valid local login from an unbound MTProto key or a cached user alone
+
+    Args:
+        record: Loaded session containing the account identity, connection options and metadata.
+    """
+    return record.auth_key is not None and (
+        record.user is not None
+        or (
+            record.metadata.get("session_import_format") == "telethon-v1"
+            and not record.metadata.get("update_state_bootstrap_required")
+        )
+    )
+
+
+def _message_random_id(random_id: int | None) -> int:
+    """Validate a caller-supplied Telegram deduplication ID before lookup or upload
+
+    Args:
+        random_id: Explicit client message identifier or None to generate one.
+    """
+    if random_id is None:
+        return make_random_id()
+    if type(random_id) is not int or not -(1 << 63) <= random_id < 1 << 63 or not random_id:
+        raise ValueError("random_id must be a nonzero signed 64-bit integer")
+    return random_id
 
 
 _SEND_MESSAGE_OPTION_DEFAULTS: dict[str, object] = {
@@ -2615,6 +3626,8 @@ _SEND_MESSAGE_OPTION_DEFAULTS: dict[str, object] = {
     "reply_to": None,
     "reply_markup": None,
     "schedule_date": None,
+    "schedule_repeat_period": None,
+    "rich_message": None,
     "send_as": None,
     "quick_reply_shortcut": None,
     "effect": None,
@@ -2664,6 +3677,28 @@ def _resolve_media_dc_id(media: object) -> int | None:
     return resolved.dc_id
 
 
+def _first_ack(callback: Callable[[QuickAckReceipt], None]) -> Callable[[QuickAckReceipt], None]:
+    """Report only the first receipt across attempts and datacenter redirects
+
+    Args:
+        callback: Application callback for this logical request.
+    """
+    delivered = False
+
+    def deliver(receipt: QuickAckReceipt) -> None:
+        """Forward a receipt once, even if the callback raises
+
+        Args:
+            receipt: Transport acknowledgement of one of this request's attempts.
+        """
+        nonlocal delivered
+        if not delivered:
+            delivered = True
+            callback(receipt)
+
+    return deliver
+
+
 def _sender_auth_identity(sender: RawSender) -> tuple[int, bytes] | None:
     """Snapshot optional DC and encryption-key provenance without consulting mutable session storage.
 
@@ -2671,13 +3706,19 @@ def _sender_auth_identity(sender: RawSender) -> tuple[int, bytes] | None:
         sender: Built-in or compatible sender exposing ``auth_key_dc_id`` and ``state.auth_key``.
     """
     dc_id = getattr(sender, "auth_key_dc_id", None)
-    key = getattr(getattr(sender, "state", None), "auth_key", None)
+    key = (
+        sender.permanent_key
+        if isinstance(sender, _TemporarySender)
+        else getattr(getattr(sender, "state", None), "auth_key", None)
+    )
     if type(dc_id) is not int or dc_id <= 0 or not isinstance(key, bytes | bytearray | memoryview) or len(key) != 256:
         return None
     return dc_id, bytes(key)
 
 
-def _decode_pushed_payload(data: bytes, *, max_output_size: int = DEFAULT_GZIP_MAX_OUTPUT_SIZE) -> object | None:
+def _decode_pushed_payload(
+    data: bytes | memoryview, *, max_output_size: int = DEFAULT_GZIP_MAX_OUTPUT_SIZE
+) -> object | None:
     """Decode nested gzip service payloads and return one complete TL update object.
 
     Raises:
@@ -2686,19 +3727,20 @@ def _decode_pushed_payload(data: bytes, *, max_output_size: int = DEFAULT_GZIP_M
 
     Args:
         data: Encoded pushed-message body, possibly wrapped in one or more gzip service envelopes.
-        max_output_size: Maximum decompressed bytes per wrapper, defaulting to 16 MiB.
+        max_output_size: Maximum cumulative decompressed bytes, defaulting to 16 MiB.
     """
     body = decode_message_body(data)
     depth = 0
     while isinstance(body, GzipPacked):
         if depth == MAX_GZIP_WRAPPER_DEPTH:
             raise ProtocolValidationError("gzip_wrapper_depth", context={"maximum": MAX_GZIP_WRAPPER_DEPTH})
-        body = decode_message_body(body.unpack(max_output_size=max_output_size))
+        unpacked = body.unpack(max_output_size=max_output_size)
+        max_output_size -= len(unpacked)
+        body = decode_message_body(unpacked)
         depth += 1
     if isinstance(body, bytes | bytearray | memoryview):
-        payload = bytes(body)
-        value, offset = decode_object(payload, 0)
-        if offset != len(payload):
+        value, offset = decode_object(memoryview(body) if isinstance(body, bytearray) else body, 0)
+        if offset != len(body):
             raise TLCodecError("pushed update payload has trailing bytes")
         return value
     # Residual service traffic is already handled (and acked) at the sender level.
@@ -2731,6 +3773,7 @@ _SEND_MEDIA_OPTION_DEFAULTS: dict[str, object] = {
     "reply_to": None,
     "reply_markup": None,
     "schedule_date": None,
+    "schedule_repeat_period": None,
     "send_as": None,
     "quick_reply_shortcut": None,
     "effect": None,
@@ -2746,6 +3789,7 @@ _SEND_FILE_OPTION_DEFAULTS: dict[str, object] = {
     "file_name": None,
     "mime_type": None,
     "as_photo": False,
+    "streaming": False,
     "force_file": True,
     "spoiler": False,
     "ttl_seconds": None,
@@ -2849,19 +3893,6 @@ def _json_object_int(raw: object, key: str) -> int | None:
         if isinstance(value, types.JsonString):
             with suppress(ValueError):
                 return int(value.value)
-    return None
-
-
-def _raw_message_from_media(media: object) -> types.Message | None:
-    """Recover the raw source message from raw or normalized media, when retained.
-
-    Args:
-        media: Raw message or normalized media whose ``raw`` field may be a message.
-    """
-    if isinstance(media, types.Message):
-        return media
-    if isinstance(media, Media | Message):
-        return _raw_message_from_media(media.raw)
     return None
 
 

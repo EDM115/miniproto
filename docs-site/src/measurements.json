@@ -1,0 +1,84 @@
+{
+  "versions": {
+    "miniproto": "0.3.0",
+    "telethon": "1.46.0",
+    "pyroblack": "3.1.0",
+    "kurigram": "2.2.28",
+    "grammers": "0.12.0",
+    "auragram": "1.0.1",
+    "gotd": "0.180.0",
+    "wtelegram": "4.4.14",
+    "mtcute": "0.32.9",
+    "mtkruto": "0.224.1",
+    "teleproto": "1.237.1",
+    "python": "3.14.8",
+    "rust": "1.101.0"
+  },
+  "rounds": 11,
+  "medians": {
+    "history": {
+      "miniproto": 285.195,
+      "telethon": 404.919,
+      "pyroblack": 924.54,
+      "kurigram": 924.021,
+      "grammers": 78.837,
+      "auragram": 16.295,
+      "gotd": 58.56,
+      "wtelegram": 109.595,
+      "mtcute": 278.848,
+      "mtkruto": 846.788,
+      "teleproto": 409.275
+    },
+    "upload": {
+      "miniproto": 6262.573,
+      "telethon": 14314.046,
+      "pyroblack": 14512.329,
+      "kurigram": 14373.616,
+      "grammers": 6138.245,
+      "auragram": 6291.301,
+      "gotd": 21426.27,
+      "wtelegram": 68040.967,
+      "mtcute": 15036.825,
+      "mtkruto": 21275.859,
+      "teleproto": 16273.519
+    },
+    "hash": {
+      "miniproto": 193.586,
+      "telethon": 622.1,
+      "pyroblack": 531.755,
+      "kurigram": 525.91,
+      "grammers": 18.717,
+      "auragram": 17.781,
+      "gotd": 26.72,
+      "wtelegram": 158.168,
+      "mtcute": 144.77,
+      "mtkruto": 306.508,
+      "teleproto": 151.255
+    },
+    "cdn": {
+      "miniproto": 6211.1,
+      "telethon": 6664.571,
+      "pyroblack": 6907.715,
+      "kurigram": 6523.987,
+      "grammers": 8640.788,
+      "auragram": 6135.641,
+      "gotd": 23175.232,
+      "wtelegram": 42345.801,
+      "mtcute": 8753.886,
+      "mtkruto": 11459.005,
+      "teleproto": 10523.804
+    },
+    "first_ms": {
+      "miniproto": 3.216,
+      "telethon": 55.221,
+      "pyroblack": 331.698,
+      "kurigram": 314.206
+    },
+    "peak_mib": {
+      "miniproto": 26.906,
+      "telethon": 66.234,
+      "pyroblack": 94.203,
+      "kurigram": 88.375
+    }
+  }
+}

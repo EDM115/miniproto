@@ -9,7 +9,7 @@ qualified_name: "400:STARGIFT_UPGRADE_UNAVAILABLE"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ A received gift can only be upgraded to a collectible gift if the [messageAction
 
 - code: 400
 - parameterized: no
-- mapped methods: [`payments.getPaymentForm`](/reference/telegram/functions/payments/get-payment-form/), [`payments.getStarGiftUpgradePreview`](/reference/telegram/functions/payments/get-star-gift-upgrade-preview/), [`payments.upgradeStarGift`](/reference/telegram/functions/payments/upgrade-star-gift/)
+- mapped methods: [`payments.getPaymentForm()`](/reference/telegram/functions/payments/get-payment-form/), [`payments.getStarGiftUpgradePreview()`](/reference/telegram/functions/payments/get-star-gift-upgrade-preview/), [`payments.upgradeStarGift()`](/reference/telegram/functions/payments/upgrade-star-gift/)
 
 ## Python error class
 

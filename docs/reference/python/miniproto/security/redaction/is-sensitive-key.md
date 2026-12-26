@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.security.redaction.is_sensitive_key"
 source_path: "src/miniproto/security/redaction.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L64"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L80"
 aliases: ["miniproto.security.is_sensitive_key"]
 module: "miniproto.security.redaction"
 ---
 
-## `miniproto.security.redaction.is_sensitive_key`
+## `miniproto.security.redaction.is_sensitive_key()`
 
 ```python
 is_sensitive_key(key: object) -> bool

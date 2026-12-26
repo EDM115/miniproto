@@ -9,7 +9,7 @@ qualified_name: "stories.albumsNotModified"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stories"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x564edaeb"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.StoriesAlbumsNotModified`.
 
 - Result family: [`stories.Albums`](/reference/telegram/types/results/stories-albums/)
 - Related constructors: [`stories.albums`](/reference/telegram/types/stories/albums/)
-- Returned by: [`stories.getAlbums`](/reference/telegram/functions/stories/get-albums/)
+- Returned by: [`stories.getAlbums()`](/reference/telegram/functions/stories/get-albums/)
 
 [Schema sources](/reference/telegram/#provenance)

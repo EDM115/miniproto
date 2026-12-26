@@ -9,7 +9,7 @@ qualified_name: "400:BROADCAST_REQUIRED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ This method can only be called on a channel, please use stats.getMegagroupStats 
 
 - code: 400
 - parameterized: no
-- mapped methods: [`stats.getBroadcastStats`](/reference/telegram/functions/stats/get-broadcast-stats/)
+- mapped methods: [`stats.getBroadcastStats()`](/reference/telegram/functions/stats/get-broadcast-stats/)
 
 ## Python error class
 

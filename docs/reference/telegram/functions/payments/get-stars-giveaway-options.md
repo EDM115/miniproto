@@ -1,6 +1,6 @@
 ---
 title: "payments.getStarsGiveawayOptions"
-description: "Telegram function payments.getStarsGiveawayOptions returning Vector<StarsGiveawayOption>."
+description: "Telegram function payments.getStarsGiveawayOptions() returning Vector<StarsGiveawayOption>."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "payments.getStarsGiveawayOptions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xbd1efd3e"
 ---

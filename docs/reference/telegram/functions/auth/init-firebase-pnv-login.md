@@ -1,6 +1,6 @@
 ---
 title: "auth.initFirebasePnvLogin"
-description: "Telegram function auth.initFirebasePnvLogin returning auth.FirebasePnvIntent."
+description: "Telegram function auth.initFirebasePnvLogin() returning auth.FirebasePnvIntent."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "auth.initFirebasePnvLogin"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x644f15c0"
 ---

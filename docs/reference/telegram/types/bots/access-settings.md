@@ -9,7 +9,7 @@ qualified_name: "bots.accessSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "bots"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xdd1fbf93"
 ---
@@ -54,6 +54,6 @@ Public access: `miniproto.raw.types.BotsAccessSettings`.
 ## Relationships
 
 - Result family: [`bots.AccessSettings`](/reference/telegram/types/results/bots-access-settings/)
-- Returned by: [`bots.getAccessSettings`](/reference/telegram/functions/bots/get-access-settings/)
+- Returned by: [`bots.getAccessSettings()`](/reference/telegram/functions/bots/get-access-settings/)
 
 [Schema sources](/reference/telegram/#provenance)

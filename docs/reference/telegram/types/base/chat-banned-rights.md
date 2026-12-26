@@ -9,7 +9,7 @@ qualified_name: "chatBannedRights"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9f120418"
 ---
@@ -97,6 +97,6 @@ Public access: `miniproto.raw.types.ChatBannedRights`.
 ## Relationships
 
 - Result family: [`ChatBannedRights`](/reference/telegram/types/results/chat-banned-rights/)
-- Accepted by: [`channels.editBanned`](/reference/telegram/functions/channels/edit-banned/), [`messages.editChatDefaultBannedRights`](/reference/telegram/functions/messages/edit-chat-default-banned-rights/), [`channel`](/reference/telegram/types/base/channel/), [`channelAdminLogEventActionDefaultBannedRights`](/reference/telegram/types/base/channel-admin-log-event-action-default-banned-rights/), [`channelParticipantBanned`](/reference/telegram/types/base/channel-participant-banned/), [`chat`](/reference/telegram/types/base/chat/), [`community`](/reference/telegram/types/base/community/), [`updateChatDefaultBannedRights`](/reference/telegram/types/base/update-chat-default-banned-rights/)
+- Accepted by: [`channels.editBanned()`](/reference/telegram/functions/channels/edit-banned/), [`messages.editChatDefaultBannedRights()`](/reference/telegram/functions/messages/edit-chat-default-banned-rights/), [`channel`](/reference/telegram/types/base/channel/), [`channelAdminLogEventActionDefaultBannedRights`](/reference/telegram/types/base/channel-admin-log-event-action-default-banned-rights/), [`channelParticipantBanned`](/reference/telegram/types/base/channel-participant-banned/), [`chat`](/reference/telegram/types/base/chat/), [`community`](/reference/telegram/types/base/community/), [`updateChatDefaultBannedRights`](/reference/telegram/types/base/update-chat-default-banned-rights/)
 
 [Schema sources](/reference/telegram/#provenance)

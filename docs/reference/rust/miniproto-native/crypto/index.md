@@ -19,25 +19,25 @@ python_visible: false
 
 ## Documented items
 
-- [`miniproto_native::crypto::aes_256_cbc_decrypt`](./aes-256-cbc-decrypt/)
-- [`miniproto_native::crypto::aes_256_cbc_encrypt`](./aes-256-cbc-encrypt/)
-- [`miniproto_native::crypto::aes_256_ctr_crypt`](./aes-256-ctr-crypt/)
-- [`miniproto_native::crypto::aes_256_gcm_decrypt`](./aes-256-gcm-decrypt/)
-- [`miniproto_native::crypto::aes_256_gcm_encrypt`](./aes-256-gcm-encrypt/)
-- [`miniproto_native::crypto::aes_256_ige_decrypt`](./aes-256-ige-decrypt/)
-- [`miniproto_native::crypto::aes_256_ige_encrypt`](./aes-256-ige-encrypt/)
-- [`miniproto_native::crypto::mtproto_auth_key_id`](./mtproto-auth-key-id/)
-- [`miniproto_native::crypto::mtproto_decrypt_payload`](./mtproto-decrypt-payload/)
-- [`miniproto_native::crypto::mtproto_derive_aes_key_iv`](./mtproto-derive-aes-key-iv/)
-- [`miniproto_native::crypto::mtproto_encrypt_payload`](./mtproto-encrypt-payload/)
-- [`miniproto_native::crypto::mtproto_message_key`](./mtproto-message-key/)
-- [`miniproto_native::crypto::native_available`](./native-available/)
-- [`miniproto_native::crypto::pq_factorize`](./pq-factorize/)
-- [`miniproto_native::crypto::register`](./register/)
-- [`miniproto_native::crypto::scrypt_derive`](./scrypt-derive/)
-- [`miniproto_native::crypto::sha1_digest`](./sha1-digest/)
-- [`miniproto_native::crypto::sha256_digest`](./sha256-digest/)
-- [`miniproto_native::crypto::xor_bytes`](./xor-bytes/)
+- [`miniproto_native::crypto::aes_256_cbc_decrypt()`](./aes-256-cbc-decrypt/)
+- [`miniproto_native::crypto::aes_256_cbc_encrypt()`](./aes-256-cbc-encrypt/)
+- [`miniproto_native::crypto::aes_256_ctr_crypt()`](./aes-256-ctr-crypt/)
+- [`miniproto_native::crypto::aes_256_gcm_decrypt()`](./aes-256-gcm-decrypt/)
+- [`miniproto_native::crypto::aes_256_gcm_encrypt()`](./aes-256-gcm-encrypt/)
+- [`miniproto_native::crypto::aes_256_ige_decrypt()`](./aes-256-ige-decrypt/)
+- [`miniproto_native::crypto::aes_256_ige_encrypt()`](./aes-256-ige-encrypt/)
+- [`miniproto_native::crypto::mtproto_auth_key_id()`](./mtproto-auth-key-id/)
+- [`miniproto_native::crypto::mtproto_decrypt_payload()`](./mtproto-decrypt-payload/)
+- [`miniproto_native::crypto::mtproto_derive_aes_key_iv()`](./mtproto-derive-aes-key-iv/)
+- [`miniproto_native::crypto::mtproto_encrypt_payload()`](./mtproto-encrypt-payload/)
+- [`miniproto_native::crypto::mtproto_message_key()`](./mtproto-message-key/)
+- [`miniproto_native::crypto::native_available()`](./native-available/)
+- [`miniproto_native::crypto::pq_factorize()`](./pq-factorize/)
+- [`miniproto_native::crypto::register()`](./register/)
+- [`miniproto_native::crypto::scrypt_derive()`](./scrypt-derive/)
+- [`miniproto_native::crypto::sha1_digest()`](./sha1-digest/)
+- [`miniproto_native::crypto::sha256_digest()`](./sha256-digest/)
+- [`miniproto_native::crypto::xor_bytes()`](./xor-bytes/)
 
 *miniproto_native / [crypto](index.md)*
 
@@ -50,7 +50,7 @@ Each `#[pyfunction]` is exported under its Rust name in `miniproto._native`. Sel
 
 ## Functions
 
-### `detach_if_large`
+### `detach_if_large()`
 
 ```rust
 fn detach_if_large<T, F>(py: Python<'_>, work_bytes: usize, f: F) -> T
@@ -73,13 +73,37 @@ Runs `f` without the GIL when its input work estimate exceeds the native thresho
 - `work_bytes`: Conservative byte-work estimate compared with the detach threshold.
 - `f`: The native computation to run attached or detached.
 
-### `register`
+### `build_bytes()`
+
+```rust
+fn build_bytes<T, F>(py: Python<'_>, len: usize, work_bytes: usize, fill: F) -> PyResult<(Bound<'_, pyo3::types::PyBytes>, T)>
+where
+    PyResult<T>: Ungil,
+    F: Send + FnOnce(&mut [u8]) -> PyResult<T>
+```
+
+*Defined in `rust/miniproto/src/crypto.rs:74-90`*
+
+Fill a fresh, unpublished Python bytes object and return any associated metadata
+
+The callback sees only the exclusive byte slice. On error the bytes are discarded, so unauthenticated plaintext cannot escape to Python.
+
+#### Arguments
+
+- `T`: Metadata produced alongside the bytes.
+- `F`: Native operation filling the buffer before publication.
+- `py`: Attached Python thread allocating the result.
+- `len`: Exact returned byte length.
+- `work_bytes`: Input work estimate for GIL release.
+- `fill`: Native operation to run attached or detached.
+
+### `register()`
 
 ```rust
 fn register(m: &Bound<'_, pyo3::types::PyModule>) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:69-89`*
+*Defined in `rust/miniproto/src/crypto.rs:99-119`*
 
 Registers this module's fallback-compatible Python callables on `miniproto._native`.
 
@@ -89,13 +113,13 @@ Returns a PyO3 exception if a callable cannot be added to `m`.
 
 - `m`: The Python extension module receiving the crypto callables.
 
-### `native_available`
+### `native_available()`
 
 ```rust
 fn native_available() -> bool
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:94-96`*
+*Defined in `rust/miniproto/src/crypto.rs:124-126`*
 
 Implements Python `native_available`, which always returns `true` while this compiled callable
 is importable. Python fallback selection happens before this function can be called.
@@ -106,15 +130,15 @@ is importable. Python fallback selection happens before this function can be cal
 unsafe fn __pyfunction_native_available<'py>(py: ::pyo3::Python<'py>, _slf: *mut ::pyo3::ffi::PyObject) -> ::pyo3::PyResult<*mut ::pyo3::ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:93`*
+*Defined in `rust/miniproto/src/crypto.rs:123`*
 
-### `sha1_digest`
+### `sha1_digest()`
 
 ```rust
 fn sha1_digest(py: Python<'_>, data: std::borrow::Cow<'_, [u8]>) -> Vec<u8>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:107-109`*
+*Defined in `rust/miniproto/src/crypto.rs:137-139`*
 
 Computes Python `sha1_digest(data)` and returns the 20-byte SHA-1 digest.
 
@@ -131,15 +155,15 @@ Large inputs are hashed with the GIL released.
 unsafe fn __pyfunction_sha1_digest<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:106`*
+*Defined in `rust/miniproto/src/crypto.rs:136`*
 
-### `sha256_digest`
+### `sha256_digest()`
 
 ```rust
 fn sha256_digest(py: Python<'_>, data: std::borrow::Cow<'_, [u8]>) -> Vec<u8>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:120-122`*
+*Defined in `rust/miniproto/src/crypto.rs:150-152`*
 
 Computes Python `sha256_digest(data)` and returns the 32-byte SHA-256 digest.
 
@@ -156,15 +180,15 @@ Large inputs are hashed with the GIL released.
 unsafe fn __pyfunction_sha256_digest<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:119`*
+*Defined in `rust/miniproto/src/crypto.rs:149`*
 
-### `mtproto_auth_key_id`
+### `mtproto_auth_key_id()`
 
 ```rust
-fn mtproto_auth_key_id(auth_key: &[u8]) -> PyResult<Vec<u8>>
+fn mtproto_auth_key_id(auth_key: &[u8]) -> PyResult<[u8; 8]>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:132-134`*
+*Defined in `rust/miniproto/src/crypto.rs:162-164`*
 
 Computes Python `mtproto_auth_key_id(auth_key)` from a validated 256-byte key.
 
@@ -180,15 +204,15 @@ Returns `ValueError` when `auth_key` has the wrong length.
 unsafe fn __pyfunction_mtproto_auth_key_id<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:131`*
+*Defined in `rust/miniproto/src/crypto.rs:161`*
 
-### `mtproto_message_key`
+### `mtproto_message_key()`
 
 ```rust
-fn mtproto_message_key(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, plaintext_with_padding: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<Vec<u8>>
+fn mtproto_message_key(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, plaintext_with_padding: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<[u8; 16]>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:148-163`*
+*Defined in `rust/miniproto/src/crypto.rs:178-193`*
 
 Computes Python `mtproto_message_key` for padded plaintext and one MTProto direction.
 
@@ -208,15 +232,15 @@ large inputs.
 unsafe fn __pyfunction_mtproto_message_key<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:147`*
+*Defined in `rust/miniproto/src/crypto.rs:177`*
 
-### `mtproto_derive_aes_key_iv`
+### `mtproto_derive_aes_key_iv()`
 
 ```rust
-fn mtproto_derive_aes_key_iv(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, msg_key: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<(Vec<u8>, Vec<u8>)>
+fn mtproto_derive_aes_key_iv(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, msg_key: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<([u8; 32], [u8; 32])>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:176-192`*
+*Defined in `rust/miniproto/src/crypto.rs:206-222`*
 
 Derives the AES-256 key and IV used by Python `mtproto_derive_aes_key_iv`.
 
@@ -235,15 +259,15 @@ Returns `(key, iv)` after validating both inputs. Valid inputs total 272 bytes (
 unsafe fn __pyfunction_mtproto_derive_aes_key_iv<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:175`*
+*Defined in `rust/miniproto/src/crypto.rs:205`*
 
-### `mtproto_encrypt_payload`
+### `mtproto_encrypt_payload()`
 
 ```rust
-fn mtproto_encrypt_payload(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, plaintext_with_padding: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<(Vec<u8>, Vec<u8>, Vec<u8>)>
+fn mtproto_encrypt_payload<'py>(py: Python<'py>, auth_key: std::borrow::Cow<'_, [u8]>, plaintext_with_padding: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<([u8; 8], [u8; 16], Bound<'py, pyo3::types::PyBytes>)>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:206-216`*
+*Defined in `rust/miniproto/src/crypto.rs:236-251`*
 
 Encrypts padded MTProto plaintext for Python `mtproto_encrypt_payload`.
 
@@ -263,15 +287,15 @@ large work runs without the GIL.
 unsafe fn __pyfunction_mtproto_encrypt_payload<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:205`*
+*Defined in `rust/miniproto/src/crypto.rs:235`*
 
-### `mtproto_decrypt_payload`
+### `mtproto_decrypt_payload()`
 
 ```rust
-fn mtproto_decrypt_payload(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, msg_key: std::borrow::Cow<'_, [u8]>, ciphertext: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<Vec<u8>>
+fn mtproto_decrypt_payload<'py>(py: Python<'py>, auth_key: std::borrow::Cow<'_, [u8]>, msg_key: std::borrow::Cow<'_, [u8]>, ciphertext: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<Bound<'py, pyo3::types::PyBytes>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:231-242`*
+*Defined in `rust/miniproto/src/crypto.rs:266-281`*
 
 Decrypts and verifies Python `mtproto_decrypt_payload` ciphertext.
 
@@ -292,15 +316,15 @@ verification; large work runs without the GIL.
 unsafe fn __pyfunction_mtproto_decrypt_payload<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:230`*
+*Defined in `rust/miniproto/src/crypto.rs:265`*
 
-### `xor_bytes`
+### `xor_bytes()`
 
 ```rust
 fn xor_bytes(left: &[u8], right: &[u8]) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:253-255`*
+*Defined in `rust/miniproto/src/crypto.rs:292-294`*
 
 Returns the bytewise exclusive-or of Python `xor_bytes(left, right)` inputs.
 
@@ -317,15 +341,15 @@ Returns `ValueError` unless both inputs have equal length.
 unsafe fn __pyfunction_xor_bytes<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:252`*
+*Defined in `rust/miniproto/src/crypto.rs:291`*
 
-### `aes_256_ige_encrypt`
+### `aes_256_ige_encrypt()`
 
 ```rust
-fn aes_256_ige_encrypt(py: Python<'_>, plaintext: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, iv: std::borrow::Cow<'_, [u8]>) -> PyResult<Vec<u8>>
+fn aes_256_ige_encrypt<'py>(py: Python<'py>, plaintext: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, iv: std::borrow::Cow<'_, [u8]>) -> PyResult<Bound<'py, pyo3::types::PyBytes>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:269-279`*
+*Defined in `rust/miniproto/src/crypto.rs:308-322`*
 
 Encrypts block-aligned bytes with Python `aes_256_ige_encrypt`.
 
@@ -345,15 +369,15 @@ for large plaintexts.
 unsafe fn __pyfunction_aes_256_ige_encrypt<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:268`*
+*Defined in `rust/miniproto/src/crypto.rs:307`*
 
-### `aes_256_ige_decrypt`
+### `aes_256_ige_decrypt()`
 
 ```rust
-fn aes_256_ige_decrypt(py: Python<'_>, ciphertext: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, iv: std::borrow::Cow<'_, [u8]>) -> PyResult<Vec<u8>>
+fn aes_256_ige_decrypt<'py>(py: Python<'py>, ciphertext: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, iv: std::borrow::Cow<'_, [u8]>) -> PyResult<Bound<'py, pyo3::types::PyBytes>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:293-303`*
+*Defined in `rust/miniproto/src/crypto.rs:336-349`*
 
 Decrypts block-aligned bytes with Python `aes_256_ige_decrypt`.
 
@@ -373,15 +397,15 @@ for large ciphertexts.
 unsafe fn __pyfunction_aes_256_ige_decrypt<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:292`*
+*Defined in `rust/miniproto/src/crypto.rs:335`*
 
-### `aes_256_cbc_encrypt`
+### `aes_256_cbc_encrypt()`
 
 ```rust
-fn aes_256_cbc_encrypt(py: Python<'_>, plaintext: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, iv: std::borrow::Cow<'_, [u8]>) -> PyResult<Vec<u8>>
+fn aes_256_cbc_encrypt<'py>(py: Python<'py>, plaintext: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, iv: std::borrow::Cow<'_, [u8]>) -> PyResult<Bound<'py, pyo3::types::PyBytes>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:317-327`*
+*Defined in `rust/miniproto/src/crypto.rs:363-376`*
 
 Encrypts block-aligned bytes with Python `aes_256_cbc_encrypt` without padding.
 
@@ -401,15 +425,15 @@ plaintexts release the GIL.
 unsafe fn __pyfunction_aes_256_cbc_encrypt<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:316`*
+*Defined in `rust/miniproto/src/crypto.rs:362`*
 
-### `aes_256_cbc_decrypt`
+### `aes_256_cbc_decrypt()`
 
 ```rust
-fn aes_256_cbc_decrypt(py: Python<'_>, ciphertext: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, iv: std::borrow::Cow<'_, [u8]>) -> PyResult<Vec<u8>>
+fn aes_256_cbc_decrypt<'py>(py: Python<'py>, ciphertext: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, iv: std::borrow::Cow<'_, [u8]>) -> PyResult<Bound<'py, pyo3::types::PyBytes>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:341-351`*
+*Defined in `rust/miniproto/src/crypto.rs:390-403`*
 
 Decrypts block-aligned bytes with Python `aes_256_cbc_decrypt` without padding.
 
@@ -429,15 +453,15 @@ ciphertexts release the GIL.
 unsafe fn __pyfunction_aes_256_cbc_decrypt<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:340`*
+*Defined in `rust/miniproto/src/crypto.rs:389`*
 
-### `aes_256_ctr_crypt`
+### `aes_256_ctr_crypt()`
 
 ```rust
-fn aes_256_ctr_crypt(py: Python<'_>, data: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, iv: std::borrow::Cow<'_, [u8]>) -> PyResult<Vec<u8>>
+fn aes_256_ctr_crypt<'py>(py: Python<'py>, data: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, iv: std::borrow::Cow<'_, [u8]>) -> PyResult<Bound<'py, pyo3::types::PyBytes>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:365-375`*
+*Defined in `rust/miniproto/src/crypto.rs:417-429`*
 
 Applies Python `aes_256_ctr_crypt` to data using AES-CTR keystream XOR.
 
@@ -457,15 +481,15 @@ and releases the GIL for large data.
 unsafe fn __pyfunction_aes_256_ctr_crypt<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:364`*
+*Defined in `rust/miniproto/src/crypto.rs:416`*
 
-### `aes_256_gcm_encrypt`
+### `aes_256_gcm_encrypt()`
 
 ```rust
 fn aes_256_gcm_encrypt(py: Python<'_>, plaintext: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, nonce: std::borrow::Cow<'_, [u8]>, associated_data: std::borrow::Cow<'_, [u8]>) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:390-401`*
+*Defined in `rust/miniproto/src/crypto.rs:444-455`*
 
 Authenticated-encrypts Python `aes_256_gcm_encrypt` plaintext and associated data.
 
@@ -486,15 +510,15 @@ nonce or encryption failure; large work releases the GIL.
 unsafe fn __pyfunction_aes_256_gcm_encrypt<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:389`*
+*Defined in `rust/miniproto/src/crypto.rs:443`*
 
-### `aes_256_gcm_decrypt`
+### `aes_256_gcm_decrypt()`
 
 ```rust
 fn aes_256_gcm_decrypt(py: Python<'_>, ciphertext_and_tag: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, nonce: std::borrow::Cow<'_, [u8]>, associated_data: std::borrow::Cow<'_, [u8]>) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:416-427`*
+*Defined in `rust/miniproto/src/crypto.rs:470-481`*
 
 Authenticated-decrypts Python `aes_256_gcm_decrypt` ciphertext-and-tag bytes.
 
@@ -515,15 +539,15 @@ large work releases the GIL.
 unsafe fn __pyfunction_aes_256_gcm_decrypt<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:415`*
+*Defined in `rust/miniproto/src/crypto.rs:469`*
 
-### `scrypt_derive`
+### `scrypt_derive()`
 
 ```rust
 fn scrypt_derive(py: Python<'_>, password: std::borrow::Cow<'_, [u8]>, salt: std::borrow::Cow<'_, [u8]>, n: u32, r: u32, p: u32, length: usize) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:445-462`*
+*Defined in `rust/miniproto/src/crypto.rs:499-516`*
 
 Derives Python `scrypt_derive` bytes from password, salt and scrypt cost parameters.
 
@@ -547,15 +571,15 @@ GIL is released when the `128 * n * r * p` work estimate exceeds 4 KiB.
 unsafe fn __pyfunction_scrypt_derive<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:444`*
+*Defined in `rust/miniproto/src/crypto.rs:498`*
 
-### `pq_factorize`
+### `pq_factorize()`
 
 ```rust
 fn pq_factorize(py: Python<'_>, pq: u64) -> PyResult<(u64, u64)>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:474-476`*
+*Defined in `rust/miniproto/src/crypto.rs:528-530`*
 
 Factorizes Python `pq_factorize(pq)` into ordered nontrivial `u64` factors.
 
@@ -573,15 +597,15 @@ the GIL released.
 unsafe fn __pyfunction_pq_factorize<'py>(py: Python<'py>, _slf: *mut ffi::PyObject, _args: *const *mut ffi::PyObject, _nargs: ffi::Py_ssize_t, _kwargs: *mut ffi::PyObject) -> PyResult<*mut ffi::PyObject>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:473`*
+*Defined in `rust/miniproto/src/crypto.rs:527`*
 
-### `sha1_digest_raw`
+### `sha1_digest_raw()`
 
 ```rust
 fn sha1_digest_raw(data: &[u8]) -> Vec<u8>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:483-485`*
+*Defined in `rust/miniproto/src/crypto.rs:537-539`*
 
 Computes SHA-1 for Rust callers without Python or GIL interaction.
 
@@ -589,13 +613,13 @@ Computes SHA-1 for Rust callers without Python or GIL interaction.
 
 - `data`: Bytes to hash.
 
-### `sha256_digest_raw`
+### `sha256_digest_raw()`
 
 ```rust
 fn sha256_digest_raw(data: &[u8]) -> Vec<u8>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:492-494`*
+*Defined in `rust/miniproto/src/crypto.rs:546-548`*
 
 Computes SHA-256 for Rust callers without Python or GIL interaction.
 
@@ -603,13 +627,13 @@ Computes SHA-256 for Rust callers without Python or GIL interaction.
 
 - `data`: Bytes to hash.
 
-### `mtproto_auth_key_id_raw`
+### `mtproto_auth_key_id_raw()`
 
 ```rust
-fn mtproto_auth_key_id_raw(auth_key: &[u8]) -> PyResult<Vec<u8>>
+fn mtproto_auth_key_id_raw(auth_key: &[u8]) -> PyResult<[u8; 8]>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:503-507`*
+*Defined in `rust/miniproto/src/crypto.rs:557-561`*
 
 Derives the trailing eight SHA-1 bytes that identify a validated MTProto authorization key.
 
@@ -619,13 +643,13 @@ Returns `ValueError` if the key is not exactly 256 bytes; does not acquire the G
 
 - `auth_key`: Authorization key whose SHA-1 tail supplies the identifier.
 
-### `mtproto_message_key_raw`
+### `mtproto_message_key_raw()`
 
 ```rust
-fn mtproto_message_key_raw(auth_key: &[u8], plaintext_with_padding: &[u8], client_to_server: bool) -> Vec<u8>
+fn mtproto_message_key_raw(auth_key: &[u8], plaintext_with_padding: &[u8], client_to_server: bool) -> [u8; 16]
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:519-526`*
+*Defined in `rust/miniproto/src/crypto.rs:573-581`*
 
 Derives an MTProto 2.0 message key from a validated authorization key and padded plaintext.
 
@@ -638,13 +662,13 @@ slices its fixed protocol ranges directly.
 - `plaintext_with_padding`: Padded inner plaintext to include in the SHA-256 derivation.
 - `client_to_server`: Selects the directional key offset.
 
-### `mtproto_message_key_large_raw`
+### `mtproto_message_key_large_raw()`
 
 ```rust
 fn mtproto_message_key_large_raw(auth_key: &[u8], plaintext_with_padding: &[u8], client_to_server: bool) -> [u8; 32]
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:535-545`*
+*Defined in `rust/miniproto/src/crypto.rs:590-600`*
 
 Computes the directional digest shared by the message key and quick acknowledgement.
 
@@ -654,13 +678,13 @@ Computes the directional digest shared by the message key and quick acknowledgem
 - `plaintext_with_padding`: Entire unencrypted MTProto body including padding.
 - `client_to_server`: Selects the sender's key offset.
 
-### `mtproto_derive_aes_key_iv_raw`
+### `mtproto_derive_aes_key_iv_raw()`
 
 ```rust
-fn mtproto_derive_aes_key_iv_raw(auth_key: &[u8], msg_key: &[u8], client_to_server: bool) -> (Vec<u8>, Vec<u8>)
+fn mtproto_derive_aes_key_iv_raw(auth_key: &[u8], msg_key: &[u8], client_to_server: bool) -> ([u8; 32], [u8; 32])
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:556-582`*
+*Defined in `rust/miniproto/src/crypto.rs:611-631`*
 
 Derives the MTProto 2.0 AES-IGE key and IV from validated fixed-width key material.
 
@@ -672,31 +696,31 @@ Callers must validate `auth_key` and `msg_key` before calling; the function has 
 - `msg_key`: Previously validated 16-byte message key.
 - `client_to_server`: Selects the directional key offset.
 
-### `mtproto_encrypt_payload_raw`
+### `mtproto_encrypt_payload_in_place()`
 
 ```rust
-fn mtproto_encrypt_payload_raw(auth_key: &[u8], plaintext_with_padding: &[u8], client_to_server: bool) -> PyResult<(Vec<u8>, Vec<u8>, Vec<u8>)>
+fn mtproto_encrypt_payload_in_place(auth_key: &[u8], plaintext_with_padding: &mut [u8], client_to_server: bool) -> PyResult<([u8; 8], [u8; 16])>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:593-605`*
+*Defined in `rust/miniproto/src/crypto.rs:642-653`*
 
-Produces the auth-key identifier, message key and AES-IGE ciphertext for padded plaintext.
+Encrypts padded plaintext in place, returning the auth-key identifier and message key.
 
 Returns `ValueError` for malformed keys or non-block-aligned plaintext; no GIL interaction.
 
 #### Arguments
 
 - `auth_key`: 256-byte authorization key used for id, message key and AES derivation.
-- `plaintext_with_padding`: AES-block-aligned inner plaintext to encrypt.
+- `plaintext_with_padding`: AES-block-aligned inner plaintext replaced with the ciphertext.
 - `client_to_server`: Selects the directional MTProto key schedule.
 
-### `mtproto_decrypt_payload_raw`
+### `mtproto_decrypt_payload_raw()`
 
 ```rust
 fn mtproto_decrypt_payload_raw(auth_key: &[u8], msg_key: &[u8], ciphertext: &[u8], client_to_server: bool) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:617-634`*
+*Defined in `rust/miniproto/src/crypto.rs:665-683`*
 
 Decrypts and authenticates an MTProto payload using validated directional key derivation.
 
@@ -709,13 +733,31 @@ Returns `ValueError` for malformed inputs or a message-key mismatch; no GIL inte
 - `ciphertext`: AES-block-aligned encrypted payload.
 - `client_to_server`: Selects the directional MTProto key schedule.
 
-### `xor_bytes_raw`
+### `mtproto_decrypt_payload_into()`
+
+```rust
+fn mtproto_decrypt_payload_into(auth_key: &[u8], msg_key: &[u8], ciphertext: &[u8], client_to_server: bool, plaintext: &mut [u8]) -> PyResult<()>
+```
+
+*Defined in `rust/miniproto/src/crypto.rs:694-708`*
+
+Decrypts and authenticates a payload into an unpublished output slice
+
+#### Arguments
+
+- `auth_key`: Validated 256-byte authorization key.
+- `msg_key`: Validated 16-byte message key expected after decryption.
+- `ciphertext`: AES-block-aligned encrypted payload.
+- `client_to_server`: Selects the directional MTProto key schedule.
+- `plaintext`: Destination matching the ciphertext length, usable only after success.
+
+### `xor_bytes_raw()`
 
 ```rust
 fn xor_bytes_raw(left: &[u8], right: &[u8]) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:644-651`*
+*Defined in `rust/miniproto/src/crypto.rs:718-725`*
 
 Computes bytewise XOR for equal-length Rust byte slices.
 
@@ -726,31 +768,13 @@ Returns `ValueError` for unequal lengths and does not use the GIL.
 - `left`: First equal-length byte slice.
 - `right`: Second equal-length byte slice.
 
-### `aes_256_ige_encrypt_raw`
-
-```rust
-fn aes_256_ige_encrypt_raw(plaintext: &[u8], key: &[u8], iv: &[u8]) -> PyResult<Vec<u8>>
-```
-
-*Defined in `rust/miniproto/src/crypto.rs:662-670`*
-
-Encrypts a block-aligned byte slice using AES-256 IGE for Rust callers.
-
-Returns `ValueError` unless the key, IV and plaintext lengths meet AES-IGE requirements.
-
-#### Arguments
-
-- `plaintext`: AES-block-aligned bytes to encrypt.
-- `key`: The 32-byte AES-256 key.
-- `iv`: The 32-byte AES-IGE initialization vector.
-
-### `aes_256_ige_encrypt_in_place`
+### `aes_256_ige_encrypt_in_place()`
 
 ```rust
 fn aes_256_ige_encrypt_in_place(data: &mut [u8], key: &[u8], iv: &[u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:679-701`*
+*Defined in `rust/miniproto/src/crypto.rs:734-756`*
 
 Encrypts the padded payload in its final MTProto packet buffer.
 
@@ -760,13 +784,13 @@ Encrypts the padded payload in its final MTProto packet buffer.
 - `key`: The 32-byte AES-256 key.
 - `iv`: The 32-byte IGE initialization vector.
 
-### `aes_256_ige_decrypt_raw`
+### `aes_256_ige_decrypt_into()`
 
 ```rust
-fn aes_256_ige_decrypt_raw(ciphertext: &[u8], key: &[u8], iv: &[u8]) -> PyResult<Vec<u8>>
+fn aes_256_ige_decrypt_into(ciphertext: &[u8], key: &[u8], iv: &[u8], output: &mut [u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:712-738`*
+*Defined in `rust/miniproto/src/crypto.rs:768-800`*
 
 Decrypts a block-aligned AES-256 IGE ciphertext for Rust callers.
 
@@ -777,68 +801,72 @@ Returns `ValueError` unless the key, IV and ciphertext lengths meet AES-IGE requ
 - `ciphertext`: AES-block-aligned bytes to decrypt.
 - `key`: The 32-byte AES-256 key.
 - `iv`: The 32-byte AES-IGE initialization vector.
+- `output`: Destination with the same length as the ciphertext.
 
-### `aes_256_cbc_encrypt_raw`
+### `aes_256_cbc_encrypt_into()`
 
 ```rust
-fn aes_256_cbc_encrypt_raw(plaintext: &[u8], key: &[u8], iv: &[u8]) -> PyResult<Vec<u8>>
+fn aes_256_cbc_encrypt_into(plaintext: &[u8], key: &[u8], iv: &[u8], output: &mut [u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:749-768`*
+*Defined in `rust/miniproto/src/crypto.rs:812-834`*
 
 Encrypts a block-aligned byte slice with unpadded AES-256 CBC.
 
-Returns `ValueError` unless the key, IV and plaintext lengths are valid.
+The caller checks the key, IV, plaintext and destination lengths before allocation.
 
 #### Arguments
 
 - `plaintext`: AES-block-aligned bytes to encrypt.
 - `key`: The 32-byte AES-256 key.
 - `iv`: The 16-byte CBC initialization vector.
+- `output`: Destination matching the plaintext length.
 
-### `aes_256_cbc_decrypt_raw`
+### `aes_256_cbc_decrypt_into()`
 
 ```rust
-fn aes_256_cbc_decrypt_raw(ciphertext: &[u8], key: &[u8], iv: &[u8]) -> PyResult<Vec<u8>>
+fn aes_256_cbc_decrypt_into(ciphertext: &[u8], key: &[u8], iv: &[u8], output: &mut [u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:779-805`*
+*Defined in `rust/miniproto/src/crypto.rs:846-877`*
 
 Decrypts a block-aligned unpadded AES-256 CBC ciphertext.
 
-Returns `ValueError` unless the key, IV and ciphertext lengths are valid.
+The caller checks the key, IV, ciphertext and destination lengths before allocation.
 
 #### Arguments
 
 - `ciphertext`: AES-block-aligned bytes to decrypt.
 - `key`: The 32-byte AES-256 key.
 - `iv`: The 16-byte CBC initialization vector.
+- `output`: Destination matching the ciphertext length.
 
-### `aes_256_ctr_crypt_raw`
+### `aes_256_ctr_crypt_into()`
 
 ```rust
-fn aes_256_ctr_crypt_raw(data: &[u8], key: &[u8], iv: &[u8]) -> PyResult<Vec<u8>>
+fn aes_256_ctr_crypt_into(data: &[u8], key: &[u8], iv: &[u8], output: &mut [u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:816-838`*
+*Defined in `rust/miniproto/src/crypto.rs:889-918`*
 
 XORs bytes with an AES-256 CTR keystream; the same operation encrypts and decrypts.
 
-Returns `ValueError` unless `key` is 32 bytes and `iv` is one AES block.
+The caller checks the key, IV and destination lengths before allocation.
 
 #### Arguments
 
 - `data`: Bytes to XOR with the generated CTR keystream.
 - `key`: The 32-byte AES-256 key.
 - `iv`: The 16-byte initial counter block.
+- `output`: Destination matching the input length, including any partial final block.
 
-### `aes_256_gcm_encrypt_raw`
+### `aes_256_gcm_encrypt_raw()`
 
 ```rust
 fn aes_256_gcm_encrypt_raw(plaintext: &[u8], key: &[u8], nonce: &[u8], associated_data: &[u8]) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:850-871`*
+*Defined in `rust/miniproto/src/crypto.rs:930-951`*
 
 Authenticated-encrypts plaintext with AES-256 GCM and returns ciphertext plus tag.
 
@@ -851,13 +879,13 @@ Returns `ValueError` for an invalid key or nonce or if the cipher rejects the op
 - `nonce`: The 12-byte GCM nonce.
 - `associated_data`: Authenticated bytes that are not encrypted.
 
-### `aes_256_gcm_decrypt_raw`
+### `aes_256_gcm_decrypt_raw()`
 
 ```rust
 fn aes_256_gcm_decrypt_raw(ciphertext_and_tag: &[u8], key: &[u8], nonce: &[u8], associated_data: &[u8]) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:883-904`*
+*Defined in `rust/miniproto/src/crypto.rs:963-984`*
 
 Authenticated-decrypts AES-256 GCM ciphertext-and-tag data.
 
@@ -870,13 +898,13 @@ Returns `ValueError` for invalid key/nonce material or a failed authentication c
 - `nonce`: The 12-byte GCM nonce.
 - `associated_data`: Authenticated bytes that are not encrypted.
 
-### `scrypt_derive_raw`
+### `scrypt_derive_raw()`
 
 ```rust
 fn scrypt_derive_raw(password: &[u8], salt: &[u8], n: u32, r: u32, p: u32, length: usize) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:919-955`*
+*Defined in `rust/miniproto/src/crypto.rs:999-1035`*
 
 Runs scrypt with the library's output and resource limits for Rust callers
 
@@ -892,13 +920,13 @@ failure.  This is a synchronous, GIL-free primitive.
 - `p`: scrypt parallelization cost parameter.
 - `length`: Requested derived-key length in the inclusive range 1..=1024.
 
-### `pq_factorize_raw`
+### `pq_factorize_raw()`
 
 ```rust
 fn pq_factorize_raw(pq: u64) -> PyResult<(u64, u64)>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:964-979`*
+*Defined in `rust/miniproto/src/crypto.rs:1044-1059`*
 
 Finds and orders the two nontrivial factors of an MTProto `pq` value.
 
@@ -908,13 +936,13 @@ Returns `ValueError` for values below four, primes or an exhausted factorization
 
 - `pq`: Candidate composite integer to split into its two ordered factors.
 
-### `validate_auth_key`
+### `validate_auth_key()`
 
 ```rust
 fn validate_auth_key(auth_key: &[u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:988-993`*
+*Defined in `rust/miniproto/src/crypto.rs:1068-1073`*
 
 Validates the fixed 256-byte MTProto authorization-key width.
 
@@ -924,13 +952,13 @@ Returns `ValueError` rather than allowing fixed-offset protocol code to panic.
 
 - `auth_key`: Candidate authorization key expected to contain 256 bytes.
 
-### `validate_msg_key`
+### `validate_msg_key()`
 
 ```rust
 fn validate_msg_key(msg_key: &[u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1002-1007`*
+*Defined in `rust/miniproto/src/crypto.rs:1082-1087`*
 
 Validates the fixed 16-byte MTProto message-key width.
 
@@ -940,13 +968,13 @@ Returns `ValueError` on a malformed input slice.
 
 - `msg_key`: Candidate message key expected to contain 16 bytes.
 
-### `validate_block_multiple`
+### `validate_block_multiple()`
 
 ```rust
 fn validate_block_multiple(data: &[u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1016-1023`*
+*Defined in `rust/miniproto/src/crypto.rs:1096-1103`*
 
 Validates that AES block-mode input has a whole-number count of AES blocks.
 
@@ -956,13 +984,13 @@ Returns `ValueError` when the byte length is not divisible by 16.
 
 - `data`: Candidate AES block-mode input.
 
-### `validate_aes_key`
+### `validate_aes_key()`
 
 ```rust
 fn validate_aes_key(key: &[u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1030-1035`*
+*Defined in `rust/miniproto/src/crypto.rs:1110-1115`*
 
 Validates a 32-byte AES-256 key and returns `ValueError` otherwise.
 
@@ -970,13 +998,13 @@ Validates a 32-byte AES-256 key and returns `ValueError` otherwise.
 
 - `key`: Candidate AES-256 key.
 
-### `validate_ige_iv`
+### `validate_ige_iv()`
 
 ```rust
 fn validate_ige_iv(iv: &[u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1042-1047`*
+*Defined in `rust/miniproto/src/crypto.rs:1122-1127`*
 
 Validates the two-block, 32-byte IV required by AES-IGE.
 
@@ -984,13 +1012,13 @@ Validates the two-block, 32-byte IV required by AES-IGE.
 
 - `iv`: Candidate AES-IGE initialization vector.
 
-### `validate_cbc_ctr_iv`
+### `validate_cbc_ctr_iv()`
 
 ```rust
 fn validate_cbc_ctr_iv(iv: &[u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1054-1059`*
+*Defined in `rust/miniproto/src/crypto.rs:1134-1139`*
 
 Validates the one-block IV or counter used by CBC and CTR modes.
 
@@ -998,13 +1026,13 @@ Validates the one-block IV or counter used by CBC and CTR modes.
 
 - `iv`: Candidate CBC initialization vector or CTR counter block.
 
-### `validate_gcm_nonce`
+### `validate_gcm_nonce()`
 
 ```rust
 fn validate_gcm_nonce(nonce: &[u8]) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1066-1071`*
+*Defined in `rust/miniproto/src/crypto.rs:1146-1151`*
 
 Validates the 12-byte nonce mandated by this AES-GCM interface.
 
@@ -1012,13 +1040,13 @@ Validates the 12-byte nonce mandated by this AES-GCM interface.
 
 - `nonce`: Candidate AES-GCM nonce.
 
-### `direction_offset`
+### `direction_offset()`
 
 ```rust
 fn direction_offset(client_to_server: bool) -> usize
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1078-1080`*
+*Defined in `rust/miniproto/src/crypto.rs:1158-1160`*
 
 Returns the MTProto key-schedule offset for the requested packet direction.
 
@@ -1026,13 +1054,13 @@ Returns the MTProto key-schedule offset for the requested packet direction.
 
 - `client_to_server`: Whether the packet travels from client to server.
 
-### `xor_block`
+### `xor_block()`
 
 ```rust
 fn xor_block(left: &[u8; 16], right: &[u8; 16]) -> [u8; 16]
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1088-1094`*
+*Defined in `rust/miniproto/src/crypto.rs:1168-1174`*
 
 Computes a fixed-width XOR block used by the AES block-mode loops.
 
@@ -1041,13 +1069,13 @@ Computes a fixed-width XOR block used by the AES block-mode loops.
 - `left`: First AES-sized block.
 - `right`: Second AES-sized block.
 
-### `gcd`
+### `gcd()`
 
 ```rust
 fn gcd(left: u64, right: u64) -> u64
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1102-1109`*
+*Defined in `rust/miniproto/src/crypto.rs:1182-1189`*
 
 Computes the greatest common divisor used by Pollard-rho factorization.
 
@@ -1056,13 +1084,13 @@ Computes the greatest common divisor used by Pollard-rho factorization.
 - `left`: First nonnegative integer.
 - `right`: Second nonnegative integer.
 
-### `mul_mod`
+### `mul_mod()`
 
 ```rust
 fn mul_mod(left: u64, right: u64, modulus: u64) -> u64
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1122-1124`*
+*Defined in `rust/miniproto/src/crypto.rs:1202-1204`*
 
 Multiplies modulo `modulus` with a widened intermediate to avoid `u64` overflow.
 
@@ -1076,13 +1104,13 @@ A zero `modulus` panics at the remainder operation. Widening the product to `u12
 - `right`: Second modular multiplicand.
 - `modulus`: Nonzero modulus used for the reduced product.
 
-### `pow_mod`
+### `pow_mod()`
 
 ```rust
 fn pow_mod(base: u64, exponent: u64, modulus: u64) -> u64
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1137-1147`*
+*Defined in `rust/miniproto/src/crypto.rs:1217-1227`*
 
 Computes modular exponentiation for deterministic Miller-Rabin witnesses.
 
@@ -1096,13 +1124,13 @@ A zero `modulus` panics when `exponent` is nonzero. Products use `mul_mod` and i
 - `exponent`: Nonnegative exponent encoded as `u64`.
 - `modulus`: Nonzero modulus used for every reduction.
 
-### `is_prime_u64`
+### `is_prime_u64()`
 
 ```rust
 fn is_prime_u64(value: u64) -> bool
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1154-1193`*
+*Defined in `rust/miniproto/src/crypto.rs:1234-1273`*
 
 Deterministically tests whether a `u64` is prime using fixed Miller-Rabin witnesses.
 
@@ -1110,13 +1138,13 @@ Deterministically tests whether a `u64` is prime using fixed Miller-Rabin witnes
 
 - `value`: Unsigned integer to classify as prime or composite.
 
-### `factor_u64`
+### `factor_u64()`
 
 ```rust
 fn factor_u64(value: u64, attempts: usize, iterations: usize) -> Option<u64>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:1202-1229`*
+*Defined in `rust/miniproto/src/crypto.rs:1282-1309`*
 
 Returns one factor using bounded Pollard-rho iteration, the input when prime or `None` when exhausted
 

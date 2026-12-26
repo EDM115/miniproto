@@ -9,7 +9,7 @@ qualified_name: "chatOnlines"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf041e250"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.ChatOnlines`.
 ## Relationships
 
 - Result family: [`ChatOnlines`](/reference/telegram/types/results/chat-onlines/)
-- Returned by: [`messages.getOnlines`](/reference/telegram/functions/messages/get-onlines/)
+- Returned by: [`messages.getOnlines()`](/reference/telegram/functions/messages/get-onlines/)
 
 [Schema sources](/reference/telegram/#provenance)

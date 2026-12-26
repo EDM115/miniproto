@@ -1,6 +1,6 @@
 ---
 title: "messages.getBotApp"
-description: "Telegram function messages.getBotApp returning messages.BotApp."
+description: "Telegram function messages.getBotApp() returning messages.BotApp."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getBotApp"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x34fdc5c3"
 ---
@@ -65,7 +65,7 @@ Known selected constructors: [`messages.botApp`](/reference/telegram/types/messa
 
 ## Related methods
 
-[`messages.requestAppWebView`](/reference/telegram/functions/messages/request-app-web-view/)
+[`messages.requestAppWebView()`](/reference/telegram/functions/messages/request-app-web-view/)
 
 ## Availability evidence
 

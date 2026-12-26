@@ -1,6 +1,6 @@
 ---
 title: "aicompose.getTone"
-description: "Telegram function aicompose.getTone returning aicompose.Tones."
+description: "Telegram function aicompose.getTone() returning aicompose.Tones."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "aicompose.getTone"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "aicompose"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb2e8ba03"
 ---
@@ -62,7 +62,7 @@ Known selected constructors: [`aicompose.tones`](/reference/telegram/types/aicom
 
 ## Related methods
 
-[`aicompose.deleteTone`](/reference/telegram/functions/aicompose/delete-tone/), [`aicompose.getToneExample`](/reference/telegram/functions/aicompose/get-tone-example/), [`aicompose.getTones`](/reference/telegram/functions/aicompose/get-tones/), [`aicompose.saveTone`](/reference/telegram/functions/aicompose/save-tone/), [`aicompose.updateTone`](/reference/telegram/functions/aicompose/update-tone/), [`messages.composeMessageWithAI`](/reference/telegram/functions/messages/compose-message-with-ai/), [`messages.composeRichMessageWithAI`](/reference/telegram/functions/messages/compose-rich-message-with-ai/)
+[`aicompose.deleteTone()`](/reference/telegram/functions/aicompose/delete-tone/), [`aicompose.getToneExample()`](/reference/telegram/functions/aicompose/get-tone-example/), [`aicompose.getTones()`](/reference/telegram/functions/aicompose/get-tones/), [`aicompose.saveTone()`](/reference/telegram/functions/aicompose/save-tone/), [`aicompose.updateTone()`](/reference/telegram/functions/aicompose/update-tone/), [`messages.composeMessageWithAI()`](/reference/telegram/functions/messages/compose-message-with-ai/), [`messages.composeRichMessageWithAI()`](/reference/telegram/functions/messages/compose-rich-message-with-ai/)
 
 ## Availability evidence
 

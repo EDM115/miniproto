@@ -1,6 +1,6 @@
 ---
 title: "premium.getMyBoosts"
-description: "Telegram function premium.getMyBoosts returning premium.MyBoosts."
+description: "Telegram function premium.getMyBoosts() returning premium.MyBoosts."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "premium.getMyBoosts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "premium"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x0be77b4a"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`premium.myBoosts`](/reference/telegram/types/prem
 
 ## Related methods
 
-[`premium.applyBoost`](/reference/telegram/functions/premium/apply-boost/)
+[`premium.applyBoost()`](/reference/telegram/functions/premium/apply-boost/)
 
 ## Availability evidence
 

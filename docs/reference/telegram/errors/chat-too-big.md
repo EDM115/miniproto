@@ -9,7 +9,7 @@ qualified_name: "400:CHAT_TOO_BIG"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ This method is not available for groups with more than `chat_read_mark_size_thre
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.getMessageReadParticipants`](/reference/telegram/functions/messages/get-message-read-participants/), `messages.getMessagesReadParticipants` (unavailable in this API snapshot)
+- mapped methods: [`messages.getMessageReadParticipants()`](/reference/telegram/functions/messages/get-message-read-participants/), `messages.getMessagesReadParticipants` (unavailable in this API snapshot)
 
 ## Python error class
 

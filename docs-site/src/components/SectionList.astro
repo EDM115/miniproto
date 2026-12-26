@@ -1,0 +1,34 @@
+---
+import Icon from './Icon.astro';
+type Entry = typeof Astro.locals.starlightRoute.sidebar[number];
+interface Props { entries: Entry[]; root?: boolean }
+const {entries,root=false}=Astro.props;
+const base=import.meta.env.BASE_URL;
+const here=Astro.url.pathname.replace(/\/?$/,'/');
+const extra=[['Benchmarks','benchmarks/'],['Blog','blog/']];
+---
+<ul class:list={[{'top-level':root}]}>
+  {root && <li class="overview"><a href={base}>Overview</a></li>}
+  {entries.map(entry=>{
+    const children=entry.type==='group' ? entry.entries : [];
+    const landing=children[0]??entry;
+    if(landing.type!=='link')return null;
+    const href=landing.href;
+    const title=root&&entry.label==='Bot tutorial'?'Tutorial':entry.label;
+    const api=href.startsWith(base+'reference/') && href!==base+'reference/' && href!==base+'reference/telegram/';
+    const active=here===href;
+    const current=here.startsWith(href);
+    const inner=children.slice(1);
+    const unfolds=inner.length>0 || api;
+    return <>
+      <li class:list={[{branch:unfolds}]}>
+        <a href={href} aria-current={active?'page':api&&current?'location':undefined}>{title}</a>
+        {unfolds && <details open={current} data-section={href} data-reference={api?'':undefined}>
+          <summary aria-label={'Browse '+title}><Icon name="down" size={16}/></summary>
+          {inner.length>0 && <Astro.self entries={inner}/>}
+        </details>}
+      </li>
+      {root && title==='Reference' && extra.map(([label,path])=><li class="portable"><a href={base+path} aria-current={here.startsWith(base+path)?'location':undefined}>{label}</a></li>)}
+    </>;
+  })}
+</ul>

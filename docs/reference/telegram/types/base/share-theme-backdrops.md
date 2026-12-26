@@ -9,7 +9,7 @@ qualified_name: "shareThemeBackdrops"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xaaeadce0"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.ShareThemeBackdrops`.
 
 - Result family: [`ShareThemeBackdrops`](/reference/telegram/types/results/share-theme-backdrops/)
 - Related constructors: [`shareThemeBackdropsNotModified`](/reference/telegram/types/base/share-theme-backdrops-not-modified/)
-- Returned by: [`messages.getShareThemeBackdrops`](/reference/telegram/functions/messages/get-share-theme-backdrops/)
+- Returned by: [`messages.getShareThemeBackdrops()`](/reference/telegram/functions/messages/get-share-theme-backdrops/)
 
 [Schema sources](/reference/telegram/#provenance)

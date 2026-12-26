@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.file_id.is_file_id"
 source_path: "src/miniproto/file_id.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/file_id.py#L111"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/file_id.py#L113"
 aliases: ["miniproto.is_file_id"]
 module: "miniproto.file_id"
 ---
 
-## `miniproto.file_id.is_file_id`
+## `miniproto.file_id.is_file_id()`
 
 ```python
 is_file_id(value: object) -> TypeGuard[str]

@@ -9,7 +9,7 @@ qualified_name: "shippingOption"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb6213cdf"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.ShippingOption`.
 ## Relationships
 
 - Result family: [`ShippingOption`](/reference/telegram/types/results/shipping-option/)
-- Accepted by: [`messages.setBotShippingResults`](/reference/telegram/functions/messages/set-bot-shipping-results/), [`payments.paymentReceipt`](/reference/telegram/types/payments/payment-receipt/), [`payments.validatedRequestedInfo`](/reference/telegram/types/payments/validated-requested-info/)
+- Accepted by: [`messages.setBotShippingResults()`](/reference/telegram/functions/messages/set-bot-shipping-results/), [`payments.paymentReceipt`](/reference/telegram/types/payments/payment-receipt/), [`payments.validatedRequestedInfo`](/reference/telegram/types/payments/validated-requested-info/)
 
 [Schema sources](/reference/telegram/#provenance)

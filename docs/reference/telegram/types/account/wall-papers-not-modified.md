@@ -9,7 +9,7 @@ qualified_name: "account.wallPapersNotModified"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x1c199183"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.AccountWallPapersNotModified`.
 
 - Result family: [`account.WallPapers`](/reference/telegram/types/results/account-wall-papers/)
 - Related constructors: [`account.wallPapers`](/reference/telegram/types/account/wall-papers/)
-- Returned by: [`account.getWallPapers`](/reference/telegram/functions/account/get-wall-papers/)
+- Returned by: [`account.getWallPapers()`](/reference/telegram/functions/account/get-wall-papers/)
 
 [Schema sources](/reference/telegram/#provenance)

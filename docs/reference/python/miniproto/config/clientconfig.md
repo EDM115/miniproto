@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.config.ClientConfig"
 source_path: "src/miniproto/config.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/config.py#L109"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/config.py#L132"
 aliases: ["miniproto.ClientConfig"]
 module: "miniproto.config"
 ---
@@ -15,7 +15,7 @@ module: "miniproto.config"
 ## `miniproto.config.ClientConfig`
 
 ```python
-ClientConfig(api_id: int, api_hash: str, session_storage: SessionStorage | None = None, session_path: str | os.PathLike[str] = 'miniproto.session.sqlite', transport: TransportConfig = TransportConfig(), device: DeviceInfo = DeviceInfo(), update_queue_size: int = 1000, update_queue_overflow: UpdateQueueOverflowPolicy = 'drop_oldest', update_duplicate_window: int = 2048, dc_id: int = 2, test_mode: bool = False, request_timeout: float = 30.0, max_request_retries: int = 2, max_reconnect_attempts: int | None = None, max_pending_rpcs: int = 512, flood_sleep_threshold: int | None = None, method_flood_cache_size: int = 512, media_concurrency: int | None = None, media_max_buffer_size: int | None = None, media_download_max_in_flight_bytes_per_dc: int = 16 * 1024 * 1024, media_upload_max_in_flight_bytes_per_dc: int = 8 * 1024 * 1024, media_download_small_queue_limit: int | None = None, media_download_large_queue_limit: int | None = None, media_idle_close: float | None = 120.0, bot_token: str | None = None) -> None
+ClientConfig(api_id: int, api_hash: str, session_storage: SessionStorage | None = None, session_path: str | os.PathLike[str] = 'miniproto.session.sqlite', transport: TransportConfig = TransportConfig(), device: DeviceInfo = DeviceInfo(), update_queue_size: int = 1000, update_queue_overflow: UpdateQueueOverflowPolicy = 'drop_oldest', update_duplicate_window: int = 2048, dc_id: int = 2, test_mode: bool = False, request_timeout: float = 30.0, max_request_retries: int = 2, max_reconnect_attempts: int | None = None, max_pending_rpcs: int = 512, flood_sleep_threshold: int | None = None, method_flood_cache_size: int = 512, media_concurrency: int | None = None, media_max_buffer_size: int | None = None, media_download_max_in_flight_bytes_per_dc: int = 16 * 1024 * 1024, media_upload_max_in_flight_bytes_per_dc: int = 8 * 1024 * 1024, media_download_small_queue_limit: int | None = None, media_download_large_queue_limit: int | None = None, media_idle_close: float | None = 120.0, bot_token: str | None = None, media_crypto_workers: int | None = None, auto_refresh_dc_options: bool | None = None, perfect_forward_secrecy: bool = False, temporary_key_lifetime: int = 86400, media_budget: MediaBudget | None = None) -> None
 ```
 
 Immutable client configuration for authentication, session storage, RPCs, updates and media.
@@ -33,13 +33,18 @@ Immutable client configuration for authentication, session storage, RPCs, update
 - **update_duplicate_window** (<code>int</code>) – Number of recent updates retained for duplicate suppression.
 - **dc_id** (<code>int</code>) – Initial Telegram datacenter identifier, defaulting to 2.
 - **test_mode** (<code>bool</code>) – Select Telegram's test environment when true.
+- **auto_refresh_dc_options** (<code>bool | None</code>) – Automatically refresh server routes at startup, expiry, a configuration update or a route miss. The default manages Telegram bootstrap and imported routes, leaving custom endpoint lists pinned. Set explicitly to override discovery.
+- **perfect_forward_secrecy** (<code>bool</code>) – Bind a separate RAM-only temporary key on every non-CDN session. Telegram's parallel main session setting also enables this automatically.
+- **temporary_key_lifetime** (<code>int</code>) – Requested lifetime in seconds for each bound key, defaulting to one day.
 - **request_timeout** (<code>float</code>) – Default per-request timeout in seconds.
-- **max_request_retries** (<code>int</code>) – Retry budget shared by transient failures and automatic flood-wait sleeps. Datacenter migration has a separate limit of at least one retry.
+- **max_request_retries** (<code>int</code>) – Retry budget shared by transient failures, raw file-reference renewal and automatic flood-wait sleeps. Datacenter migration has a separate limit of at least one retry.
 - **max_reconnect_attempts** (<code>int | None</code>) – Optional cap for transport reconnections.
 - **max_pending_rpcs** (<code>int</code>) – Maximum concurrently pending RPCs per sender. An additional request immediately raises PendingRpcLimitExceeded.
 - **flood_sleep_threshold** (<code>int | None</code>) – Maximum flood-wait duration in seconds to sleep automatically. `None` disables sleeping, `0` surfaces positive waits without sleeping.
 - **method_flood_cache_size** (<code>int</code>) – Number of method flood-wait entries to remember.
 - **media_concurrency** (<code>int | None</code>) – Optional default concurrent media requests.
+- **media_crypto_workers** (<code>int | None</code>) – Maximum large media envelope operations submitted concurrently to the event loop's executor. By default use up to four workers for multi-lane native transfers on multicore hosts. Zero keeps the codec inline.
+- **media_budget** (<code>[MediaBudget](/reference/python/miniproto/media/scheduler/mediabudget/) | None</code>) – Optional shared in-flight media budget across clients, DCs, directions and auxiliary sessions on one event loop. This complements per-DC caps and excludes result buffers, caches and disk I/O.
 - **media_max_buffer_size** (<code>int | None</code>) – Optional media buffering cap in bytes.
 - **media_download_max_in_flight_bytes_per_dc** (<code>int</code>) – Per-DC download scheduler byte budget.
 - **media_upload_max_in_flight_bytes_per_dc** (<code>int</code>) – Per-DC upload scheduler byte budget.

@@ -9,7 +9,7 @@ qualified_name: "globalPrivacySettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xfe41b34f"
 ---
@@ -66,7 +66,7 @@ Public access: `miniproto.raw.types.GlobalPrivacySettings`.
 ## Relationships
 
 - Result family: [`GlobalPrivacySettings`](/reference/telegram/types/results/global-privacy-settings/)
-- Accepted by: [`account.setGlobalPrivacySettings`](/reference/telegram/functions/account/set-global-privacy-settings/)
-- Returned by: [`account.getGlobalPrivacySettings`](/reference/telegram/functions/account/get-global-privacy-settings/), [`account.setGlobalPrivacySettings`](/reference/telegram/functions/account/set-global-privacy-settings/)
+- Accepted by: [`account.setGlobalPrivacySettings()`](/reference/telegram/functions/account/set-global-privacy-settings/)
+- Returned by: [`account.getGlobalPrivacySettings()`](/reference/telegram/functions/account/get-global-privacy-settings/), [`account.setGlobalPrivacySettings()`](/reference/telegram/functions/account/set-global-privacy-settings/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.export_session_string"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L269"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L313"
 aliases: ["miniproto.Client.export_session_string"]
 module: "miniproto.client"
 ---
 
-## `miniproto.client.Client.export_session_string`
+## `miniproto.client.Client.export_session_string()`
 
 ```python
 export_session_string(*, format: Literal['miniproto', 'telethon', 'pyrogram'] = 'miniproto', passphrase: str | bytes | None = None) -> SessionString

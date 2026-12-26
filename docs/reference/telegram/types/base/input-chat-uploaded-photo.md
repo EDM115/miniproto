@@ -9,7 +9,7 @@ qualified_name: "inputChatUploadedPhoto"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xbdcdaec0"
 ---
@@ -59,6 +59,6 @@ Public access: `miniproto.raw.types.InputChatUploadedPhoto`.
 
 - Result family: [`InputChatPhoto`](/reference/telegram/types/results/input-chat-photo/)
 - Related constructors: [`inputChatPhoto`](/reference/telegram/types/base/input-chat-photo/), [`inputChatPhotoEmpty`](/reference/telegram/types/base/input-chat-photo-empty/)
-- Accepted by: [`channels.editPhoto`](/reference/telegram/functions/channels/edit-photo/), [`messages.editChatPhoto`](/reference/telegram/functions/messages/edit-chat-photo/)
+- Accepted by: [`channels.editPhoto()`](/reference/telegram/functions/channels/edit-photo/), [`messages.editChatPhoto()`](/reference/telegram/functions/messages/edit-chat-photo/)
 
 [Schema sources](/reference/telegram/#provenance)

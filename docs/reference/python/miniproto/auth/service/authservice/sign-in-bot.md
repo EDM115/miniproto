@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.service.AuthService.sign_in_bot"
 source_path: "src/miniproto/auth/service.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/service.py#L123"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/service.py#L115"
 aliases: ["miniproto.AuthService.sign_in_bot","miniproto.auth.AuthService.sign_in_bot"]
 module: "miniproto.auth.service"
 ---
 
-## `miniproto.auth.service.AuthService.sign_in_bot`
+## `miniproto.auth.service.AuthService.sign_in_bot()`
 
 ```python
 sign_in_bot(token: str) -> object

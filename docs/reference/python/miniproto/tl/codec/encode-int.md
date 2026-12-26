@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.encode_int"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L26"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L134"
 aliases: ["miniproto.tl.encode_int"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.encode_int`
+## `miniproto.tl.codec.encode_int()`
 
 ```python
 encode_int(value: int) -> bytes

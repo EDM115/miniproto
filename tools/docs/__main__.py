@@ -20,7 +20,36 @@ from urllib.parse import unquote, urljoin, urlsplit
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 _DEFAULT_CONFIGURATION = _REPOSITORY_ROOT / "docs/reference-surface.toml"
 _GENERATOR_VERSION = "1"
-_REQUIRED_SITE_ROUTES = ("/", "/start/", "/guides/", "/concepts/", "/recipes/", "/faq/", "/reference/", "/project/")
+_REQUIRED_SITE_ROUTES = (
+    "/",
+    "/start/",
+    "/tutorial/",
+    "/tutorial/source/",
+    "/examples/checklist_bot.py",
+    "/recipes/examples/",
+    "/examples/saved_links.py",
+    "/examples/status_bot.py",
+    "/examples/release_notifier.py",
+    "/examples/media_archive.py",
+    "/benchmarks/miniproto-benchmarks.zip",
+    "/reference/navigation.json",
+    "/guides/",
+    "/concepts/",
+    "/concepts/protocol-coverage/",
+    "/recipes/",
+    "/faq/",
+    "/blog/",
+    "/benchmarks/",
+    "/blog/rss.xml",
+    "/llms.txt",
+    "/llms-full.txt",
+    "/index.md",
+    "/social-card.png",
+    "/sitemap.xml",
+    "/robots.txt",
+    "/reference/",
+    "/project/",
+)
 _REQUIRED_PAGEFIND_FILTERS = {"kind", "language", "layer", "module", "namespace", "python_visible"}
 
 

@@ -12,7 +12,7 @@ aliases: ["miniproto.crypto.decrypt_payload"]
 module: "miniproto.crypto.mtproto"
 ---
 
-## `miniproto.crypto.mtproto.decrypt_payload`
+## `miniproto.crypto.mtproto.decrypt_payload()`
 
 ```python
 decrypt_payload(auth_key: bytes, msg_key: bytes, ciphertext: BytesLike, *, client_to_server: bool = False) -> bytes

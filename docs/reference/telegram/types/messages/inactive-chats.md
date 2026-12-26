@@ -9,7 +9,7 @@ qualified_name: "messages.inactiveChats"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa927fec5"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesInactiveChats`.
 ## Relationships
 
 - Result family: [`messages.InactiveChats`](/reference/telegram/types/results/messages-inactive-chats/)
-- Returned by: [`channels.getInactiveChannels`](/reference/telegram/functions/channels/get-inactive-channels/)
+- Returned by: [`channels.getInactiveChannels()`](/reference/telegram/functions/channels/get-inactive-channels/)
 
 [Schema sources](/reference/telegram/#provenance)

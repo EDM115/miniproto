@@ -5,7 +5,7 @@ slug: /reference/
 generated: false
 ---
 
-The committed reference covers the maintained Python API, native Rust crate and pinned Telegram layer. Use the language and kind filters to search those three sets of pages.
+This reference covers the Python client, its native Rust extension and **Telegram layer 238**. Use the language and kind filters in search to narrow the results. A search for `messages.sendMessage()` finds the wire method, while `Client.send_message()` finds the Python helper. Read [protocol coverage](./concepts/protocol-coverage.md) for the limits of each workflow.
 
 ## Reference families
 

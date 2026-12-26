@@ -9,7 +9,7 @@ qualified_name: "botCommand"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9852d6d2"
 ---
@@ -54,7 +54,7 @@ Public access: `miniproto.raw.types.BotCommand`.
 ## Relationships
 
 - Result family: [`BotCommand`](/reference/telegram/types/results/bot-command/)
-- Accepted by: [`bots.setBotCommands`](/reference/telegram/functions/bots/set-bot-commands/), [`botInfo`](/reference/telegram/types/base/bot-info/), [`updateBotCommands`](/reference/telegram/types/base/update-bot-commands/)
-- Returned by: [`bots.getBotCommands`](/reference/telegram/functions/bots/get-bot-commands/)
+- Accepted by: [`bots.setBotCommands()`](/reference/telegram/functions/bots/set-bot-commands/), [`botInfo`](/reference/telegram/types/base/bot-info/), [`updateBotCommands`](/reference/telegram/types/base/update-bot-commands/)
+- Returned by: [`bots.getBotCommands()`](/reference/telegram/functions/bots/get-bot-commands/)
 
 [Schema sources](/reference/telegram/#provenance)

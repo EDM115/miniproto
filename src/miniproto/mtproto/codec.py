@@ -5,9 +5,11 @@ from __future__ import annotations
 import gzip
 import zlib
 from dataclasses import dataclass
-from typing import cast
+from io import BytesIO
+from struct import Struct
+from typing import Literal, cast
 
-from miniproto.crypto.native import mtproto_decode_message as _mtproto_decode_message
+from miniproto.crypto.native import _mtproto_decode_message_views
 from miniproto.crypto.native import mtproto_encode_message as _mtproto_encode_message
 from miniproto.errors import ProtocolValidationError
 from miniproto.tl import (
@@ -15,6 +17,7 @@ from miniproto.tl import (
     decode_constructor_id,
     decode_int,
     decode_string,
+    decode_vector,
     encode_bytes,
     encode_constructor_id,
     encode_int,
@@ -28,6 +31,8 @@ _MSGS_STATE_REQ_ID = 0xDA69FB52
 _MSGS_STATE_INFO_ID = 0x04DEB57D
 _MSG_RESEND_REQ_ID = 0x7D861A08
 _MSG_CONTAINER_ID = 0x73F1F8DC
+_MESSAGE_ID = 0x5BB8E511
+_MSG_COPY_ID = 0xE06046B2
 _GZIP_PACKED_ID = 0x3072CFA1
 _PING_ID = 0x7ABE77EC
 _PING_DELAY_DISCONNECT_ID = 0xF3427B8C
@@ -38,11 +43,26 @@ _NEW_SESSION_CREATED_ID = 0x9EC20908
 _MSG_DETAILED_INFO_ID = 0x276D3EC6
 _MSG_NEW_DETAILED_INFO_ID = 0x809DB6DF
 _MSGS_ALL_INFO_ID = 0x8CC0D131
+_GET_FUTURE_SALTS_ID = 0xB921BD04
+_FUTURE_SALT_ID = 0x0949D9DC
 _FUTURE_SALTS_ID = 0xAE500895
+_DESTROY_SESSION_ID = 0xE7512126
 _DESTROY_SESSION_OK_ID = 0xE22045FC
 _DESTROY_SESSION_NONE_ID = 0x62D350C9
+_DESTROY_AUTH_KEY_ID = 0xD1435160
+_DESTROY_AUTH_KEY_RESULTS: dict[int, Literal["ok", "none", "fail"]] = {
+    0xF660E1D4: "ok",
+    0x0A9F2259: "none",
+    0xEA109B13: "fail",
+}
+_DESTROY_AUTH_KEY_RESULT_IDS = {status: constructor for constructor, status in _DESTROY_AUTH_KEY_RESULTS.items()}
+_HTTP_WAIT_ID = 0x9299359F
 _RPC_RESULT_ID = 0xF35C6D01
 _RPC_ERROR_ID = 0x2144CA19
+_RPC_DROP_ANSWER_ID = 0x58E4A740
+_RPC_ANSWER_UNKNOWN_ID = 0x5E2AD36E
+_RPC_ANSWER_DROPPED_RUNNING_ID = 0xCD78E586
+_RPC_ANSWER_DROPPED_ID = 0xA43AD8B7
 _FAST_SERVICE_IDS = frozenset(
     {
         _MSGS_ACK_ID,
@@ -51,13 +71,24 @@ _FAST_SERVICE_IDS = frozenset(
         _MSG_RESEND_REQ_ID,
         _MSG_CONTAINER_ID,
         _GZIP_PACKED_ID,
-        _PONG_ID,
         _BAD_MSG_NOTIFICATION_ID,
         _BAD_SERVER_SALT_ID,
-        _RPC_RESULT_ID,
     }
 )
 type ByteBuffer = bytes | memoryview
+MAX_CONTAINER_MESSAGES = 1024
+MAX_SERVICE_MESSAGE_IDS = 8192
+_VALID_STATUS_BYTES = bytes(1 <= value & 7 <= 4 for value in range(256))
+_MESSAGE_HEADER = Struct("<qii")
+_CONTAINER_HEADER = Struct("<Ii")
+_CONSTRUCTOR = Struct("<I")
+_SIGNED_LONG = Struct("<q")
+_UNSIGNED_LONG = Struct("<Q")
+_PONG_FIELDS = Struct("<qq")
+_RPC_RESULT_PREFIX = _CONSTRUCTOR.pack(_RPC_RESULT_ID)
+_PONG_PREFIX = _CONSTRUCTOR.pack(_PONG_ID)
+_PING_PREFIX = _CONSTRUCTOR.pack(_PING_ID)
+_PING_DELAY_DISCONNECT_PREFIX = _CONSTRUCTOR.pack(_PING_DELAY_DISCONNECT_ID)
 DEFAULT_GZIP_MAX_OUTPUT_SIZE = 16 * 1024 * 1024
 DEFAULT_GZIP_MAX_INPUT_SIZE = 32 * 1024 * 1024
 DEFAULT_GZIP_MAX_MEMBERS = 1024
@@ -172,6 +203,17 @@ class MessageContainer:
     """
 
     messages: tuple[MessageContainerItem, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class MessageCopy:
+    """MTProto ``msg_copy`` wrapper for a retransmission under a fresh message ID.
+
+    Attributes:
+        orig_message: Boxed original message with its own ID, sequence number and body.
+    """
+
+    orig_message: MessageContainerItem
 
 
 @dataclass(frozen=True, slots=True)
@@ -337,6 +379,17 @@ class MsgsAllInfo:
 
 
 @dataclass(frozen=True, slots=True)
+class GetFutureSalts:
+    """Request future server salts with ``get_future_salts``.
+
+    Attributes:
+        num: Maximum number of salts to return, from 1 through 64.
+    """
+
+    num: int
+
+
+@dataclass(frozen=True, slots=True)
 class FutureSalt:
     """A server salt valid during a specific time interval.
 
@@ -367,6 +420,17 @@ class FutureSalts:
 
 
 @dataclass(frozen=True, slots=True)
+class DestroySession:
+    """Ask the server to forget another session using the same authorization key.
+
+    Attributes:
+        session_id: Identifier of the inactive session.
+    """
+
+    session_id: int
+
+
+@dataclass(frozen=True, slots=True)
 class DestroySessionResult:
     """Server reply identifying the session whose deletion was requested.
 
@@ -377,6 +441,73 @@ class DestroySessionResult:
 
     session_id: int
     destroyed: bool
+
+
+@dataclass(frozen=True, slots=True)
+class DestroyAuthKey:
+    """Request destruction of a permanent authorization key with ``destroy_auth_key``."""
+
+
+@dataclass(frozen=True, slots=True)
+class DestroyAuthKeyResult:
+    """Server result for ``destroy_auth_key``.
+
+    Attributes:
+        status: Whether the key was destroyed, absent or could not be destroyed.
+    """
+
+    status: Literal["ok", "none", "fail"]
+
+
+@dataclass(frozen=True, slots=True)
+class HttpWait:
+    """HTTP-only long-poll parameters, in milliseconds.
+
+    Attributes:
+        max_delay: Maximum delay after the first queued message.
+        wait_after: Delay after the latest queued message.
+        max_wait: Maximum delay even when no messages arrive.
+    """
+
+    max_delay: int
+    wait_after: int
+    max_wait: int
+
+
+@dataclass(frozen=True, slots=True)
+class RpcDropAnswer:
+    """Request cancellation of delivery of an earlier RPC response.
+
+    Attributes:
+        req_msg_id: Original query's message ID.
+    """
+
+    req_msg_id: int
+
+
+@dataclass(frozen=True, slots=True)
+class RpcAnswerUnknown:
+    """The server has no record of the RPC whose answer was dropped."""
+
+
+@dataclass(frozen=True, slots=True)
+class RpcAnswerDroppedRunning:
+    """The server stopped delivery of the answer while the RPC was running."""
+
+
+@dataclass(frozen=True, slots=True)
+class RpcAnswerDropped:
+    """An RPC response removed from the server's outgoing queue.
+
+    Attributes:
+        msg_id: Message ID of the dropped response.
+        seq_no: Sequence number of the dropped response.
+        byte_count: Serialized size of the dropped response.
+    """
+
+    msg_id: int
+    seq_no: int
+    byte_count: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -416,6 +547,8 @@ def encode_unencrypted_message(msg_id: int, body: bytes | object) -> bytes:
         Complete unencrypted MTProto envelope bytes.
     """
     body_bytes = encode_message_body(body)
+    if len(body_bytes) % 4:
+        raise ValueError("unencrypted MTProto body length must be divisible by 4")
     return b"\x00" * 8 + _pack_i64(msg_id) + encode_int(len(body_bytes)) + body_bytes
 
 
@@ -438,7 +571,7 @@ def decode_unencrypted_message(packet: ByteBuffer) -> UnencryptedMessage:
         raise ValueError("unencrypted MTProto packet must have auth_key_id=0")
     msg_id = _unpack_i64(packet, 8)
     body_len, offset = decode_int(packet, 16)
-    if body_len < 0 or offset + body_len > len(packet):
+    if body_len < 0 or body_len % 4 or offset + body_len != len(packet):
         raise ValueError("unencrypted MTProto packet body length is invalid")
     return UnencryptedMessage(msg_id=msg_id, body=packet_view[offset : offset + body_len])
 
@@ -469,7 +602,7 @@ def encode_encrypted_message(
     Returns:
         Complete encrypted MTProto packet bytes.
     """
-    body_bytes = encode_message_body(body)
+    body_bytes = body if isinstance(body, (bytes, bytearray, memoryview)) else encode_message_body(body)
     return _mtproto_encode_message(
         auth_key,
         server_salt,
@@ -497,19 +630,19 @@ def decode_encrypted_message(
 
     Raises:
         ValueError: If the selected backend rejects framing, key or integrity data.
+        ProtocolValidationError: If the message ID has the wrong parity or an empty client timestamp fraction.
+
+    Notes:
+        The sender validates the active session, salt, clock and replay window before dispatch.
     """
-    auth_key_id, server_salt, session_id, msg_id, seq_no, body, padding = _mtproto_decode_message(
-        auth_key, packet, client_to_server=client_to_server
+    auth_key_id, server_salt, session_id, msg_id, seq_no, body, padding = _mtproto_decode_message_views(
+        auth_key, packet, client_to_server
     )
-    return DecodedEncryptedMessage(
-        auth_key_id=auth_key_id,
-        server_salt=server_salt,
-        session_id=session_id,
-        msg_id=msg_id,
-        seq_no=seq_no,
-        body=memoryview(body),
-        padding=memoryview(padding),
-    )
+    if (client_to_server and msg_id & 3) or (not client_to_server and not msg_id & 1):
+        raise ProtocolValidationError("msg_id_parity", context={"msg_id": msg_id})
+    if client_to_server and not msg_id & 0xFFFFFFFF:
+        raise ProtocolValidationError("msg_id_fraction", context={"msg_id": msg_id})
+    return DecodedEncryptedMessage(auth_key_id, server_salt, session_id, msg_id, seq_no, body, padding)
 
 
 def encode_message_body(body: ByteBuffer | object) -> bytes:
@@ -526,24 +659,41 @@ def encode_message_body(body: ByteBuffer | object) -> bytes:
     """
     if isinstance(body, bytes):
         return body
-    if isinstance(body, bytearray | memoryview):
+    if isinstance(body, (bytearray, memoryview)):
         return bytes(body)
     serialize = getattr(body, "serialize", None)
     if callable(serialize):
         return serialize()
     match body:
-        case MsgsAck(msg_ids=msg_ids):
-            return encode_fast(_MSGS_ACK_ID, (msg_ids,)) or encode_constructor_id(_MSGS_ACK_ID) + encode_vector(
-                msg_ids, "long"
-            )
-        case MsgsStateReq(msg_ids=msg_ids):
-            return encode_fast(_MSGS_STATE_REQ_ID, (msg_ids,)) or encode_constructor_id(
-                _MSGS_STATE_REQ_ID
-            ) + encode_vector(msg_ids, "long")
+        case MsgsAck():
+            return _encode_message_ids(_MSGS_ACK_ID, body.msg_ids)
+        case RpcResult():
+            prefix = _RPC_RESULT_PREFIX + _pack_i64(body.req_msg_id)
+            result = body.result
+            if isinstance(result, bytes):
+                return prefix + result
+            if isinstance(result, memoryview) and result.c_contiguous:
+                return b"".join((prefix, result))
+            return prefix + encode_message_body(result)
+        case Pong():
+            return _PONG_PREFIX + _pack_i64(body.msg_id) + _pack_i64(body.ping_id)
+        case MsgsStateReq():
+            return _encode_message_ids(_MSGS_STATE_REQ_ID, body.msg_ids)
+        case MsgResendReq():
+            return _encode_message_ids(_MSG_RESEND_REQ_ID, body.msg_ids)
         case MsgsStateInfo(req_msg_id=req_msg_id, info=info):
+            _validate_statuses(info)
             return encode_fast(_MSGS_STATE_INFO_ID, (req_msg_id, info)) or encode_constructor_id(
                 _MSGS_STATE_INFO_ID
             ) + _pack_i64(req_msg_id) + encode_bytes(info)
+        case MessageContainer(messages=messages):
+            _validate_container_count(len(messages))
+            return _encode_container_fields(tuple(_encode_message_fields(message) for message in messages))
+        case GzipPacked(packed_data=packed_data):
+            packed_bytes = bytes(packed_data)
+            return encode_fast(_GZIP_PACKED_ID, (packed_bytes,)) or encode_constructor_id(
+                _GZIP_PACKED_ID
+            ) + encode_bytes(packed_bytes)
         case MsgDetailedInfo(answer_msg_id=answer, byte_count=size, status=status, msg_id=request):
             prefix = (
                 encode_constructor_id(_MSG_NEW_DETAILED_INFO_ID)
@@ -552,9 +702,12 @@ def encode_message_body(body: ByteBuffer | object) -> bytes:
             )
             return prefix + _pack_i64(answer) + encode_int(size) + encode_int(status)
         case MsgsAllInfo(msg_ids=ids, info=info):
-            if len(info) != len(ids):
-                raise ValueError("msgs_all_info requires one status byte per message ID")
+            _validate_statuses(info, expected=len(ids))
             return encode_constructor_id(_MSGS_ALL_INFO_ID) + encode_vector(ids, "long") + encode_bytes(info)
+        case GetFutureSalts(num=num):
+            return encode_get_future_salts(num)
+        case FutureSalt():
+            return encode_constructor_id(_FUTURE_SALT_ID) + _encode_future_salt(body)
         case FutureSalts(req_msg_id=request, now=now, salts=salts):
             if len(salts) > 64:
                 raise ValueError("future_salts exceeds the protocol maximum of 64 salts")
@@ -563,42 +716,38 @@ def encode_message_body(body: ByteBuffer | object) -> bytes:
                 + _pack_i64(request)
                 + encode_int(now)
                 + encode_int(len(salts))
-                + b"".join(
-                    encode_int(salt.valid_since) + encode_int(salt.valid_until) + _pack_u64(salt.salt) for salt in salts
-                )
+                + b"".join(_encode_future_salt(salt) for salt in salts)
             )
+        case DestroySession(session_id=session):
+            return encode_constructor_id(_DESTROY_SESSION_ID) + _pack_u64(session)
         case DestroySessionResult(session_id=session, destroyed=destroyed):
             return encode_constructor_id(_DESTROY_SESSION_OK_ID if destroyed else _DESTROY_SESSION_NONE_ID) + _pack_u64(
                 session
             )
-        case MsgResendReq(msg_ids=msg_ids):
-            return encode_fast(_MSG_RESEND_REQ_ID, (msg_ids,)) or encode_constructor_id(
-                _MSG_RESEND_REQ_ID
-            ) + encode_vector(msg_ids, "long")
-        case MessageContainer(messages=messages):
-            encoded_messages = tuple(
-                (message.msg_id, message.seq_no, encode_message_body(message.body)) for message in messages
+        case DestroyAuthKey():
+            return encode_constructor_id(_DESTROY_AUTH_KEY_ID)
+        case DestroyAuthKeyResult(status=key_status):
+            if key_status not in _DESTROY_AUTH_KEY_RESULT_IDS:
+                raise ValueError("invalid destroy_auth_key result")
+            return encode_constructor_id(_DESTROY_AUTH_KEY_RESULT_IDS[key_status])
+        case HttpWait(max_delay=max_delay, wait_after=wait_after, max_wait=max_wait):
+            return (
+                encode_constructor_id(_HTTP_WAIT_ID)
+                + encode_int(max_delay)
+                + encode_int(wait_after)
+                + encode_int(max_wait)
             )
-            native = encode_fast(_MSG_CONTAINER_ID, (encoded_messages,))
-            if native is not None:
-                return native
-            output = bytearray(encode_constructor_id(_MSG_CONTAINER_ID))
-            output.extend(encode_int(len(messages)))
-            for msg_id, seq_no, body_bytes in encoded_messages:
-                output.extend(_pack_i64(msg_id))
-                output.extend(encode_int(seq_no))
-                output.extend(encode_int(len(body_bytes)))
-                output.extend(body_bytes)
-            return bytes(output)
-        case GzipPacked(packed_data=packed_data):
-            packed_bytes = bytes(packed_data)
-            return encode_fast(_GZIP_PACKED_ID, (packed_bytes,)) or encode_constructor_id(
-                _GZIP_PACKED_ID
-            ) + encode_bytes(packed_bytes)
-        case Pong(msg_id=msg_id, ping_id=ping_id):
-            return encode_fast(_PONG_ID, (msg_id, ping_id)) or encode_constructor_id(_PONG_ID) + _pack_i64(
-                msg_id
-            ) + _pack_i64(ping_id)
+        case MessageCopy(orig_message=original):
+            return encode_constructor_id(_MSG_COPY_ID) + encode_message_body(original)
+        case MessageContainerItem():
+            msg_id, seq_no, body_bytes = _encode_message_fields(body)
+            return (
+                encode_constructor_id(_MESSAGE_ID) + _MESSAGE_HEADER.pack(msg_id, seq_no, len(body_bytes)) + body_bytes
+            )
+        case ("ping", int(ping_id)):
+            return encode_ping(ping_id)
+        case ("ping_delay_disconnect", int(ping_id), int(disconnect_delay)):
+            return encode_ping_delay_disconnect(ping_id, disconnect_delay)
         case BadServerSalt(
             bad_msg_id=bad_msg_id, bad_msg_seq_no=bad_msg_seq_no, error_code=error_code, new_server_salt=new_server_salt
         ):
@@ -625,11 +774,18 @@ def encode_message_body(body: ByteBuffer | object) -> bytes:
             )
         case RpcErrorBody(error_code=error_code, error_message=error_message):
             return encode_constructor_id(_RPC_ERROR_ID) + encode_int(error_code) + encode_string(error_message)
-        case RpcResult(req_msg_id=req_msg_id, result=result):
-            result_bytes = encode_message_body(result)
+        case RpcDropAnswer(req_msg_id=request):
+            return encode_constructor_id(_RPC_DROP_ANSWER_ID) + _pack_i64(request)
+        case RpcAnswerUnknown():
+            return encode_constructor_id(_RPC_ANSWER_UNKNOWN_ID)
+        case RpcAnswerDroppedRunning():
+            return encode_constructor_id(_RPC_ANSWER_DROPPED_RUNNING_ID)
+        case RpcAnswerDropped(msg_id=msg_id, seq_no=seq_no, byte_count=size):
             return (
-                encode_fast(_RPC_RESULT_ID, (req_msg_id, result_bytes))
-                or encode_constructor_id(_RPC_RESULT_ID) + _pack_i64(req_msg_id) + result_bytes
+                encode_constructor_id(_RPC_ANSWER_DROPPED_ID)
+                + _pack_i64(msg_id)
+                + encode_int(seq_no)
+                + encode_int(size)
             )
         case _:
             raise TypeError(f"cannot encode MTProto body {type(body).__name__}")
@@ -647,9 +803,35 @@ def decode_message_body(data: ByteBuffer) -> ByteBuffer | object:
     Raises:
         ValueError: If a recognized body is truncated, malformed or has trailing bytes.
     """
-    data_view = memoryview(data)
-    constructor_id, offset = decode_constructor_id(data, 0)
+    if len(data) < _CONSTRUCTOR.size:
+        raise ValueError("TL data ended before the requested value could be decoded")
+    return _decode_message_body(data, _CONSTRUCTOR.unpack_from(data)[0])
+
+
+def _decode_message_body(data: ByteBuffer, constructor_id: int) -> ByteBuffer | object:
+    """Decode a boxed body whose constructor was already read by the caller.
+
+    Args:
+        data: Complete boxed body, including its four-byte constructor.
+        constructor_id: Unsigned constructor identifier read from the start of the body.
+    """
+    offset = 4
+    if constructor_id == _RPC_RESULT_ID:
+        _require_length(data, offset, 8)
+        request = _SIGNED_LONG.unpack_from(data, offset)[0]
+        view = data if isinstance(data, memoryview) else memoryview(data)
+        return RpcResult(request, view[12:])
+    if constructor_id == _PONG_ID:
+        _require_length(data, offset, 16)
+        _require_consumed(data, 20)
+        return Pong(*_PONG_FIELDS.unpack_from(data, offset))
+    if constructor_id == _PING_ID:
+        ping_id = _unpack_i64(data, offset)
+        _require_consumed(data, 12)
+        return ("ping", ping_id)
     if constructor_id in _FAST_SERVICE_IDS and len(data) <= 4096:
+        if constructor_id == _MSG_CONTAINER_ID:
+            _validate_container_count(decode_int(data, offset)[0])
         native = decode_fast(constructor_id, bytes(data), 0)
         if native is not None:
             values, native_offset = native
@@ -665,9 +847,17 @@ def decode_message_body(data: ByteBuffer) -> ByteBuffer | object:
         return MsgsStateReq(msg_ids=msg_ids)
     if constructor_id == _MSGS_STATE_INFO_ID:
         req_msg_id = _unpack_i64(data, offset)
+        # A long TL byte string has a four-byte length prefix, the maximum payload is already aligned
+        if len(data) - offset > 8 + 4 + MAX_SERVICE_MESSAGE_IDS:
+            raise ValueError("MTProto state info cannot exceed 8192 bytes")
         info, offset = decode_bytes(data, offset + 8)
         _require_consumed(data, offset)
-        return MsgsStateInfo(req_msg_id=req_msg_id, info=bytes(info))
+        _validate_statuses(info)
+        return MsgsStateInfo(req_msg_id=req_msg_id, info=info)
+    if constructor_id == _GZIP_PACKED_ID:
+        packed, offset = decode_bytes(data, offset)
+        _require_consumed(data, offset)
+        return GzipPacked(packed_data=packed)
     if constructor_id in (_MSG_DETAILED_INFO_ID, _MSG_NEW_DETAILED_INFO_ID):
         request = None
         if constructor_id == _MSG_DETAILED_INFO_ID:
@@ -679,12 +869,20 @@ def decode_message_body(data: ByteBuffer) -> ByteBuffer | object:
         _require_consumed(data, offset)
         return MsgDetailedInfo(answer, size, status, request)
     if constructor_id == _MSGS_ALL_INFO_ID:
-        ids, offset = _decode_long_vector(data, offset)
+        ids, offset = decode_vector(data, offset, "long")
         info, offset = decode_bytes(data, offset)
         _require_consumed(data, offset)
-        if len(ids) != len(info):
-            raise ValueError("msgs_all_info requires one status byte per message ID")
-        return MsgsAllInfo(ids, bytes(info))
+        _validate_statuses(info, expected=len(ids))
+        return MsgsAllInfo(ids, info)
+    if constructor_id == _GET_FUTURE_SALTS_ID:
+        num, offset = decode_int(data, offset)
+        _require_consumed(data, offset)
+        _validate_salt_request(num)
+        return GetFutureSalts(num)
+    if constructor_id == _FUTURE_SALT_ID:
+        salt, offset = _decode_future_salt(data, offset)
+        _require_consumed(data, offset)
+        return salt
     if constructor_id == _FUTURE_SALTS_ID:
         request = _unpack_i64(data, offset)
         now, offset = decode_int(data, offset + 8)
@@ -693,55 +891,55 @@ def decode_message_body(data: ByteBuffer) -> ByteBuffer | object:
             raise ValueError("invalid future_salts count")
         salts = []
         for _ in range(count):
-            since, offset = decode_int(data, offset)
-            until, offset = decode_int(data, offset)
-            salts.append(FutureSalt(since, until, _unpack_u64(data, offset)))
-            offset += 8
+            salt, offset = _decode_future_salt(data, offset)
+            salts.append(salt)
         _require_consumed(data, offset)
         return FutureSalts(request, now, tuple(salts))
-    if constructor_id in (_DESTROY_SESSION_OK_ID, _DESTROY_SESSION_NONE_ID):
+    if constructor_id in (_DESTROY_SESSION_ID, _DESTROY_SESSION_OK_ID, _DESTROY_SESSION_NONE_ID):
         session = _unpack_u64(data, offset)
         _require_consumed(data, offset + 8)
+        if constructor_id == _DESTROY_SESSION_ID:
+            return DestroySession(session)
         return DestroySessionResult(session, constructor_id == _DESTROY_SESSION_OK_ID)
+    if constructor_id == _DESTROY_AUTH_KEY_ID:
+        _require_consumed(data, offset)
+        return DestroyAuthKey()
+    if constructor_id in _DESTROY_AUTH_KEY_RESULTS:
+        _require_consumed(data, offset)
+        return DestroyAuthKeyResult(_DESTROY_AUTH_KEY_RESULTS[constructor_id])
+    if constructor_id == _HTTP_WAIT_ID:
+        max_delay, offset = decode_int(data, offset)
+        wait_after, offset = decode_int(data, offset)
+        max_wait, offset = decode_int(data, offset)
+        _require_consumed(data, offset)
+        return HttpWait(max_delay, wait_after, max_wait)
     if constructor_id == _MSG_RESEND_REQ_ID:
         msg_ids, offset = _decode_long_vector(data, offset)
         _require_consumed(data, offset)
         return MsgResendReq(msg_ids=msg_ids)
+    if constructor_id in (_MSG_COPY_ID, _MESSAGE_ID):
+        if constructor_id == _MSG_COPY_ID:
+            boxed_id, offset = decode_constructor_id(data, offset)
+            if boxed_id != _MESSAGE_ID:
+                raise ValueError("msg_copy requires a boxed MTProto Message")
+        original, offset = _decode_message_fields(memoryview(data), offset)
+        _require_consumed(data, offset)
+        return MessageCopy(original) if constructor_id == _MSG_COPY_ID else original
     if constructor_id == _MSG_CONTAINER_ID:
         count, offset = decode_int(data, offset)
-        if count < 0:
-            raise ValueError("MTProto container count cannot be negative")
+        _validate_container_count(count)
+        data_view = memoryview(data)
         messages: list[MessageContainerItem] = []
         for _ in range(count):
-            msg_id = _unpack_i64(data, offset)
-            offset += 8
-            seq_no, offset = decode_int(data, offset)
-            body_len, offset = decode_int(data, offset)
-            if body_len < 0 or offset + body_len > len(data):
-                raise ValueError("MTProto container item length is invalid")
-            body_bytes = data_view[offset : offset + body_len]
-            offset += body_len
-            messages.append(MessageContainerItem(msg_id=msg_id, seq_no=seq_no, body=body_bytes))
+            message, offset = _decode_message_fields(data_view, offset)
+            messages.append(message)
         _require_consumed(data, offset)
         return MessageContainer(messages=tuple(messages))
-    if constructor_id == _GZIP_PACKED_ID:
-        packed, offset = decode_bytes(data, offset)
-        _require_consumed(data, offset)
-        return GzipPacked(packed_data=packed)
-    if constructor_id == _PING_ID:
-        ping_id = _unpack_i64(data, offset)
-        _require_consumed(data, offset + 8)
-        return ("ping", ping_id)
     if constructor_id == _PING_DELAY_DISCONNECT_ID:
         ping_id = _unpack_i64(data, offset)
         disconnect_delay, offset = decode_int(data, offset + 8)
         _require_consumed(data, offset)
         return ("ping_delay_disconnect", ping_id, disconnect_delay)
-    if constructor_id == _PONG_ID:
-        msg_id = _unpack_i64(data, offset)
-        ping_id = _unpack_i64(data, offset + 8)
-        _require_consumed(data, offset + 16)
-        return Pong(msg_id=msg_id, ping_id=ping_id)
     if constructor_id == _BAD_SERVER_SALT_ID:
         bad_msg_id = _unpack_i64(data, offset)
         bad_msg_seq_no, offset = decode_int(data, offset + 8)
@@ -768,9 +966,22 @@ def decode_message_body(data: ByteBuffer) -> ByteBuffer | object:
         error_message, offset = decode_string(data, offset)
         _require_consumed(data, offset)
         return RpcErrorBody(error_code=error_code, error_message=error_message)
-    if constructor_id == _RPC_RESULT_ID:
+    if constructor_id == _RPC_DROP_ANSWER_ID:
         req_msg_id = _unpack_i64(data, offset)
-        return RpcResult(req_msg_id=req_msg_id, result=data_view[offset + 8 :])
+        _require_consumed(data, offset + 8)
+        return RpcDropAnswer(req_msg_id)
+    if constructor_id == _RPC_ANSWER_UNKNOWN_ID:
+        _require_consumed(data, offset)
+        return RpcAnswerUnknown()
+    if constructor_id == _RPC_ANSWER_DROPPED_RUNNING_ID:
+        _require_consumed(data, offset)
+        return RpcAnswerDroppedRunning()
+    if constructor_id == _RPC_ANSWER_DROPPED_ID:
+        msg_id = _unpack_i64(data, offset)
+        seq_no, offset = decode_int(data, offset + 8)
+        size, offset = decode_int(data, offset)
+        _require_consumed(data, offset)
+        return RpcAnswerDropped(msg_id, seq_no, size)
     return data
 
 
@@ -786,19 +997,16 @@ def _materialize_fast_service(constructor_id: int, values: tuple[object, ...]) -
     if constructor_id == _MSGS_STATE_REQ_ID:
         return MsgsStateReq(msg_ids=tuple(cast(tuple[int, ...], values[0])))
     if constructor_id == _MSGS_STATE_INFO_ID:
-        return MsgsStateInfo(req_msg_id=cast(int, values[0]), info=cast(bytes, values[1]))
+        info = cast(bytes, values[1])
+        _validate_statuses(info)
+        return MsgsStateInfo(req_msg_id=cast(int, values[0]), info=info)
     if constructor_id == _MSG_RESEND_REQ_ID:
         return MsgResendReq(msg_ids=tuple(cast(tuple[int, ...], values[0])))
     if constructor_id == _MSG_CONTAINER_ID:
-        messages = tuple(
-            MessageContainerItem(msg_id=item[0], seq_no=item[1], body=memoryview(item[2]))
-            for item in cast(tuple[tuple[int, int, bytes], ...], values[0])
-        )
+        messages = tuple(_materialize_message(*item) for item in cast(tuple[tuple[int, int, bytes], ...], values[0]))
         return MessageContainer(messages=messages)
     if constructor_id == _GZIP_PACKED_ID:
         return GzipPacked(packed_data=memoryview(cast(bytes, values[0])))
-    if constructor_id == _PONG_ID:
-        return Pong(msg_id=cast(int, values[0]), ping_id=cast(int, values[1]))
     if constructor_id == _BAD_MSG_NOTIFICATION_ID:
         return BadMsgNotification(
             bad_msg_id=cast(int, values[0]), bad_msg_seq_no=cast(int, values[1]), error_code=cast(int, values[2])
@@ -810,9 +1018,51 @@ def _materialize_fast_service(constructor_id: int, values: tuple[object, ...]) -
             error_code=cast(int, values[2]),
             new_server_salt=cast(int, values[3]),
         )
-    if constructor_id == _RPC_RESULT_ID:
-        return RpcResult(req_msg_id=cast(int, values[0]), result=memoryview(cast(bytes, values[1])))
     raise ValueError(f"unsupported generated MTProto service constructor 0x{constructor_id:08x}")
+
+
+def encode_get_future_salts(num: int) -> bytes:
+    """Encode an MTProto ``get_future_salts`` request.
+
+    Args:
+        num: Maximum number of future salts, from 1 through 64.
+
+    Raises:
+        ValueError: If the requested count lies outside the protocol range.
+    """
+    _validate_salt_request(num)
+    return encode_constructor_id(_GET_FUTURE_SALTS_ID) + encode_int(num)
+
+
+def _validate_salt_request(num: int) -> None:
+    """Check the protocol range for a requested number of salts.
+
+    Args:
+        num: Requested count.
+    """
+    if not 1 <= num <= 64:
+        raise ValueError("get_future_salts requires between 1 and 64 salts")
+
+
+def _encode_future_salt(salt: FutureSalt) -> bytes:
+    """Serialize a bare salt for ``future_salts`` or a boxed ``future_salt``.
+
+    Args:
+        salt: Validity interval and unsigned salt to encode.
+    """
+    return encode_int(salt.valid_since) + encode_int(salt.valid_until) + _pack_u64(salt.salt)
+
+
+def _decode_future_salt(data: ByteBuffer, offset: int) -> tuple[FutureSalt, int]:
+    """Decode a bare salt and return the first unread offset.
+
+    Args:
+        data: Serialized service body.
+        offset: Start of the salt's validity interval.
+    """
+    since, offset = decode_int(data, offset)
+    until, offset = decode_int(data, offset)
+    return FutureSalt(since, until, _unpack_u64(data, offset)), offset + 8
 
 
 def encode_ping(ping_id: int) -> bytes:
@@ -824,7 +1074,7 @@ def encode_ping(ping_id: int) -> bytes:
     Returns:
         Constructor-prefixed ``ping`` body bytes.
     """
-    return encode_constructor_id(_PING_ID) + _pack_i64(ping_id)
+    return _PING_PREFIX + _pack_i64(ping_id)
 
 
 def encode_ping_delay_disconnect(ping_id: int, disconnect_delay: int) -> bytes:
@@ -837,7 +1087,7 @@ def encode_ping_delay_disconnect(ping_id: int, disconnect_delay: int) -> bytes:
     Returns:
         Constructor-prefixed service-body bytes.
     """
-    return encode_constructor_id(_PING_DELAY_DISCONNECT_ID) + _pack_i64(ping_id) + encode_int(disconnect_delay)
+    return _PING_DELAY_DISCONNECT_PREFIX + _pack_i64(ping_id) + encode_int(disconnect_delay)
 
 
 def gzip_pack(body: ByteBuffer | object) -> GzipPacked:
@@ -852,24 +1102,142 @@ def gzip_pack(body: ByteBuffer | object) -> GzipPacked:
     return GzipPacked(packed_data=gzip.compress(encode_message_body(body)))
 
 
+def _validate_statuses(info: bytes, *, expected: int | None = None) -> None:
+    """Check status counts and the low three bits while preserving all five flags.
+
+    Args:
+        info: One status byte per message.
+        expected: Explicit ID count for unsolicited ``msgs_all_info``, or ``None`` for a state reply.
+    """
+    if expected is None:
+        if len(info) > MAX_SERVICE_MESSAGE_IDS:
+            raise ValueError("MTProto state info cannot exceed 8192 bytes")
+    elif len(info) != expected:
+        raise ValueError("msgs_all_info requires one status byte per message ID")
+    if 0 in info.translate(_VALID_STATUS_BYTES):
+        raise ValueError("MTProto message status byte is invalid")
+
+
+def _encode_message_ids(constructor_id: int, msg_ids: tuple[int, ...]) -> bytes:
+    """Encode a bounded acknowledgement, state or resend vector.
+
+    Args:
+        constructor_id: Service constructor before the boxed vector.
+        msg_ids: IDs in request or acknowledgement order.
+    """
+    if len(msg_ids) > MAX_SERVICE_MESSAGE_IDS:
+        raise ValueError("MTProto service vector cannot exceed 8192 message IDs")
+    return encode_fast(constructor_id, (msg_ids,)) or encode_constructor_id(constructor_id) + encode_vector(
+        msg_ids, "long"
+    )
+
+
 def _decode_long_vector(data: ByteBuffer, offset: int) -> tuple[tuple[int, ...], int]:
-    """Decode the MTProto ``Vector<long>`` form used by service bodies.
+    """Decode a bounded acknowledgement, state or resend vector.
 
     Args:
         data: Service-body wire bytes.
         offset: Offset at the vector constructor.
     """
-    constructor_id, offset = decode_constructor_id(data, offset)
-    if constructor_id != 0x1CB5C415:
-        raise ValueError("expected TL vector constructor")
-    count, offset = decode_int(data, offset)
+    count, _ = decode_int(data, offset + 4)
+    if count > MAX_SERVICE_MESSAGE_IDS:
+        raise ValueError("MTProto service vector cannot exceed 8192 message IDs")
+    return decode_vector(data, offset, "long")
+
+
+def _validate_container_count(count: int) -> None:
+    """Check a bare container vector's count before materializing any messages.
+
+    Args:
+        count: Number of messages declared in the container.
+    """
     if count < 0:
-        raise ValueError("TL vector count cannot be negative")
-    values: list[int] = []
-    for _ in range(count):
-        values.append(_unpack_i64(data, offset))
-        offset += 8
-    return tuple(values), offset
+        raise ValueError("MTProto container count cannot be negative")
+    if count > MAX_CONTAINER_MESSAGES:
+        raise ProtocolValidationError("container_message_limit", context={"maximum": MAX_CONTAINER_MESSAGES})
+
+
+def _encode_message_fields(message: MessageContainerItem) -> tuple[int, int, bytes]:
+    """Encode the body shared by bare container items and boxed message copies.
+
+    Args:
+        message: Original message with a boxed TL body.
+    """
+    if message.seq_no < 0:
+        raise ValueError("MTProto sequence number cannot be negative")
+    body = encode_message_body(message.body)
+    if len(body) < 4 or len(body) % 4:
+        raise ValueError("MTProto container item length is invalid")
+    return message.msg_id, message.seq_no, body
+
+
+def _encode_container_fields(encoded_messages: tuple[tuple[int, int, bytes], ...]) -> bytes:
+    """Assemble a bounded container from validated, pre-serialized messages.
+
+    Args:
+        encoded_messages: Message IDs, sequence numbers and boxed TL bodies from ``_encode_message_fields``.
+    """
+    _validate_container_count(len(encoded_messages))
+    native = encode_fast(_MSG_CONTAINER_ID, (encoded_messages,))
+    if native is not None:
+        return native
+    prefix = _CONTAINER_HEADER.pack(_MSG_CONTAINER_ID, len(encoded_messages))
+    pack = _MESSAGE_HEADER.pack
+    messages = iter(encoded_messages)
+    # A long list of tiny service messages costs more in temporary headers and join buffers than in payload
+    if len(encoded_messages) >= 64:
+        output = BytesIO()
+        write = output.write
+        write(prefix)
+        for msg_id, seq_no, body in messages:
+            size = len(body)
+            write(pack(msg_id, seq_no, size))
+            if size > 256:
+                # Join the remaining bulk data once, including this body's already-written header
+                parts = [output.getvalue(), body]
+                break
+            write(body)
+        else:
+            return output.getvalue()
+    else:
+        parts = [prefix]
+    for msg_id, seq_no, body in messages:
+        parts.append(pack(msg_id, seq_no, len(body)))
+        parts.append(body)
+    return b"".join(parts)
+
+
+def _materialize_message(msg_id: int, seq_no: int, body: bytes) -> MessageContainerItem:
+    """Wrap one native message body as a validated view.
+
+    Args:
+        msg_id: Original message ID.
+        seq_no: Original message sequence number.
+        body: Encoded boxed TL body.
+    """
+    if seq_no < 0:
+        raise ValueError("MTProto sequence number cannot be negative")
+    if len(body) < 4 or len(body) % 4:
+        raise ValueError("MTProto container item length is invalid")
+    return MessageContainerItem(msg_id, seq_no, memoryview(body))
+
+
+def _decode_message_fields(data: memoryview, offset: int) -> tuple[MessageContainerItem, int]:
+    """Read one MTProto message without copying the nested body.
+
+    Args:
+        data: Complete message, container or copy body.
+        offset: Start of the bare message header.
+    """
+    _require_length(data, offset, _MESSAGE_HEADER.size)
+    msg_id, seq_no, size = _MESSAGE_HEADER.unpack_from(data, offset)
+    if seq_no < 0:
+        raise ValueError("MTProto sequence number cannot be negative")
+    offset += _MESSAGE_HEADER.size
+    end = offset + size
+    if size < 4 or size % 4 or end > len(data):
+        raise ValueError("MTProto container item length is invalid")
+    return MessageContainerItem(msg_id, seq_no, data[offset:end]), end
 
 
 def _pack_i64(value: int) -> bytes:
@@ -898,7 +1266,7 @@ def _unpack_i64(data: ByteBuffer, offset: int) -> int:
         offset: Starting byte offset.
     """
     _require_length(data, offset, 8)
-    return int.from_bytes(data[offset : offset + 8], "little", signed=True)
+    return _SIGNED_LONG.unpack_from(data, offset)[0]
 
 
 def _unpack_u64(data: ByteBuffer, offset: int) -> int:
@@ -909,7 +1277,7 @@ def _unpack_u64(data: ByteBuffer, offset: int) -> int:
         offset: Starting byte offset.
     """
     _require_length(data, offset, 8)
-    return int.from_bytes(data[offset : offset + 8], "little", signed=False)
+    return _UNSIGNED_LONG.unpack_from(data, offset)[0]
 
 
 def _require_length(data: ByteBuffer, offset: int, length: int) -> None:
@@ -939,12 +1307,18 @@ __all__ = [
     "BadMsgNotification",
     "BadServerSalt",
     "DecodedEncryptedMessage",
+    "DestroyAuthKey",
+    "DestroyAuthKeyResult",
+    "DestroySession",
     "DestroySessionResult",
     "FutureSalt",
     "FutureSalts",
+    "GetFutureSalts",
     "GzipPacked",
+    "HttpWait",
     "MessageContainer",
     "MessageContainerItem",
+    "MessageCopy",
     "MsgDetailedInfo",
     "MsgResendReq",
     "MsgsAck",
@@ -953,12 +1327,18 @@ __all__ = [
     "MsgsStateReq",
     "NewSessionCreated",
     "Pong",
+    "RpcAnswerDropped",
+    "RpcAnswerDroppedRunning",
+    "RpcAnswerUnknown",
+    "RpcDropAnswer",
+    "RpcErrorBody",
     "RpcResult",
     "UnencryptedMessage",
     "decode_encrypted_message",
     "decode_message_body",
     "decode_unencrypted_message",
     "encode_encrypted_message",
+    "encode_get_future_salts",
     "encode_message_body",
     "encode_ping",
     "encode_ping_delay_disconnect",

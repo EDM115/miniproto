@@ -9,7 +9,7 @@ qualified_name: "400:DATA_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Encrypted data invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`help.getConfig`](/reference/telegram/functions/help/get-config/), [`messages.getBotCallbackAnswer`](/reference/telegram/functions/messages/get-bot-callback-answer/), [`messages.sendEncrypted`](/reference/telegram/functions/messages/send-encrypted/), [`messages.sendEncryptedService`](/reference/telegram/functions/messages/send-encrypted-service/)
+- mapped methods: [`help.getConfig()`](/reference/telegram/functions/help/get-config/), [`messages.getBotCallbackAnswer()`](/reference/telegram/functions/messages/get-bot-callback-answer/), [`messages.sendEncrypted()`](/reference/telegram/functions/messages/send-encrypted/), [`messages.sendEncryptedService()`](/reference/telegram/functions/messages/send-encrypted-service/)
 
 ## Python error class
 

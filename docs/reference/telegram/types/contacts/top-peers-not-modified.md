@@ -9,7 +9,7 @@ qualified_name: "contacts.topPeersNotModified"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xde266ef5"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ContactsTopPeersNotModified`.
 
 - Result family: [`contacts.TopPeers`](/reference/telegram/types/results/contacts-top-peers/)
 - Related constructors: [`contacts.topPeers`](/reference/telegram/types/contacts/top-peers/), [`contacts.topPeersDisabled`](/reference/telegram/types/contacts/top-peers-disabled/)
-- Returned by: [`contacts.getTopPeers`](/reference/telegram/functions/contacts/get-top-peers/)
+- Returned by: [`contacts.getTopPeers()`](/reference/telegram/functions/contacts/get-top-peers/)
 
 [Schema sources](/reference/telegram/#provenance)

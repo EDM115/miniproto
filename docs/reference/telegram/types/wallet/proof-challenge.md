@@ -9,7 +9,7 @@ qualified_name: "wallet.proofChallenge"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x99e41707"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.WalletProofChallenge`.
 ## Relationships
 
 - Result family: [`wallet.ProofChallenge`](/reference/telegram/types/results/wallet-proof-challenge/)
-- Returned by: [`wallet.getProofChallenge`](/reference/telegram/functions/wallet/get-proof-challenge/)
+- Returned by: [`wallet.getProofChallenge()`](/reference/telegram/functions/wallet/get-proof-challenge/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "messages.composedMessageWithAI"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x90d7adfa"
 ---
@@ -53,6 +53,6 @@ Public access: `miniproto.raw.types.MessagesComposedMessageWithAI`.
 ## Relationships
 
 - Result family: [`messages.ComposedMessageWithAI`](/reference/telegram/types/results/messages-composed-message-with-ai/)
-- Returned by: [`messages.composeMessageWithAI`](/reference/telegram/functions/messages/compose-message-with-ai/)
+- Returned by: [`messages.composeMessageWithAI()`](/reference/telegram/functions/messages/compose-message-with-ai/)
 
 [Schema sources](/reference/telegram/#provenance)

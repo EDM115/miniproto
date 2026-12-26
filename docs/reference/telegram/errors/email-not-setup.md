@@ -9,7 +9,7 @@ qualified_name: "400:EMAIL_NOT_SETUP"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ In order to change the login email with emailVerifyPurposeLoginChange, an existi
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.sendVerifyEmailCode`](/reference/telegram/functions/account/send-verify-email-code/)
+- mapped methods: [`account.sendVerifyEmailCode()`](/reference/telegram/functions/account/send-verify-email-code/)
 
 ## Python error class
 

@@ -16,6 +16,7 @@ type SidebarItem = SidebarPage | SidebarGroup;
 
 const SECTION_SOURCES = [
   ["Start", "start"],
+  ["Bot tutorial", "tutorial"],
   ["Guides", "guides"],
   ["Concepts", "concepts"],
   ["Recipes", "recipes"],
@@ -30,6 +31,16 @@ const START_ORDER = new Map<string, number>(
     "/start/authentication/",
     "/start/high-level-operation/",
     "/start/raw-api/",
+    "/tutorial/",
+    "/tutorial/run-locally/",
+    "/tutorial/connect/",
+    "/tutorial/commands/",
+    "/tutorial/storage/",
+    "/tutorial/buttons/",
+    "/tutorial/export/",
+    "/tutorial/testing/",
+    "/tutorial/deploy/",
+    "/tutorial/source/",
   ].map((route, index) => [route, index]),
 );
 
@@ -38,6 +49,7 @@ export function buildDocumentationSidebar({ docsRoot }: { docsRoot: string }): S
   const root = path.resolve(docsRoot);
   const sections = SECTION_SOURCES.map(([label, directory]) => ({
     label,
+    collapsed: true,
     items: pagesIn(path.join(root, directory)).toSorted((left, right) =>
       comparePages(left, right, directory),
     ),
@@ -50,6 +62,7 @@ export function buildDocumentationSidebar({ docsRoot }: { docsRoot: string }): S
     ...sections,
     {
       label: "Project",
+      collapsed: true,
       items: [
         ...projectPages.toSorted(compareIndexFirst),
         {
@@ -140,7 +153,7 @@ function compareIndexFirst(left: SidebarPage, right: SidebarPage): number {
 
 /** Preserve the intended onboarding order while sorting every other section predictably. */
 function comparePages(left: SidebarPage, right: SidebarPage, directory: string): number {
-  if (directory !== "start") {
+  if (directory !== "start" && directory !== "tutorial") {
     return compareIndexFirst(left, right);
   }
   return (

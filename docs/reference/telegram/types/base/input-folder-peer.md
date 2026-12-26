@@ -9,7 +9,7 @@ qualified_name: "inputFolderPeer"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xfbd2c296"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.InputFolderPeer`.
 ## Relationships
 
 - Result family: [`InputFolderPeer`](/reference/telegram/types/results/input-folder-peer/)
-- Accepted by: [`folders.editPeerFolders`](/reference/telegram/functions/folders/edit-peer-folders/)
+- Accepted by: [`folders.editPeerFolders()`](/reference/telegram/functions/folders/edit-peer-folders/)
 
 [Schema sources](/reference/telegram/#provenance)

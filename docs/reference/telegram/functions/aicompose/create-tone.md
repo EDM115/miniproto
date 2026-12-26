@@ -1,6 +1,6 @@
 ---
 title: "aicompose.createTone"
-description: "Telegram function aicompose.createTone returning AiComposeTone."
+description: "Telegram function aicompose.createTone() returning AiComposeTone."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "aicompose.createTone"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "aicompose"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4aa83913"
 ---
@@ -72,7 +72,7 @@ Known selected constructors: [`aiComposeTone`](/reference/telegram/types/base/ai
 
 ## Related methods
 
-[`aicompose.updateTone`](/reference/telegram/functions/aicompose/update-tone/)
+[`aicompose.updateTone()`](/reference/telegram/functions/aicompose/update-tone/)
 
 ## Availability evidence
 

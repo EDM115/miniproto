@@ -15,8 +15,11 @@ module: "miniproto.auth.bootstrap"
 
 Bootstrap and persist the MTProto authorization key for a session.
 
-## Public objects
+## Classes
 
 - [`UnencryptedAuthKeyTransport`](./unencryptedauthkeytransport/) — Exchange unencrypted MTProto authorization packets over one transport.
-- [`ensure_auth_key`](./ensure-auth-key/) — Preserve an existing MTProto key or create and store one with DC options.
-- [`telegram_rsa_public_keys`](./telegram-rsa-public-keys/) — Return Telegram's trusted RSA public keys for the selected environment.
+
+## Functions
+
+- [`ensure_auth_key()`](./ensure-auth-key/) — Preserve an existing MTProto key or create and store one with DC options.
+- [`telegram_rsa_public_keys()`](./telegram-rsa-public-keys/) — Return Telegram's trusted RSA public keys for the selected environment.

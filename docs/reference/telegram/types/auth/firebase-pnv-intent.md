@@ -9,7 +9,7 @@ qualified_name: "auth.firebasePnvIntent"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xdf5ac00c"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.AuthFirebasePnvIntent`.
 ## Relationships
 
 - Result family: [`auth.FirebasePnvIntent`](/reference/telegram/types/results/auth-firebase-pnv-intent/)
-- Returned by: [`auth.initFirebasePnvLogin`](/reference/telegram/functions/auth/init-firebase-pnv-login/)
+- Returned by: [`auth.initFirebasePnvLogin()`](/reference/telegram/functions/auth/init-firebase-pnv-login/)
 
 [Schema sources](/reference/telegram/#provenance)

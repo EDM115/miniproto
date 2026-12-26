@@ -9,7 +9,7 @@ qualified_name: "messages.exportedChatInvite"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x1871be50"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesExportedChatInvite`.
 
 - Result family: [`messages.ExportedChatInvite`](/reference/telegram/types/results/messages-exported-chat-invite/)
 - Related constructors: [`messages.exportedChatInviteReplaced`](/reference/telegram/types/messages/exported-chat-invite-replaced/)
-- Returned by: [`messages.editExportedChatInvite`](/reference/telegram/functions/messages/edit-exported-chat-invite/), [`messages.getExportedChatInvite`](/reference/telegram/functions/messages/get-exported-chat-invite/)
+- Returned by: [`messages.editExportedChatInvite()`](/reference/telegram/functions/messages/edit-exported-chat-invite/), [`messages.getExportedChatInvite()`](/reference/telegram/functions/messages/get-exported-chat-invite/)
 
 [Schema sources](/reference/telegram/#provenance)

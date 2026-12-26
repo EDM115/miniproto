@@ -40,6 +40,9 @@ const sourcePath = z
 const generatedMetadata = z
   .object({
     generated: z.boolean().default(false),
+    date: z.iso.date().optional(),
+    tags: z.array(z.string().min(1)).default([]),
+    order: z.number().int().positive().optional(),
     editUrl: z.union([z.string().min(1), z.literal(false)]).optional(),
     language: documentationLanguage.optional(),
     kind: documentationKind.optional(),

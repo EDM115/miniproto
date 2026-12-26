@@ -1,6 +1,6 @@
 ---
 title: "messages.reportSponsoredMessage"
-description: "Telegram function messages.reportSponsoredMessage returning channels.SponsoredMessageReportResult."
+description: "Telegram function messages.reportSponsoredMessage() returning channels.SponsoredMessageReportResult."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.reportSponsoredMessage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x12cbf0c4"
 ---

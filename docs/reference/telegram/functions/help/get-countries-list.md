@@ -1,6 +1,6 @@
 ---
 title: "help.getCountriesList"
-description: "Telegram function help.getCountriesList returning help.CountriesList."
+description: "Telegram function help.getCountriesList() returning help.CountriesList."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "help.getCountriesList"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x735787a8"
 ---

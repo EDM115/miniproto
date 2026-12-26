@@ -9,7 +9,7 @@ qualified_name: "account.authorizations"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4bff8ea0"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.AccountAuthorizations`.
 ## Relationships
 
 - Result family: [`account.Authorizations`](/reference/telegram/types/results/account-authorizations/)
-- Returned by: [`account.getAuthorizations`](/reference/telegram/functions/account/get-authorizations/)
+- Returned by: [`account.getAuthorizations()`](/reference/telegram/functions/account/get-authorizations/)
 
 [Schema sources](/reference/telegram/#provenance)

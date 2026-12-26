@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import os
 import secrets
+import struct
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol, Self, runtime_checkable
 
-from miniproto.auth.dh_validation import validate_dh_parameters, validate_public_value
+from miniproto.auth.dh_validation import decode_dh_prime, validate_dh_parameters, validate_public_value
+from miniproto.connection.transport import TransportError
 from miniproto.crypto.mtproto import auth_key_id
 from miniproto.crypto.native import (
     aes_256_ige_decrypt,
@@ -20,6 +23,7 @@ from miniproto.crypto.native import (
     sha256_digest,
     xor_bytes,
 )
+from miniproto.raw import functions
 from miniproto.tl.codec import (
     TLCodecError,
     decode_bytes,
@@ -40,6 +44,8 @@ _REQ_PQ_MULTI_ID = 0xBE7E8EF1
 _RES_PQ_ID = 0x05162463
 _REQ_DH_PARAMS_ID = 0xD712E4BE
 _PQ_INNER_DATA_DC_ID = 0xA9F55F95
+_PQ_INNER_DATA_TEMP_DC_ID = 0x56FDDF88
+_BIND_AUTH_KEY_INNER_ID = 0x75A3F765
 _SERVER_DH_PARAMS_FAIL_ID = 0x79CB045D
 _SERVER_DH_PARAMS_OK_ID = 0xD0E8075C
 _SERVER_DH_INNER_DATA_ID = 0xB5890DBA
@@ -50,6 +56,8 @@ _DH_GEN_RETRY_ID = 0x46DC1FB9
 _DH_GEN_FAIL_ID = 0xA69DAE02
 _RSA_PADDED_SIZE = 256
 _RSA_PADDED_DATA_SIZE = 192
+# SHA-1, 44 fixed TL bytes and two 256-byte TL strings, rounded to one AES block boundary
+_MAX_SERVER_DH_CIPHERTEXT = 592
 _ZERO_IV = b"\x00" * 32
 
 
@@ -154,7 +162,7 @@ class ResPQ:
 
 @dataclass(frozen=True, slots=True)
 class PQInnerDataDC:
-    """Plaintext ``p_q_inner_data_dc`` encrypted into ``req_DH_params``.
+    """Permanent or temporary key request encrypted into ``req_DH_params``.
 
     The random ``new_nonce`` binds every exchange and must stay secret until the
     authorization key is established.
@@ -167,6 +175,7 @@ class PQInnerDataDC:
         server_nonce: Server nonce returned in ``resPQ``.
         new_nonce: Fresh random nonce that binds this key exchange.
         dc_id: Wire DC ID, with the test offset applied before negating media-only, non-CDN IDs.
+        expires_in: Temporary key lifetime in seconds, or ``None`` for a permanent key.
     """
 
     pq: bytes
@@ -174,8 +183,9 @@ class PQInnerDataDC:
     q: bytes
     nonce: int
     server_nonce: int
-    new_nonce: int
+    new_nonce: int = field(repr=False)
     dc_id: int
+    expires_in: int | None = None
 
     def serialize(self) -> bytes:
         """Serialize this inner payload with its Telegram constructor ID."""
@@ -239,6 +249,8 @@ class ServerDHParamsOk:
         """
         nonce, offset = decode_int128(data, offset)
         server_nonce, offset = decode_int128(data, offset)
+        if len(data) - offset > 4 + _MAX_SERVER_DH_CIPHERTEXT:
+            raise TLCodecError("server_DH_params_ok encrypted_answer exceeds the 2048-bit DH payload limit")
         encrypted_answer, offset = decode_bytes(data, offset)
         _require_consumed(data, offset)
         return cls(nonce=nonce, server_nonce=server_nonce, encrypted_answer=encrypted_answer)
@@ -449,6 +461,7 @@ class AuthKeyExchangeResult:
         server_salt: Initial MTProto server salt derived from exchange nonces.
         time_offset: Server time minus local wall-clock time, in seconds.
         dc_id: Logical Telegram data-center ID authorized by the key.
+        expires_at: Temporary key expiration in server Unix seconds, or ``None`` for permanent keys.
     """
 
     auth_key: bytes = field(repr=False)
@@ -456,6 +469,7 @@ class AuthKeyExchangeResult:
     server_salt: int
     time_offset: float
     dc_id: int
+    expires_at: int | None = None
 
 
 @runtime_checkable
@@ -514,10 +528,13 @@ class AuthKeyExchange:
         self.media_only = media_only
         self._random_bytes = random_bytes or os.urandom
 
-    async def create_auth_key(self) -> AuthKeyExchangeResult:
+    async def create_auth_key(self, *, expires_in: int | None = None) -> AuthKeyExchangeResult:
         """Execute one complete Telegram authorization-key exchange.
 
-        Validate nonces, the trusted RSA fingerprint, encrypted server DH data, the DH group and public values before accepting ``new_nonce_hash1``. A verified ``dh_gen_retry`` starts another DH attempt with a fresh private exponent, up to six attempts in total.
+        Validate nonces, the trusted RSA fingerprint, encrypted server DH data, the DH group and public values before accepting ``new_nonce_hash1``. A verified ``dh_gen_retry`` starts another DH attempt with a fresh private exponent, up to six attempts in total. A transport 404 invalidates the entire exchange and permits one fresh attempt on a reopened connection.
+
+        Args:
+            expires_in: Request a temporary key lasting at most this many seconds. Omit for a permanent key.
 
         Returns:
             The new MTProto authorization key, its key ID, server salt, time offset and DC ID.
@@ -526,6 +543,23 @@ class AuthKeyExchange:
             ValueError: If any Telegram handshake proof, nonce, key, DH parameter or final confirmation is invalid.
             TLCodecError: If a handshake payload has an unexpected constructor or malformed encoding.
         """
+        if expires_in is not None:
+            _validate_lifetime(expires_in)
+        try:
+            return await self._exchange(expires_in)
+        except TransportError as exc:
+            close = getattr(self.transport, "close", None)
+            if exc.code != 404 or close is None:
+                raise
+            await close()
+        return await self._exchange(expires_in)
+
+    async def _exchange(self, expires_in: int | None) -> AuthKeyExchangeResult:
+        """Negotiate one key with fresh nonces on the current connection.
+
+        Args:
+            expires_in: Temporary key lifetime in seconds, or ``None`` for a permanent key.
+        """
         nonce = _random_int(16, self._random_bytes)
         res_pq = ResPQ.deserialize(await self.transport.send_unencrypted(ReqPQMulti(nonce).serialize()))
         if res_pq.nonce != nonce:
@@ -533,6 +567,8 @@ class AuthKeyExchange:
         rsa_key = select_rsa_key(res_pq.server_public_key_fingerprints, self.rsa_keys)
         # Cancellation releases the caller while any started worker finishes its finite work budget
         p, q = await asyncio.to_thread(factorize_pq, int.from_bytes(res_pq.pq, "big", signed=False))
+        if p >= q or p % 2 == 0 or q % 2 == 0:
+            raise ValueError("resPQ must specify two distinct odd factors")
         p_bytes = _minimal_be(p)
         q_bytes = _minimal_be(q)
         new_nonce = _random_int(32, self._random_bytes)
@@ -544,6 +580,7 @@ class AuthKeyExchange:
             server_nonce=res_pq.server_nonce,
             new_nonce=new_nonce,
             dc_id=_auth_dc_id(self.dc_id, test_mode=self.test_mode, media_only=self.media_only),
+            expires_in=expires_in,
         )
         req_dh = ReqDHParams(
             nonce=nonce,
@@ -554,19 +591,25 @@ class AuthKeyExchange:
             encrypted_data=rsa_pad(inner.serialize(), rsa_key, random_bytes=self._random_bytes),
         )
         server_params = decode_server_dh_params(await self.transport.send_unencrypted(req_dh.serialize()))
+        received_at = time.time()
         if server_params.nonce != nonce or server_params.server_nonce != res_pq.server_nonce:
             raise ValueError("server_DH_params nonces do not match")
         if isinstance(server_params, ServerDHParamsFail):
             expected_hash = int.from_bytes(sha1_digest(_int_to_le(new_nonce, 32))[-16:], "little")
-            if server_params.new_nonce_hash != expected_hash:
+            if not _nonce_hash_matches(server_params.new_nonce_hash, expected_hash):
                 raise ValueError("server_DH_params_fail new_nonce_hash verification failed")
             raise ValueError("server rejected req_DH_params")
         server_inner = decrypt_server_dh_answer(
             server_params.encrypted_answer, new_nonce=new_nonce, server_nonce=res_pq.server_nonce
         )
-        await asyncio.to_thread(_validate_dh_inner, server_inner, nonce=nonce, server_nonce=res_pq.server_nonce)
-        dh_prime = int.from_bytes(server_inner.dh_prime, "big", signed=False)
-        g_a = int.from_bytes(server_inner.g_a, "big", signed=False)
+        dh_prime, g_a = await asyncio.to_thread(
+            _validate_dh_inner, server_inner, nonce=nonce, server_nonce=res_pq.server_nonce
+        )
+        expires_at = None
+        if expires_in is not None:
+            expires_at = server_inner.server_time + expires_in
+            if not 0 < expires_at < 1 << 31:
+                raise ValueError("temporary key expiration must fit a positive TL int")
         retry_id = 0
         auth_key: bytes | None = None
         for attempt in range(6):
@@ -590,31 +633,35 @@ class AuthKeyExchange:
             if answer.nonce != nonce or answer.server_nonce != res_pq.server_nonce:
                 raise ValueError(f"{type(answer).__name__} nonces do not match")
             if isinstance(answer, DHGenOk):
-                if answer.new_nonce_hash1 != compute_new_nonce_hash(new_nonce, auth_key, 1):
+                if not _nonce_hash_matches(answer.new_nonce_hash1, compute_new_nonce_hash(new_nonce, auth_key, 1)):
                     raise ValueError("dh_gen_ok new_nonce_hash1 verification failed")
                 break
             if isinstance(answer, DHGenFail):
-                if answer.new_nonce_hash3 != compute_new_nonce_hash(new_nonce, auth_key, 3):
+                if not _nonce_hash_matches(answer.new_nonce_hash3, compute_new_nonce_hash(new_nonce, auth_key, 3)):
                     raise ValueError("dh_gen_fail new_nonce_hash3 verification failed")
                 raise ValueError("server rejected auth key generation")
-            if answer.new_nonce_hash2 != compute_new_nonce_hash(new_nonce, auth_key, 2):
+            if not _nonce_hash_matches(answer.new_nonce_hash2, compute_new_nonce_hash(new_nonce, auth_key, 2)):
                 raise ValueError("dh_gen_retry new_nonce_hash2 verification failed")
             if attempt == 5:
                 raise ValueError("server exceeded auth key generation retry limit")
             retry_id = int.from_bytes(sha1_digest(auth_key)[:8], "little", signed=True)
         if auth_key is None:
             raise AssertionError("auth key generation loop did not run")
+        key_id = auth_key_id(auth_key)
+        if key_id == bytes(8):
+            raise ValueError("the zero auth_key_id is reserved for unencrypted messages")
         return AuthKeyExchangeResult(
             auth_key=auth_key,
-            auth_key_id=auth_key_id(auth_key),
+            auth_key_id=key_id,
             server_salt=server_salt(new_nonce, res_pq.server_nonce),
-            time_offset=float(server_inner.server_time) - time.time(),
+            time_offset=server_inner.server_time - received_at,
             dc_id=self.dc_id,
+            expires_at=expires_at,
         )
 
 
 def encode_pq_inner_data_dc(inner: PQInnerDataDC) -> bytes:
-    """Serialize ``p_q_inner_data_dc`` before applying Telegram RSA padding.
+    """Serialize ``p_q_inner_data_dc`` or ``p_q_inner_data_temp_dc`` before applying Telegram RSA padding.
 
     Args:
         inner: Exchange-specific factors, nonces and target DC payload.
@@ -622,8 +669,10 @@ def encode_pq_inner_data_dc(inner: PQInnerDataDC) -> bytes:
     Returns:
         Constructor-prefixed Telegram TL bytes.
     """
+    if inner.expires_in is not None:
+        _validate_lifetime(inner.expires_in)
     return (
-        encode_constructor_id(_PQ_INNER_DATA_DC_ID)
+        encode_constructor_id(_PQ_INNER_DATA_DC_ID if inner.expires_in is None else _PQ_INNER_DATA_TEMP_DC_ID)
         + encode_bytes(inner.pq)
         + encode_bytes(inner.p)
         + encode_bytes(inner.q)
@@ -631,6 +680,82 @@ def encode_pq_inner_data_dc(inner: PQInnerDataDC) -> bytes:
         + encode_int128(inner.server_nonce)
         + encode_int256(inner.new_nonce)
         + encode_int(inner.dc_id)
+        + (b"" if inner.expires_in is None else encode_int(inner.expires_in))
+    )
+
+
+def _validate_lifetime(expires_in: int) -> None:
+    """Require a positive signed TL int before asking Telegram for a temporary key.
+
+    Args:
+        expires_in: Requested lifetime in seconds.
+    """
+    if not isinstance(expires_in, int) or isinstance(expires_in, bool) or not 0 < expires_in < 1 << 31:
+        raise ValueError("expires_in must be a positive TL int")
+
+
+def _nonce_hash_matches(received: int, expected: int) -> bool:
+    """Compare fixed-width confirmation hashes without an early mismatch exit.
+
+    Args:
+        received: Confirmation hash decoded from the response.
+        expected: Hash derived locally from the exchange material.
+    """
+    return hmac.compare_digest(_int_to_le(received, 16), _int_to_le(expected, 16))
+
+
+def build_bind_temp_auth_key(
+    *, permanent_auth_key: bytes, temporary_auth_key: AuthKeyExchangeResult, session_id: int, msg_id: int
+) -> functions.AuthBindTempAuthKey:
+    """Build Telegram's binding request for a specific outgoing temporary-key message.
+
+    Reserve the actual session and message IDs before calling this function. Rebuild the request on every retry that receives a different message ID. Only the inner binding proof uses MTProto 1.0, the outer request must use the temporary key with MTProto 2.0.
+
+    Args:
+        permanent_auth_key: Permanent key for this datacenter.
+        temporary_auth_key: Unexpired key exchange result for the sending session.
+        session_id: Unsigned MTProto session ID of the outer request.
+        msg_id: Exact client message ID of the outer request.
+
+    Raises:
+        ValueError: If either key, expiration or message identifier is invalid.
+    """
+    expires_at = temporary_auth_key.expires_at
+    if not isinstance(expires_at, int) or not 0 < expires_at < 1 << 31:
+        raise ValueError("a temporary authorization key with a valid expiration is required")
+    if expires_at <= time.time() + temporary_auth_key.time_offset:
+        raise ValueError("temporary authorization key has expired")
+    if not 0 < msg_id < 1 << 64 or msg_id % 4 or not msg_id & 0xFFFFFFFF:
+        raise ValueError("binding msg_id must be a 64-bit multiple of four with a fractional timestamp")
+    if not 0 <= session_id < 1 << 64:
+        raise ValueError("binding session_id must be an unsigned 64-bit integer")
+    permanent_id = auth_key_id(permanent_auth_key)
+    temporary_id = auth_key_id(temporary_auth_key.auth_key)
+    if (
+        temporary_id != temporary_auth_key.auth_key_id
+        or temporary_id == permanent_id
+        or bytes(8) in (temporary_id, permanent_id)
+    ):
+        raise ValueError("binding requires distinct and consistent authorization key IDs")
+    nonce = os.urandom(8)
+    inner = struct.pack(
+        "<I8s8s8sQi", _BIND_AUTH_KEY_INNER_ID, nonce, temporary_id, permanent_id, session_id, expires_at
+    )
+    plaintext = os.urandom(16) + struct.pack("<Qii", msg_id, 0, len(inner)) + inner
+    # https://core.telegram.org/method/auth.bindTempAuthKey specifies v1 for this one nested proof
+    msg_key = sha1_digest(plaintext)[4:]
+    a = sha1_digest(msg_key + permanent_auth_key[:32])
+    b = sha1_digest(permanent_auth_key[32:48] + msg_key + permanent_auth_key[48:64])
+    c = sha1_digest(permanent_auth_key[64:96] + msg_key)
+    d = sha1_digest(msg_key + permanent_auth_key[96:128])
+    key = a[:8] + b[8:] + c[4:16]
+    iv = a[8:] + b[:8] + c[16:] + d[:8]
+    ciphertext = aes_256_ige_encrypt(plaintext + os.urandom(-len(plaintext) % 16), key, iv)
+    return functions.AuthBindTempAuthKey(
+        perm_auth_key_id=int.from_bytes(permanent_id, "little", signed=True),
+        nonce=int.from_bytes(nonce, "little", signed=True),
+        expires_at=expires_at,
+        encrypted_message=permanent_id + msg_key + ciphertext,
     )
 
 
@@ -766,10 +891,10 @@ def rsa_pad(data: bytes, key: RSAKey, *, random_bytes: Callable[[int], bytes] | 
     if len(data) > 144:
         raise ValueError("RSA_PAD data must not exceed 144 bytes")
     random_source = random_bytes or os.urandom
-    data_with_padding = data + random_source(_RSA_PADDED_DATA_SIZE - len(data))
+    data_with_padding = data + _random_exact(_RSA_PADDED_DATA_SIZE - len(data), random_source)
     data_pad_reversed = data_with_padding[::-1]
     for _ in range(32):
-        temp_key = random_source(32)
+        temp_key = _random_exact(32, random_source)
         data_with_hash = data_pad_reversed + sha256_digest(temp_key + data_with_padding)
         aes_encrypted = aes_256_ige_encrypt(data_with_hash, temp_key, _ZERO_IV)
         temp_key_xor = xor_bytes(temp_key, sha256_digest(aes_encrypted))
@@ -816,7 +941,7 @@ def decrypt_server_dh_answer(encrypted_answer: bytes, *, new_nonce: int, server_
     answer_hash = plaintext[:20]
     for end in range(len(plaintext), max(19, len(plaintext) - 16), -1):
         candidate = plaintext[20:end]
-        if sha1_digest(candidate) == answer_hash:
+        if hmac.compare_digest(sha1_digest(candidate), answer_hash):
             return ServerDHInnerData.deserialize(candidate)
     raise ValueError("server_DH_inner_data SHA1 prefix did not match")
 
@@ -905,7 +1030,7 @@ def server_salt(new_nonce: int, server_nonce: int) -> int:
     return int.from_bytes(salt, "little", signed=False)
 
 
-def _validate_dh_inner(inner: ServerDHInnerData, *, nonce: int, server_nonce: int) -> None:
+def _validate_dh_inner(inner: ServerDHInnerData, *, nonce: int, server_nonce: int) -> tuple[int, int]:
     """Verify server nonces and the security of its DH group and public value.
 
     Args:
@@ -915,9 +1040,12 @@ def _validate_dh_inner(inner: ServerDHInnerData, *, nonce: int, server_nonce: in
     """
     if inner.nonce != nonce or inner.server_nonce != server_nonce:
         raise ValueError("server_DH_inner_data nonces do not match")
-    dh_prime = int.from_bytes(inner.dh_prime, "big", signed=False)
+    dh_prime = decode_dh_prime(inner.dh_prime)
+    if len(inner.g_a) > 256:
+        raise ValueError("g_a exceeds the 2048-bit DH modulus width")
     g_a = int.from_bytes(inner.g_a, "big", signed=False)
     validate_dh_parameters(dh_prime, inner.g, g_a, "g_a")
+    return dh_prime, g_a
 
 
 def _auth_dc_id(dc_id: int, *, test_mode: bool, media_only: bool = False) -> int:
@@ -952,7 +1080,20 @@ def _random_int(length: int, random_bytes: Callable[[int], bytes]) -> int:
         length: Number of random bytes to obtain.
         random_bytes: Secure source accepting the requested byte count.
     """
-    return int.from_bytes(random_bytes(length), "little", signed=False)
+    return int.from_bytes(_random_exact(length, random_bytes), "little", signed=False)
+
+
+def _random_exact(length: int, random_bytes: Callable[[int], bytes]) -> bytes:
+    """Prevent a short random read from silently shrinking a nonce, private exponent or padding.
+
+    Args:
+        length: Number of bytes required by the current protocol field.
+        random_bytes: Secure source accepting the requested byte count.
+    """
+    value = random_bytes(length)
+    if len(value) != length:
+        raise ValueError("random source did not return the requested number of bytes")
+    return value
 
 
 def _int_to_le(value: int, length: int) -> bytes:

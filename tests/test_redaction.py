@@ -13,6 +13,7 @@ from miniproto.config import ClientConfig, TransportConfig
 from miniproto.errors import AmbiguousRpcResult, ClientDisconnected, ProtocolValidationError, RequestTimeout, RpcError
 from miniproto.invoke import decode_rpc_response, wrap_transport_failure
 from miniproto.mtproto.codec import RpcErrorBody
+from miniproto.mtproto.state import MTProtoState
 from miniproto.observability import LogFormat, configure_logging, get_logger
 from miniproto.raw import functions, types
 from miniproto.raw.base import TLRequest
@@ -53,6 +54,26 @@ def test_sensitive_key_detection_is_case_insensitive_and_variant_aware() -> None
         "raw_session",
     ):
         assert is_sensitive_key(key)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        types.PhoneGroupCallStreamRtmpUrl(url="rtmps://example.test", key=SECRET_VALUE),
+        types.InputPaymentCredentials(data=types.DataJSON(data=SECRET_VALUE)),
+        types.InputPaymentCredentialsSaved(id=SECRET_VALUE, tmp_password=b"fixture"),
+        types.InputPaymentCredentialsApplePay(payment_data=types.DataJSON(data=SECRET_VALUE)),
+        types.InputPaymentCredentialsGooglePay(payment_token=types.DataJSON(data=SECRET_VALUE)),
+        types.PaymentsPaymentVerificationNeeded(url=SECRET_VALUE),
+        types.PaymentsStarsRevenueWithdrawalUrl(url=SECRET_VALUE),
+        types.PaymentsStarGiftWithdrawalUrl(url=SECRET_VALUE),
+        types.WebViewResultUrl(url=SECRET_VALUE),
+    ],
+)
+def test_payment_stream_and_webview_credentials_are_redacted(value: object) -> None:
+    rendered = safe_repr({"response": value})
+    assert SECRET_VALUE not in rendered
+    assert REDACTED in rendered
 
 
 def test_nested_mapping_redaction_covers_phase_two_secret_names() -> None:
@@ -232,6 +253,14 @@ def test_auth_key_exchange_result_repr_hides_auth_key() -> None:
     assert "visible-key-id" in rendered
     assert "server_salt=444" in rendered
     assert "dc_id=5" in rendered
+
+
+def test_mtproto_state_repr_hides_the_authorization_key() -> None:
+    key = SECRET_VALUE.encode().ljust(256, b".")
+    state = MTProtoState(key, server_salt=444)
+    assert SECRET_VALUE not in repr(state)
+    assert "server_salt=444" in repr(state)
+    assert state.auth_key == key
 
 
 def test_repr_redaction_does_not_change_equality_or_session_serialization() -> None:
@@ -435,3 +464,24 @@ def test_semantic_redaction_keeps_ordinary_code_fields_and_existing_secret_contr
     assert "code=503" in repr(error)
     assert safe_repr(verification) == "{'code': '[redacted]'}"
     assert verification.code == "synthetic-context-18"
+
+
+def test_explicit_file_reference_sources_stay_private_in_request_diagnostics() -> None:
+    channel = types.InputChannel(channel_id=725391, access_hash=333)
+    peer = types.InputPeerChannel(channel_id=725391, access_hash=333)
+    transaction = types.InputStarsTransaction(id="private-reference-identifier")
+    assert transaction.id not in safe_repr(transaction)
+    for request in (
+        functions.MessagesGetWebPage(url="https://example.invalid/private-reference-url", hash=0),
+        functions.ChannelsGetAdminLog(
+            channel=channel, q="private-reference-search", max_id=647507, min_id=647507, limit=1
+        ),
+        functions.MessagesGetExtendedMedia(peer=peer, id=(647507,)),
+        functions.PaymentsGetStarsTransactionsByID(peer=peer, id=(transaction,)),
+    ):
+        error = RpcError("lookup failed", code=400, request=request)
+        assert error.request is request and error.code == 400
+        for rendered in (safe_repr(request), repr(error), str(error)):
+            assert "private-reference-" not in rendered
+            assert "725391" not in rendered
+            assert "647507" not in rendered

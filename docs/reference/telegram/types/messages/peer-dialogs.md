@@ -9,7 +9,7 @@ qualified_name: "messages.peerDialogs"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa749f3e5"
 ---
@@ -57,6 +57,6 @@ Public access: `miniproto.raw.types.MessagesPeerDialogs`.
 ## Relationships
 
 - Result family: [`messages.PeerDialogs`](/reference/telegram/types/results/messages-peer-dialogs/)
-- Returned by: [`messages.getPeerDialogs`](/reference/telegram/functions/messages/get-peer-dialogs/), [`messages.getPinnedDialogs`](/reference/telegram/functions/messages/get-pinned-dialogs/)
+- Returned by: [`messages.getPeerDialogs()`](/reference/telegram/functions/messages/get-peer-dialogs/), [`messages.getPinnedDialogs()`](/reference/telegram/functions/messages/get-pinned-dialogs/)
 
 [Schema sources](/reference/telegram/#provenance)

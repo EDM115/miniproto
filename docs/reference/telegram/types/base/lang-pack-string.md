@@ -9,7 +9,7 @@ qualified_name: "langPackString"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xcad181f6"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.LangPackString`.
 - Result family: [`LangPackString`](/reference/telegram/types/results/lang-pack-string/)
 - Related constructors: [`langPackStringDeleted`](/reference/telegram/types/base/lang-pack-string-deleted/), [`langPackStringPluralized`](/reference/telegram/types/base/lang-pack-string-pluralized/)
 - Accepted by: [`langPackDifference`](/reference/telegram/types/base/lang-pack-difference/)
-- Returned by: [`langpack.getStrings`](/reference/telegram/functions/langpack/get-strings/)
+- Returned by: [`langpack.getStrings()`](/reference/telegram/functions/langpack/get-strings/)
 
 [Schema sources](/reference/telegram/#provenance)

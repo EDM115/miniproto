@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.decode_int256"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L163"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L271"
 aliases: ["miniproto.tl.decode_int256"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.decode_int256`
+## `miniproto.tl.codec.decode_int256()`
 
 ```python
 decode_int256(data: bytes | memoryview, offset: int = 0) -> tuple[int, int]

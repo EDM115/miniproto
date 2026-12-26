@@ -1,6 +1,6 @@
 ---
 title: "account.getSavedRingtones"
-description: "Telegram function account.getSavedRingtones returning account.SavedRingtones."
+description: "Telegram function account.getSavedRingtones() returning account.SavedRingtones."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getSavedRingtones"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe1902288"
 ---

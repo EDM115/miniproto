@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.messages.messages_from_history_result"
 source_path: "src/miniproto/messages.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/messages.py#L163"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/messages.py#L228"
 module: "miniproto.messages"
 ---
 
-## `miniproto.messages.messages_from_history_result`
+## `miniproto.messages.messages_from_history_result()`
 
 ```python
 messages_from_history_result(result: object, *, fallback_peer: Peer) -> tuple[Message, ...]

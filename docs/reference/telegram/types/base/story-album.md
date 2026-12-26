@@ -9,7 +9,7 @@ qualified_name: "storyAlbum"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9325705a"
 ---
@@ -57,6 +57,6 @@ Public access: `miniproto.raw.types.StoryAlbum`.
 
 - Result family: [`StoryAlbum`](/reference/telegram/types/results/story-album/)
 - Accepted by: [`stories.albums`](/reference/telegram/types/stories/albums/)
-- Returned by: [`stories.createAlbum`](/reference/telegram/functions/stories/create-album/), [`stories.updateAlbum`](/reference/telegram/functions/stories/update-album/)
+- Returned by: [`stories.createAlbum()`](/reference/telegram/functions/stories/create-album/), [`stories.updateAlbum()`](/reference/telegram/functions/stories/update-album/)
 
 [Schema sources](/reference/telegram/#provenance)

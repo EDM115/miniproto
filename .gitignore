@@ -23,6 +23,8 @@ htmlcov/
 # Documented default encrypted session plus its derived sibling sessions.
 miniproto.session.sqlite
 miniproto.session-*.sqlite
+# Private application data from the tutorial bot
+.checklist/
 *.session
 .pytest-tmp/
 *.log

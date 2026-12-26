@@ -9,7 +9,7 @@ qualified_name: "ephemeral.welcomeMessagesNotModified"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "ephemeral"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x59ffdb31"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.EphemeralWelcomeMessagesNotModified`.
 
 - Result family: [`ephemeral.WelcomeMessages`](/reference/telegram/types/results/ephemeral-welcome-messages/)
 - Related constructors: [`ephemeral.welcomeMessages`](/reference/telegram/types/ephemeral/welcome-messages/)
-- Returned by: [`ephemeral.getWelcomeMessages`](/reference/telegram/functions/ephemeral/get-welcome-messages/)
+- Returned by: [`ephemeral.getWelcomeMessages()`](/reference/telegram/functions/ephemeral/get-welcome-messages/)
 
 [Schema sources](/reference/telegram/#provenance)

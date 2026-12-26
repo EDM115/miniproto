@@ -9,7 +9,7 @@ qualified_name: "phone.groupCallStreamRtmpUrl"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2dbf3432"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.PhoneGroupCallStreamRtmpUrl`.
 ## Relationships
 
 - Result family: [`phone.GroupCallStreamRtmpUrl`](/reference/telegram/types/results/phone-group-call-stream-rtmp-url/)
-- Returned by: [`phone.getGroupCallStreamRtmpUrl`](/reference/telegram/functions/phone/get-group-call-stream-rtmp-url/)
+- Returned by: [`phone.getGroupCallStreamRtmpUrl()`](/reference/telegram/functions/phone/get-group-call-stream-rtmp-url/)
 
 [Schema sources](/reference/telegram/#provenance)

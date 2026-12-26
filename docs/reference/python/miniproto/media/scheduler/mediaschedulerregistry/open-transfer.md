@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.scheduler.MediaSchedulerRegistry.open_transfer"
 source_path: "src/miniproto/media/scheduler.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L702"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L863"
 module: "miniproto.media.scheduler"
 ---
 
-## `miniproto.media.scheduler.MediaSchedulerRegistry.open_transfer`
+## `miniproto.media.scheduler.MediaSchedulerRegistry.open_transfer()`
 
 ```python
 open_transfer(*, dc_id: int, direction: MediaDirection, total_size: int | None, priority: MediaPriority = 'foreground') -> MediaTransfer

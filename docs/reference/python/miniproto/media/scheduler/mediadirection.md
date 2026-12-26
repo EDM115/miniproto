@@ -7,7 +7,7 @@ language: "python"
 kind: "type"
 qualified_name: "miniproto.media.scheduler.MediaDirection"
 source_path: "src/miniproto/media/scheduler.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L15"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L17"
 module: "miniproto.media.scheduler"
 ---
 

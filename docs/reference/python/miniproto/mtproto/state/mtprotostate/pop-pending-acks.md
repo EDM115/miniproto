@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.pop_pending_acks"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L342"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L368"
 aliases: ["miniproto.mtproto.MTProtoState.pop_pending_acks"]
 module: "miniproto.mtproto.state"
 ---
 
-## `miniproto.mtproto.state.MTProtoState.pop_pending_acks`
+## `miniproto.mtproto.state.MTProtoState.pop_pending_acks()`
 
 ```python
 pop_pending_acks(*, limit: int | None = None) -> tuple[int, ...]

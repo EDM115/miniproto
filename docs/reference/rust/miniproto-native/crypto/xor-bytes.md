@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::crypto::xor_bytes"
 source_path: "rust/miniproto/src/crypto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L253"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L292"
 aliases: ["miniproto._native.xor_bytes"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L253)
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L292)
 - Python exposure: `miniproto._native.xor_bytes` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -29,13 +29,13 @@ fn xor_bytes(left: &[u8], right: &[u8]) -> _
 - `left`: First equal-length byte sequence.
 - `right`: Second equal-length byte sequence.
 
-### `xor_bytes`
+### `xor_bytes()`
 
 ```rust
 fn xor_bytes(left: &[u8], right: &[u8]) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:253-255`*
+*Defined in `rust/miniproto/src/crypto.rs:292-294`*
 
 Returns the bytewise exclusive-or of Python `xor_bytes(left, right)` inputs.
 

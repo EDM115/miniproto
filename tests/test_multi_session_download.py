@@ -663,7 +663,7 @@ def test_multi_session_workers_keep_one_original_identity(monkeypatch: pytest.Mo
         for client in (primary, auxiliary):
             client._connected = True
             monkeypatch.setattr(client, "invoke", invoke)
-            monkeypatch.setattr(client, "_get_media_pool", pool)
+            monkeypatch.setattr(client, "_transfer_pool", pool)
         target = tmp_path / "assembled.bin"
         options = {"file_reference_refresher": None}
         operation = primary._download_media_multi_session(_refresh_message(size=2 * mib), target, options, total_size=2 * mib, session_count=2)  # fmt: skip
@@ -708,3 +708,15 @@ def test_multi_session_assembly_rejects_unbound_worker_result(monkeypatch: pytes
         assert not target.exists()
 
     asyncio.run(scenario())
+
+
+def test_staged_download_preserves_bytes_across_full_and_partial_writes(tmp_path: Path) -> None:
+    source = bytes(range(251)) * (9 * MIB // 251 + 1)
+    stage = tmp_path / "download.part"
+    stage.write_bytes(source)
+    output = io.BytesIO(b"prefix")
+    output.seek(6)
+    destination, data = finish_staged_download(stage, output, expected_size=len(source))
+    assert destination is output and data is None and not output.closed
+    assert output.tell() == len(source) + 6
+    assert output.getvalue() == b"prefix" + source

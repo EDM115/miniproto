@@ -3,2656 +3,1503 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from struct import pack
-from typing import Any, ClassVar, Self
+from dataclasses import field as _tl_field
+from struct import Struct, pack
+from typing import TYPE_CHECKING, Any, Self
 
-from miniproto.crypto.native import tl_decode_double as decode_double
-from miniproto.crypto.native import tl_decode_int as decode_int
-from miniproto.crypto.native import tl_decode_long as decode_long
-from miniproto.crypto.native import tl_encode_double as encode_double
-from miniproto.crypto.native import tl_encode_int as encode_int
-from miniproto.crypto.native import tl_encode_long as encode_long
-from miniproto.raw.base import TLConstructor, TLField, TLFlagGroup
-from miniproto.tl.codec import (
-    TLCodecError,
-    decode_bytes,
-    decode_constructor_id,
-    decode_string,
-    decode_value,
-    decode_vector,
-    encode_bytes,
-    encode_constructor_id,
-    encode_string,
-    encode_value,
-    encode_vector,
-)
+from miniproto.raw._registry import bind_codecs, shard_exports
+from miniproto.raw.base import TLField, TLFlagGroup, _GeneratedConstructor
 
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class MessageActionGroupCall(TLConstructor):
-    call: Any
-    duration: int | None = None
-    CONSTRUCTOR_ID: ClassVar[int] = 0x7A0D7F42
-    QUALNAME: ClassVar[str] = "messageActionGroupCall"
-    RESULT_TYPE: ClassVar[str] = "MessageAction"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="call",
-            python_name="call",
-            type="InputGroupCall",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="duration",
-            python_name="duration",
-            type="int",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
+if TYPE_CHECKING:
+    from miniproto.crypto.native import tl_decode_double as decode_double
+    from miniproto.crypto.native import tl_decode_int as decode_int
+    from miniproto.crypto.native import tl_decode_long as decode_long
+    from miniproto.crypto.native import tl_encode_double as encode_double
+    from miniproto.crypto.native import tl_encode_int as encode_int
+    from miniproto.crypto.native import tl_encode_long as encode_long
+    from miniproto.tl.codec import (
+        TLCodecError,
+        constructor_mismatch,
+        decode_boxed_object,
+        decode_bytes,
+        decode_constructor_id,
+        decode_string,
+        decode_vector,
+        encode_bytes,
+        encode_bytes_after,
+        encode_object,
+        encode_string,
+        encode_vector,
+        materialize,
+        unpack_fields,
+    )
+else:
+    bind_codecs(
+        globals(),
+        "miniproto.crypto.native",
+        ("decode_double", "decode_int", "decode_long", "encode_double", "encode_int", "encode_long"),
+        prefix="tl_",
+    )
+    bind_codecs(
+        globals(),
+        "miniproto.tl.codec",
+        (
+            "TLCodecError",
+            "constructor_mismatch",
+            "decode_boxed_object",
+            "decode_bytes",
+            "decode_constructor_id",
+            "decode_string",
+            "decode_vector",
+            "encode_bytes",
+            "encode_bytes_after",
+            "encode_object",
+            "encode_string",
+            "encode_vector",
+            "materialize",
+            "unpack_fields",
         ),
     )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.duration is not None:
-            flags |= 1
-        output.extend(encode_int(flags))
-        output.extend(encode_value("InputGroupCall", self.call))
-        if self.duration is not None:
-            output.extend(encode_int(self.duration))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_call, cursor = decode_value("InputGroupCall", raw_data, cursor)
-        if bool(flags & 1):
-            _value_duration, cursor = decode_int(raw_data, cursor)
-        else:
-            _value_duration = None
-        return cls(call=_value_call, duration=_value_duration), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class MessageActionGiftPremium(TLConstructor):
-    currency: str
-    amount: int
-    days: int
-    crypto_currency: str | None = None
-    crypto_amount: int | None = None
-    message: Any | None = None
-    CONSTRUCTOR_ID: ClassVar[int] = 0x48E91302
-    QUALNAME: ClassVar[str] = "messageActionGiftPremium"
-    RESULT_TYPE: ClassVar[str] = "MessageAction"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="currency",
-            python_name="currency",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="amount",
-            python_name="amount",
-            type="long",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="days",
-            python_name="days",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="crypto_currency",
-            python_name="crypto_currency",
-            type="string",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="crypto_amount",
-            python_name="crypto_amount",
-            type="long",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="message",
-            python_name="message",
-            type="TextWithEntities",
-            flag="flags",
-            flag_index=1,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.crypto_currency is not None:
-            flags |= 1
-        if self.crypto_amount is not None:
-            flags |= 1
-        if self.message is not None:
-            flags |= 2
-        output.extend(encode_int(flags))
-        output.extend(encode_string(self.currency))
-        output.extend(pack("<qi", self.amount, self.days))
-        if self.crypto_currency is not None:
-            output.extend(encode_string(self.crypto_currency))
-        if self.crypto_amount is not None:
-            output.extend(encode_long(self.crypto_amount))
-        if self.message is not None:
-            output.extend(encode_value("TextWithEntities", self.message))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_currency, cursor = decode_string(raw_data, cursor)
-        _value_amount, cursor = decode_long(raw_data, cursor)
-        _value_days, cursor = decode_int(raw_data, cursor)
-        if bool(flags & 1):
-            _value_crypto_currency, cursor = decode_string(raw_data, cursor)
-        else:
-            _value_crypto_currency = None
-        if bool(flags & 1):
-            _value_crypto_amount, cursor = decode_long(raw_data, cursor)
-        else:
-            _value_crypto_amount = None
-        if bool(flags & 2):
-            _value_message, cursor = decode_value("TextWithEntities", raw_data, cursor)
-        else:
-            _value_message = None
-        return cls(
-            currency=_value_currency,
-            amount=_value_amount,
-            days=_value_days,
-            crypto_currency=_value_crypto_currency,
-            crypto_amount=_value_crypto_amount,
-            message=_value_message,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class MessageActionPaymentRefunded(TLConstructor):
-    peer: Any
-    currency: str
-    total_amount: int
-    payload: bytes | None = None
-    charge: Any
-    CONSTRUCTOR_ID: ClassVar[int] = 0x41B3E202
-    QUALNAME: ClassVar[str] = "messageActionPaymentRefunded"
-    RESULT_TYPE: ClassVar[str] = "MessageAction"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="peer",
-            python_name="peer",
-            type="Peer",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="currency",
-            python_name="currency",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="total_amount",
-            python_name="total_amount",
-            type="long",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="payload",
-            python_name="payload",
-            type="bytes",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="charge",
-            python_name="charge",
-            type="PaymentCharge",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.payload is not None:
-            flags |= 1
-        output.extend(encode_int(flags))
-        output.extend(encode_value("Peer", self.peer))
-        output.extend(encode_string(self.currency))
-        output.extend(encode_long(self.total_amount))
-        if self.payload is not None:
-            output.extend(encode_bytes(self.payload))
-        output.extend(encode_value("PaymentCharge", self.charge))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_peer, cursor = decode_value("Peer", raw_data, cursor)
-        _value_currency, cursor = decode_string(raw_data, cursor)
-        _value_total_amount, cursor = decode_long(raw_data, cursor)
-        if bool(flags & 1):
-            _value_payload, cursor = decode_bytes(raw_data, cursor)
-        else:
-            _value_payload = None
-        _value_charge, cursor = decode_value("PaymentCharge", raw_data, cursor)
-        return cls(
-            peer=_value_peer,
-            currency=_value_currency,
-            total_amount=_value_total_amount,
-            payload=_value_payload,
-            charge=_value_charge,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class AuthSentCode(TLConstructor):
-    type: Any
-    phone_code_hash: str
-    next_type: Any | None = None
-    timeout: int | None = None
-    CONSTRUCTOR_ID: ClassVar[int] = 0x5E002502
-    QUALNAME: ClassVar[str] = "auth.sentCode"
-    RESULT_TYPE: ClassVar[str] = "auth.SentCode"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="type",
-            python_name="type",
-            type="auth.SentCodeType",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="phone_code_hash",
-            python_name="phone_code_hash",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="next_type",
-            python_name="next_type",
-            type="auth.CodeType",
-            flag="flags",
-            flag_index=1,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="timeout",
-            python_name="timeout",
-            type="int",
-            flag="flags",
-            flag_index=2,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.next_type is not None:
-            flags |= 2
-        if self.timeout is not None:
-            flags |= 4
-        output.extend(encode_int(flags))
-        output.extend(encode_value("auth.SentCodeType", self.type))
-        output.extend(encode_string(self.phone_code_hash))
-        if self.next_type is not None:
-            output.extend(encode_value("auth.CodeType", self.next_type))
-        if self.timeout is not None:
-            output.extend(encode_int(self.timeout))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_type, cursor = decode_value("auth.SentCodeType", raw_data, cursor)
-        _value_phone_code_hash, cursor = decode_string(raw_data, cursor)
-        if bool(flags & 2):
-            _value_next_type, cursor = decode_value("auth.CodeType", raw_data, cursor)
-        else:
-            _value_next_type = None
-        if bool(flags & 4):
-            _value_timeout, cursor = decode_int(raw_data, cursor)
-        else:
-            _value_timeout = None
-        return cls(
-            type=_value_type, phone_code_hash=_value_phone_code_hash, next_type=_value_next_type, timeout=_value_timeout
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ContactsContacts(TLConstructor):
-    contacts: tuple[Any, ...]
-    saved_count: int
-    users: tuple[Any, ...]
-    CONSTRUCTOR_ID: ClassVar[int] = 0xEAE87E42
-    QUALNAME: ClassVar[str] = "contacts.contacts"
-    RESULT_TYPE: ClassVar[str] = "contacts.Contacts"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="contacts",
-            python_name="contacts",
-            type="Vector<Contact>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="Contact",
-        ),
-        TLField(
-            name="saved_count",
-            python_name="saved_count",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="users",
-            python_name="users",
-            type="Vector<User>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="User",
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_vector(self.contacts, "Contact"))
-        output.extend(encode_int(self.saved_count))
-        output.extend(encode_vector(self.users, "User"))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_contacts, cursor = decode_vector(raw_data, cursor, "Contact")
-        _value_saved_count, cursor = decode_int(raw_data, cursor)
-        _value_users, cursor = decode_vector(raw_data, cursor, "User")
-        return cls(contacts=_value_contacts, saved_count=_value_saved_count, users=_value_users), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class UpdateReadFeaturedStickers(TLConstructor):
-    pass
-    CONSTRUCTOR_ID: ClassVar[int] = 0x571D2742
-    QUALNAME: ClassVar[str] = "updateReadFeaturedStickers"
-    RESULT_TYPE: ClassVar[str] = "Update"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = ()
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        return cls(), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class UpdateGroupCallConnection(TLConstructor):
-    presentation: bool = False
-    params: Any
-    CONSTRUCTOR_ID: ClassVar[int] = 0x0B783982
-    QUALNAME: ClassVar[str] = "updateGroupCallConnection"
-    RESULT_TYPE: ClassVar[str] = "Update"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="presentation",
-            python_name="presentation",
-            type="true",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="params",
-            python_name="params",
-            type="DataJSON",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.presentation:
-            flags |= 1
-        output.extend(encode_int(flags))
-        output.extend(encode_value("DataJSON", self.params))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_presentation = bool(flags & 1)
-        _value_params, cursor = decode_value("DataJSON", raw_data, cursor)
-        return cls(presentation=_value_presentation, params=_value_params), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class UpdateStarGiftAuctionState(TLConstructor):
-    gift_id: int
-    state: Any
-    CONSTRUCTOR_ID: ClassVar[int] = 0x48E246C2
-    QUALNAME: ClassVar[str] = "updateStarGiftAuctionState"
-    RESULT_TYPE: ClassVar[str] = "Update"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="gift_id",
-            python_name="gift_id",
-            type="long",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="state",
-            python_name="state",
-            type="StarGiftAuctionState",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.gift_id))
-        output.extend(encode_value("StarGiftAuctionState", self.state))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_gift_id, cursor = decode_long(raw_data, cursor)
-        _value_state, cursor = decode_value("StarGiftAuctionState", raw_data, cursor)
-        return cls(gift_id=_value_gift_id, state=_value_state), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class PrivacyValueAllowAll(TLConstructor):
-    pass
-    CONSTRUCTOR_ID: ClassVar[int] = 0x65427B82
-    QUALNAME: ClassVar[str] = "privacyValueAllowAll"
-    RESULT_TYPE: ClassVar[str] = "PrivacyRule"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = ()
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        return cls(), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ChatInvite(TLConstructor):
-    channel: bool = False
-    broadcast: bool = False
-    public: bool = False
-    megagroup: bool = False
-    request_needed: bool = False
-    verified: bool = False
-    scam: bool = False
-    fake: bool = False
-    can_refulfill_subscription: bool = False
-    title: str
-    about: str | None = None
-    photo: Any
-    participants_count: int
-    participants: tuple[Any, ...] | None = None
-    color: int
-    subscription_pricing: Any | None = None
-    subscription_form_id: int | None = None
-    bot_verification: Any | None = None
-    CONSTRUCTOR_ID: ClassVar[int] = 0x5C9D3702
-    QUALNAME: ClassVar[str] = "chatInvite"
-    RESULT_TYPE: ClassVar[str] = "ChatInvite"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="channel",
-            python_name="channel",
-            type="true",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="broadcast",
-            python_name="broadcast",
-            type="true",
-            flag="flags",
-            flag_index=1,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="public",
-            python_name="public",
-            type="true",
-            flag="flags",
-            flag_index=2,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="megagroup",
-            python_name="megagroup",
-            type="true",
-            flag="flags",
-            flag_index=3,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="request_needed",
-            python_name="request_needed",
-            type="true",
-            flag="flags",
-            flag_index=6,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="verified",
-            python_name="verified",
-            type="true",
-            flag="flags",
-            flag_index=7,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="scam",
-            python_name="scam",
-            type="true",
-            flag="flags",
-            flag_index=8,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="fake",
-            python_name="fake",
-            type="true",
-            flag="flags",
-            flag_index=9,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="can_refulfill_subscription",
-            python_name="can_refulfill_subscription",
-            type="true",
-            flag="flags",
-            flag_index=11,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="title",
-            python_name="title",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="about",
-            python_name="about",
-            type="string",
-            flag="flags",
-            flag_index=5,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="photo",
-            python_name="photo",
-            type="Photo",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="participants_count",
-            python_name="participants_count",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="participants",
-            python_name="participants",
-            type="Vector<User>",
-            flag="flags",
-            flag_index=4,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="User",
-        ),
-        TLField(
-            name="color",
-            python_name="color",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="subscription_pricing",
-            python_name="subscription_pricing",
-            type="StarsSubscriptionPricing",
-            flag="flags",
-            flag_index=10,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="subscription_form_id",
-            python_name="subscription_form_id",
-            type="long",
-            flag="flags",
-            flag_index=12,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="bot_verification",
-            python_name="bot_verification",
-            type="BotVerification",
-            flag="flags",
-            flag_index=13,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.channel:
-            flags |= 1
-        if self.broadcast:
-            flags |= 2
-        if self.public:
-            flags |= 4
-        if self.megagroup:
-            flags |= 8
-        if self.request_needed:
-            flags |= 64
-        if self.verified:
-            flags |= 128
-        if self.scam:
-            flags |= 256
-        if self.fake:
-            flags |= 512
-        if self.can_refulfill_subscription:
-            flags |= 2048
-        if self.about is not None:
-            flags |= 32
-        if self.participants is not None:
-            flags |= 16
-        if self.subscription_pricing is not None:
-            flags |= 1024
-        if self.subscription_form_id is not None:
-            flags |= 4096
-        if self.bot_verification is not None:
-            flags |= 8192
-        output.extend(encode_int(flags))
-        output.extend(encode_string(self.title))
-        if self.about is not None:
-            output.extend(encode_string(self.about))
-        output.extend(encode_value("Photo", self.photo))
-        output.extend(encode_int(self.participants_count))
-        if self.participants is not None:
-            output.extend(encode_vector(self.participants, "User"))
-        output.extend(encode_int(self.color))
-        if self.subscription_pricing is not None:
-            output.extend(encode_value("StarsSubscriptionPricing", self.subscription_pricing))
-        if self.subscription_form_id is not None:
-            output.extend(encode_long(self.subscription_form_id))
-        if self.bot_verification is not None:
-            output.extend(encode_value("BotVerification", self.bot_verification))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_channel = bool(flags & 1)
-        _value_broadcast = bool(flags & 2)
-        _value_public = bool(flags & 4)
-        _value_megagroup = bool(flags & 8)
-        _value_request_needed = bool(flags & 64)
-        _value_verified = bool(flags & 128)
-        _value_scam = bool(flags & 256)
-        _value_fake = bool(flags & 512)
-        _value_can_refulfill_subscription = bool(flags & 2048)
-        _value_title, cursor = decode_string(raw_data, cursor)
-        if bool(flags & 32):
-            _value_about, cursor = decode_string(raw_data, cursor)
-        else:
-            _value_about = None
-        _value_photo, cursor = decode_value("Photo", raw_data, cursor)
-        _value_participants_count, cursor = decode_int(raw_data, cursor)
-        if bool(flags & 16):
-            _value_participants, cursor = decode_vector(raw_data, cursor, "User")
-        else:
-            _value_participants = None
-        _value_color, cursor = decode_int(raw_data, cursor)
-        if bool(flags & 1024):
-            _value_subscription_pricing, cursor = decode_value("StarsSubscriptionPricing", raw_data, cursor)
-        else:
-            _value_subscription_pricing = None
-        if bool(flags & 4096):
-            _value_subscription_form_id, cursor = decode_long(raw_data, cursor)
-        else:
-            _value_subscription_form_id = None
-        if bool(flags & 8192):
-            _value_bot_verification, cursor = decode_value("BotVerification", raw_data, cursor)
-        else:
-            _value_bot_verification = None
-        return cls(
-            channel=_value_channel,
-            broadcast=_value_broadcast,
-            public=_value_public,
-            megagroup=_value_megagroup,
-            request_needed=_value_request_needed,
-            verified=_value_verified,
-            scam=_value_scam,
-            fake=_value_fake,
-            can_refulfill_subscription=_value_can_refulfill_subscription,
-            title=_value_title,
-            about=_value_about,
-            photo=_value_photo,
-            participants_count=_value_participants_count,
-            participants=_value_participants,
-            color=_value_color,
-            subscription_pricing=_value_subscription_pricing,
-            subscription_form_id=_value_subscription_form_id,
-            bot_verification=_value_bot_verification,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class InputStickerSetPremiumGifts(TLConstructor):
-    pass
-    CONSTRUCTOR_ID: ClassVar[int] = 0xC88B3B02
-    QUALNAME: ClassVar[str] = "inputStickerSetPremiumGifts"
-    RESULT_TYPE: ClassVar[str] = "InputStickerSet"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = ()
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        return cls(), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class MessageEntityEmail(TLConstructor):
-    offset: int
-    length: int
-    CONSTRUCTOR_ID: ClassVar[int] = 0x64E475C2
-    QUALNAME: ClassVar[str] = "messageEntityEmail"
-    RESULT_TYPE: ClassVar[str] = "MessageEntity"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="offset",
-            python_name="offset",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="length",
-            python_name="length",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(pack("<ii", self.offset, self.length))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_offset, cursor = decode_int(raw_data, cursor)
-        _value_length, cursor = decode_int(raw_data, cursor)
-        return cls(offset=_value_offset, length=_value_length), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class BotInlineMessageMediaContact(TLConstructor):
-    phone_number: str
-    first_name: str
-    last_name: str
-    vcard: str
-    reply_markup: Any | None = None
-    CONSTRUCTOR_ID: ClassVar[int] = 0x18D1CDC2
-    QUALNAME: ClassVar[str] = "botInlineMessageMediaContact"
-    RESULT_TYPE: ClassVar[str] = "BotInlineMessage"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="phone_number",
-            python_name="phone_number",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="first_name",
-            python_name="first_name",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="last_name",
-            python_name="last_name",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="vcard",
-            python_name="vcard",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="reply_markup",
-            python_name="reply_markup",
-            type="ReplyMarkup",
-            flag="flags",
-            flag_index=2,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.reply_markup is not None:
-            flags |= 4
-        output.extend(encode_int(flags))
-        output.extend(encode_string(self.phone_number))
-        output.extend(encode_string(self.first_name))
-        output.extend(encode_string(self.last_name))
-        output.extend(encode_string(self.vcard))
-        if self.reply_markup is not None:
-            output.extend(encode_value("ReplyMarkup", self.reply_markup))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_phone_number, cursor = decode_string(raw_data, cursor)
-        _value_first_name, cursor = decode_string(raw_data, cursor)
-        _value_last_name, cursor = decode_string(raw_data, cursor)
-        _value_vcard, cursor = decode_string(raw_data, cursor)
-        if bool(flags & 4):
-            _value_reply_markup, cursor = decode_value("ReplyMarkup", raw_data, cursor)
-        else:
-            _value_reply_markup = None
-        return cls(
-            phone_number=_value_phone_number,
-            first_name=_value_first_name,
-            last_name=_value_last_name,
-            vcard=_value_vcard,
-            reply_markup=_value_reply_markup,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class PageBlockTable(TLConstructor):
-    bordered: bool = False
-    striped: bool = False
-    compact: bool = False
-    title: Any
-    rows: tuple[Any, ...]
-    CONSTRUCTOR_ID: ClassVar[int] = 0xBF4DEA82
-    QUALNAME: ClassVar[str] = "pageBlockTable"
-    RESULT_TYPE: ClassVar[str] = "PageBlock"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="bordered",
-            python_name="bordered",
-            type="true",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="striped",
-            python_name="striped",
-            type="true",
-            flag="flags",
-            flag_index=1,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="compact",
-            python_name="compact",
-            type="true",
-            flag="flags",
-            flag_index=2,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="title",
-            python_name="title",
-            type="RichText",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="rows",
-            python_name="rows",
-            type="Vector<PageTableRow>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="PageTableRow",
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.bordered:
-            flags |= 1
-        if self.striped:
-            flags |= 2
-        if self.compact:
-            flags |= 4
-        output.extend(encode_int(flags))
-        output.extend(encode_value("RichText", self.title))
-        output.extend(encode_vector(self.rows, "PageTableRow"))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_bordered = bool(flags & 1)
-        _value_striped = bool(flags & 2)
-        _value_compact = bool(flags & 4)
-        _value_title, cursor = decode_value("RichText", raw_data, cursor)
-        _value_rows, cursor = decode_vector(raw_data, cursor, "PageTableRow")
-        return cls(
-            bordered=_value_bordered,
-            striped=_value_striped,
-            compact=_value_compact,
-            title=_value_title,
-            rows=_value_rows,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class InputCheckPasswordSRP(TLConstructor):
-    srp_id: int
-    A: bytes
-    M1: bytes
-    CONSTRUCTOR_ID: ClassVar[int] = 0xD27FF082
-    QUALNAME: ClassVar[str] = "inputCheckPasswordSRP"
-    RESULT_TYPE: ClassVar[str] = "InputCheckPasswordSRP"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="srp_id",
-            python_name="srp_id",
-            type="long",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="A",
-            python_name="A",
-            type="bytes",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="M1",
-            python_name="M1",
-            type="bytes",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_long(self.srp_id))
-        output.extend(encode_bytes(self.A))
-        output.extend(encode_bytes(self.M1))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_srp_id, cursor = decode_long(raw_data, cursor)
-        _value_A, cursor = decode_bytes(raw_data, cursor)
-        _value_M1, cursor = decode_bytes(raw_data, cursor)
-        return cls(srp_id=_value_srp_id, A=_value_A, M1=_value_M1), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class WebPageAttributeStarGiftAuction(TLConstructor):
-    gift: Any
-    end_date: int
-    CONSTRUCTOR_ID: ClassVar[int] = 0x01C641C2
-    QUALNAME: ClassVar[str] = "webPageAttributeStarGiftAuction"
-    RESULT_TYPE: ClassVar[str] = "WebPageAttribute"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="gift",
-            python_name="gift",
-            type="StarGift",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="end_date",
-            python_name="end_date",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_value("StarGift", self.gift))
-        output.extend(encode_int(self.end_date))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_gift, cursor = decode_value("StarGift", raw_data, cursor)
-        _value_end_date, cursor = decode_int(raw_data, cursor)
-        return cls(gift=_value_gift, end_date=_value_end_date), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class MessagesDiscussionMessage(TLConstructor):
-    messages: tuple[Any, ...]
-    max_id: int | None = None
-    read_inbox_max_id: int | None = None
-    read_outbox_max_id: int | None = None
-    unread_count: int
-    chats: tuple[Any, ...]
-    users: tuple[Any, ...]
-    CONSTRUCTOR_ID: ClassVar[int] = 0xA6341782
-    QUALNAME: ClassVar[str] = "messages.discussionMessage"
-    RESULT_TYPE: ClassVar[str] = "messages.DiscussionMessage"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="messages",
-            python_name="messages",
-            type="Vector<Message>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="Message",
-        ),
-        TLField(
-            name="max_id",
-            python_name="max_id",
-            type="int",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="read_inbox_max_id",
-            python_name="read_inbox_max_id",
-            type="int",
-            flag="flags",
-            flag_index=1,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="read_outbox_max_id",
-            python_name="read_outbox_max_id",
-            type="int",
-            flag="flags",
-            flag_index=2,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="unread_count",
-            python_name="unread_count",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="chats",
-            python_name="chats",
-            type="Vector<Chat>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="Chat",
-        ),
-        TLField(
-            name="users",
-            python_name="users",
-            type="Vector<User>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="User",
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.max_id is not None:
-            flags |= 1
-        if self.read_inbox_max_id is not None:
-            flags |= 2
-        if self.read_outbox_max_id is not None:
-            flags |= 4
-        output.extend(encode_int(flags))
-        output.extend(encode_vector(self.messages, "Message"))
-        if self.max_id is not None:
-            output.extend(encode_int(self.max_id))
-        if self.read_inbox_max_id is not None:
-            output.extend(encode_int(self.read_inbox_max_id))
-        if self.read_outbox_max_id is not None:
-            output.extend(encode_int(self.read_outbox_max_id))
-        output.extend(encode_int(self.unread_count))
-        output.extend(encode_vector(self.chats, "Chat"))
-        output.extend(encode_vector(self.users, "User"))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_messages, cursor = decode_vector(raw_data, cursor, "Message")
-        if bool(flags & 1):
-            _value_max_id, cursor = decode_int(raw_data, cursor)
-        else:
-            _value_max_id = None
-        if bool(flags & 2):
-            _value_read_inbox_max_id, cursor = decode_int(raw_data, cursor)
-        else:
-            _value_read_inbox_max_id = None
-        if bool(flags & 4):
-            _value_read_outbox_max_id, cursor = decode_int(raw_data, cursor)
-        else:
-            _value_read_outbox_max_id = None
-        _value_unread_count, cursor = decode_int(raw_data, cursor)
-        _value_chats, cursor = decode_vector(raw_data, cursor, "Chat")
-        _value_users, cursor = decode_vector(raw_data, cursor, "User")
-        return cls(
-            messages=_value_messages,
-            max_id=_value_max_id,
-            read_inbox_max_id=_value_read_inbox_max_id,
-            read_outbox_max_id=_value_read_outbox_max_id,
-            unread_count=_value_unread_count,
-            chats=_value_chats,
-            users=_value_users,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class MessageReplies(TLConstructor):
-    comments: bool = False
-    replies: int
-    replies_pts: int
-    recent_repliers: tuple[Any, ...] | None = None
-    channel_id: int | None = None
-    max_id: int | None = None
-    read_max_id: int | None = None
-    CONSTRUCTOR_ID: ClassVar[int] = 0x83D60FC2
-    QUALNAME: ClassVar[str] = "messageReplies"
-    RESULT_TYPE: ClassVar[str] = "MessageReplies"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="comments",
-            python_name="comments",
-            type="true",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="replies",
-            python_name="replies",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="replies_pts",
-            python_name="replies_pts",
-            type="int",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="recent_repliers",
-            python_name="recent_repliers",
-            type="Vector<Peer>",
-            flag="flags",
-            flag_index=1,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="Peer",
-        ),
-        TLField(
-            name="channel_id",
-            python_name="channel_id",
-            type="long",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="max_id",
-            python_name="max_id",
-            type="int",
-            flag="flags",
-            flag_index=2,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="read_max_id",
-            python_name="read_max_id",
-            type="int",
-            flag="flags",
-            flag_index=3,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.comments:
-            flags |= 1
-        if self.recent_repliers is not None:
-            flags |= 2
-        if self.channel_id is not None:
-            flags |= 1
-        if self.max_id is not None:
-            flags |= 4
-        if self.read_max_id is not None:
-            flags |= 8
-        output.extend(encode_int(flags))
-        output.extend(pack("<ii", self.replies, self.replies_pts))
-        if self.recent_repliers is not None:
-            output.extend(encode_vector(self.recent_repliers, "Peer"))
-        if self.channel_id is not None:
-            output.extend(encode_long(self.channel_id))
-        if self.max_id is not None:
-            output.extend(encode_int(self.max_id))
-        if self.read_max_id is not None:
-            output.extend(encode_int(self.read_max_id))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_comments = bool(flags & 1)
-        _value_replies, cursor = decode_int(raw_data, cursor)
-        _value_replies_pts, cursor = decode_int(raw_data, cursor)
-        if bool(flags & 2):
-            _value_recent_repliers, cursor = decode_vector(raw_data, cursor, "Peer")
-        else:
-            _value_recent_repliers = None
-        if bool(flags & 1):
-            _value_channel_id, cursor = decode_long(raw_data, cursor)
-        else:
-            _value_channel_id = None
-        if bool(flags & 4):
-            _value_max_id, cursor = decode_int(raw_data, cursor)
-        else:
-            _value_max_id = None
-        if bool(flags & 8):
-            _value_read_max_id, cursor = decode_int(raw_data, cursor)
-        else:
-            _value_read_max_id = None
-        return cls(
-            comments=_value_comments,
-            replies=_value_replies,
-            replies_pts=_value_replies_pts,
-            recent_repliers=_value_recent_repliers,
-            channel_id=_value_channel_id,
-            max_id=_value_max_id,
-            read_max_id=_value_read_max_id,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class InputInvoiceBusinessBotTransferStars(TLConstructor):
-    bot: Any
-    stars: int
-    CONSTRUCTOR_ID: ClassVar[int] = 0xF4997E42
-    QUALNAME: ClassVar[str] = "inputInvoiceBusinessBotTransferStars"
-    RESULT_TYPE: ClassVar[str] = "InputInvoice"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="bot",
-            python_name="bot",
-            type="InputUser",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="stars",
-            python_name="stars",
-            type="long",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_value("InputUser", self.bot))
-        output.extend(encode_long(self.stars))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_bot, cursor = decode_value("InputUser", raw_data, cursor)
-        _value_stars, cursor = decode_long(raw_data, cursor)
-        return cls(bot=_value_bot, stars=_value_stars), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class EmailVerificationGoogle(TLConstructor):
-    token: str
-    CONSTRUCTOR_ID: ClassVar[int] = 0xDB909EC2
-    QUALNAME: ClassVar[str] = "emailVerificationGoogle"
-    RESULT_TYPE: ClassVar[str] = "EmailVerification"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="token",
-            python_name="token",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_string(self.token))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_token, cursor = decode_string(raw_data, cursor)
-        return cls(token=_value_token), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class MediaAreaCoordinates(TLConstructor):
-    x: float
-    y: float
-    w: float
-    h: float
-    rotation: float
-    radius: float | None = None
-    CONSTRUCTOR_ID: ClassVar[int] = 0xCFC9E002
-    QUALNAME: ClassVar[str] = "mediaAreaCoordinates"
-    RESULT_TYPE: ClassVar[str] = "MediaAreaCoordinates"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="x",
-            python_name="x",
-            type="double",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="y",
-            python_name="y",
-            type="double",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="w",
-            python_name="w",
-            type="double",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="h",
-            python_name="h",
-            type="double",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="rotation",
-            python_name="rotation",
-            type="double",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="radius",
-            python_name="radius",
-            type="double",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.radius is not None:
-            flags |= 1
-        output.extend(encode_int(flags))
-        output.extend(pack("<ddddd", self.x, self.y, self.w, self.h, self.rotation))
-        if self.radius is not None:
-            output.extend(encode_double(self.radius))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_x, cursor = decode_double(raw_data, cursor)
-        _value_y, cursor = decode_double(raw_data, cursor)
-        _value_w, cursor = decode_double(raw_data, cursor)
-        _value_h, cursor = decode_double(raw_data, cursor)
-        _value_rotation, cursor = decode_double(raw_data, cursor)
-        if bool(flags & 1):
-            _value_radius, cursor = decode_double(raw_data, cursor)
-        else:
-            _value_radius = None
-        return cls(
-            x=_value_x, y=_value_y, w=_value_w, h=_value_h, rotation=_value_rotation, radius=_value_radius
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ChannelsSponsoredMessageReportResultChooseOption(TLConstructor):
-    title: str
-    options: tuple[Any, ...]
-    CONSTRUCTOR_ID: ClassVar[int] = 0x846F9E42
-    QUALNAME: ClassVar[str] = "channels.sponsoredMessageReportResultChooseOption"
-    RESULT_TYPE: ClassVar[str] = "channels.SponsoredMessageReportResult"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="title",
-            python_name="title",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="options",
-            python_name="options",
-            type="Vector<SponsoredMessageReportOption>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="SponsoredMessageReportOption",
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_string(self.title))
-        output.extend(encode_vector(self.options, "SponsoredMessageReportOption"))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_title, cursor = decode_string(raw_data, cursor)
-        _value_options, cursor = decode_vector(raw_data, cursor, "SponsoredMessageReportOption")
-        return cls(title=_value_title, options=_value_options), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class StarsTransactionPeerFragment(TLConstructor):
-    pass
-    CONSTRUCTOR_ID: ClassVar[int] = 0xE92FD902
-    QUALNAME: ClassVar[str] = "starsTransactionPeerFragment"
-    RESULT_TYPE: ClassVar[str] = "StarsTransactionPeer"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = ()
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        return cls(), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class PaymentsCurrencyRates(TLConstructor):
-    rates: tuple[Any, ...]
-    CONSTRUCTOR_ID: ClassVar[int] = 0xBBCCE4C2
-    QUALNAME: ClassVar[str] = "payments.currencyRates"
-    RESULT_TYPE: ClassVar[str] = "payments.CurrencyRates"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="rates",
-            python_name="rates",
-            type="Vector<CurrencyRate>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="CurrencyRate",
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = ()
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        output.extend(encode_vector(self.rates, "CurrencyRate"))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        _value_rates, cursor = decode_vector(raw_data, cursor, "CurrencyRate")
-        return cls(rates=_value_rates), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class OnrampProviderInfo(TLConstructor):
-    supports_base_currencies: bool = False
-    supports_limits: bool = False
-    supports_quote: bool = False
-    id: str
-    name: str
-    crypto_currencies: tuple[str, ...]
-    CONSTRUCTOR_ID: ClassVar[int] = 0x0DC27582
-    QUALNAME: ClassVar[str] = "onrampProviderInfo"
-    RESULT_TYPE: ClassVar[str] = "OnrampProviderInfo"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="supports_base_currencies",
-            python_name="supports_base_currencies",
-            type="true",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="supports_limits",
-            python_name="supports_limits",
-            type="true",
-            flag="flags",
-            flag_index=1,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="supports_quote",
-            python_name="supports_quote",
-            type="true",
-            flag="flags",
-            flag_index=2,
-            is_optional=True,
-            is_true_flag=True,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="id",
-            python_name="id",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="name",
-            python_name="name",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="crypto_currencies",
-            python_name="crypto_currencies",
-            type="Vector<string>",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=True,
-            vector_item_type="string",
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.supports_base_currencies:
-            flags |= 1
-        if self.supports_limits:
-            flags |= 2
-        if self.supports_quote:
-            flags |= 4
-        output.extend(encode_int(flags))
-        output.extend(encode_string(self.id))
-        output.extend(encode_string(self.name))
-        output.extend(encode_vector(self.crypto_currencies, "string"))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_supports_base_currencies = bool(flags & 1)
-        _value_supports_limits = bool(flags & 2)
-        _value_supports_quote = bool(flags & 4)
-        _value_id, cursor = decode_string(raw_data, cursor)
-        _value_name, cursor = decode_string(raw_data, cursor)
-        _value_crypto_currencies, cursor = decode_vector(raw_data, cursor, "string")
-        return cls(
-            supports_base_currencies=_value_supports_base_currencies,
-            supports_limits=_value_supports_limits,
-            supports_quote=_value_supports_quote,
-            id=_value_id,
-            name=_value_name,
-            crypto_currencies=_value_crypto_currencies,
-        ), cursor
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ExportedNoPaidMessagesToken(TLConstructor):
-    token: str
-    url: str
-    expires: int | None = None
-    CONSTRUCTOR_ID: ClassVar[int] = 0x695DD042
-    QUALNAME: ClassVar[str] = "exportedNoPaidMessagesToken"
-    RESULT_TYPE: ClassVar[str] = "ExportedNoPaidMessagesToken"
-    TL_FIELDS: ClassVar[tuple[TLField, ...]] = (
-        TLField(
-            name="token",
-            python_name="token",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="url",
-            python_name="url",
-            type="string",
-            flag=None,
-            flag_index=None,
-            is_optional=False,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-        TLField(
-            name="expires",
-            python_name="expires",
-            type="int",
-            flag="flags",
-            flag_index=0,
-            is_optional=True,
-            is_true_flag=False,
-            is_vector=False,
-            vector_item_type=None,
-        ),
-    )
-    TL_FLAG_GROUPS: ClassVar[tuple[TLFlagGroup, ...]] = (
-        TLFlagGroup(name="flags", python_name="flags", before_field_index=0),
-    )
-
-    def serialize(self) -> bytes:
-        return self._serialize(boxed=True)
-
-    def _serialize(self, *, boxed: bool = True) -> bytes:
-        output = bytearray()
-        if boxed:
-            output.extend(encode_constructor_id(self.CONSTRUCTOR_ID))
-        flags = 0
-        if self.expires is not None:
-            flags |= 1
-        output.extend(encode_int(flags))
-        output.extend(encode_string(self.token))
-        output.extend(encode_string(self.url))
-        if self.expires is not None:
-            output.extend(encode_int(self.expires))
-        return bytes(output)
-
-    @classmethod
-    def deserialize(cls, data: bytes | memoryview) -> Self:
-        obj, offset = cls._deserialize(data)
-        if offset != len(data):
-            raise TLCodecError("TL object payload has trailing bytes")
-        return obj
-
-    @classmethod
-    def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
-        raw_data = data
-        cursor = offset
-        if boxed:
-            constructor_id, cursor = decode_constructor_id(raw_data, cursor)
-            if constructor_id != cls.CONSTRUCTOR_ID:
-                raise TLCodecError(f"expected constructor 0x{cls.CONSTRUCTOR_ID:08x}, got 0x{constructor_id:08x}")
-        flags = 0
-        flags, cursor = decode_int(raw_data, cursor)
-        _value_token, cursor = decode_string(raw_data, cursor)
-        _value_url, cursor = decode_string(raw_data, cursor)
-        if bool(flags & 1):
-            _value_expires, cursor = decode_int(raw_data, cursor)
-        else:
-            _value_expires = None
-        return cls(token=_value_token, url=_value_url, expires=_value_expires), cursor
-
-
-class auth:
-    SentCode = AuthSentCode
-
-
-class channels:
-    SponsoredMessageReportResultChooseOption = ChannelsSponsoredMessageReportResultChooseOption
-
-
-class contacts:
-    Contacts = ContactsContacts
-
-
-class messages:
-    DiscussionMessage = MessagesDiscussionMessage
-
-
-class payments:
-    CurrencyRates = PaymentsCurrencyRates
-
-
-ALL_TYPES: tuple[type[TLConstructor], ...] = (
-    MessageActionGroupCall,
-    MessageActionGiftPremium,
-    MessageActionPaymentRefunded,
-    AuthSentCode,
-    ContactsContacts,
-    UpdateReadFeaturedStickers,
-    UpdateGroupCallConnection,
-    UpdateStarGiftAuctionState,
-    PrivacyValueAllowAll,
-    ChatInvite,
-    InputStickerSetPremiumGifts,
-    MessageEntityEmail,
-    BotInlineMessageMediaContact,
-    PageBlockTable,
-    InputCheckPasswordSRP,
-    WebPageAttributeStarGiftAuction,
-    MessagesDiscussionMessage,
-    MessageReplies,
-    InputInvoiceBusinessBotTransferStars,
-    EmailVerificationGoogle,
-    MediaAreaCoordinates,
-    ChannelsSponsoredMessageReportResultChooseOption,
-    StarsTransactionPeerFragment,
-    PaymentsCurrencyRates,
-    OnrampProviderInfo,
-    ExportedNoPaidMessagesToken,
-)
-CONSTRUCTOR_ID_MAP: dict[int, type[TLConstructor]] = {entry.CONSTRUCTOR_ID: entry for entry in ALL_TYPES}
-NAME_MAP: dict[str, type[TLConstructor]] = {entry.QUALNAME: entry for entry in ALL_TYPES}
-__all__ = (
-    "MessageActionGroupCall",
-    "MessageActionGiftPremium",
-    "MessageActionPaymentRefunded",
-    "AuthSentCode",
-    "ContactsContacts",
-    "UpdateReadFeaturedStickers",
-    "UpdateGroupCallConnection",
-    "UpdateStarGiftAuctionState",
-    "PrivacyValueAllowAll",
-    "ChatInvite",
-    "InputStickerSetPremiumGifts",
-    "MessageEntityEmail",
-    "BotInlineMessageMediaContact",
-    "PageBlockTable",
-    "InputCheckPasswordSRP",
-    "WebPageAttributeStarGiftAuction",
-    "MessagesDiscussionMessage",
-    "MessageReplies",
-    "InputInvoiceBusinessBotTransferStars",
-    "EmailVerificationGoogle",
-    "MediaAreaCoordinates",
-    "ChannelsSponsoredMessageReportResultChooseOption",
-    "StarsTransactionPeerFragment",
-    "PaymentsCurrencyRates",
-    "OnrampProviderInfo",
-    "ExportedNoPaidMessagesToken",
-    "auth",
-    "channels",
-    "contacts",
-    "messages",
-    "payments",
-    "CONSTRUCTOR_ID_MAP",
-    "NAME_MAP",
+
+_LAYOUT_DDDDD = Struct("<ddddd")
+_LAYOUT_II = Struct("<ii")
+_LAYOUT_QI = Struct("<qi")
+
+
+def _build(name: str) -> type[_GeneratedConstructor]:
+    if name == "MessageActionGroupCall":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class MessageActionGroupCall(_GeneratedConstructor):
+            call: Any
+            duration: int | None = None
+            CONSTRUCTOR_ID = 0x7A0D7F42
+            QUALNAME = "messageActionGroupCall"
+            RESULT_TYPE = "MessageAction"
+            TL_FIELDS = (
+                TLField("call", "call", "InputGroupCall"),
+                TLField("duration", "duration", "int", flag="flags", flag_index=0, is_optional=True),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.duration is not None:
+                    flags |= 1
+                output.extend(encode_int(flags))
+                output.extend(encode_object("InputGroupCall", self.call))
+                if self.duration is not None:
+                    output.extend(encode_int(self.duration))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_call, cursor = decode_boxed_object(raw_data, cursor, "InputGroupCall")
+                if flags & 1:
+                    _value_duration, cursor = decode_int(raw_data, cursor)
+                else:
+                    _value_duration = None
+                return materialize(cls, (_value_call, _value_duration)), cursor
+
+        return MessageActionGroupCall
+    if name == "MessageActionGiftPremium":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class MessageActionGiftPremium(_GeneratedConstructor):
+            currency: str
+            amount: int
+            days: int
+            crypto_currency: str | None = None
+            crypto_amount: int | None = None
+            message: Any | None = None
+            CONSTRUCTOR_ID = 0x48E91302
+            QUALNAME = "messageActionGiftPremium"
+            RESULT_TYPE = "MessageAction"
+            TL_FIELDS = (
+                TLField("currency", "currency", "string"),
+                TLField("amount", "amount", "long"),
+                TLField("days", "days", "int"),
+                TLField("crypto_currency", "crypto_currency", "string", flag="flags", flag_index=0, is_optional=True),
+                TLField("crypto_amount", "crypto_amount", "long", flag="flags", flag_index=0, is_optional=True),
+                TLField("message", "message", "TextWithEntities", flag="flags", flag_index=1, is_optional=True),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                if (self.crypto_currency is not None or self.crypto_amount is not None) and (
+                    self.crypto_currency is None or self.crypto_amount is None
+                ):
+                    raise TLCodecError("flags.0 requires crypto_currency, crypto_amount together")
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.crypto_currency is not None:
+                    flags |= 1
+                if self.crypto_amount is not None:
+                    flags |= 1
+                if self.message is not None:
+                    flags |= 2
+                output.extend(encode_int(flags))
+                output.extend(encode_string(self.currency))
+                output.extend(_LAYOUT_QI.pack(self.amount, self.days))
+                if self.crypto_currency is not None:
+                    output.extend(encode_string(self.crypto_currency))
+                if self.crypto_amount is not None:
+                    output.extend(encode_long(self.crypto_amount))
+                if self.message is not None:
+                    output.extend(encode_object("TextWithEntities", self.message))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_currency, cursor = decode_string(raw_data, cursor)
+                _value_amount, _value_days = unpack_fields(_LAYOUT_QI, raw_data, cursor)
+                cursor += _LAYOUT_QI.size
+                if flags & 1:
+                    _value_crypto_currency, cursor = decode_string(raw_data, cursor)
+                else:
+                    _value_crypto_currency = None
+                if flags & 1:
+                    _value_crypto_amount, cursor = decode_long(raw_data, cursor)
+                else:
+                    _value_crypto_amount = None
+                if flags & 2:
+                    _value_message, cursor = decode_boxed_object(raw_data, cursor, "TextWithEntities")
+                else:
+                    _value_message = None
+                return materialize(
+                    cls,
+                    (
+                        _value_currency,
+                        _value_amount,
+                        _value_days,
+                        _value_crypto_currency,
+                        _value_crypto_amount,
+                        _value_message,
+                    ),
+                ), cursor
+
+        return MessageActionGiftPremium
+    if name == "MessageActionPaymentRefunded":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class MessageActionPaymentRefunded(_GeneratedConstructor):
+            peer: Any
+            currency: str
+            total_amount: int
+            payload: bytes | None = None
+            charge: Any
+            CONSTRUCTOR_ID = 0x41B3E202
+            QUALNAME = "messageActionPaymentRefunded"
+            RESULT_TYPE = "MessageAction"
+            TL_FIELDS = (
+                TLField("peer", "peer", "Peer"),
+                TLField("currency", "currency", "string"),
+                TLField("total_amount", "total_amount", "long"),
+                TLField("payload", "payload", "bytes", flag="flags", flag_index=0, is_optional=True),
+                TLField("charge", "charge", "PaymentCharge"),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.payload is not None:
+                    flags |= 1
+                output.extend(encode_int(flags))
+                output.extend(encode_object("Peer", self.peer))
+                output.extend(encode_string(self.currency))
+                output.extend(encode_long(self.total_amount))
+                if self.payload is not None:
+                    output.extend(encode_bytes(self.payload))
+                output.extend(encode_object("PaymentCharge", self.charge))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_peer, cursor = decode_boxed_object(raw_data, cursor, "Peer")
+                _value_currency, cursor = decode_string(raw_data, cursor)
+                _value_total_amount, cursor = decode_long(raw_data, cursor)
+                if flags & 1:
+                    _value_payload, cursor = decode_bytes(raw_data, cursor)
+                else:
+                    _value_payload = None
+                _value_charge, cursor = decode_boxed_object(raw_data, cursor, "PaymentCharge")
+                return materialize(
+                    cls, (_value_peer, _value_currency, _value_total_amount, _value_payload, _value_charge)
+                ), cursor
+
+        return MessageActionPaymentRefunded
+    if name == "AuthSentCode":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class AuthSentCode(_GeneratedConstructor):
+            type: Any
+            phone_code_hash: str = _tl_field(repr=False)
+            next_type: Any | None = None
+            timeout: int | None = None
+            CONSTRUCTOR_ID = 0x5E002502
+            QUALNAME = "auth.sentCode"
+            RESULT_TYPE = "auth.SentCode"
+            TL_FIELDS = (
+                TLField("type", "type", "auth.SentCodeType"),
+                TLField("phone_code_hash", "phone_code_hash", "string"),
+                TLField("next_type", "next_type", "auth.CodeType", flag="flags", flag_index=1, is_optional=True),
+                TLField("timeout", "timeout", "int", flag="flags", flag_index=2, is_optional=True),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.next_type is not None:
+                    flags |= 2
+                if self.timeout is not None:
+                    flags |= 4
+                output.extend(encode_int(flags))
+                output.extend(encode_object("auth.SentCodeType", self.type))
+                output.extend(encode_string(self.phone_code_hash))
+                if self.next_type is not None:
+                    output.extend(encode_object("auth.CodeType", self.next_type))
+                if self.timeout is not None:
+                    output.extend(encode_int(self.timeout))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_type, cursor = decode_boxed_object(raw_data, cursor, "auth.SentCodeType")
+                _value_phone_code_hash, cursor = decode_string(raw_data, cursor)
+                if flags & 2:
+                    _value_next_type, cursor = decode_boxed_object(raw_data, cursor, "auth.CodeType")
+                else:
+                    _value_next_type = None
+                if flags & 4:
+                    _value_timeout, cursor = decode_int(raw_data, cursor)
+                else:
+                    _value_timeout = None
+                return materialize(cls, (_value_type, _value_phone_code_hash, _value_next_type, _value_timeout)), cursor
+
+        return AuthSentCode
+    if name == "ContactsContacts":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class ContactsContacts(_GeneratedConstructor):
+            contacts: tuple[Any, ...]
+            saved_count: int
+            users: tuple[Any, ...]
+            CONSTRUCTOR_ID = 0xEAE87E42
+            QUALNAME = "contacts.contacts"
+            RESULT_TYPE = "contacts.Contacts"
+            TL_FIELDS = (
+                TLField("contacts", "contacts", "Vector<Contact>", is_vector=True, vector_item_type="Contact"),
+                TLField("saved_count", "saved_count", "int"),
+                TLField("users", "users", "Vector<User>", is_vector=True, vector_item_type="User"),
+            )
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                output.extend(encode_vector(self.contacts, "Contact"))
+                output.extend(encode_int(self.saved_count))
+                output.extend(encode_vector(self.users, "User"))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                _value_contacts, cursor = decode_vector(raw_data, cursor, "Contact")
+                _value_saved_count, cursor = decode_int(raw_data, cursor)
+                _value_users, cursor = decode_vector(raw_data, cursor, "User")
+                return materialize(cls, (_value_contacts, _value_saved_count, _value_users)), cursor
+
+        return ContactsContacts
+    if name == "UpdateReadFeaturedStickers":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class UpdateReadFeaturedStickers(_GeneratedConstructor):
+            CONSTRUCTOR_ID = 0x571D2742
+            QUALNAME = "updateReadFeaturedStickers"
+            RESULT_TYPE = "Update"
+
+            def serialize(self) -> bytes:
+                return pack("<I", self.CONSTRUCTOR_ID)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                return pack("<I", self.CONSTRUCTOR_ID) if boxed else b""
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                return cls(), cursor
+
+        return UpdateReadFeaturedStickers
+    if name == "UpdateGroupCallConnection":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class UpdateGroupCallConnection(_GeneratedConstructor):
+            presentation: bool = False
+            params: Any
+            CONSTRUCTOR_ID = 0x0B783982
+            QUALNAME = "updateGroupCallConnection"
+            RESULT_TYPE = "Update"
+            TL_FIELDS = (
+                TLField(
+                    "presentation",
+                    "presentation",
+                    "true",
+                    flag="flags",
+                    flag_index=0,
+                    is_optional=True,
+                    is_true_flag=True,
+                ),
+                TLField("params", "params", "DataJSON"),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.presentation:
+                    flags |= 1
+                output.extend(encode_int(flags))
+                output.extend(encode_object("DataJSON", self.params))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_presentation = bool(flags & 1)
+                _value_params, cursor = decode_boxed_object(raw_data, cursor, "DataJSON")
+                return materialize(cls, (_value_presentation, _value_params)), cursor
+
+        return UpdateGroupCallConnection
+    if name == "UpdateStarGiftAuctionState":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class UpdateStarGiftAuctionState(_GeneratedConstructor):
+            gift_id: int
+            state: Any
+            CONSTRUCTOR_ID = 0x48E246C2
+            QUALNAME = "updateStarGiftAuctionState"
+            RESULT_TYPE = "Update"
+            TL_FIELDS = (TLField("gift_id", "gift_id", "long"), TLField("state", "state", "StarGiftAuctionState"))
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                output.extend(encode_long(self.gift_id))
+                output.extend(encode_object("StarGiftAuctionState", self.state))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                _value_gift_id, cursor = decode_long(raw_data, cursor)
+                _value_state, cursor = decode_boxed_object(raw_data, cursor, "StarGiftAuctionState")
+                return materialize(cls, (_value_gift_id, _value_state)), cursor
+
+        return UpdateStarGiftAuctionState
+    if name == "PrivacyValueAllowAll":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class PrivacyValueAllowAll(_GeneratedConstructor):
+            CONSTRUCTOR_ID = 0x65427B82
+            QUALNAME = "privacyValueAllowAll"
+            RESULT_TYPE = "PrivacyRule"
+
+            def serialize(self) -> bytes:
+                return pack("<I", self.CONSTRUCTOR_ID)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                return pack("<I", self.CONSTRUCTOR_ID) if boxed else b""
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                return cls(), cursor
+
+        return PrivacyValueAllowAll
+    if name == "ChatInvite":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class ChatInvite(_GeneratedConstructor):
+            channel: bool = False
+            broadcast: bool = False
+            public: bool = False
+            megagroup: bool = False
+            request_needed: bool = False
+            verified: bool = False
+            scam: bool = False
+            fake: bool = False
+            can_refulfill_subscription: bool = False
+            title: str
+            about: str | None = None
+            photo: Any
+            participants_count: int
+            participants: tuple[Any, ...] | None = None
+            color: int
+            subscription_pricing: Any | None = None
+            subscription_form_id: int | None = None
+            bot_verification: Any | None = None
+            CONSTRUCTOR_ID = 0x5C9D3702
+            QUALNAME = "chatInvite"
+            RESULT_TYPE = "ChatInvite"
+            TL_FIELDS = (
+                TLField("channel", "channel", "true", flag="flags", flag_index=0, is_optional=True, is_true_flag=True),
+                TLField(
+                    "broadcast", "broadcast", "true", flag="flags", flag_index=1, is_optional=True, is_true_flag=True
+                ),
+                TLField("public", "public", "true", flag="flags", flag_index=2, is_optional=True, is_true_flag=True),
+                TLField(
+                    "megagroup", "megagroup", "true", flag="flags", flag_index=3, is_optional=True, is_true_flag=True
+                ),
+                TLField(
+                    "request_needed",
+                    "request_needed",
+                    "true",
+                    flag="flags",
+                    flag_index=6,
+                    is_optional=True,
+                    is_true_flag=True,
+                ),
+                TLField(
+                    "verified", "verified", "true", flag="flags", flag_index=7, is_optional=True, is_true_flag=True
+                ),
+                TLField("scam", "scam", "true", flag="flags", flag_index=8, is_optional=True, is_true_flag=True),
+                TLField("fake", "fake", "true", flag="flags", flag_index=9, is_optional=True, is_true_flag=True),
+                TLField(
+                    "can_refulfill_subscription",
+                    "can_refulfill_subscription",
+                    "true",
+                    flag="flags",
+                    flag_index=11,
+                    is_optional=True,
+                    is_true_flag=True,
+                ),
+                TLField("title", "title", "string"),
+                TLField("about", "about", "string", flag="flags", flag_index=5, is_optional=True),
+                TLField("photo", "photo", "Photo"),
+                TLField("participants_count", "participants_count", "int"),
+                TLField(
+                    "participants",
+                    "participants",
+                    "Vector<User>",
+                    flag="flags",
+                    flag_index=4,
+                    is_optional=True,
+                    is_vector=True,
+                    vector_item_type="User",
+                ),
+                TLField("color", "color", "int"),
+                TLField(
+                    "subscription_pricing",
+                    "subscription_pricing",
+                    "StarsSubscriptionPricing",
+                    flag="flags",
+                    flag_index=10,
+                    is_optional=True,
+                ),
+                TLField(
+                    "subscription_form_id",
+                    "subscription_form_id",
+                    "long",
+                    flag="flags",
+                    flag_index=12,
+                    is_optional=True,
+                ),
+                TLField(
+                    "bot_verification",
+                    "bot_verification",
+                    "BotVerification",
+                    flag="flags",
+                    flag_index=13,
+                    is_optional=True,
+                ),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.channel:
+                    flags |= 1
+                if self.broadcast:
+                    flags |= 2
+                if self.public:
+                    flags |= 4
+                if self.megagroup:
+                    flags |= 8
+                if self.request_needed:
+                    flags |= 64
+                if self.verified:
+                    flags |= 128
+                if self.scam:
+                    flags |= 256
+                if self.fake:
+                    flags |= 512
+                if self.can_refulfill_subscription:
+                    flags |= 2048
+                if self.about is not None:
+                    flags |= 32
+                if self.participants is not None:
+                    flags |= 16
+                if self.subscription_pricing is not None:
+                    flags |= 1024
+                if self.subscription_form_id is not None:
+                    flags |= 4096
+                if self.bot_verification is not None:
+                    flags |= 8192
+                output.extend(encode_int(flags))
+                output.extend(encode_string(self.title))
+                if self.about is not None:
+                    output.extend(encode_string(self.about))
+                output.extend(encode_object("Photo", self.photo))
+                output.extend(encode_int(self.participants_count))
+                if self.participants is not None:
+                    output.extend(encode_vector(self.participants, "User"))
+                output.extend(encode_int(self.color))
+                if self.subscription_pricing is not None:
+                    output.extend(encode_object("StarsSubscriptionPricing", self.subscription_pricing))
+                if self.subscription_form_id is not None:
+                    output.extend(encode_long(self.subscription_form_id))
+                if self.bot_verification is not None:
+                    output.extend(encode_object("BotVerification", self.bot_verification))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_channel = bool(flags & 1)
+                _value_broadcast = bool(flags & 2)
+                _value_public = bool(flags & 4)
+                _value_megagroup = bool(flags & 8)
+                _value_request_needed = bool(flags & 64)
+                _value_verified = bool(flags & 128)
+                _value_scam = bool(flags & 256)
+                _value_fake = bool(flags & 512)
+                _value_can_refulfill_subscription = bool(flags & 2048)
+                _value_title, cursor = decode_string(raw_data, cursor)
+                if flags & 32:
+                    _value_about, cursor = decode_string(raw_data, cursor)
+                else:
+                    _value_about = None
+                _value_photo, cursor = decode_boxed_object(raw_data, cursor, "Photo")
+                _value_participants_count, cursor = decode_int(raw_data, cursor)
+                if flags & 16:
+                    _value_participants, cursor = decode_vector(raw_data, cursor, "User")
+                else:
+                    _value_participants = None
+                _value_color, cursor = decode_int(raw_data, cursor)
+                if flags & 1024:
+                    _value_subscription_pricing, cursor = decode_boxed_object(
+                        raw_data, cursor, "StarsSubscriptionPricing"
+                    )
+                else:
+                    _value_subscription_pricing = None
+                if flags & 4096:
+                    _value_subscription_form_id, cursor = decode_long(raw_data, cursor)
+                else:
+                    _value_subscription_form_id = None
+                if flags & 8192:
+                    _value_bot_verification, cursor = decode_boxed_object(raw_data, cursor, "BotVerification")
+                else:
+                    _value_bot_verification = None
+                return materialize(
+                    cls,
+                    (
+                        _value_channel,
+                        _value_broadcast,
+                        _value_public,
+                        _value_megagroup,
+                        _value_request_needed,
+                        _value_verified,
+                        _value_scam,
+                        _value_fake,
+                        _value_can_refulfill_subscription,
+                        _value_title,
+                        _value_about,
+                        _value_photo,
+                        _value_participants_count,
+                        _value_participants,
+                        _value_color,
+                        _value_subscription_pricing,
+                        _value_subscription_form_id,
+                        _value_bot_verification,
+                    ),
+                ), cursor
+
+        return ChatInvite
+    if name == "InputStickerSetPremiumGifts":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class InputStickerSetPremiumGifts(_GeneratedConstructor):
+            CONSTRUCTOR_ID = 0xC88B3B02
+            QUALNAME = "inputStickerSetPremiumGifts"
+            RESULT_TYPE = "InputStickerSet"
+
+            def serialize(self) -> bytes:
+                return pack("<I", self.CONSTRUCTOR_ID)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                return pack("<I", self.CONSTRUCTOR_ID) if boxed else b""
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                return cls(), cursor
+
+        return InputStickerSetPremiumGifts
+    if name == "MessageEntityEmail":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class MessageEntityEmail(_GeneratedConstructor):
+            offset: int
+            length: int
+            CONSTRUCTOR_ID = 0x64E475C2
+            QUALNAME = "messageEntityEmail"
+            RESULT_TYPE = "MessageEntity"
+            TL_FIELDS = (TLField("offset", "offset", "int"), TLField("length", "length", "int"))
+
+            def serialize(self) -> bytes:
+                return pack("<Iii", self.CONSTRUCTOR_ID, self.offset, self.length)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                return (
+                    pack("<Iii", self.CONSTRUCTOR_ID, self.offset, self.length)
+                    if boxed
+                    else pack("<ii", self.offset, self.length)
+                )
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                values = unpack_fields(_LAYOUT_II, raw_data, cursor)
+                return materialize(cls, values), cursor + _LAYOUT_II.size
+
+        return MessageEntityEmail
+    if name == "BotInlineMessageMediaContact":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class BotInlineMessageMediaContact(_GeneratedConstructor):
+            phone_number: str = _tl_field(repr=False)
+            first_name: str
+            last_name: str
+            vcard: str
+            reply_markup: Any | None = None
+            CONSTRUCTOR_ID = 0x18D1CDC2
+            QUALNAME = "botInlineMessageMediaContact"
+            RESULT_TYPE = "BotInlineMessage"
+            TL_FIELDS = (
+                TLField("phone_number", "phone_number", "string"),
+                TLField("first_name", "first_name", "string"),
+                TLField("last_name", "last_name", "string"),
+                TLField("vcard", "vcard", "string"),
+                TLField("reply_markup", "reply_markup", "ReplyMarkup", flag="flags", flag_index=2, is_optional=True),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.reply_markup is not None:
+                    flags |= 4
+                output.extend(encode_int(flags))
+                output.extend(encode_string(self.phone_number))
+                output.extend(encode_string(self.first_name))
+                output.extend(encode_string(self.last_name))
+                output.extend(encode_string(self.vcard))
+                if self.reply_markup is not None:
+                    output.extend(encode_object("ReplyMarkup", self.reply_markup))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_phone_number, cursor = decode_string(raw_data, cursor)
+                _value_first_name, cursor = decode_string(raw_data, cursor)
+                _value_last_name, cursor = decode_string(raw_data, cursor)
+                _value_vcard, cursor = decode_string(raw_data, cursor)
+                if flags & 4:
+                    _value_reply_markup, cursor = decode_boxed_object(raw_data, cursor, "ReplyMarkup")
+                else:
+                    _value_reply_markup = None
+                return materialize(
+                    cls, (_value_phone_number, _value_first_name, _value_last_name, _value_vcard, _value_reply_markup)
+                ), cursor
+
+        return BotInlineMessageMediaContact
+    if name == "PageBlockTable":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class PageBlockTable(_GeneratedConstructor):
+            bordered: bool = False
+            striped: bool = False
+            compact: bool = False
+            title: Any
+            rows: tuple[Any, ...]
+            CONSTRUCTOR_ID = 0xBF4DEA82
+            QUALNAME = "pageBlockTable"
+            RESULT_TYPE = "PageBlock"
+            TL_FIELDS = (
+                TLField(
+                    "bordered", "bordered", "true", flag="flags", flag_index=0, is_optional=True, is_true_flag=True
+                ),
+                TLField("striped", "striped", "true", flag="flags", flag_index=1, is_optional=True, is_true_flag=True),
+                TLField("compact", "compact", "true", flag="flags", flag_index=2, is_optional=True, is_true_flag=True),
+                TLField("title", "title", "RichText"),
+                TLField("rows", "rows", "Vector<PageTableRow>", is_vector=True, vector_item_type="PageTableRow"),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.bordered:
+                    flags |= 1
+                if self.striped:
+                    flags |= 2
+                if self.compact:
+                    flags |= 4
+                output.extend(encode_int(flags))
+                output.extend(encode_object("RichText", self.title))
+                output.extend(encode_vector(self.rows, "PageTableRow"))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_bordered = bool(flags & 1)
+                _value_striped = bool(flags & 2)
+                _value_compact = bool(flags & 4)
+                _value_title, cursor = decode_boxed_object(raw_data, cursor, "RichText")
+                _value_rows, cursor = decode_vector(raw_data, cursor, "PageTableRow")
+                return materialize(
+                    cls, (_value_bordered, _value_striped, _value_compact, _value_title, _value_rows)
+                ), cursor
+
+        return PageBlockTable
+    if name == "InputCheckPasswordSRP":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class InputCheckPasswordSRP(_GeneratedConstructor):
+            srp_id: int
+            A: bytes = _tl_field(repr=False)
+            M1: bytes = _tl_field(repr=False)
+            CONSTRUCTOR_ID = 0xD27FF082
+            QUALNAME = "inputCheckPasswordSRP"
+            RESULT_TYPE = "InputCheckPasswordSRP"
+            TL_FIELDS = (TLField("srp_id", "srp_id", "long"), TLField("A", "A", "bytes"), TLField("M1", "M1", "bytes"))
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                output.extend(encode_long(self.srp_id))
+                output.extend(encode_bytes(self.A))
+                return encode_bytes_after(output, self.M1)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                _value_srp_id, cursor = decode_long(raw_data, cursor)
+                _value_A, cursor = decode_bytes(raw_data, cursor)
+                _value_M1, cursor = decode_bytes(raw_data, cursor)
+                return materialize(cls, (_value_srp_id, _value_A, _value_M1)), cursor
+
+        return InputCheckPasswordSRP
+    if name == "WebPageAttributeStarGiftAuction":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class WebPageAttributeStarGiftAuction(_GeneratedConstructor):
+            gift: Any
+            end_date: int
+            CONSTRUCTOR_ID = 0x01C641C2
+            QUALNAME = "webPageAttributeStarGiftAuction"
+            RESULT_TYPE = "WebPageAttribute"
+            TL_FIELDS = (TLField("gift", "gift", "StarGift"), TLField("end_date", "end_date", "int"))
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                output.extend(encode_object("StarGift", self.gift))
+                output.extend(encode_int(self.end_date))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                _value_gift, cursor = decode_boxed_object(raw_data, cursor, "StarGift")
+                _value_end_date, cursor = decode_int(raw_data, cursor)
+                return materialize(cls, (_value_gift, _value_end_date)), cursor
+
+        return WebPageAttributeStarGiftAuction
+    if name == "MessagesDiscussionMessage":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class MessagesDiscussionMessage(_GeneratedConstructor):
+            messages: tuple[Any, ...]
+            max_id: int | None = None
+            read_inbox_max_id: int | None = None
+            read_outbox_max_id: int | None = None
+            unread_count: int
+            chats: tuple[Any, ...]
+            users: tuple[Any, ...]
+            CONSTRUCTOR_ID = 0xA6341782
+            QUALNAME = "messages.discussionMessage"
+            RESULT_TYPE = "messages.DiscussionMessage"
+            TL_FIELDS = (
+                TLField("messages", "messages", "Vector<Message>", is_vector=True, vector_item_type="Message"),
+                TLField("max_id", "max_id", "int", flag="flags", flag_index=0, is_optional=True),
+                TLField("read_inbox_max_id", "read_inbox_max_id", "int", flag="flags", flag_index=1, is_optional=True),
+                TLField(
+                    "read_outbox_max_id", "read_outbox_max_id", "int", flag="flags", flag_index=2, is_optional=True
+                ),
+                TLField("unread_count", "unread_count", "int"),
+                TLField("chats", "chats", "Vector<Chat>", is_vector=True, vector_item_type="Chat"),
+                TLField("users", "users", "Vector<User>", is_vector=True, vector_item_type="User"),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.max_id is not None:
+                    flags |= 1
+                if self.read_inbox_max_id is not None:
+                    flags |= 2
+                if self.read_outbox_max_id is not None:
+                    flags |= 4
+                output.extend(encode_int(flags))
+                output.extend(encode_vector(self.messages, "Message"))
+                if self.max_id is not None:
+                    output.extend(encode_int(self.max_id))
+                if self.read_inbox_max_id is not None:
+                    output.extend(encode_int(self.read_inbox_max_id))
+                if self.read_outbox_max_id is not None:
+                    output.extend(encode_int(self.read_outbox_max_id))
+                output.extend(encode_int(self.unread_count))
+                output.extend(encode_vector(self.chats, "Chat"))
+                output.extend(encode_vector(self.users, "User"))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_messages, cursor = decode_vector(raw_data, cursor, "Message")
+                if flags & 1:
+                    _value_max_id, cursor = decode_int(raw_data, cursor)
+                else:
+                    _value_max_id = None
+                if flags & 2:
+                    _value_read_inbox_max_id, cursor = decode_int(raw_data, cursor)
+                else:
+                    _value_read_inbox_max_id = None
+                if flags & 4:
+                    _value_read_outbox_max_id, cursor = decode_int(raw_data, cursor)
+                else:
+                    _value_read_outbox_max_id = None
+                _value_unread_count, cursor = decode_int(raw_data, cursor)
+                _value_chats, cursor = decode_vector(raw_data, cursor, "Chat")
+                _value_users, cursor = decode_vector(raw_data, cursor, "User")
+                return materialize(
+                    cls,
+                    (
+                        _value_messages,
+                        _value_max_id,
+                        _value_read_inbox_max_id,
+                        _value_read_outbox_max_id,
+                        _value_unread_count,
+                        _value_chats,
+                        _value_users,
+                    ),
+                ), cursor
+
+        return MessagesDiscussionMessage
+    if name == "MessageReplies":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class MessageReplies(_GeneratedConstructor):
+            comments: bool = False
+            replies: int
+            replies_pts: int
+            recent_repliers: tuple[Any, ...] | None = None
+            channel_id: int | None = None
+            max_id: int | None = None
+            read_max_id: int | None = None
+            CONSTRUCTOR_ID = 0x83D60FC2
+            QUALNAME = "messageReplies"
+            RESULT_TYPE = "MessageReplies"
+            TL_FIELDS = (
+                TLField(
+                    "comments", "comments", "true", flag="flags", flag_index=0, is_optional=True, is_true_flag=True
+                ),
+                TLField("replies", "replies", "int"),
+                TLField("replies_pts", "replies_pts", "int"),
+                TLField(
+                    "recent_repliers",
+                    "recent_repliers",
+                    "Vector<Peer>",
+                    flag="flags",
+                    flag_index=1,
+                    is_optional=True,
+                    is_vector=True,
+                    vector_item_type="Peer",
+                ),
+                TLField("channel_id", "channel_id", "long", flag="flags", flag_index=0, is_optional=True),
+                TLField("max_id", "max_id", "int", flag="flags", flag_index=2, is_optional=True),
+                TLField("read_max_id", "read_max_id", "int", flag="flags", flag_index=3, is_optional=True),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                if (self.comments or self.channel_id is not None) and (self.channel_id is None):
+                    raise TLCodecError("flags.0 requires channel_id together")
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.comments:
+                    flags |= 1
+                if self.recent_repliers is not None:
+                    flags |= 2
+                if self.channel_id is not None:
+                    flags |= 1
+                if self.max_id is not None:
+                    flags |= 4
+                if self.read_max_id is not None:
+                    flags |= 8
+                output.extend(encode_int(flags))
+                output.extend(_LAYOUT_II.pack(self.replies, self.replies_pts))
+                if self.recent_repliers is not None:
+                    output.extend(encode_vector(self.recent_repliers, "Peer"))
+                if self.channel_id is not None:
+                    output.extend(encode_long(self.channel_id))
+                if self.max_id is not None:
+                    output.extend(encode_int(self.max_id))
+                if self.read_max_id is not None:
+                    output.extend(encode_int(self.read_max_id))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_comments = bool(flags & 1)
+                _value_replies, _value_replies_pts = unpack_fields(_LAYOUT_II, raw_data, cursor)
+                cursor += _LAYOUT_II.size
+                if flags & 2:
+                    _value_recent_repliers, cursor = decode_vector(raw_data, cursor, "Peer")
+                else:
+                    _value_recent_repliers = None
+                if flags & 1:
+                    _value_channel_id, cursor = decode_long(raw_data, cursor)
+                else:
+                    _value_channel_id = None
+                if flags & 4:
+                    _value_max_id, cursor = decode_int(raw_data, cursor)
+                else:
+                    _value_max_id = None
+                if flags & 8:
+                    _value_read_max_id, cursor = decode_int(raw_data, cursor)
+                else:
+                    _value_read_max_id = None
+                return materialize(
+                    cls,
+                    (
+                        _value_comments,
+                        _value_replies,
+                        _value_replies_pts,
+                        _value_recent_repliers,
+                        _value_channel_id,
+                        _value_max_id,
+                        _value_read_max_id,
+                    ),
+                ), cursor
+
+        return MessageReplies
+    if name == "InputInvoiceBusinessBotTransferStars":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class InputInvoiceBusinessBotTransferStars(_GeneratedConstructor):
+            bot: Any
+            stars: int
+            CONSTRUCTOR_ID = 0xF4997E42
+            QUALNAME = "inputInvoiceBusinessBotTransferStars"
+            RESULT_TYPE = "InputInvoice"
+            TL_FIELDS = (TLField("bot", "bot", "InputUser"), TLField("stars", "stars", "long"))
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                output.extend(encode_object("InputUser", self.bot))
+                output.extend(encode_long(self.stars))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                _value_bot, cursor = decode_boxed_object(raw_data, cursor, "InputUser")
+                _value_stars, cursor = decode_long(raw_data, cursor)
+                return materialize(cls, (_value_bot, _value_stars)), cursor
+
+        return InputInvoiceBusinessBotTransferStars
+    if name == "EmailVerificationGoogle":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class EmailVerificationGoogle(_GeneratedConstructor):
+            token: str = _tl_field(repr=False)
+            CONSTRUCTOR_ID = 0xDB909EC2
+            QUALNAME = "emailVerificationGoogle"
+            RESULT_TYPE = "EmailVerification"
+            TL_FIELDS = (TLField("token", "token", "string"),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                output.extend(encode_string(self.token))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                _value_token, cursor = decode_string(raw_data, cursor)
+                return materialize(cls, (_value_token,)), cursor
+
+        return EmailVerificationGoogle
+    if name == "MediaAreaCoordinates":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class MediaAreaCoordinates(_GeneratedConstructor):
+            x: float
+            y: float
+            w: float
+            h: float
+            rotation: float
+            radius: float | None = None
+            CONSTRUCTOR_ID = 0xCFC9E002
+            QUALNAME = "mediaAreaCoordinates"
+            RESULT_TYPE = "MediaAreaCoordinates"
+            TL_FIELDS = (
+                TLField("x", "x", "double"),
+                TLField("y", "y", "double"),
+                TLField("w", "w", "double"),
+                TLField("h", "h", "double"),
+                TLField("rotation", "rotation", "double"),
+                TLField("radius", "radius", "double", flag="flags", flag_index=0, is_optional=True),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.radius is not None:
+                    flags |= 1
+                output.extend(encode_int(flags))
+                output.extend(_LAYOUT_DDDDD.pack(self.x, self.y, self.w, self.h, self.rotation))
+                if self.radius is not None:
+                    output.extend(encode_double(self.radius))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_x, _value_y, _value_w, _value_h, _value_rotation = unpack_fields(_LAYOUT_DDDDD, raw_data, cursor)
+                cursor += _LAYOUT_DDDDD.size
+                if flags & 1:
+                    _value_radius, cursor = decode_double(raw_data, cursor)
+                else:
+                    _value_radius = None
+                return materialize(
+                    cls, (_value_x, _value_y, _value_w, _value_h, _value_rotation, _value_radius)
+                ), cursor
+
+        return MediaAreaCoordinates
+    if name == "ChannelsSponsoredMessageReportResultChooseOption":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class ChannelsSponsoredMessageReportResultChooseOption(_GeneratedConstructor):
+            title: str
+            options: tuple[Any, ...]
+            CONSTRUCTOR_ID = 0x846F9E42
+            QUALNAME = "channels.sponsoredMessageReportResultChooseOption"
+            RESULT_TYPE = "channels.SponsoredMessageReportResult"
+            TL_FIELDS = (
+                TLField("title", "title", "string"),
+                TLField(
+                    "options",
+                    "options",
+                    "Vector<SponsoredMessageReportOption>",
+                    is_vector=True,
+                    vector_item_type="SponsoredMessageReportOption",
+                ),
+            )
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                output.extend(encode_string(self.title))
+                output.extend(encode_vector(self.options, "SponsoredMessageReportOption"))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                _value_title, cursor = decode_string(raw_data, cursor)
+                _value_options, cursor = decode_vector(raw_data, cursor, "SponsoredMessageReportOption")
+                return materialize(cls, (_value_title, _value_options)), cursor
+
+        return ChannelsSponsoredMessageReportResultChooseOption
+    if name == "StarsTransactionPeerFragment":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class StarsTransactionPeerFragment(_GeneratedConstructor):
+            CONSTRUCTOR_ID = 0xE92FD902
+            QUALNAME = "starsTransactionPeerFragment"
+            RESULT_TYPE = "StarsTransactionPeer"
+
+            def serialize(self) -> bytes:
+                return pack("<I", self.CONSTRUCTOR_ID)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                return pack("<I", self.CONSTRUCTOR_ID) if boxed else b""
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                return cls(), cursor
+
+        return StarsTransactionPeerFragment
+    if name == "PaymentsCurrencyRates":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class PaymentsCurrencyRates(_GeneratedConstructor):
+            rates: tuple[Any, ...]
+            CONSTRUCTOR_ID = 0xBBCCE4C2
+            QUALNAME = "payments.currencyRates"
+            RESULT_TYPE = "payments.CurrencyRates"
+            TL_FIELDS = (
+                TLField("rates", "rates", "Vector<CurrencyRate>", is_vector=True, vector_item_type="CurrencyRate"),
+            )
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                output.extend(encode_vector(self.rates, "CurrencyRate"))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                _value_rates, cursor = decode_vector(raw_data, cursor, "CurrencyRate")
+                return materialize(cls, (_value_rates,)), cursor
+
+        return PaymentsCurrencyRates
+    if name == "OnrampProviderInfo":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class OnrampProviderInfo(_GeneratedConstructor):
+            supports_base_currencies: bool = False
+            supports_limits: bool = False
+            supports_quote: bool = False
+            id: str
+            name: str
+            crypto_currencies: tuple[str, ...]
+            CONSTRUCTOR_ID = 0x0DC27582
+            QUALNAME = "onrampProviderInfo"
+            RESULT_TYPE = "OnrampProviderInfo"
+            TL_FIELDS = (
+                TLField(
+                    "supports_base_currencies",
+                    "supports_base_currencies",
+                    "true",
+                    flag="flags",
+                    flag_index=0,
+                    is_optional=True,
+                    is_true_flag=True,
+                ),
+                TLField(
+                    "supports_limits",
+                    "supports_limits",
+                    "true",
+                    flag="flags",
+                    flag_index=1,
+                    is_optional=True,
+                    is_true_flag=True,
+                ),
+                TLField(
+                    "supports_quote",
+                    "supports_quote",
+                    "true",
+                    flag="flags",
+                    flag_index=2,
+                    is_optional=True,
+                    is_true_flag=True,
+                ),
+                TLField("id", "id", "string"),
+                TLField("name", "name", "string"),
+                TLField(
+                    "crypto_currencies",
+                    "crypto_currencies",
+                    "Vector<string>",
+                    is_vector=True,
+                    vector_item_type="string",
+                ),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.supports_base_currencies:
+                    flags |= 1
+                if self.supports_limits:
+                    flags |= 2
+                if self.supports_quote:
+                    flags |= 4
+                output.extend(encode_int(flags))
+                output.extend(encode_string(self.id))
+                output.extend(encode_string(self.name))
+                output.extend(encode_vector(self.crypto_currencies, "string"))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_supports_base_currencies = bool(flags & 1)
+                _value_supports_limits = bool(flags & 2)
+                _value_supports_quote = bool(flags & 4)
+                _value_id, cursor = decode_string(raw_data, cursor)
+                _value_name, cursor = decode_string(raw_data, cursor)
+                _value_crypto_currencies, cursor = decode_vector(raw_data, cursor, "string")
+                return materialize(
+                    cls,
+                    (
+                        _value_supports_base_currencies,
+                        _value_supports_limits,
+                        _value_supports_quote,
+                        _value_id,
+                        _value_name,
+                        _value_crypto_currencies,
+                    ),
+                ), cursor
+
+        return OnrampProviderInfo
+    if name == "ExportedNoPaidMessagesToken":
+
+        @dataclass(frozen=True, slots=True, kw_only=True)
+        class ExportedNoPaidMessagesToken(_GeneratedConstructor):
+            token: str = _tl_field(repr=False)
+            url: str
+            expires: int | None = None
+            CONSTRUCTOR_ID = 0x695DD042
+            QUALNAME = "exportedNoPaidMessagesToken"
+            RESULT_TYPE = "ExportedNoPaidMessagesToken"
+            TL_FIELDS = (
+                TLField("token", "token", "string"),
+                TLField("url", "url", "string"),
+                TLField("expires", "expires", "int", flag="flags", flag_index=0, is_optional=True),
+            )
+            TL_FLAG_GROUPS = (TLFlagGroup(name="flags", python_name="flags", before_field_index=0),)
+
+            def _serialize(self, *, boxed: bool = True) -> bytes:
+                output = bytearray(pack("<I", self.CONSTRUCTOR_ID)) if boxed else bytearray()
+                flags = 0
+                if self.expires is not None:
+                    flags |= 1
+                output.extend(encode_int(flags))
+                output.extend(encode_string(self.token))
+                output.extend(encode_string(self.url))
+                if self.expires is not None:
+                    output.extend(encode_int(self.expires))
+                return bytes(output)
+
+            @classmethod
+            def _deserialize(cls, data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[Self, int]:
+                raw_data = data
+                cursor = offset
+                if boxed:
+                    constructor_id, cursor = decode_constructor_id(raw_data, cursor)
+                    if constructor_id != cls.CONSTRUCTOR_ID:
+                        raise constructor_mismatch(cls.CONSTRUCTOR_ID, constructor_id)
+                flags, cursor = decode_int(raw_data, cursor)
+                _value_token, cursor = decode_string(raw_data, cursor)
+                _value_url, cursor = decode_string(raw_data, cursor)
+                if flags & 1:
+                    _value_expires, cursor = decode_int(raw_data, cursor)
+                else:
+                    _value_expires = None
+                return materialize(cls, (_value_token, _value_url, _value_expires)), cursor
+
+        return ExportedNoPaidMessagesToken
+    raise AttributeError(name)
+
+
+__getattr__, __dir__, __all__ = shard_exports(
+    globals(),
+    "types",
+    _build,
+    (
+        "MessageActionGroupCall",
+        "MessageActionGiftPremium",
+        "MessageActionPaymentRefunded",
+        "AuthSentCode",
+        "ContactsContacts",
+        "UpdateReadFeaturedStickers",
+        "UpdateGroupCallConnection",
+        "UpdateStarGiftAuctionState",
+        "PrivacyValueAllowAll",
+        "ChatInvite",
+        "InputStickerSetPremiumGifts",
+        "MessageEntityEmail",
+        "BotInlineMessageMediaContact",
+        "PageBlockTable",
+        "InputCheckPasswordSRP",
+        "WebPageAttributeStarGiftAuction",
+        "MessagesDiscussionMessage",
+        "MessageReplies",
+        "InputInvoiceBusinessBotTransferStars",
+        "EmailVerificationGoogle",
+        "MediaAreaCoordinates",
+        "ChannelsSponsoredMessageReportResultChooseOption",
+        "StarsTransactionPeerFragment",
+        "PaymentsCurrencyRates",
+        "OnrampProviderInfo",
+        "ExportedNoPaidMessagesToken",
+    ),
+    {
+        "auth": {"SentCode": "AuthSentCode"},
+        "channels": {"SponsoredMessageReportResultChooseOption": "ChannelsSponsoredMessageReportResultChooseOption"},
+        "contacts": {"Contacts": "ContactsContacts"},
+        "messages": {"DiscussionMessage": "MessagesDiscussionMessage"},
+        "payments": {"CurrencyRates": "PaymentsCurrencyRates"},
+    },
 )

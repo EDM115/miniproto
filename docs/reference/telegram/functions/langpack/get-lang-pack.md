@@ -1,6 +1,6 @@
 ---
 title: "langpack.getLangPack"
-description: "Telegram function langpack.getLangPack returning LangPackDifference."
+description: "Telegram function langpack.getLangPack() returning LangPackDifference."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "langpack.getLangPack"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "langpack"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf2f2330a"
 ---
@@ -64,7 +64,7 @@ Known selected constructors: [`langPackDifference`](/reference/telegram/types/ba
 
 ## Related methods
 
-[`langpack.getDifference`](/reference/telegram/functions/langpack/get-difference/)
+[`langpack.getDifference()`](/reference/telegram/functions/langpack/get-difference/)
 
 ## Availability evidence
 

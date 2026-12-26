@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::tl::tl_decode_int256"
 source_path: "rust/miniproto/src/tl.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L638"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L967"
 aliases: ["miniproto._native.tl_decode_int256"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L638)
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L967)
 - Python exposure: `miniproto._native.tl_decode_int256` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -30,13 +30,13 @@ fn tl_decode_int256(py: _, data: &[u8], offset: i128) -> _
 - `data`: TL bytes containing a 32-byte integer field.
 - `offset`: Byte offset at which the fixed-width field starts.
 
-### `tl_decode_int256`
+### `tl_decode_int256()`
 
 ```rust
 fn tl_decode_int256(py: Python<'_>, data: &[u8], offset: i128) -> PyResult<(Py<PyAny>, usize)>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:638-642`*
+*Defined in `rust/miniproto/src/tl.rs:967-971`*
 
 Decodes Python `tl_decode_int256(data, offset)` to a Python integer and next offset.
 

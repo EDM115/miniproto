@@ -12,7 +12,7 @@ aliases: ["miniproto.crypto.message_key"]
 module: "miniproto.crypto.mtproto"
 ---
 
-## `miniproto.crypto.mtproto.message_key`
+## `miniproto.crypto.mtproto.message_key()`
 
 ```python
 message_key(auth_key: bytes, plaintext_with_padding: BytesLike, *, client_to_server: bool = True) -> bytes

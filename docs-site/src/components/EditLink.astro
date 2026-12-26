@@ -1,17 +1,13 @@
 ---
-import DefaultEditLink from '@astrojs/starlight/components/EditLink.astro';
-
 const { entry } = Astro.locals.starlightRoute;
 const sourceUrl = entry?.data.source_url;
 ---
 
 {
-  sourceUrl ? (
+  sourceUrl && (
     <a class="source-link" href={sourceUrl} rel="noreferrer">
       View source
     </a>
-  ) : (
-    <DefaultEditLink {...Astro.props} />
   )
 }
 

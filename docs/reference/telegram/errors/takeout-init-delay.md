@@ -9,7 +9,7 @@ qualified_name: "420:TAKEOUT_INIT_DELAY_%d"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Sorry, for security reasons, you will be able to begin downloading your data in 
 
 - code: 420
 - parameterized: yes
-- mapped methods: [`account.initTakeoutSession`](/reference/telegram/functions/account/init-takeout-session/)
+- mapped methods: [`account.initTakeoutSession()`](/reference/telegram/functions/account/init-takeout-session/)
 
 ## Python error class
 

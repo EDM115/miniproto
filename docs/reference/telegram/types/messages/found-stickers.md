@@ -9,7 +9,7 @@ qualified_name: "messages.foundStickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x82c9e290"
 ---
@@ -55,6 +55,6 @@ Public access: `miniproto.raw.types.MessagesFoundStickers`.
 
 - Result family: [`messages.FoundStickers`](/reference/telegram/types/results/messages-found-stickers/)
 - Related constructors: [`messages.foundStickersNotModified`](/reference/telegram/types/messages/found-stickers-not-modified/)
-- Returned by: [`messages.searchStickers`](/reference/telegram/functions/messages/search-stickers/)
+- Returned by: [`messages.searchStickers()`](/reference/telegram/functions/messages/search-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

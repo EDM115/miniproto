@@ -1030,6 +1030,7 @@ def _reserved_index_routes(
         "telegram/index.md",
         "telegram/functions/index.md",
         "telegram/types/index.md",
+        "telegram/types/results/index.md",
         "telegram/errors/index.md",
         "telegram/errors/by-code/index.md",
         "telegram/errors/by-name/index.md",
@@ -1290,7 +1291,7 @@ def _declaration_page(
         path=path,
         title=declaration.name,
         description=declaration.description
-        or f"Telegram {declaration.kind} {declaration.name} returning {declaration.result_type}.",
+        or f"Telegram {declaration.kind} {declaration.name}{'()' if declaration.kind == 'function' else ''} returning {declaration.result_type}.",
         language="telegram",
         kind=declaration.kind,
         qualified_name=declaration.name,
@@ -2300,8 +2301,21 @@ def _category_index_page(
     Returns:
         One global category index page.
     """
-    links = _declaration_links(declarations, paths=paths)
-    body = f"## Canonical source\n\n{source_url}\n\n## Declarations\n\n" + "\n".join(links)
+    grouped: defaultdict[str, list[TelegramDeclaration]] = defaultdict(list)
+    for declaration in declarations:
+        grouped[_namespace(declaration.name)].append(declaration)
+    sections = []
+    if category == "types":
+        sections.append(
+            "## By result type\n\n[Browse result types](/reference/telegram/types/results/) to find all constructors that can represent a value."
+        )
+    for namespace, items in sorted(grouped.items()):
+        index_link = _page_link(namespace, f"telegram/{category}/{namespace}/index.md")
+        sections.append(
+            f"## {namespace}\n\nOpen {index_link} on its own ({len(items)} {category}).\n\n"
+            + "\n".join(_declaration_links(items, paths=paths))
+        )
+    body = "\n\n".join([*sections, f"## Canonical source\n\n{source_url}"])
     return _index_page(
         path=f"telegram/{category}/index.md",
         title=title,
@@ -2399,6 +2413,27 @@ def _result_family_index_pages(
         )
         for family, items in sorted(grouped.items())
     ]
+    # A real namespace with this name already gets a landing page
+    if not any(_namespace(item.name) == "results" for item in declarations):
+        links = [
+            f"- {_page_link(family, result_family_paths[family])} ({len(items)})"
+            for family, items in sorted(grouped.items(), key=lambda pair: pair[0].casefold())
+        ]
+        pages.append(
+            _index_page(
+                path="telegram/types/results/index.md",
+                title="Telegram result types",
+                qualified_name="telegram.types.results",
+                description="Find the constructors that produce each Telegram result type.",
+                body="## Result types\n\nEach count is the number of constructors that can produce this type.\n\n"
+                + "\n".join(links),
+                namespace="results",
+                layer=layer,
+                canonical_source=canonical_source,
+                source_path="tools/schema/schema.json",
+                source_url=f"{repository_base}/blob/master/tools/schema/schema.json",
+            )
+        )
     return tuple(sorted(pages, key=lambda page: page.path))
 
 
@@ -2661,7 +2696,8 @@ def _page_link(title: str, path: str) -> str:
         Markdown link targeting the corresponding Starlight reference route.
     """
     route_path = path.removesuffix("index.md").removesuffix(".md").rstrip("/")
-    return f"[`{title}`](/reference/{route_path}/)"
+    suffix = "()" if path.startswith("telegram/functions/") and not path.endswith("/index.md") else ""
+    return f"[`{title}{suffix}`](/reference/{route_path}/)"
 
 
 __all__ = [

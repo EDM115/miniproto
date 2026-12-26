@@ -1,6 +1,6 @@
 ---
 title: "account.registerPasskey"
-description: "Telegram function account.registerPasskey returning Passkey."
+description: "Telegram function account.registerPasskey() returning Passkey."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.registerPasskey"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x55b41fd6"
 ---
@@ -63,7 +63,7 @@ Known selected constructors: [`passkey`](/reference/telegram/types/base/passkey/
 
 ## Related methods
 
-[`auth.finishPasskeyLogin`](/reference/telegram/functions/auth/finish-passkey-login/)
+[`auth.finishPasskeyLogin()`](/reference/telegram/functions/auth/finish-passkey-login/)
 
 ## Availability evidence
 

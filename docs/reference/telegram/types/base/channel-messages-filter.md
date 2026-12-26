@@ -9,7 +9,7 @@ qualified_name: "channelMessagesFilter"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xcd77d957"
 ---
@@ -54,6 +54,6 @@ Public access: `miniproto.raw.types.ChannelMessagesFilter`.
 
 - Result family: [`ChannelMessagesFilter`](/reference/telegram/types/results/channel-messages-filter/)
 - Related constructors: [`channelMessagesFilterEmpty`](/reference/telegram/types/base/channel-messages-filter-empty/)
-- Accepted by: [`updates.getChannelDifference`](/reference/telegram/functions/updates/get-channel-difference/)
+- Accepted by: [`updates.getChannelDifference()`](/reference/telegram/functions/updates/get-channel-difference/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,10 +9,10 @@ qualified_name: "telegram.functions.fragment"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "fragment"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
 ## Declarations
 
-- [`fragment.getCollectibleInfo`](/reference/telegram/functions/fragment/get-collectible-info/): `fragment.CollectibleInfo`
+- [`fragment.getCollectibleInfo()`](/reference/telegram/functions/fragment/get-collectible-info/): `fragment.CollectibleInfo`

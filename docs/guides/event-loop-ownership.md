@@ -37,7 +37,7 @@ with asyncio.Runner(loop_factory=event_loop.new_event_loop) as runner:
 
 `new_event_loop()` registers the new loop as current for the calling thread. The caller owns its lifecycle when using it directly; `asyncio.Runner` closes the loop it receives from its factory.
 
-On Python 3.14 or newer, a debug runner uses asyncio's standard loop for backend versions known to mishandle async-generator finalization. Current supported winloop releases are newer than the affected range. Other versions use the selected optimized loop.
+In debug mode, `event_loop.run()` uses the standard asyncio loop for uvloop up to 0.24.0 and winloop up to 0.8.0. This avoids an [async-generator finalization crash](https://github.com/MagicStack/uvloop/issues/715) observed with Python 3.14. The same safeguard applies when `PYTHONASYNCIODEBUG` enables debug mode. Non-debug runs still use the optimized loop.
 
 ## Avoid the legacy installer
 

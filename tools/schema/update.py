@@ -23,6 +23,7 @@ from itertools import islice
 from pathlib import Path
 from typing import Any
 
+from tools.schema import GENERATED_FILE_MANIFEST, GENERATOR_VERSION
 from tools.schema.parser import (
     TLEntry,
     TLParameter,
@@ -40,11 +41,16 @@ _ERRORS_JSON_URL = "https://core.telegram.org/api/errors.json"
 _ERRORS_DOC_URL = "https://core.telegram.org/api/errors"
 _LAYERS_URL = "https://core.telegram.org/api/layers"
 _TDESKTOP_SCHEMA_URL = "https://raw.githubusercontent.com/telegramdesktop/tdesktop/refs/heads/dev/Telegram/SourceFiles/mtproto/scheme/api.tl"
-_TDLIB_SCHEMA_URL = "https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl"
+_TDLIB_COMMITS_URL = (
+    "https://api.github.com/repos/tdlib/td/commits?sha=master&path=td/generate/scheme/telegram_api.tl&per_page=1"
+)
+_TDLIB_SOURCE = re.compile(
+    r"https://raw\.githubusercontent\.com/tdlib/td/[0-9a-f]{40}/td/(?:generate/scheme/telegram_api\.tl|telegram/Version\.h)"
+)
 _USER_AGENT = "Mozilla/5.0 miniproto-schema-updater"
 _PAGE_GENERATION_TIMING_RE = re.compile(rb"\r?\n?<!-- page generated in \d+(?:\.\d+)?ms -->\s*\Z")
 _ALLOWED_FETCH_URLS = frozenset(
-    {_SCHEMA_JSON_URL, _SCHEMA_DOC_URL, _ERRORS_JSON_URL, _LAYERS_URL, _TDESKTOP_SCHEMA_URL, _TDLIB_SCHEMA_URL}
+    {_SCHEMA_JSON_URL, _SCHEMA_DOC_URL, _ERRORS_JSON_URL, _LAYERS_URL, _TDESKTOP_SCHEMA_URL, _TDLIB_COMMITS_URL}
 )
 
 
@@ -63,7 +69,8 @@ class UpstreamSchemaSnapshot:
         core_schema_tl_source_kind: Provenance tag distinguishing ``"html_extracted"`` core TL text from ``"json_derived"`` fallback text.
         rpc_errors: Decoded core.telegram.org RPC-error database mapping.
         rpc_errors_text: Original UTF-8 RPC-error JSON text retained for deterministic pinning.
-        schema_layer: Telegram layer number extracted from Telegram Desktop's strict end-of-file layer marker.
+        schema_layer: Telegram layer from TDLib's Version.h at the exact revision of the structural schema.
+        desktop_layer: Independently observed Telegram Desktop layer used to interpret the structural comparison.
         changelog_latest_layer: Highest Telegram layer number found in the changelog HTML or ``None`` when no marker is found.
         fetch_date: ISO 8601 calendar-date string recorded as snapshot provenance.
         source_diff: Structural comparison mapping between canonical TDLib declarations and Telegram Desktop/core supporting schemas.
@@ -81,6 +88,7 @@ class UpstreamSchemaSnapshot:
     rpc_errors: Mapping[str, Any]
     rpc_errors_text: str
     schema_layer: int
+    desktop_layer: int
     changelog_latest_layer: int | None
     fetch_date: str
     source_diff: Mapping[str, Any]
@@ -175,8 +183,23 @@ def build_upstream_snapshot(
         OSError: Every bounded network transport fails to retrieve a required allowlisted source.
     """
     fetch = _fetch_url if fetch_url is None else fetch_url
-    payloads = {url: fetch(url) for url in _ALLOWED_FETCH_URLS}
-    tdlib_tl_text = _decode_utf8(payloads[_TDLIB_SCHEMA_URL], source=_TDLIB_SCHEMA_URL)
+    # Resolve both canonical inputs at one immutable revision even if master moves between requests
+    commits = json.loads(fetch(_TDLIB_COMMITS_URL))
+    if not isinstance(commits, list) or len(commits) != 1 or not isinstance(commits[0], dict):
+        raise ValueError("expected one TDLib schema revision")
+    revision = commits[0].get("sha")
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("invalid TDLib schema revision")
+    tdlib_base = f"https://raw.githubusercontent.com/tdlib/td/{revision}/td"
+    schema_url = f"{tdlib_base}/generate/scheme/telegram_api.tl"
+    version_url = f"{tdlib_base}/telegram/Version.h"
+    payloads = {url: fetch(url) for url in (_ALLOWED_FETCH_URLS - {_TDLIB_COMMITS_URL}) | {schema_url, version_url}}
+    tdlib_tl_text = _decode_utf8(payloads[schema_url], source=schema_url)
+    version = _decode_utf8(payloads[version_url], source=version_url)
+    layers = re.findall(r"(?m)^constexpr int32 MTPROTO_LAYER = ([1-9][0-9]*);\r?$", version)
+    if len(layers) != 1:
+        raise RuntimeError("TDLib Version.h must define exactly one positive MTPROTO_LAYER")
+    schema_layer = int(layers[0])
     tdesktop_tl_text = _decode_utf8(payloads[_TDESKTOP_SCHEMA_URL], source=_TDESKTOP_SCHEMA_URL)
     core_schema_json_text = _decode_utf8(payloads[_SCHEMA_JSON_URL], source=_SCHEMA_JSON_URL)
     rpc_errors_text = _decode_utf8(payloads[_ERRORS_JSON_URL], source=_ERRORS_JSON_URL)
@@ -184,19 +207,22 @@ def build_upstream_snapshot(
     layers_html = _decode_utf8(payloads[_LAYERS_URL], source=_LAYERS_URL)
     core_schema_json = _load_json(payloads[_SCHEMA_JSON_URL], source=_SCHEMA_JSON_URL)
     rpc_errors = _load_json(payloads[_ERRORS_JSON_URL], source=_ERRORS_JSON_URL)
-    schema_layer = _extract_tdesktop_layer(tdesktop_tl_text)
+    desktop_layer = _extract_tdesktop_layer(tdesktop_tl_text)
     tdlib_schema = parse_schema(tdlib_tl_text)
     tdesktop_schema = parse_schema(tdesktop_tl_text)
     core_schema = parse_schema_json(core_schema_json)
     source_diff = _schema_source_diff(tdlib_schema, tdesktop_schema, core_schema)
     changed_overlap = source_diff["tdlib_vs_tdesktop"]["changed"]
-    if changed_overlap:
+    if changed_overlap and schema_layer == desktop_layer:
         names = ", ".join(item["name"] for item in changed_overlap[:10])
         raise RuntimeError(f"TDLib and Telegram Desktop disagree on overlapping declarations: {names}")
     schema_json = _normalized_schema_json(tdlib_schema, tdesktop_schema, core_schema_json)
     core_schema_tl_text, core_schema_tl_source_kind = _schema_tl_from_html_or_json(schema_html, core_schema_json)
     source_metadata = _source_metadata(
         payloads=payloads,
+        schema_url=schema_url,
+        version_url=version_url,
+        revision=revision,
         tdlib_schema=tdlib_schema,
         tdesktop_schema=tdesktop_schema,
         core_schema=core_schema,
@@ -215,6 +241,7 @@ def build_upstream_snapshot(
         rpc_errors=rpc_errors,
         rpc_errors_text=rpc_errors_text,
         schema_layer=schema_layer,
+        desktop_layer=desktop_layer,
         changelog_latest_layer=_extract_changelog_latest_layer(layers_html),
         fetch_date=fetch_date or date.today().isoformat(),
         source_diff=source_diff,
@@ -245,12 +272,13 @@ def render_pinned_files(snapshot: UpstreamSchemaSnapshot, *, root: Path) -> dict
         "schema_layer": snapshot.schema_layer,
         "changelog_latest_layer": snapshot.changelog_latest_layer,
         "canonical_source": "tdlib",
-        "source_url": _TDLIB_SCHEMA_URL,
-        "schema_source_url": _TDLIB_SCHEMA_URL,
-        "structural_source_url": _TDLIB_SCHEMA_URL,
-        "layer_source_url": _TDESKTOP_SCHEMA_URL,
+        "source_url": snapshot.source_metadata["tdlib"]["url"],
+        "schema_source_url": snapshot.source_metadata["tdlib"]["url"],
+        "structural_source_url": snapshot.source_metadata["tdlib"]["url"],
+        "layer_source_url": snapshot.source_metadata["tdlib_version"]["url"],
+        "tdesktop_layer": snapshot.desktop_layer,
         "schema_doc_url": _SCHEMA_DOC_URL,
-        "source_note": f"Canonical structure is the pinned TDLib telegram_api.tl; Layer {snapshot.schema_layer} comes only from the matching Telegram Desktop end-of-file marker; core.telegram.org inputs enrich documentation and RPC error metadata without overriding structure.",
+        "source_note": f"TDLib telegram_api.tl and Version.h at the same revision define layer {snapshot.schema_layer}. Telegram Desktop layer {snapshot.desktop_layer} and core.telegram.org provide comparisons and documentation.",
         "documentation_merge_precedence": ["tdlib", "tdesktop", "core_json"],
         "source_comparison_summary": _source_comparison_summary(snapshot.source_diff),
         "fetch_date": snapshot.fetch_date,
@@ -260,7 +288,7 @@ def render_pinned_files(snapshot: UpstreamSchemaSnapshot, *, root: Path) -> dict
         "schema_tl_sha256": _sha256_text(schema_tl_text),
         "schema_tl_source_kind": snapshot.schema_tl_source_kind,
         "schema_format": "json",
-        "generator_version": "5",
+        "generator_version": GENERATOR_VERSION,
         "constructor_count": len(snapshot.schema_json.get("constructors", ())),
         "function_count": len(snapshot.schema_json.get("methods", ())),
         "rpc_error_source_url": _ERRORS_DOC_URL,
@@ -270,20 +298,7 @@ def render_pinned_files(snapshot: UpstreamSchemaSnapshot, *, root: Path) -> dict
         "rpc_error_count": _rpc_error_count(snapshot.rpc_errors),
         "changelog_source_url": _LAYERS_URL,
         "sources": snapshot.source_metadata,
-        "generated_file_manifest": [
-            "src/miniproto/raw/base.py",
-            "src/miniproto/raw/types.py",
-            "src/miniproto/raw/types.pyi",
-            "src/miniproto/raw/functions.py",
-            "src/miniproto/raw/functions.pyi",
-            "src/miniproto/raw/_registry.py",
-            "src/miniproto/raw/_types_shards/*.py",
-            "src/miniproto/raw/_function_shards/*.py",
-            "src/miniproto/raw/errors.py",
-            "tools/schema/telegram-bindings.json",
-            "src/miniproto/tl/fast_metadata.py",
-            "rust/miniproto/src/generated_tl.rs",
-        ],
+        "generated_file_manifest": list(GENERATED_FILE_MANIFEST),
     }
     return {
         root / "tools/schema/schema.json": schema_json_text,
@@ -329,6 +344,7 @@ def render_upstream_report(
             "canonical_source": "tdlib",
             "fetch_date": snapshot.fetch_date,
             "schema_layer": snapshot.schema_layer,
+            "tdesktop_layer": snapshot.desktop_layer,
             "changelog_latest_layer": snapshot.changelog_latest_layer,
             "status": "inputs_changed"
             if stale_schema_inputs
@@ -379,7 +395,7 @@ def render_upstream_summary(
         f"**{status}**",
         "",
         f"- Pinned layer: **{pinned_layer}**",
-        f"- Validated upstream layer (TDLib / Telegram Desktop): **{snapshot.schema_layer}**",
+        f"- TDLib layer **{snapshot.schema_layer}**, Telegram Desktop layer **{snapshot.desktop_layer}**",
         f"- Core RPC error layer: **{snapshot.rpc_errors.get('layer', 'unknown')}**",
     ]
     for paths, heading in ((stale_schema, "Schema input differences"), (provenance_only, "Provenance differences")):
@@ -489,7 +505,7 @@ def _fetch_url(url: str) -> bytes:
         ConnectionError: Python and curl transports cannot retrieve the source and the last Python failure is a connection error.
         RuntimeError: No transport produced a payload and no more specific failure was retained.
     """
-    if url not in _ALLOWED_FETCH_URLS:
+    if url not in _ALLOWED_FETCH_URLS and not _TDLIB_SOURCE.fullmatch(url):
         raise ValueError(f"refusing to fetch non-allowlisted schema URL: {url}")
     delay = 0.5
     last_error: Exception | None = None
@@ -879,6 +895,9 @@ def _structural_signature(entry: TLEntry) -> tuple[Any, ...]:
 def _source_metadata(
     *,
     payloads: Mapping[str, bytes],
+    schema_url: str,
+    version_url: str,
+    revision: str,
     tdlib_schema: TLSchema,
     tdesktop_schema: TLSchema,
     core_schema: TLSchema,
@@ -888,7 +907,10 @@ def _source_metadata(
     """Build reproducible per-source provenance, normalization and declaration counts.
 
     Args:
-        payloads: Raw bytes keyed by fixed upstream URL.
+        payloads: Raw bytes keyed by upstream URL.
+        schema_url: Immutable TDLib schema URL.
+        version_url: Immutable TDLib version header URL.
+        revision: Commit shared by both TDLib inputs.
         tdlib_schema: Parsed canonical TDLib structure.
         tdesktop_schema: Parsed Telegram Desktop supporting schema.
         core_schema: Parsed core Telegram supporting schema.
@@ -920,8 +942,9 @@ def _source_metadata(
         return result
 
     return {
-        "tdlib": record(_TDLIB_SCHEMA_URL, role="canonical_structure", schema=tdlib_schema),
-        "tdesktop": record(_TDESKTOP_SCHEMA_URL, role="layer_and_documentation", schema=tdesktop_schema),
+        "tdlib": {**record(schema_url, role="canonical_structure", schema=tdlib_schema), "revision": revision},
+        "tdlib_version": {**record(version_url, role="canonical_layer"), "revision": revision},
+        "tdesktop": record(_TDESKTOP_SCHEMA_URL, role="comparison_and_documentation", schema=tdesktop_schema),
         "core_json": record(_SCHEMA_JSON_URL, role="documentation_and_drift", schema=core_schema),
         "core_schema_page": {
             **record(_SCHEMA_DOC_URL, role="documentation_and_tl_mirror"),

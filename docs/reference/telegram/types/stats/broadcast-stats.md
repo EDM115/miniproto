@@ -9,7 +9,7 @@ qualified_name: "stats.broadcastStats"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stats"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x396ca5fc"
 ---
@@ -66,6 +66,6 @@ Public access: `miniproto.raw.types.StatsBroadcastStats`.
 ## Relationships
 
 - Result family: [`stats.BroadcastStats`](/reference/telegram/types/results/stats-broadcast-stats/)
-- Returned by: [`stats.getBroadcastStats`](/reference/telegram/functions/stats/get-broadcast-stats/)
+- Returned by: [`stats.getBroadcastStats()`](/reference/telegram/functions/stats/get-broadcast-stats/)
 
 [Schema sources](/reference/telegram/#provenance)

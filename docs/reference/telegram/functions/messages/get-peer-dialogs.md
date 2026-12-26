@@ -1,6 +1,6 @@
 ---
 title: "messages.getPeerDialogs"
-description: "Telegram function messages.getPeerDialogs returning messages.PeerDialogs."
+description: "Telegram function messages.getPeerDialogs() returning messages.PeerDialogs."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getPeerDialogs"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe470bcfd"
 ---
@@ -68,7 +68,7 @@ Known selected constructors: [`messages.peerDialogs`](/reference/telegram/types/
 
 ## Related methods
 
-[`messages.getPinnedDialogs`](/reference/telegram/functions/messages/get-pinned-dialogs/), [`messages.markDialogUnread`](/reference/telegram/functions/messages/mark-dialog-unread/), [`messages.reorderPinnedDialogs`](/reference/telegram/functions/messages/reorder-pinned-dialogs/), [`messages.reorderPinnedSavedDialogs`](/reference/telegram/functions/messages/reorder-pinned-saved-dialogs/), [`messages.toggleDialogPin`](/reference/telegram/functions/messages/toggle-dialog-pin/), [`messages.toggleSavedDialogPin`](/reference/telegram/functions/messages/toggle-saved-dialog-pin/)
+[`messages.getPinnedDialogs()`](/reference/telegram/functions/messages/get-pinned-dialogs/), [`messages.markDialogUnread()`](/reference/telegram/functions/messages/mark-dialog-unread/), [`messages.reorderPinnedDialogs()`](/reference/telegram/functions/messages/reorder-pinned-dialogs/), [`messages.reorderPinnedSavedDialogs()`](/reference/telegram/functions/messages/reorder-pinned-saved-dialogs/), [`messages.toggleDialogPin()`](/reference/telegram/functions/messages/toggle-dialog-pin/), [`messages.toggleSavedDialogPin()`](/reference/telegram/functions/messages/toggle-saved-dialog-pin/)
 
 ## Availability evidence
 

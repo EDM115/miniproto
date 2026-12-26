@@ -1,6 +1,6 @@
 ---
 title: "help.getPassportConfig"
-description: "Telegram function help.getPassportConfig returning help.PassportConfig."
+description: "Telegram function help.getPassportConfig() returning help.PassportConfig."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "help.getPassportConfig"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc661ad08"
 ---

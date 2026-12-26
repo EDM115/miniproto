@@ -7,7 +7,7 @@ language: "python"
 kind: "attribute"
 qualified_name: "miniproto.config.UpdateQueueOverflowPolicy"
 source_path: "src/miniproto/config.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/config.py#L13"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/config.py#L17"
 aliases: ["miniproto.UpdateQueueOverflowPolicy","miniproto.updates.UpdateQueueOverflowPolicy"]
 module: "miniproto.config"
 ---

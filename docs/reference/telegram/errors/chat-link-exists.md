@@ -9,7 +9,7 @@ qualified_name: "400:CHAT_LINK_EXISTS"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The chat is public, you can't hide the history to new users.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`channels.togglePreHistoryHidden`](/reference/telegram/functions/channels/toggle-pre-history-hidden/)
+- mapped methods: [`channels.togglePreHistoryHidden()`](/reference/telegram/functions/channels/toggle-pre-history-hidden/)
 
 ## Python error class
 

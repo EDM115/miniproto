@@ -9,7 +9,7 @@ qualified_name: "businessBotRights"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa0624cf7"
 ---
@@ -78,6 +78,6 @@ Public access: `miniproto.raw.types.BusinessBotRights`.
 ## Relationships
 
 - Result family: [`BusinessBotRights`](/reference/telegram/types/results/business-bot-rights/)
-- Accepted by: [`account.updateConnectedBot`](/reference/telegram/functions/account/update-connected-bot/), [`botBusinessConnection`](/reference/telegram/types/base/bot-business-connection/), [`connectedBot`](/reference/telegram/types/base/connected-bot/)
+- Accepted by: [`account.updateConnectedBot()`](/reference/telegram/functions/account/update-connected-bot/), [`botBusinessConnection`](/reference/telegram/types/base/bot-business-connection/), [`connectedBot`](/reference/telegram/types/base/connected-bot/)
 
 [Schema sources](/reference/telegram/#provenance)

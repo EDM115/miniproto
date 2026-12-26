@@ -9,7 +9,7 @@ qualified_name: "messages.votesList"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4899484e"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.MessagesVotesList`.
 ## Relationships
 
 - Result family: [`messages.VotesList`](/reference/telegram/types/results/messages-votes-list/)
-- Returned by: [`messages.getPollVotes`](/reference/telegram/functions/messages/get-poll-votes/)
+- Returned by: [`messages.getPollVotes()`](/reference/telegram/functions/messages/get-poll-votes/)
 
 [Schema sources](/reference/telegram/#provenance)

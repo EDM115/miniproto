@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.transport.Transport.close"
 source_path: "src/miniproto/connection/transport.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L98"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L146"
 aliases: ["miniproto.connection.Transport.close"]
 module: "miniproto.connection.transport"
 ---
 
-## `miniproto.connection.transport.Transport.close`
+## `miniproto.connection.transport.Transport.close()`
 
 ```python
 close() -> None

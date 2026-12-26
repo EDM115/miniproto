@@ -1,6 +1,6 @@
 ---
 title: "account.getDefaultGroupPhotoEmojis"
-description: "Telegram function account.getDefaultGroupPhotoEmojis returning EmojiList."
+description: "Telegram function account.getDefaultGroupPhotoEmojis() returning EmojiList."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getDefaultGroupPhotoEmojis"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x915860ae"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`emojiList`](/reference/telegram/types/base/emoji-
 
 ## Related methods
 
-[`account.getChannelRestrictedStatusEmojis`](/reference/telegram/functions/account/get-channel-restricted-status-emojis/), [`account.getDefaultBackgroundEmojis`](/reference/telegram/functions/account/get-default-background-emojis/), [`account.getDefaultProfilePhotoEmojis`](/reference/telegram/functions/account/get-default-profile-photo-emojis/), [`messages.searchCustomEmoji`](/reference/telegram/functions/messages/search-custom-emoji/)
+[`account.getChannelRestrictedStatusEmojis()`](/reference/telegram/functions/account/get-channel-restricted-status-emojis/), [`account.getDefaultBackgroundEmojis()`](/reference/telegram/functions/account/get-default-background-emojis/), [`account.getDefaultProfilePhotoEmojis()`](/reference/telegram/functions/account/get-default-profile-photo-emojis/), [`messages.searchCustomEmoji()`](/reference/telegram/functions/messages/search-custom-emoji/)
 
 ## Availability evidence
 

@@ -4,6 +4,9 @@ import * as path from "node:path";
 type MarkdownNode = {
   type: string;
   url?: string;
+  lang?: string | null;
+  value?: string;
+  data?: object;
   children?: MarkdownNode[];
 };
 
@@ -31,6 +34,7 @@ export default function remarkLocalMarkdownLinks({
   base = "/",
 }: RemarkLocalMarkdownLinksOptions): (tree: MarkdownNode, file: MarkdownFile) => void {
   const root = path.resolve(docsRoot);
+  const checklist = path.resolve(root, "../examples/checklist_bot.py");
   const routeCache = new Map<string, string>();
 
   return (tree, file) => {
@@ -39,8 +43,50 @@ export default function remarkLocalMarkdownLinks({
     }
     const source = path.resolve(file.path);
     const sourceRoute = routeFor(source);
+    if (sourceRoute.startsWith("/blog/") && tree.children) {
+      // A hard line break in a long-form article separates paragraphs on the website
+      tree.children = tree.children.flatMap((node) => {
+        if (node.type !== "paragraph" || !node.children?.some((child) => child.type === "break")) {
+          return [node];
+        }
+        const paragraphs: MarkdownNode[] = [];
+        let children: MarkdownNode[] = [];
+        for (const child of node.children) {
+          if (child.type === "break") {
+            paragraphs.push({ type: "paragraph", children });
+            children = [];
+          } else {
+            children.push(child);
+          }
+        }
+        if (children.length) {
+          paragraphs.push({ type: "paragraph", children });
+        }
+        return paragraphs;
+      });
+    }
     visit(tree, (node) => {
+      if (node.type === "table") {
+        labelColumns(node, sourceRoute.startsWith("/blog/"));
+      }
+      if (node.type === "html" && node.value?.trim() === "<!-- include checklist_bot.py -->") {
+        node.type = "code";
+        node.lang = "python";
+        node.value = fs.readFileSync(checklist, "utf8").trimEnd();
+        return;
+      }
       if ((node.type !== "link" && node.type !== "definition") || typeof node.url !== "string") {
+        return;
+      }
+      const examplePath = path.resolve(path.dirname(source), node.url);
+      if (node.url.endsWith(".py") && path.dirname(examplePath) === path.dirname(checklist)) {
+        const name = path.basename(examplePath);
+        node.url = applyBase("/examples/" + name, base);
+        const data: { hProperties?: Record<string, unknown> } | undefined = node.data;
+        node.data = {
+          ...data,
+          hProperties: { ...data?.hProperties, download: name },
+        };
         return;
       }
       const parsed = localMarkdownTarget(node.url);
@@ -80,6 +126,56 @@ export default function remarkLocalMarkdownLinks({
     const route = slug ?? inferredRoute(relative);
     routeCache.set(filePath, route);
     return route;
+  }
+}
+
+/** Preserve column context when a phone displays each row as a vertical list */
+function labelColumns(table: MarkdownNode, article: boolean): void {
+  const [header, ...rows] = table.children ?? [];
+  const toText = (node: MarkdownNode): string =>
+    node.value ?? node.children?.map(toText).join("") ?? "";
+  const labels = header?.children?.map(toText) ?? [];
+  if (!labels.length || labels.some((label) => !label.trim())) {
+    return;
+  }
+  const attach = (node: MarkdownNode, props: Record<string, string>) => {
+    const data: { hProperties?: Record<string, unknown> } | undefined = node.data;
+    node.data = { ...data, hProperties: { ...data?.hProperties, ...props } };
+  };
+  attach(table, { role: "table", "data-stacked": "" });
+  attach(header, { role: "row" });
+  for (const cell of header.children ?? []) {
+    attach(cell, { role: "columnheader", scope: "col" });
+  }
+  // Article tables use the same zero-based scale for every measurement with the same unit
+  const measures: { cell: MarkdownNode; value: number; unit: string }[] = [];
+  for (const row of rows) {
+    attach(row, { role: "row" });
+    row.children?.forEach((cell, i) => {
+      if (labels[i]) {
+        attach(cell, { role: "cell", "data-label": labels[i] });
+      }
+      if (!article || i === 0) {
+        return;
+      }
+      const match = /^([\d,]+(?:\.\d+)?)\s*(ms|s|µs|ns|MiB|MiB\/s|%)?$/u.exec(toText(cell).trim());
+      const unit = match?.[2] ?? (labels[i]?.endsWith(" MiB/s") ? "MiB/s" : "");
+      if (match && unit) {
+        measures.push({ cell, value: Number(match[1].replaceAll(",", "")), unit });
+      }
+    });
+  }
+  for (const samples of Map.groupBy(measures, (item) => item.unit).values()) {
+    const max = Math.max(...samples.map((item) => item.value));
+    if (samples.length < 2 || !Number.isFinite(max) || max <= 0) {
+      continue;
+    }
+    for (const { cell, value } of samples) {
+      attach(cell, {
+        "data-measure": "",
+        style: "--mp-fill:" + ((100 * value) / max).toFixed(2) + "%",
+      });
+    }
   }
 }
 

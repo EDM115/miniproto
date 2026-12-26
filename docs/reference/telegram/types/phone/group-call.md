@@ -9,7 +9,7 @@ qualified_name: "phone.groupCall"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9e727aad"
 ---
@@ -49,6 +49,6 @@ Public access: `miniproto.raw.types.PhoneGroupCall`.
 ## Relationships
 
 - Result family: [`phone.GroupCall`](/reference/telegram/types/results/phone-group-call/)
-- Returned by: [`phone.getGroupCall`](/reference/telegram/functions/phone/get-group-call/)
+- Returned by: [`phone.getGroupCall()`](/reference/telegram/functions/phone/get-group-call/)
 
 [Schema sources](/reference/telegram/#provenance)

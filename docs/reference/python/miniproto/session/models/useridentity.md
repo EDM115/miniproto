@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.session.models.UserIdentity"
 source_path: "src/miniproto/session/models.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/models.py#L113"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/models.py#L115"
 aliases: ["miniproto.UserIdentity","miniproto.session.UserIdentity"]
 module: "miniproto.session.models"
 ---
@@ -15,7 +15,7 @@ module: "miniproto.session.models"
 ## `miniproto.session.models.UserIdentity`
 
 ```python
-UserIdentity(id: int, access_hash: int | None = None, is_bot: bool = False, username: str | None = None, phone: str | None = None, first_name: str | None = None, last_name: str | None = None) -> None
+UserIdentity(id: int, access_hash: int | None = None, is_bot: bool = False, username: str | None = None, phone: str | None = None, first_name: str | None = None, last_name: str | None = None, is_premium: bool = False) -> None
 ```
 
 Durable Telegram user identity with optional private contact metadata.
@@ -32,6 +32,7 @@ when Telegram did not provide one.
 - **phone** (<code>str | None</code>) – Optional private phone number, hidden from `repr`.
 - **first_name** (<code>str | None</code>) – Optional profile first name.
 - **last_name** (<code>str | None</code>) – Optional profile last name.
+- **is_premium** (<code>bool</code>) – Whether Telegram reported an active Premium subscription.
 
 **Raises:**
 

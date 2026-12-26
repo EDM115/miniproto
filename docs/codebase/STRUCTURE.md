@@ -14,6 +14,7 @@ generated: false
 | `tools/schema/`      | Pinned Telegram inputs, updater, parser, generator, binding manifest and generated-fast-path selection | `tools/schema/README.md`                                         |
 | `tools/docs/`        | Static Python/Telegram/Rust reference extraction, audits, manifest handling and site orchestration     | `tools/docs/__main__.py`                                         |
 | `tools/bench/`       | Offline, live, matrix, compatibility and reporting benchmarks                                          | `pyproject.toml`, `docs/project/development.md`                   |
+| `examples/` | Downloadable checklist bot and offline walkthrough | `docs/tutorial/`, `tests/tooling/test_checklist_bot.py` |
 | `tests/`             | Offline unit/fake-server/workflow/docs tests plus gated `integration/` and `stress/` suites             | `pyproject.toml`, `tests/integration/README.md`                  |
 | `docs/`              | Canonical authored Markdown, internal `THOUGHTS.md` and committed generated reference pages            | `docs/reference-surface.toml`, `docs-site/src/content.config.ts` |
 | `docs-site/`         | Astro/Starlight presentation, Pagefind, assets, browser acceptance and ignored static output           | `docs-site/package.json`, `docs-site/astro.config.ts`            |

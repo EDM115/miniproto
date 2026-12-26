@@ -9,7 +9,7 @@ qualified_name: "langPackLanguage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xeeca5ce3"
 ---
@@ -65,6 +65,6 @@ Public access: `miniproto.raw.types.LangPackLanguage`.
 ## Relationships
 
 - Result family: [`LangPackLanguage`](/reference/telegram/types/results/lang-pack-language/)
-- Returned by: [`langpack.getLanguage`](/reference/telegram/functions/langpack/get-language/), [`langpack.getLanguages`](/reference/telegram/functions/langpack/get-languages/)
+- Returned by: [`langpack.getLanguage()`](/reference/telegram/functions/langpack/get-language/), [`langpack.getLanguages()`](/reference/telegram/functions/langpack/get-languages/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::tl::tl_fast_encode"
 source_path: "rust/miniproto/src/tl.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L137"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L151"
 aliases: ["miniproto._native.tl_fast_encode"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L137)
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L151)
 - Python exposure: `miniproto._native.tl_fast_encode` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -30,13 +30,13 @@ fn tl_fast_encode(constructor_id: u32, values: &_, boxed: bool) -> _
 - `values`: Python tuple whose exact arity and value types must match that descriptor.
 - `boxed`: Whether to serialize the constructor id before its fields.
 
-### `tl_fast_encode`
+### `tl_fast_encode()`
 
 ```rust
-fn tl_fast_encode(constructor_id: u32, values: &Bound<'_, pyo3::types::PyTuple>, boxed: bool) -> PyResult<Option<Vec<u8>>>
+fn tl_fast_encode<'py>(constructor_id: u32, values: &Bound<'py, pyo3::types::PyTuple>, boxed: bool) -> PyResult<Option<Bound<'py, pyo3::types::PyBytes>>>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:137-185`*
+*Defined in `rust/miniproto/src/tl.rs:151-217`*
 
 Attempts Python `tl_fast_encode` for a generated constructor.
 

@@ -9,12 +9,12 @@ qualified_name: "telegram.functions.updates"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "updates"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
 ## Declarations
 
-- [`updates.getChannelDifference`](/reference/telegram/functions/updates/get-channel-difference/): `updates.ChannelDifference`
-- [`updates.getDifference`](/reference/telegram/functions/updates/get-difference/): `updates.Difference`
-- [`updates.getState`](/reference/telegram/functions/updates/get-state/): `updates.State`
+- [`updates.getChannelDifference()`](/reference/telegram/functions/updates/get-channel-difference/): `updates.ChannelDifference`
+- [`updates.getDifference()`](/reference/telegram/functions/updates/get-difference/): `updates.Difference`
+- [`updates.getState()`](/reference/telegram/functions/updates/get-state/): `updates.State`

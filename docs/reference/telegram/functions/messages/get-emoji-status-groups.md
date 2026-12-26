@@ -1,6 +1,6 @@
 ---
 title: "messages.getEmojiStatusGroups"
-description: "Telegram function messages.getEmojiStatusGroups returning messages.EmojiGroups."
+description: "Telegram function messages.getEmojiStatusGroups() returning messages.EmojiGroups."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getEmojiStatusGroups"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2ecd56cd"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`messages.emojiGroups`](/reference/telegram/types/
 
 ## Related methods
 
-[`messages.getEmojiGroups`](/reference/telegram/functions/messages/get-emoji-groups/), [`messages.getEmojiProfilePhotoGroups`](/reference/telegram/functions/messages/get-emoji-profile-photo-groups/), [`messages.getEmojiStickerGroups`](/reference/telegram/functions/messages/get-emoji-sticker-groups/)
+[`messages.getEmojiGroups()`](/reference/telegram/functions/messages/get-emoji-groups/), [`messages.getEmojiProfilePhotoGroups()`](/reference/telegram/functions/messages/get-emoji-profile-photo-groups/), [`messages.getEmojiStickerGroups()`](/reference/telegram/functions/messages/get-emoji-sticker-groups/)
 
 ## Availability evidence
 

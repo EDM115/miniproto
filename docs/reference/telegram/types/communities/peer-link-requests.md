@@ -9,7 +9,7 @@ qualified_name: "communities.peerLinkRequests"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "communities"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2244afad"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.CommunitiesPeerLinkRequests`.
 ## Relationships
 
 - Result family: [`communities.PeerLinkRequests`](/reference/telegram/types/results/communities-peer-link-requests/)
-- Returned by: [`communities.getPeerLinkRequests`](/reference/telegram/functions/communities/get-peer-link-requests/)
+- Returned by: [`communities.getPeerLinkRequests()`](/reference/telegram/functions/communities/get-peer-link-requests/)
 
 [Schema sources](/reference/telegram/#provenance)

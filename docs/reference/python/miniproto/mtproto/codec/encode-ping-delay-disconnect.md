@@ -7,11 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.codec.encode_ping_delay_disconnect"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L830"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L1080"
+aliases: ["miniproto.mtproto.encode_ping_delay_disconnect"]
 module: "miniproto.mtproto.codec"
 ---
 
-## `miniproto.mtproto.codec.encode_ping_delay_disconnect`
+## `miniproto.mtproto.codec.encode_ping_delay_disconnect()`
 
 ```python
 encode_ping_delay_disconnect(ping_id: int, disconnect_delay: int) -> bytes

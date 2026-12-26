@@ -9,7 +9,7 @@ qualified_name: "messages.stickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x30a6ec7e"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesStickers`.
 
 - Result family: [`messages.Stickers`](/reference/telegram/types/results/messages-stickers/)
 - Related constructors: [`messages.stickersNotModified`](/reference/telegram/types/messages/stickers-not-modified/)
-- Returned by: [`messages.getStickers`](/reference/telegram/functions/messages/get-stickers/)
+- Returned by: [`messages.getStickers()`](/reference/telegram/functions/messages/get-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

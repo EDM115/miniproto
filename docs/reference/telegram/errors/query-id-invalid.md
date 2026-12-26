@@ -9,7 +9,7 @@ qualified_name: "400:QUERY_ID_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The query ID is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`bots.answerWebhookJSONQuery`](/reference/telegram/functions/bots/answer-webhook-jsonquery/), [`messages.sendWebViewResultMessage`](/reference/telegram/functions/messages/send-web-view-result-message/), [`messages.setBotCallbackAnswer`](/reference/telegram/functions/messages/set-bot-callback-answer/), [`messages.setBotShippingResults`](/reference/telegram/functions/messages/set-bot-shipping-results/), [`messages.setInlineBotResults`](/reference/telegram/functions/messages/set-inline-bot-results/)
+- mapped methods: [`bots.answerWebhookJSONQuery()`](/reference/telegram/functions/bots/answer-webhook-jsonquery/), [`messages.sendWebViewResultMessage()`](/reference/telegram/functions/messages/send-web-view-result-message/), [`messages.setBotCallbackAnswer()`](/reference/telegram/functions/messages/set-bot-callback-answer/), [`messages.setBotShippingResults()`](/reference/telegram/functions/messages/set-bot-shipping-results/), [`messages.setInlineBotResults()`](/reference/telegram/functions/messages/set-inline-bot-results/)
 
 ## Python error class
 

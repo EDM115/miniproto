@@ -9,7 +9,7 @@ qualified_name: "emojiStatusCollectible"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x7184603b"
 ---
@@ -62,6 +62,6 @@ Public access: `miniproto.raw.types.EmojiStatusCollectible`.
 
 - Result family: [`EmojiStatus`](/reference/telegram/types/results/emoji-status/)
 - Related constructors: [`emojiStatus`](/reference/telegram/types/base/emoji-status/), [`emojiStatusEmpty`](/reference/telegram/types/base/emoji-status-empty/), [`inputEmojiStatusCollectible`](/reference/telegram/types/base/input-emoji-status-collectible/)
-- Accepted by: [`account.updateEmojiStatus`](/reference/telegram/functions/account/update-emoji-status/), [`bots.updateUserEmojiStatus`](/reference/telegram/functions/bots/update-user-emoji-status/), [`channels.updateEmojiStatus`](/reference/telegram/functions/channels/update-emoji-status/), [`account.emojiStatuses`](/reference/telegram/types/account/emoji-statuses/), [`channel`](/reference/telegram/types/base/channel/), [`channelAdminLogEventActionChangeEmojiStatus`](/reference/telegram/types/base/channel-admin-log-event-action-change-emoji-status/), [`updateUserEmojiStatus`](/reference/telegram/types/base/update-user-emoji-status/), [`user`](/reference/telegram/types/base/user/)
+- Accepted by: [`account.updateEmojiStatus()`](/reference/telegram/functions/account/update-emoji-status/), [`bots.updateUserEmojiStatus()`](/reference/telegram/functions/bots/update-user-emoji-status/), [`channels.updateEmojiStatus()`](/reference/telegram/functions/channels/update-emoji-status/), [`account.emojiStatuses`](/reference/telegram/types/account/emoji-statuses/), [`channel`](/reference/telegram/types/base/channel/), [`channelAdminLogEventActionChangeEmojiStatus`](/reference/telegram/types/base/channel-admin-log-event-action-change-emoji-status/), [`updateUserEmojiStatus`](/reference/telegram/types/base/update-user-emoji-status/), [`user`](/reference/telegram/types/base/user/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.dc.dc_options_from_env"
 source_path: "src/miniproto/auth/dc.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/dc.py#L41"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/dc.py#L44"
 aliases: ["miniproto.auth.dc_options_from_env"]
 module: "miniproto.auth.dc"
 ---
 
-## `miniproto.auth.dc.dc_options_from_env`
+## `miniproto.auth.dc.dc_options_from_env()`
 
 ```python
 dc_options_from_env(environ: Mapping[str, str] | None = None) -> tuple[DCOption, ...]

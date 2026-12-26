@@ -9,7 +9,7 @@ qualified_name: "messages.savedDialogs"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf83ae221"
 ---
@@ -49,6 +49,6 @@ Public access: `miniproto.raw.types.MessagesSavedDialogs`.
 
 - Result family: [`messages.SavedDialogs`](/reference/telegram/types/results/messages-saved-dialogs/)
 - Related constructors: [`messages.savedDialogsNotModified`](/reference/telegram/types/messages/saved-dialogs-not-modified/), [`messages.savedDialogsSlice`](/reference/telegram/types/messages/saved-dialogs-slice/)
-- Returned by: [`messages.getPinnedSavedDialogs`](/reference/telegram/functions/messages/get-pinned-saved-dialogs/), [`messages.getSavedDialogs`](/reference/telegram/functions/messages/get-saved-dialogs/), [`messages.getSavedDialogsByID`](/reference/telegram/functions/messages/get-saved-dialogs-by-id/)
+- Returned by: [`messages.getPinnedSavedDialogs()`](/reference/telegram/functions/messages/get-pinned-saved-dialogs/), [`messages.getSavedDialogs()`](/reference/telegram/functions/messages/get-saved-dialogs/), [`messages.getSavedDialogsByID()`](/reference/telegram/functions/messages/get-saved-dialogs-by-id/)
 
 [Schema sources](/reference/telegram/#provenance)

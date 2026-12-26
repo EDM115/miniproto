@@ -9,7 +9,7 @@ qualified_name: "400:RINGTONE_MIME_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The MIME type for the ringtone is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.uploadRingtone`](/reference/telegram/functions/account/upload-ringtone/)
+- mapped methods: [`account.uploadRingtone()`](/reference/telegram/functions/account/upload-ringtone/)
 
 ## Python error class
 

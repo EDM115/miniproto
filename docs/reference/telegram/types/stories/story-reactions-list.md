@@ -9,7 +9,7 @@ qualified_name: "stories.storyReactionsList"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stories"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xaa5f789c"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.StoriesStoryReactionsList`.
 ## Relationships
 
 - Result family: [`stories.StoryReactionsList`](/reference/telegram/types/results/stories-story-reactions-list/)
-- Returned by: [`stories.getStoryReactionsList`](/reference/telegram/functions/stories/get-story-reactions-list/)
+- Returned by: [`stories.getStoryReactionsList()`](/reference/telegram/functions/stories/get-story-reactions-list/)
 
 [Schema sources](/reference/telegram/#provenance)

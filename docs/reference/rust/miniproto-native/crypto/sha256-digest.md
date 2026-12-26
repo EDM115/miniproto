@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::crypto::sha256_digest"
 source_path: "rust/miniproto/src/crypto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L120"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L150"
 aliases: ["miniproto._native.sha256_digest"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L120)
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L150)
 - Python exposure: `miniproto._native.sha256_digest` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -29,13 +29,13 @@ fn sha256_digest(py: _, data: _) -> _
 - `py`: The acquired GIL token used to detach a large hash operation.
 - `data`: Bytes to hash.
 
-### `sha256_digest`
+### `sha256_digest()`
 
 ```rust
 fn sha256_digest(py: Python<'_>, data: std::borrow::Cow<'_, [u8]>) -> Vec<u8>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:120-122`*
+*Defined in `rust/miniproto/src/crypto.rs:150-152`*
 
 Computes Python `sha256_digest(data)` and returns the 32-byte SHA-256 digest.
 

@@ -9,7 +9,7 @@ qualified_name: "inputClientProxy"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x75588b3f"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.InputClientProxy`.
 ## Relationships
 
 - Result family: [`InputClientProxy`](/reference/telegram/types/results/input-client-proxy/)
-- Accepted by: [`initConnection`](/reference/telegram/functions/base/init-connection/)
+- Accepted by: [`initConnection()`](/reference/telegram/functions/base/init-connection/)
 
 [Schema sources](/reference/telegram/#provenance)

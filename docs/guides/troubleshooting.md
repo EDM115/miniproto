@@ -16,6 +16,12 @@ Start with the failed operation. Keep only redacted context such as the error ty
 | Update consumer waits during shutdown | The update iterator has no end-of-stream sentinel. | Cancel the application task consuming `iter_updates()`, then disconnect the client. |
 | Proxy connection/validation error | Proxy URL syntax or the proxy path itself failed. | Verify scheme, host, port, credentials and target reachability without logging the URL. Keep primary and media DC behavior separate while diagnosing. See [proxies and datacenters](./proxies-and-datacenters.md). |
 | `event_loop.run(...)` says a loop is already running | The host already owns an asyncio loop. | Await client work from that loop. Reserve `event_loop.run(...)` for a top-level synchronous entry point. |
+| A bot cannot resolve a numeric ID | A positive ID can name more than one peer kind. | Pass `message.peer` or a [typed private user](./peers.md) for an authorized conversation. |
+| A phone challenge needs email | Telegram selected setup or email delivery. | Use [begin_phone_login](../start/authentication.md#handle-the-challenge-one-step-at-a-time) and follow its current stage. |
+| A quick acknowledgement raises `ValueError` | Full TCP or HTTP does not support quick ACKs. | Omit both receipt arguments or choose [a compatible mode](./proxies-and-datacenters.md). |
+| A web transport cannot import its parser | The standard installation omits the optional web dependencies. | Install `miniproto[web]` into the same environment as the application. |
+| A file reference expires repeatedly | The source is missing, protected, edited or no longer accessible. | Reacquire the exact attachment through an authorized source. Check [renewal coverage](./media.md#renew-an-expired-reference). |
+| The scheduler rejects a part | The rounded wire range exceeds a configured byte budget. | Allow room for alignment, adapted part sizes and CDN verification. Check both the per-DC and shared caps. |
 | Native backend is unavailable | The compiled extension did not load or did not expose its baseline symbols. | Check `native_available()`, then use the fallback-aware diagnosis path in [native extension diagnosis](./native-extension.md). |
 | A live test or benchmark refuses to run | The required explicit environment gate or credentials are absent. | Keep it absent for normal local checks. Read [development notes](../project/development.md) and run credentialed workflows only in an isolated authorized environment. |
 

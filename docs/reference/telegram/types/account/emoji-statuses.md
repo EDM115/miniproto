@@ -9,7 +9,7 @@ qualified_name: "account.emojiStatuses"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x90c467d1"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.AccountEmojiStatuses`.
 
 - Result family: [`account.EmojiStatuses`](/reference/telegram/types/results/account-emoji-statuses/)
 - Related constructors: [`account.emojiStatusesNotModified`](/reference/telegram/types/account/emoji-statuses-not-modified/)
-- Returned by: [`account.getChannelDefaultEmojiStatuses`](/reference/telegram/functions/account/get-channel-default-emoji-statuses/), [`account.getCollectibleEmojiStatuses`](/reference/telegram/functions/account/get-collectible-emoji-statuses/), [`account.getDefaultEmojiStatuses`](/reference/telegram/functions/account/get-default-emoji-statuses/), [`account.getRecentEmojiStatuses`](/reference/telegram/functions/account/get-recent-emoji-statuses/)
+- Returned by: [`account.getChannelDefaultEmojiStatuses()`](/reference/telegram/functions/account/get-channel-default-emoji-statuses/), [`account.getCollectibleEmojiStatuses()`](/reference/telegram/functions/account/get-collectible-emoji-statuses/), [`account.getDefaultEmojiStatuses()`](/reference/telegram/functions/account/get-default-emoji-statuses/), [`account.getRecentEmojiStatuses()`](/reference/telegram/functions/account/get-recent-emoji-statuses/)
 
 [Schema sources](/reference/telegram/#provenance)

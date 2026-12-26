@@ -1,6 +1,6 @@
 ---
 title: "messages.getTopReactions"
-description: "Telegram function messages.getTopReactions returning messages.Reactions."
+description: "Telegram function messages.getTopReactions() returning messages.Reactions."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getTopReactions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xbb8125ba"
 ---
@@ -62,7 +62,7 @@ Known selected constructors: [`messages.reactions`](/reference/telegram/types/me
 
 ## Related methods
 
-[`messages.getDefaultTagReactions`](/reference/telegram/functions/messages/get-default-tag-reactions/), [`messages.getRecentReactions`](/reference/telegram/functions/messages/get-recent-reactions/)
+[`messages.getDefaultTagReactions()`](/reference/telegram/functions/messages/get-default-tag-reactions/), [`messages.getRecentReactions()`](/reference/telegram/functions/messages/get-recent-reactions/)
 
 ## Availability evidence
 

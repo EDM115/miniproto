@@ -15,7 +15,10 @@ module: "miniproto.client"
 
 High-level asynchronous MTProto client, including lifecycle, messaging, updates and media transfers.
 
-## Public objects
+## Types and constants
 
 - [`UpdateT`](./updatet/) — Public attribute `miniproto.client.UpdateT`.
+
+## Classes
+
 - [`Client`](./client/) — Async MTProto client for authorization, raw RPCs, messages, updates and media.

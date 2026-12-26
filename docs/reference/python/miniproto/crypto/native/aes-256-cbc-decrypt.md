@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.aes_256_cbc_decrypt"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L914"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L943"
 aliases: ["miniproto.crypto.aes_256_cbc_decrypt"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.aes_256_cbc_decrypt`
+## `miniproto.crypto.native.aes_256_cbc_decrypt()`
 
 ```python
 aes_256_cbc_decrypt(ciphertext: BytesLike, key: bytes, iv: bytes) -> bytes
@@ -35,4 +35,4 @@ Decrypt block-aligned AES-256-CBC bytes without unpadding.
 - <code>ValueError</code> – If key/IV lengths or block alignment are invalid.
 
 This operation does not authenticate ciphertext or validate a padding scheme;
-callers must supply the applicable integrity and decoding checks.
+callers must supply the applicable integrity and decoding checks. Rust handles decryption when available.

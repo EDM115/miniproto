@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.mtproto_encode_message"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L707"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L724"
 aliases: ["miniproto.crypto.mtproto_encode_message"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.mtproto_encode_message`
+## `miniproto.crypto.native.mtproto_encode_message()`
 
 ```python
 mtproto_encode_message(auth_key: bytes, server_salt: int, session_id: int, msg_id: int, seq_no: int, body: BytesLike, *, client_to_server: bool = True, padding: bytes | None = None) -> bytes

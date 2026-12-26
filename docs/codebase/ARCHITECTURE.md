@@ -40,7 +40,7 @@ Media requests use the same invocation/sender machinery through dedicated per-op
 | `Client`           | Public lifecycle and orchestration                                                  | Low-level cipher/TL implementation                             | `src/miniproto/client.py`                                                      |
 | Invocation         | Request wrappers, result type, safe retry/flood/migration policy                    | TCP reads/writes                                               | `src/miniproto/invoke.py`                                                      |
 | Sender/state       | Message sequencing, pending correlation, encrypted MTProto protocol lifecycle       | Session database transactions                                  | `src/miniproto/connection/sender.py`, `src/miniproto/mtproto/state.py`         |
-| Transport/framing  | Proxy connection, streams, wire-frame encoding and chunk pumping                    | RPC meaning                                                    | `src/miniproto/connection/transport.py`, `src/miniproto/connection/framing.py` |
+| Transport/framing | TCP, obfuscation, MTProxy and optional HTTP(S) or WS(S) connections, frame encoding and buffering | RPC meaning | `src/miniproto/connection/transport.py`, `framing.py`, `http.py`, `websocket.py` |
 | Session/storage    | Typed state, atomic per-domain encrypted persistence, portable formats              | Network authorization operations                               | `src/miniproto/session/`                                                       |
 | Updates/peers      | Gap recovery, cursor/deduplication, queues/handlers, indexed access-hash resolution | Application work queues or exactly-once side effects           | `src/miniproto/updates/`, `src/miniproto/peers.py`                             |
 | Media              | Upload/download/CDN/hash/scheduler/pool primitives                                  | Framework-level albums, thumbnailing or bound message methods | `src/miniproto/media/`, `docs/guides/media.md`                                        |
@@ -62,7 +62,7 @@ Media requests use the same invocation/sender machinery through dedicated per-op
 
 ## Initialization and background topology
 
-`Client.connect()` loads storage, establishes or reuses the primary sender, starts receive/update dispatch and keeps repeat calls serialized. The update manager owns a raw-drainer task and public queue when enabled. Media sender pools and auxiliary bot sessions are created lazily, prewarmed for a transfer and closed after idle/lifecycle boundaries. Disconnect stops update dispatch, media pools/schedulers, auxiliary clients, primary sender and storage; application-owned update iterator tasks still require cancellation because the public stream has no end sentinel.
+`Client.connect()` loads login and routing state, serializes repeated calls and starts update processing when enabled. Signed-in sessions can refresh expired route data, recover differences or initialize a missing cursor. Other senders open on demand. The client owns the update drainer, origin and media key lifecycle, bounded service tasks, reference cache, lane pools and auxiliary bot sessions. A single part can reuse one connection. Disconnect settles owned work and closes storage. An application must cancel its own blocked update iterators.
 
 ## Known architectural risks
 

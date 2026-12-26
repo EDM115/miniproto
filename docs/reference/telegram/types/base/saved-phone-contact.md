@@ -9,7 +9,7 @@ qualified_name: "savedPhoneContact"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x1142bd56"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.SavedPhoneContact`.
 ## Relationships
 
 - Result family: [`SavedContact`](/reference/telegram/types/results/saved-contact/)
-- Returned by: [`contacts.getSaved`](/reference/telegram/functions/contacts/get-saved/)
+- Returned by: [`contacts.getSaved()`](/reference/telegram/functions/contacts/get-saved/)
 
 [Schema sources](/reference/telegram/#provenance)

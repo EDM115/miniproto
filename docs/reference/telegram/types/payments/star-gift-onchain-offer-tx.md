@@ -9,7 +9,7 @@ qualified_name: "payments.starGiftOnchainOfferTx"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xfe5681cf"
 ---
@@ -64,6 +64,6 @@ Public access: `miniproto.raw.types.PaymentsStarGiftOnchainOfferTx`.
 ## Relationships
 
 - Result family: [`payments.StarGiftOnchainOfferTx`](/reference/telegram/types/results/payments-star-gift-onchain-offer-tx/)
-- Returned by: [`payments.acceptStarGiftOnchainOffer`](/reference/telegram/functions/payments/accept-star-gift-onchain-offer/), [`payments.cancelStarGiftOnchainOffer`](/reference/telegram/functions/payments/cancel-star-gift-onchain-offer/), [`payments.sendStarGiftOnchainOffer`](/reference/telegram/functions/payments/send-star-gift-onchain-offer/)
+- Returned by: [`payments.acceptStarGiftOnchainOffer()`](/reference/telegram/functions/payments/accept-star-gift-onchain-offer/), [`payments.cancelStarGiftOnchainOffer()`](/reference/telegram/functions/payments/cancel-star-gift-onchain-offer/), [`payments.sendStarGiftOnchainOffer()`](/reference/telegram/functions/payments/send-star-gift-onchain-offer/)
 
 [Schema sources](/reference/telegram/#provenance)

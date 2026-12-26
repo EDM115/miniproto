@@ -1,6 +1,6 @@
 ---
 title: "invokeWithReCaptchaPrefix"
-description: "Telegram function invokeWithReCaptchaPrefix returning Error."
+description: "Telegram function invokeWithReCaptchaPrefix() returning Error."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "invokeWithReCaptchaPrefix"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xadbb0f94"
 ---
@@ -58,6 +58,6 @@ Known selected constructors: [`error`](/reference/telegram/types/base/error/)
 
 ## Related methods
 
-[`invokeWithApnsSecretPrefix`](/reference/telegram/functions/base/invoke-with-apns-secret-prefix/), [`invokeWithBusinessConnectionPrefix`](/reference/telegram/functions/base/invoke-with-business-connection-prefix/), [`invokeWithGooglePlayIntegrityPrefix`](/reference/telegram/functions/base/invoke-with-google-play-integrity-prefix/)
+[`invokeWithApnsSecretPrefix()`](/reference/telegram/functions/base/invoke-with-apns-secret-prefix/), [`invokeWithBusinessConnectionPrefix()`](/reference/telegram/functions/base/invoke-with-business-connection-prefix/), [`invokeWithGooglePlayIntegrityPrefix()`](/reference/telegram/functions/base/invoke-with-google-play-integrity-prefix/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::tl::tl_decode_double"
 source_path: "rust/miniproto/src/tl.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L661"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L990"
 aliases: ["miniproto._native.tl_decode_double"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L661)
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L990)
 - Python exposure: `miniproto._native.tl_decode_double` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -29,13 +29,13 @@ fn tl_decode_double(data: &[u8], offset: i128) -> _
 - `data`: TL bytes containing an eight-byte double.
 - `offset`: Byte offset at which the double starts.
 
-### `tl_decode_double`
+### `tl_decode_double()`
 
 ```rust
 fn tl_decode_double(data: &[u8], offset: i128) -> PyResult<(f64, usize)>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:661-665`*
+*Defined in `rust/miniproto/src/tl.rs:990-994`*
 
 Decodes Python `tl_decode_double(data, offset)` and returns `(value, next_offset)` or `ValueError`.
 

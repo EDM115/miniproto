@@ -3,6 +3,16 @@
 !docs/**
 !docs-site/
 !docs-site/**
+!examples/
+!LICENSE
+!examples/*.py
+!examples/benchmarks/
+!examples/benchmarks/**
+examples/benchmarks/**/target*/
+examples/benchmarks/**/node_modules/
+examples/benchmarks/**/__pycache__/
+examples/benchmarks/**/.env*
+examples/benchmarks/**/.venv/
 docs/.env*
 docs-site/.env*
 docs/THOUGHTS.md

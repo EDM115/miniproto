@@ -9,7 +9,7 @@ qualified_name: "receivedNotifyMessage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa384b779"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ReceivedNotifyMessage`.
 ## Relationships
 
 - Result family: [`ReceivedNotifyMessage`](/reference/telegram/types/results/received-notify-message/)
-- Returned by: [`messages.receivedMessages`](/reference/telegram/functions/messages/received-messages/)
+- Returned by: [`messages.receivedMessages()`](/reference/telegram/functions/messages/received-messages/)
 
 [Schema sources](/reference/telegram/#provenance)

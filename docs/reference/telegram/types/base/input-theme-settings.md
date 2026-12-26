@@ -9,7 +9,7 @@ qualified_name: "inputThemeSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8fde504f"
 ---
@@ -62,6 +62,6 @@ Public access: `miniproto.raw.types.InputThemeSettings`.
 ## Relationships
 
 - Result family: [`InputThemeSettings`](/reference/telegram/types/results/input-theme-settings/)
-- Accepted by: [`account.createTheme`](/reference/telegram/functions/account/create-theme/), [`account.updateTheme`](/reference/telegram/functions/account/update-theme/)
+- Accepted by: [`account.createTheme()`](/reference/telegram/functions/account/create-theme/), [`account.updateTheme()`](/reference/telegram/functions/account/update-theme/)
 
 [Schema sources](/reference/telegram/#provenance)

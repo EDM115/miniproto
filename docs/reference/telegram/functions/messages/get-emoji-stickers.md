@@ -1,6 +1,6 @@
 ---
 title: "messages.getEmojiStickers"
-description: "Telegram function messages.getEmojiStickers returning messages.AllStickers."
+description: "Telegram function messages.getEmojiStickers() returning messages.AllStickers."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getEmojiStickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xfbfca18f"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`messages.allStickers`](/reference/telegram/types/
 
 ## Related methods
 
-[`messages.getAllStickers`](/reference/telegram/functions/messages/get-all-stickers/), [`messages.getMaskStickers`](/reference/telegram/functions/messages/get-mask-stickers/)
+[`messages.getAllStickers()`](/reference/telegram/functions/messages/get-all-stickers/), [`messages.getMaskStickers()`](/reference/telegram/functions/messages/get-mask-stickers/)
 
 ## Availability evidence
 

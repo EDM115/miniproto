@@ -1,6 +1,6 @@
 ---
 title: "invokeWithBusinessConnectionPrefix"
-description: "Telegram function invokeWithBusinessConnectionPrefix returning Error."
+description: "Telegram function invokeWithBusinessConnectionPrefix() returning Error."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "invokeWithBusinessConnectionPrefix"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xdd289f8e"
 ---
@@ -58,6 +58,6 @@ Known selected constructors: [`error`](/reference/telegram/types/base/error/)
 
 ## Related methods
 
-[`invokeWithApnsSecretPrefix`](/reference/telegram/functions/base/invoke-with-apns-secret-prefix/), [`invokeWithGooglePlayIntegrityPrefix`](/reference/telegram/functions/base/invoke-with-google-play-integrity-prefix/), [`invokeWithReCaptchaPrefix`](/reference/telegram/functions/base/invoke-with-re-captcha-prefix/)
+[`invokeWithApnsSecretPrefix()`](/reference/telegram/functions/base/invoke-with-apns-secret-prefix/), [`invokeWithGooglePlayIntegrityPrefix()`](/reference/telegram/functions/base/invoke-with-google-play-integrity-prefix/), [`invokeWithReCaptchaPrefix()`](/reference/telegram/functions/base/invoke-with-re-captcha-prefix/)
 
 [Schema sources](/reference/telegram/#provenance)

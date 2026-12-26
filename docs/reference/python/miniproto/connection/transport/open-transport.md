@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.transport.open_transport"
 source_path: "src/miniproto/connection/transport.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L342"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L399"
 aliases: ["miniproto.connection.open_transport"]
 module: "miniproto.connection.transport"
 ---
 
-## `miniproto.connection.transport.open_transport`
+## `miniproto.connection.transport.open_transport()`
 
 ```python
 open_transport(endpoint: ConnectionEndpoint, config: TransportConfig, *, connector: StreamConnector | None = None) -> Transport
@@ -29,7 +29,7 @@ defaults to :func:`default_stream_connector`.
 
 **Returns:**
 
-- <code>[Transport](/reference/python/miniproto/connection/transport/transport/)</code> – A connected abridged, intermediate or padded-intermediate transport.
+- <code>[Transport](/reference/python/miniproto/connection/transport/transport/)</code> – A connected TCP or WebSocket transport using the selected framing, or an HTTP transport using POST boundaries.
 
 **Raises:**
 

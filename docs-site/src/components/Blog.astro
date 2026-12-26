@@ -1,0 +1,91 @@
+---
+import { stories, readingTime, published } from '../blog';
+import ArticleArt from './ArticleArt.astro';
+import Icon from './Icon.astro';
+const posts = await stories();
+const tags = [...new Set(posts.flatMap(p=>p.data.tags))].toSorted();
+const base = import.meta.env.BASE_URL;
+---
+<div class="journal">
+  <div class="topline">
+    <p>{Astro.locals.starlightRoute.entry.data.description}</p>
+    <a class="mp-text-link" href={base+"blog/rss.xml"}><Icon name="rss"/>RSS feed</a>
+  </div>
+  <div class="filter" role="group" aria-label="Filter by topic" hidden>
+    {['All',...tags].map(tag=><button type="button" data-tag={tag} aria-pressed={tag==='All'}>{tag}</button>)}
+  </div>
+  <span class="sr-only" role="status" data-results></span>
+  <div class="grid">
+    {posts.map(post=><article data-tags={post.data.tags.join(',')}>
+      <a href={base+post.id+'/'}>
+        <ArticleArt id={post.id}/>
+        <div>
+          <div class="mp-caption"><time datetime={post.data.date}>{published(post.data.date!)}</time><span> / </span>{readingTime(post)}</div>
+          <h2 id={'title-'+post.id.split('/')[1]}>{post.data.title}</h2>
+          <p>{post.data.description}</p>
+          <div class="topics">{post.data.tags.map(tag=><span>{tag}</span>)}<Icon name="arrow" size={21}/></div>
+        </div>
+      </a>
+    </article>)}
+  </div>
+</div>
+<script>
+  const journal = document.querySelector<HTMLElement>('.journal');
+  if(journal){
+    const controls = journal.querySelector<HTMLElement>('.filter')!;
+    const filters = Array.from(controls.querySelectorAll('button'));
+    const articles = Array.from(journal.querySelectorAll<HTMLElement>('article'));
+    const show = () => {
+      const current = new URL(location.href).searchParams.get('tag');
+      const chosen = filters.find(btn=>btn.dataset.tag===current) ?? filters[0]!;
+      for(const btn of filters) btn.setAttribute('aria-pressed',String(btn===chosen));
+      for(const article of articles) article.hidden=chosen!==filters[0] && !article.dataset.tags?.split(',').includes(chosen.dataset.tag!);
+      const n = articles.filter(article=>!article.hidden).length;
+      journal.querySelector('[data-results]')!.textContent=n+(n===1?' article':' articles');
+      journal.classList.toggle('filtered',chosen!==filters[0]);
+    };
+    for(const btn of filters) btn.addEventListener('click',()=>{
+      if(btn.getAttribute('aria-pressed')==='true') return;
+      const url = new URL(location.href);
+      if(btn===filters[0]) url.searchParams.delete('tag');
+      else url.searchParams.set('tag',btn.dataset.tag!);
+      history.pushState(null,'',url);
+      show();
+    });
+    controls.hidden=false;
+    addEventListener('popstate',show);
+    show();
+  }
+</script>
+<style>
+  .journal { padding-bottom:2rem; }
+  .topline { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; }
+  .topline p { font-size:clamp(1.05rem,2vw,1.3rem); max-width:48ch; letter-spacing:-.02em; line-height:1.55; }
+  .filter:not([hidden]) { display:flex; gap:.46rem; flex-wrap:wrap; margin-top:1.95rem; }
+  button { padding:.44rem .87rem; font-size:.86rem; font-weight:530; line-height:1.55; color:var(--mp-text-soft); background:transparent; border-radius:3rem; border:1px solid var(--mp-seam-strong); cursor:pointer; }
+  button:hover { color:var(--sl-color-text-accent); border-color:currentColor; }
+  button[aria-pressed="true"] { background:var(--sl-color-white);color:var(--sl-color-black);border-color:transparent; }
+  .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3rem 2rem; border-top:1px solid var(--mp-seam); margin-top:2rem; padding-top:2rem; }
+  article a { color:inherit; display:flex; flex-direction:column; height:100%; text-decoration:none; }
+  article a > div {display:flex;flex-direction:column;flex:1;}
+  article a :global(svg.art){flex:none;}
+  article a:hover h2 { color:var(--sl-color-text-accent); }
+  article :global(svg.art) { transition:transform .28s; }
+  article a:hover :global(svg.art) {transform:translateY(-3px);}
+  .mp-caption { display:flex; gap:.7rem; margin-block:1.35rem .65rem; }
+  h2 { font-size:clamp(1.4rem,2vw,1.8rem); line-height:1.17; font-weight:630; text-wrap:pretty; }
+  p { color:var(--mp-text-soft); line-height:1.55; }
+  h2+p { margin-top:.75rem; }
+  .topics { display:flex; gap:.9rem; margin-top:auto;padding-top:1.15rem;flex-wrap:wrap; align-items:center; color:var(--sl-color-text-accent); font:500 .8rem var(--sl-font-mono); }
+  .topics :global(svg) {margin-left:auto;}
+  @media(min-width:46rem){
+    .journal:not(.filtered) article:first-child {grid-column:1/-1; border-bottom:1px solid var(--mp-seam); padding-bottom:2.5rem;}
+    .journal:not(.filtered) article:first-child .mp-caption { margin-block-start:0; }
+    .journal:not(.filtered) article:first-child a {display:grid; grid-template-columns:1fr 1fr; gap:5%; align-items:center;}
+    .journal:not(.filtered) article:first-child h2 {font-size:clamp(2rem,3.8vw,3.25rem); letter-spacing:-.05em; max-width:20ch;}
+    .journal:not(.filtered) article:first-child p {max-width:45ch; font-size:clamp(1rem,1.5vw,1.16rem);}
+    .journal:not(.filtered) article:first-child .topics {max-width:24rem;margin-top:0;}
+  }
+  @media(max-width:62rem){.grid {grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media(max-width:46rem){.grid {grid-template-columns:100%;} .filter {gap:.4rem;} button {padding:.37rem .7rem;} }
+</style>

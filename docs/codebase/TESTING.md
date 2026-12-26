@@ -48,7 +48,7 @@ No global `tests/conftest.py` exists. Tests keep setup close to their scope or u
 | Fake-server protocol acceptance | Yes                               | auth, reconnect, migration, salts, quick ACK, updates, RPC results/errors               | Network-shaped behavior without Telegram credentials             |
 | Generated-source acceptance     | Yes                               | schema parser/update/generator, Python/Rust/Telegram docs, stale trees                  | Static, deterministic and source-provenance aware               |
 | Browser acceptance              | Yes                               | homepage, authored guides, references, Pagefind queries/facets, keyboard, mobile themes | Runs against built static bytes                                  |
-| Live Telegram integration       | Gated                             | bot/user auth, `get_me`, Saved Messages, upload/download                                | Requires explicit integration/real-account gates and credentials |
+| Live Telegram integration       | Gated                             | bot/user auth, `get_me()`, Saved Messages, upload/download                                | Requires explicit integration/real-account gates and credentials |
 | Stress/benchmark                | Gated or deterministic by command | scheduling, throughput, loop lag, memory, reconnect soak, compatibility                 | Offline smoke is CI; large/live profiles are separate            |
 | Release artifact/platform runtime | Workflow-gated                  | supported Python/ABI/GIL/OS/architecture/native/dependencies/scripts plus sdist/crate metadata, complete matrix, hashes and attestations | Dispatch-only complete release-artifact workflow plus ordinary source CI |
 

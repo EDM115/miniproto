@@ -9,7 +9,7 @@ qualified_name: "bots.exportedBotToken"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "bots"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3c60b621"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.BotsExportedBotToken`.
 ## Relationships
 
 - Result family: [`bots.ExportedBotToken`](/reference/telegram/types/results/bots-exported-bot-token/)
-- Returned by: [`bots.exportBotToken`](/reference/telegram/functions/bots/export-bot-token/)
+- Returned by: [`bots.exportBotToken()`](/reference/telegram/functions/bots/export-bot-token/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -1,23 +1,36 @@
 //! Native primitive and generated fast-path codecs for Telegram's Type Language (TL).
 //!
-//! Primitive `tl_*` exports share the Python fallback's calling conventions. Optional `tl_fast_encode` and `tl_fast_decode` exports return `None` when the constructor has no matching fast path. Malformed wire data raises `ValueError`, checked allocation failures raise `MemoryError`, and PyO3 conversion errors propagate unchanged. Large primitive-vector operations detach from Python.
+//! Primitive `tl_*` exports share the Python fallback's calling conventions. Optional `tl_fast_encode`, `tl_fast_decode` and `tl_fast_decode_record` exports return `None` when the constructor has no matching fast path. Malformed wire data raises `ValueError`, checked allocation failures raise `MemoryError`, and PyO3 conversion errors propagate unchanged. Large primitive-vector operations detach from Python.
 //! `generated_tl.rs` supplies trusted metadata. Some descriptor indices and bit positions rely on generator invariants instead of per-call validation.
 
 use std::borrow::Cow;
 
 use pyo3::IntoPyObjectExt;
+use pyo3::buffer::PyUntypedBuffer;
 use pyo3::exceptions::{PyMemoryError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::{PyBytes, PyInt, PyMemoryView, PyModule, PyTuple};
-use pyo3::wrap_pyfunction;
+use pyo3::types::{PyByteArray, PyBytes, PyInt, PyMemoryView, PyModule, PySlice, PyTuple};
+use pyo3::{intern, wrap_pyfunction};
 
-use crate::crypto::detach_if_large;
+use crate::crypto::{GIL_RELEASE_THRESHOLD_BYTES, detach_if_large};
 use crate::generated_tl::fast_constructor;
 
 /// Constructor identifier serialized before every generic TL `Vector`.
 const TL_VECTOR_CONSTRUCTOR_ID: u32 = 0x1CB5C415;
 /// Largest byte-string payload representable by TL's three-byte long length prefix.
 const MAX_TL_BYTES_LENGTH: usize = 0xFF_FFFF;
+/// MTProto limits for a single service message
+const MAX_CONTAINER_MESSAGES: usize = 1024;
+/// Maximum number of message identifiers or status bytes in one MTProto service vector
+const MAX_SERVICE_MESSAGE_IDS: usize = 8192;
+/// Constructor ID for MTProto acknowledgement vectors
+const MSGS_ACK_ID: u32 = 0x62d6_b459;
+/// Constructor ID for MTProto message status queries
+const MSGS_STATE_REQ_ID: u32 = 0xda69_fb52;
+/// Constructor ID for status replies correlated with a request
+const MSGS_STATE_INFO_ID: u32 = 0x04de_b57d;
+/// Constructor ID for MTProto retransmission requests
+const MSG_RESEND_REQ_ID: u32 = 0x7d86_1a08;
 
 /// Wire representation supported by the generated fast-constructor codec.
 #[derive(Clone, Copy)]
@@ -116,6 +129,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(tl_decode_long_vector, m)?)?;
     m.add_function(wrap_pyfunction!(tl_fast_encode, m)?)?;
     m.add_function(wrap_pyfunction!(tl_fast_decode, m)?)?;
+    m.add_function(wrap_pyfunction!(tl_fast_decode_record, m)?)?;
     Ok(())
 }
 
@@ -134,11 +148,11 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
 /// - `boxed`: Whether to serialize the constructor id before its fields.
 #[pyfunction]
 #[pyo3(signature = (constructor_id, values, boxed=true))]
-fn tl_fast_encode(
+fn tl_fast_encode<'py>(
     constructor_id: u32,
-    values: &Bound<'_, PyTuple>,
+    values: &Bound<'py, PyTuple>,
     boxed: bool,
-) -> PyResult<Option<Vec<u8>>> {
+) -> PyResult<Option<Bound<'py, PyBytes>>> {
     let Some(spec) = fast_constructor(constructor_id).filter(|spec| spec.encode) else {
         return Ok(None);
     };
@@ -158,7 +172,7 @@ fn tl_fast_encode(
                     "generated TL flag descriptor is invalid",
                 ));
             }
-            if values.get_item(value)?.extract::<bool>()? {
+            if values.get_borrowed_item(value)?.extract::<bool>()? {
                 flags[group] |= 1_u32 << bit;
             }
         }
@@ -167,7 +181,7 @@ fn tl_fast_encode(
     if boxed {
         output.extend_from_slice(&spec.constructor_id.to_le_bytes());
     }
-    for field in spec.fields {
+    for (index, field) in spec.fields.iter().enumerate() {
         match *field {
             FastFieldSpec::Flags { group } => {
                 let value = *flags
@@ -177,11 +191,29 @@ fn tl_fast_encode(
             }
             FastFieldSpec::True { .. } => {}
             FastFieldSpec::Value { value, wire_type } => {
-                encode_fast_value(&mut output, &values.get_item(value)?, wire_type)?;
+                let item = values.get_borrowed_item(value)?;
+                if matches!(wire_type, FastWireType::MessageContainer)
+                    && index + 1 == spec.fields.len()
+                {
+                    return finish_message_container(&output, &item).map(Some);
+                }
+                // Large upload parts and RPC results can go straight into the final Python bytes
+                if index + 1 == spec.fields.len()
+                    && constructor_id != MSGS_STATE_INFO_ID
+                    && matches!(wire_type, FastWireType::Bytes | FastWireType::Raw)
+                {
+                    return finish_wire_bytes(
+                        &output,
+                        &item,
+                        matches!(wire_type, FastWireType::Bytes),
+                    )
+                    .map(Some);
+                }
+                encode_fast_value(&mut output, &item, wire_type, constructor_id)?;
             }
         }
     }
-    Ok(Some(output))
+    Ok(Some(PyBytes::new(values.py(), &output)))
 }
 
 /// Attempts Python `tl_fast_decode` for a generated constructor at `offset`.
@@ -212,6 +244,104 @@ fn tl_fast_decode(
     let Some(spec) = fast_constructor(constructor_id).filter(|spec| spec.decode) else {
         return Ok(None);
     };
+    let mut values: Vec<Option<Py<PyAny>>> = (0..spec.value_count).map(|_| None).collect();
+    let cursor = decode_fast_fields(py, spec, data, offset, boxed, |index, field| {
+        values[index] = Some(field);
+        Ok(())
+    })?;
+    if let Some(index) = values.iter().position(Option::is_none) {
+        return Err(PyValueError::new_err(format!(
+            "generated TL value {index} was not decoded"
+        )));
+    }
+    Ok(Some((PyTuple::new(py, values)?.unbind(), cursor)))
+}
+
+/// Decode a generated record into a fresh object using its prebound frozen slot setters.
+///
+/// Schema-level token conversion stays with the tuple decoder. This entry point accepts only
+/// records whose fields can be assigned directly, without Python-side transformations.
+///
+/// # Arguments
+///
+/// - `constructor_id`: Reviewed wire identifier of the exact generated class.
+/// - `data`: Immutable TL wire bytes.
+/// - `slots`: Generated owner class and tuple of slot setters in wire order.
+/// - `new`: Python's `object.__new__` for a fresh data instance.
+/// - `offset`: Byte index of the first constructor or field.
+/// - `boxed`: Whether the input contains a constructor identifier.
+/// - `complete`: Reject trailing bytes and return only the instance instead of an instance/offset pair.
+#[pyfunction]
+#[pyo3(signature = (constructor_id, data, slots, new, offset=0, boxed=true, complete=true))]
+fn tl_fast_decode_record<'py>(
+    constructor_id: u32,
+    data: &[u8],
+    slots: &Bound<'py, PyTuple>,
+    new: &Bound<'py, PyAny>,
+    offset: i128,
+    boxed: bool,
+    complete: bool,
+) -> PyResult<Option<Bound<'py, PyAny>>> {
+    let Some(spec) = fast_constructor(constructor_id).filter(|spec| spec.decode) else {
+        return Ok(None);
+    };
+    let owner = slots.get_borrowed_item(0)?;
+    let fields = slots.get_borrowed_item(1)?;
+    let setters = fields.cast::<PyTuple>()?;
+    if setters.len() != spec.value_count
+        || spec.fields.iter().any(|field| {
+            matches!(
+                field,
+                FastFieldSpec::Value {
+                    wire_type: FastWireType::EmptyObject,
+                    ..
+                }
+            )
+        })
+    {
+        return Ok(None);
+    }
+    let py = slots.py();
+    let start = normalize_offset(offset)?;
+    let obj = new.call1((owner,))?;
+    let cursor = decode_fast_fields(py, spec, data, start, boxed, |index, value| {
+        setters.get_borrowed_item(index)?.call1((&obj, value))?;
+        Ok(())
+    })?;
+    if !complete {
+        return Ok(Some((obj, cursor).into_pyobject(py)?.into_any()));
+    }
+    if cursor != data.len() {
+        return Err(PyValueError::new_err(
+            "TL object payload has trailing bytes",
+        ));
+    }
+    Ok(Some(obj))
+}
+
+/// Read one wire value and deliver each field to a tuple builder or a generated slot setter.
+///
+/// # Arguments
+///
+/// - `py`: Attached interpreter token for decoded Python values.
+/// - `spec`: Trusted generated specification of the enclosing constructor.
+/// - `data`: Immutable TL wire data.
+/// - `offset`: Byte index of the first constructor or field.
+/// - `boxed`: Whether to check for a matching constructor first.
+/// - `store`: Stores a decoded Python field at a zero-based value index.
+fn decode_fast_fields(
+    py: Python<'_>,
+    spec: &FastConstructorSpec,
+    data: &[u8],
+    offset: usize,
+    boxed: bool,
+    mut store: impl FnMut(usize, Py<PyAny>) -> PyResult<()>,
+) -> PyResult<usize> {
+    if offset > data.len() {
+        return Err(PyValueError::new_err(
+            "TL data ended before the requested value could be decoded",
+        ));
+    }
     let mut cursor = offset;
     if boxed {
         let actual = u32::from_le_bytes(read_fixed::<4>(data, cursor)?);
@@ -226,7 +356,6 @@ fn tl_fast_decode(
         }
     }
     let mut flags = [0_u32; 4];
-    let mut values: Vec<Option<Py<PyAny>>> = (0..spec.value_count).map(|_| None).collect();
     for field in spec.fields {
         match *field {
             FastFieldSpec::Flags { group } => {
@@ -240,24 +369,89 @@ fn tl_fast_decode(
                 let group_flags = *flags
                     .get(group)
                     .ok_or_else(|| PyValueError::new_err("generated TL flag group is invalid"))?;
-                values[value] = Some((group_flags & (1_u32 << bit) != 0).into_py_any(py)?);
+                store(value, (group_flags & (1_u32 << bit) != 0).into_py_any(py)?)?;
             }
             FastFieldSpec::Value { value, wire_type } => {
-                let decoded = decode_fast_value(py, data, &mut cursor, wire_type)?;
-                values[value] = Some(decoded);
+                let decoded =
+                    decode_fast_value(py, data, &mut cursor, wire_type, spec.constructor_id)?;
+                store(value, decoded)?;
             }
         }
     }
-    let values = values
-        .into_iter()
-        .enumerate()
-        .map(|(index, value)| {
-            value.ok_or_else(|| {
-                PyValueError::new_err(format!("generated TL value {index} was not decoded"))
-            })
-        })
-        .collect::<PyResult<Vec<_>>>()?;
-    Ok(Some((PyTuple::new(py, values)?.unbind(), cursor)))
+    Ok(cursor)
+}
+
+/// Check the service message limit without restricting ordinary API vectors
+///
+/// # Arguments
+///
+/// - `constructor_id`: Wire ID of the service message that owns the vector
+/// - `count`: Number of message identifiers in the vector
+fn validate_message_id_count(constructor_id: u32, count: usize) -> PyResult<()> {
+    if count > MAX_SERVICE_MESSAGE_IDS
+        && matches!(
+            constructor_id,
+            MSGS_ACK_ID | MSGS_STATE_REQ_ID | MSG_RESEND_REQ_ID
+        )
+    {
+        return Err(PyValueError::new_err(
+            "MTProto service vector cannot exceed 8192 message IDs",
+        ));
+    }
+    Ok(())
+}
+
+/// Check one status byte per message, allowing the five documented high-bit modifiers
+///
+/// # Arguments
+///
+/// - `statuses`: Encoded status bytes in the order of the requested messages
+fn validate_message_statuses(statuses: &[u8]) -> PyResult<()> {
+    if statuses.len() > MAX_SERVICE_MESSAGE_IDS {
+        return Err(PyValueError::new_err(
+            "MTProto state info cannot exceed 8192 bytes",
+        ));
+    }
+    if statuses.iter().any(|status| !matches!(status & 7, 1..=4)) {
+        return Err(PyValueError::new_err(
+            "MTProto message status byte is invalid",
+        ));
+    }
+    Ok(())
+}
+
+/// Check the number of messages before allocating the container
+///
+/// # Arguments
+///
+/// - `count`: Declared number of messages in a simple container
+fn validate_container_count(count: usize) -> PyResult<()> {
+    if count > MAX_CONTAINER_MESSAGES {
+        return Err(PyValueError::new_err(
+            "MTProto container cannot exceed 1024 messages",
+        ));
+    }
+    Ok(())
+}
+
+/// Check the nonnegative message sequence and a body of at least one whole TL word
+///
+/// # Arguments
+///
+/// - `seq_no`: Sequence number carried by the inner message
+/// - `length`: Declared byte length of the inner message body
+fn validate_container_member(seq_no: i32, length: i32) -> PyResult<()> {
+    if seq_no < 0 {
+        return Err(PyValueError::new_err(
+            "MTProto sequence number cannot be negative",
+        ));
+    }
+    if length < 4 || length % 4 != 0 {
+        return Err(PyValueError::new_err(
+            "MTProto container item length is invalid",
+        ));
+    }
+    Ok(())
 }
 
 /// Appends one generated field value to a fast-path TL output buffer.
@@ -270,40 +464,88 @@ fn tl_fast_decode(
 /// - `output`: Destination buffer receiving the encoded field.
 /// - `value`: Python value to convert according to `wire_type`.
 /// - `wire_type`: Trusted generated representation directive for `value`.
+/// - `constructor_id`: Enclosing constructor for service-specific limits
 fn encode_fast_value(
     output: &mut Vec<u8>,
     value: &Bound<'_, PyAny>,
     wire_type: FastWireType,
+    constructor_id: u32,
 ) -> PyResult<()> {
     match wire_type {
         FastWireType::Int => output.extend_from_slice(&value.extract::<i32>()?.to_le_bytes()),
         FastWireType::Long => output.extend_from_slice(&value.extract::<i64>()?.to_le_bytes()),
         FastWireType::UInt64 => output.extend_from_slice(&value.extract::<u64>()?.to_le_bytes()),
-        FastWireType::Bytes => append_tl_bytes(output, wire_bytes(value)?.as_bytes())?,
-        FastWireType::String => append_tl_bytes(output, value.extract::<String>()?.as_bytes())?,
+        FastWireType::Bytes => {
+            let bytes = wire_bytes(value)?;
+            if constructor_id == MSGS_STATE_INFO_ID {
+                validate_message_statuses(bytes.as_bytes())?;
+            }
+            append_tl_bytes(output, bytes.as_bytes())?;
+        }
+        FastWireType::String => append_tl_bytes(output, value.extract::<&str>()?.as_bytes())?,
         FastWireType::VectorLong => {
-            let encoded = encode_i64_vector(&value.extract::<Vec<i64>>()?)?;
-            output.extend_from_slice(&encoded);
+            validate_message_id_count(constructor_id, value.len()?)?;
+            let values = extract_integers::<i64>(value)?;
+            validate_message_id_count(constructor_id, values.len())?;
+            append_i64_vector(output, &values)?;
         }
         FastWireType::Object | FastWireType::EmptyObject | FastWireType::Raw => {
             output.extend_from_slice(wire_bytes(value)?.as_bytes());
         }
         FastWireType::MessageContainer => {
-            let messages = value.extract::<Vec<(i64, i32, Vec<u8>)>>()?;
-            let count = i32::try_from(messages.len())
-                .map_err(|_| PyValueError::new_err("MTProto container count exceeds int32"))?;
-            output.extend_from_slice(&count.to_le_bytes());
-            for (msg_id, seq_no, body) in messages {
-                let body_len = i32::try_from(body.len())
-                    .map_err(|_| PyValueError::new_err("MTProto container body exceeds int32"))?;
-                output.extend_from_slice(&msg_id.to_le_bytes());
-                output.extend_from_slice(&seq_no.to_le_bytes());
-                output.extend_from_slice(&body_len.to_le_bytes());
-                output.extend_from_slice(&body);
-            }
+            return Err(PyValueError::new_err(
+                "generated TL message container must be the final field",
+            ));
         }
     }
     Ok(())
+}
+
+/// Validate message headers, then copy immutable bodies directly to one Python container
+///
+/// # Arguments
+///
+/// - `prefix`: Already encoded fields, including the constructor for boxed containers.
+/// - `value`: Sequence of message identifier, sequence number and body triples.
+fn finish_message_container<'py>(
+    prefix: &[u8],
+    value: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyBytes>> {
+    let py = value.py();
+    let count = value.len()?;
+    validate_container_count(count)?;
+    let mut messages = Vec::with_capacity(count);
+    let mut size = prefix.len() + 4;
+    for item in value.try_iter()? {
+        validate_container_count(messages.len() + 1)?;
+        let (msg_id, seq_no, body) = item?.extract::<(i64, i32, Bound<'_, PyAny>)>()?;
+        let body = if let Ok(bytes) = body.cast::<PyBytes>() {
+            bytes.clone()
+        } else {
+            // Direct callers can supply other byte sequences, snapshot them before checking lengths
+            PyBytes::new(py, &body.extract::<Vec<u8>>()?)
+        };
+        let length = body.as_bytes().len();
+        let body_len = i32::try_from(length)
+            .map_err(|_| PyValueError::new_err("MTProto container body exceeds int32"))?;
+        validate_container_member(seq_no, body_len)?;
+        size = size
+            .checked_add(16 + length)
+            .filter(|&size| size <= isize::MAX as usize)
+            .ok_or_else(|| PyValueError::new_err("MTProto container size overflow"))?;
+        messages.push((msg_id, seq_no, body_len, body));
+    }
+    PyBytes::new_with_writer(py, size, |writer| {
+        writer.write_bytes(prefix)?;
+        writer.write_bytes(&(messages.len() as i32).to_le_bytes())?;
+        for (msg_id, seq_no, body_len, body) in messages {
+            writer.write_bytes(&msg_id.to_le_bytes())?;
+            writer.write_bytes(&seq_no.to_le_bytes())?;
+            writer.write_bytes(&body_len.to_le_bytes())?;
+            writer.write_bytes(body.as_bytes())?;
+        }
+        Ok(())
+    })
 }
 
 /// Decodes one generated field from `data`, advancing `cursor` and creating a Python value.
@@ -317,11 +559,13 @@ fn encode_fast_value(
 /// - `data`: Complete TL input buffer.
 /// - `cursor`: Mutable offset advanced past the decoded field.
 /// - `wire_type`: Trusted generated representation directive for the field.
+/// - `constructor_id`: Enclosing constructor for service-specific limits
 fn decode_fast_value(
     py: Python<'_>,
     data: &[u8],
     cursor: &mut usize,
     wire_type: FastWireType,
+    constructor_id: u32,
 ) -> PyResult<Py<PyAny>> {
     match wire_type {
         FastWireType::Int => {
@@ -341,6 +585,9 @@ fn decode_fast_value(
         }
         FastWireType::Bytes => {
             let (value, next) = decode_tl_bytes_slice(data, *cursor)?;
+            if constructor_id == MSGS_STATE_INFO_ID {
+                validate_message_statuses(value)?;
+            }
             *cursor = next;
             Ok(PyBytes::new(py, value).into_any().unbind())
         }
@@ -352,7 +599,13 @@ fn decode_fast_value(
             value.into_py_any(py)
         }
         FastWireType::VectorLong => {
-            let (value, next) = decode_i64_vector(data, *cursor)?;
+            let (count, start, next) = decode_vector_layout(data, *cursor, 8)?;
+            validate_message_id_count(constructor_id, count)?;
+            let value = data[start..next]
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .map(|&word| i64::from_le_bytes(word));
             *cursor = next;
             Ok(PyTuple::new(py, value)?.into_any().unbind())
         }
@@ -398,6 +651,7 @@ fn decode_message_container(
     }
     let count = usize::try_from(count)
         .map_err(|_| PyValueError::new_err("MTProto container count is invalid"))?;
+    validate_container_count(count)?;
     let minimum = count
         .checked_mul(16)
         .ok_or_else(|| PyValueError::new_err("MTProto container size overflow"))?;
@@ -413,57 +667,124 @@ fn decode_message_container(
         *cursor += 4;
         let body_len = i32::from_le_bytes(read_fixed::<4>(data, *cursor)?);
         *cursor += 4;
-        if body_len < 0 {
-            return Err(PyValueError::new_err(
-                "MTProto container item length is invalid",
-            ));
-        }
+        validate_container_member(seq_no, body_len)?;
         let body = read_slice(data, *cursor, body_len as usize)?;
         *cursor += body.len();
-        messages.push(
-            PyTuple::new(
-                py,
-                [
-                    msg_id.into_py_any(py)?,
-                    seq_no.into_py_any(py)?,
-                    PyBytes::new(py, body).into_any().unbind(),
-                ],
-            )?
-            .into_any()
-            .unbind(),
-        );
+        messages.push((msg_id, seq_no, PyBytes::new(py, body)).into_py_any(py)?);
     }
     Ok(PyTuple::new(py, messages)?.into_any().unbind())
 }
 
-/// Encodes a bounded TL bytes value, then reserves space before appending it
+/// Builds the header word, its wire size and the zero-padding length of a byte field
 ///
-/// Returns `ValueError` above TL's 24-bit limit or `MemoryError` if the destination reservation fails. The temporary encoding uses an ordinary Rust allocation.
+/// # Arguments
+///
+/// - `length`: Raw byte count before prefix and padding.
+/// - `framed`: Whether this is a TL byte string or an unframed RPC suffix.
+fn bytes_layout(length: usize, framed: bool) -> PyResult<([u8; 4], usize, usize)> {
+    if !framed {
+        return Ok(([0; 4], 0, 0));
+    }
+    if length > MAX_TL_BYTES_LENGTH {
+        return Err(PyValueError::new_err(
+            "TL bytes payload exceeds 24-bit length",
+        ));
+    }
+    let (header, width) = if length <= 253 {
+        ([length as u8, 0, 0, 0], 1)
+    } else {
+        (((length as u32) << 8 | 254).to_le_bytes(), 4)
+    };
+    Ok((
+        header,
+        width,
+        (length + width).next_multiple_of(4) - length - width,
+    ))
+}
+
+/// Writes an immutable field into the final Python bytes without an intermediate payload buffer
+///
+/// # Arguments
+///
+/// - `py`: Attached interpreter token used to allocate the result.
+/// - `prefix`: Previously encoded fields.
+/// - `value`: Immutable payload to append.
+/// - `framed`: Whether to prefix and pad this field.
+fn finish_bytes_slice<'py>(
+    py: Python<'py>,
+    prefix: &[u8],
+    value: &[u8],
+    framed: bool,
+) -> PyResult<Bound<'py, PyBytes>> {
+    let (header, width, padding) = bytes_layout(value.len(), framed)?;
+    let size = prefix.len() + width + value.len() + padding;
+    PyBytes::new_with_writer(py, size, |writer| {
+        writer.write_bytes(prefix)?;
+        writer.write_bytes(&header[..width])?;
+        writer.write_bytes(value)?;
+        if padding > 0 {
+            writer.write_bytes(&[0; 3][..padding])?;
+        }
+        Ok(())
+    })
+}
+
+/// Copies one Python buffer into the final output while keeping mutable exporters pinned
+///
+/// # Arguments
+///
+/// - `prefix`: Previously encoded fields.
+/// - `value`: Python bytes, bytearray or memoryview in logical order.
+/// - `framed`: Whether to prefix and pad this field.
+fn finish_wire_bytes<'py>(
+    prefix: &[u8],
+    value: &Bound<'py, PyAny>,
+    framed: bool,
+) -> PyResult<Bound<'py, PyBytes>> {
+    let py = value.py();
+    if let Ok(bytes) = value.cast::<PyBytes>() {
+        return finish_bytes_slice(py, prefix, bytes.as_bytes(), framed);
+    }
+    let view = PyMemoryView::from(value)?;
+    let buffer = PyUntypedBuffer::get(&view)?;
+    let length = buffer.len_bytes();
+    // Empty strided views can pass the C contiguity check while rejecting a simple buffer export
+    if length == 0 {
+        return finish_bytes_slice(py, prefix, &[], framed);
+    }
+    let (header, width, padding) = bytes_layout(length, framed)?;
+    if !buffer.is_c_contiguous() {
+        let snapshot = view
+            .call_method0(intern!(py, "tobytes"))?
+            .cast_into::<PyBytes>()?;
+        return finish_bytes_slice(py, prefix, snapshot.as_bytes(), framed);
+    }
+    // Let Python copy exported buffers into one immutable allocation without borrowing mutable memory in Rust
+    let parts = (
+        PyBytes::new(py, prefix),
+        PyBytes::new(py, &header[..width]),
+        view,
+        PyBytes::new(py, &[0; 3][..padding]),
+    );
+    Ok(PyBytes::new(py, &[])
+        .call_method1(intern!(py, "join"), (parts,))?
+        .cast_into::<PyBytes>()?)
+}
+
+/// Appends a checked, length-prefixed TL field to a constructor under construction
 ///
 /// # Arguments
 ///
 /// - `output`: Destination buffer receiving the encoded TL bytes field.
 /// - `value`: Raw bytes to prefix and pad.
 fn append_tl_bytes(output: &mut Vec<u8>, value: &[u8]) -> PyResult<()> {
-    if value.len() > MAX_TL_BYTES_LENGTH {
-        return Err(PyValueError::new_err(
-            "TL bytes payload exceeds 24-bit length",
-        ));
-    }
-    let length = value.len();
-    let header = if length <= 253 { 1 } else { 4 };
-    let field_size = (header + length).next_multiple_of(4);
+    let (header, width, padding) = bytes_layout(value.len(), true)?;
     output
-        .try_reserve(field_size)
+        .try_reserve(width + value.len() + padding)
         .map_err(|_| PyMemoryError::new_err("failed to allocate TL fast-path output"))?;
-    if header == 1 {
-        output.push(length as u8);
-    } else {
-        output.push(254);
-        output.extend_from_slice(&(length as u32).to_le_bytes()[..3]);
-    }
+    output.extend_from_slice(&header[..width]);
     output.extend_from_slice(value);
-    output.resize(output.len() + field_size - length - header, 0);
+    output.resize(output.len() + padding, 0);
     Ok(())
 }
 
@@ -483,7 +804,7 @@ fn wire_bytes<'py>(value: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyBytes>> {
 
 /// Borrows one padded TL bytes payload and returns it with its next aligned offset.
 ///
-/// Returns `ValueError` for an unavailable prefix, truncated payload or padding, or offset overflow. Padding byte values are not checked.
+/// Returns `ValueError` for a malformed prefix, truncated payload, missing or nonzero padding, or offset overflow.
 ///
 /// # Arguments
 ///
@@ -498,10 +819,12 @@ fn decode_tl_bytes_slice(data: &[u8], offset: usize) -> PyResult<(&[u8], usize)>
     }
     let (length, payload_offset) = if first == 254 {
         let length_bytes = read_slice(data, offset + 1, 3)?;
-        (
-            u32::from_le_bytes([length_bytes[0], length_bytes[1], length_bytes[2], 0]) as usize,
-            offset + 4,
-        )
+        let length =
+            u32::from_le_bytes([length_bytes[0], length_bytes[1], length_bytes[2], 0]) as usize;
+        if length < 254 {
+            return Err(PyValueError::new_err("noncanonical TL bytes length prefix"));
+        }
+        (length, offset + 4)
     } else {
         (first as usize, offset + 1)
     };
@@ -512,6 +835,12 @@ fn decode_tl_bytes_slice(data: &[u8], offset: usize) -> PyResult<(&[u8], usize)>
         .ok_or_else(|| PyValueError::new_err("TL bytes payload offset overflow"))?;
     if next_offset > data.len() {
         return Err(PyValueError::new_err("TL data ended before bytes padding"));
+    }
+    if data[payload_offset + length..next_offset]
+        .iter()
+        .any(|byte| *byte != 0)
+    {
+        return Err(PyValueError::new_err("TL bytes padding must be zero"));
     }
     Ok((payload, next_offset))
 }
@@ -670,8 +999,8 @@ fn tl_decode_double(data: &[u8], offset: i128) -> PyResult<(f64, usize)> {
 ///
 /// - `value`: Must contain at most `2**24 - 1` bytes.
 #[pyfunction]
-fn tl_encode_bytes(value: &Bound<'_, PyAny>) -> PyResult<Vec<u8>> {
-    encode_tl_bytes(wire_bytes(value)?.as_bytes())
+fn tl_encode_bytes<'py>(value: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyBytes>> {
+    finish_wire_bytes(&[], value, true)
 }
 
 /// Decodes Python `tl_decode_bytes(data, offset)` and returns bytes plus the next aligned offset.
@@ -683,19 +1012,20 @@ fn tl_encode_bytes(value: &Bound<'_, PyAny>) -> PyResult<Vec<u8>> {
 /// - `data`: TL bytes containing one length-prefixed byte field.
 /// - `offset`: Byte offset at which the field starts.
 #[pyfunction]
-fn tl_decode_bytes(data: &[u8], offset: i128) -> PyResult<(Vec<u8>, usize)> {
+fn tl_decode_bytes(data: &[u8], offset: i128) -> PyResult<(&[u8], usize)> {
     let offset = normalize_offset(offset)?;
-    decode_tl_bytes(data, offset)
+    decode_tl_bytes_slice(data, offset)
 }
 
 /// Encodes Python `tl_encode_string(value)` as UTF-8 TL bytes.
 ///
 /// # Arguments
 ///
+/// - `py`: Attached interpreter token used to allocate the result.
 /// - `value`: Its UTF-8 encoding must contain at most `2**24 - 1` bytes.
 #[pyfunction]
-fn tl_encode_string(value: &str) -> PyResult<Vec<u8>> {
-    encode_tl_bytes(value.as_bytes())
+fn tl_encode_string<'py>(py: Python<'py>, value: &str) -> PyResult<Bound<'py, PyBytes>> {
+    finish_bytes_slice(py, &[], value.as_bytes(), true)
 }
 
 /// Decodes Python `tl_decode_string(data, offset)` as UTF-8 and returns it with the next offset.
@@ -707,12 +1037,84 @@ fn tl_encode_string(value: &str) -> PyResult<Vec<u8>> {
 /// - `data`: TL bytes containing one length-prefixed string field.
 /// - `offset`: Byte offset at which the field starts.
 #[pyfunction]
-fn tl_decode_string(data: &[u8], offset: i128) -> PyResult<(String, usize)> {
+fn tl_decode_string(data: &[u8], offset: i128) -> PyResult<(&str, usize)> {
     let offset = normalize_offset(offset)?;
-    let (bytes, new_offset) = decode_tl_bytes(data, offset)?;
-    String::from_utf8(bytes)
+    let (bytes, new_offset) = decode_tl_bytes_slice(data, offset)?;
+    std::str::from_utf8(bytes)
         .map(|value| (value, new_offset))
         .map_err(|_| PyValueError::new_err("TL string payload is not valid UTF-8"))
+}
+
+/// Converts the public wrapper's immutable tuple without creating a Python iterator or owning each item
+///
+/// # Arguments
+///
+/// - `T`: Signed integer representation of one element.
+/// - `values`: A materialized tuple or a sequence passed directly to the extension.
+fn extract_integers<'py, T: FromPyObjectOwned<'py>>(
+    values: &Bound<'py, PyAny>,
+) -> PyResult<Vec<T>> {
+    let Ok(items) = values.cast_exact::<PyTuple>() else {
+        return values.extract();
+    };
+    checked_vector_capacity(items.len(), size_of::<T>())?;
+    let mut result = Vec::new();
+    result
+        .try_reserve_exact(items.len())
+        .map_err(|_| PyMemoryError::new_err("failed to allocate TL vector"))?;
+    for item in items.iter_borrowed() {
+        result.push(item.extract::<T>().map_err(Into::into)?);
+    }
+    Ok(result)
+}
+
+/// Serializes a tuple directly into Python output, detaching larger vectors after integer extraction
+///
+/// # Arguments
+///
+/// - `T`: Signed integer representation.
+/// - `WIDTH`: Width of a single encoded integer in bytes.
+/// - `py`: Attached interpreter token used to allocate and detach.
+/// - `values`: A Python sequence of integer values.
+/// - `to_bytes`: Conversion to the element's little-endian wire bytes.
+#[inline]
+fn encode_integer_vector<'py, T: FromPyObjectOwned<'py> + Send, const WIDTH: usize>(
+    py: Python<'py>,
+    values: &Bound<'py, PyAny>,
+    to_bytes: fn(T) -> [u8; WIDTH],
+) -> PyResult<Bound<'py, PyBytes>> {
+    let write_header = |output: &mut [u8], count: usize| {
+        output[..4].copy_from_slice(&TL_VECTOR_CONSTRUCTOR_ID.to_le_bytes());
+        output[4..8].copy_from_slice(&(count as i32).to_le_bytes());
+    };
+    if let Ok(items) = values.cast_exact::<PyTuple>()
+        && items.len() <= GIL_RELEASE_THRESHOLD_BYTES / WIDTH
+    {
+        let capacity = checked_vector_capacity(items.len(), WIDTH)?;
+        return PyBytes::new_with(py, capacity, |output| {
+            write_header(output, items.len());
+            for (slot, item) in output[8..]
+                .as_chunks_mut::<WIDTH>()
+                .0
+                .iter_mut()
+                .zip(items.iter_borrowed())
+            {
+                *slot = to_bytes(item.extract::<T>().map_err(Into::into)?);
+            }
+            Ok(())
+        });
+    }
+    let items = extract_integers::<T>(values)?;
+    let capacity = checked_vector_capacity(items.len(), WIDTH)?;
+    PyBytes::new_with(py, capacity, |output| {
+        write_header(output, items.len());
+        detach_if_large(py, capacity - 8, move || {
+            for (slot, item) in output[8..].as_chunks_mut::<WIDTH>().0.iter_mut().zip(items) {
+                *slot = to_bytes(item);
+            }
+        });
+        Ok(())
+    })
 }
 
 /// Encodes Python `tl_encode_int_vector(values)` as a generic TL vector of 32-bit integers.
@@ -724,9 +1126,11 @@ fn tl_decode_string(data: &[u8], offset: i128) -> PyResult<(String, usize)> {
 /// - `py`: The acquired GIL token used to detach large vector encoding.
 /// - `values`: Signed 32-bit values to serialize.
 #[pyfunction]
-fn tl_encode_int_vector(py: Python<'_>, values: Vec<i32>) -> PyResult<Vec<u8>> {
-    let work_bytes = values.len().saturating_mul(4);
-    detach_if_large(py, work_bytes, move || encode_i32_vector(&values))
+fn tl_encode_int_vector<'py>(
+    py: Python<'py>,
+    values: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyBytes>> {
+    encode_integer_vector(py, values, i32::to_le_bytes)
 }
 
 /// Decodes Python `tl_decode_int_vector(data, offset)` into values and a next offset.
@@ -742,16 +1146,21 @@ fn tl_encode_int_vector(py: Python<'_>, values: Vec<i32>) -> PyResult<Vec<u8>> {
 #[pyfunction]
 fn tl_decode_int_vector(
     py: Python<'_>,
-    data: Cow<'_, [u8]>,
+    data: &Bound<'_, PyAny>,
     offset: i128,
 ) -> PyResult<(Py<PyTuple>, usize)> {
-    let offset = normalize_offset(offset)?;
-    let (_, payload_offset, next_offset) = decode_vector_layout(&data, offset, 4)?;
-    let payload = &data[payload_offset..next_offset];
-    let values = detach_if_large(py, payload.len(), move || {
-        decode_i32_vector_payload(payload)
-    })?;
-    Ok((PyTuple::new(py, values)?.unbind(), next_offset))
+    with_vector_payload(data, normalize_offset(offset)?, 4, |payload| {
+        if payload.len() <= GIL_RELEASE_THRESHOLD_BYTES {
+            let values = payload
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|&word| i32::from_le_bytes(word));
+            return Ok(PyTuple::new(py, values)?.unbind());
+        }
+        let values = py.detach(move || decode_i32_vector_payload(payload))?;
+        Ok(PyTuple::new(py, values)?.unbind())
+    })
 }
 
 /// Encodes Python `tl_encode_long_vector(values)` as a generic TL vector of 64-bit integers.
@@ -763,9 +1172,11 @@ fn tl_decode_int_vector(
 /// - `py`: The acquired GIL token used to detach large vector encoding.
 /// - `values`: Signed 64-bit values to serialize.
 #[pyfunction]
-fn tl_encode_long_vector(py: Python<'_>, values: Vec<i64>) -> PyResult<Vec<u8>> {
-    let work_bytes = values.len().saturating_mul(8);
-    detach_if_large(py, work_bytes, move || encode_i64_vector(&values))
+fn tl_encode_long_vector<'py>(
+    py: Python<'py>,
+    values: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyBytes>> {
+    encode_integer_vector(py, values, i64::to_le_bytes)
 }
 
 /// Decodes Python `tl_decode_long_vector(data, offset)` into values and a next offset.
@@ -781,16 +1192,79 @@ fn tl_encode_long_vector(py: Python<'_>, values: Vec<i64>) -> PyResult<Vec<u8>> 
 #[pyfunction]
 fn tl_decode_long_vector(
     py: Python<'_>,
-    data: Cow<'_, [u8]>,
+    data: &Bound<'_, PyAny>,
     offset: i128,
 ) -> PyResult<(Py<PyTuple>, usize)> {
-    let offset = normalize_offset(offset)?;
-    let (_, payload_offset, next_offset) = decode_vector_layout(&data, offset, 8)?;
-    let payload = &data[payload_offset..next_offset];
-    let values = detach_if_large(py, payload.len(), move || {
-        decode_i64_vector_payload(payload)
-    })?;
-    Ok((PyTuple::new(py, values)?.unbind(), next_offset))
+    with_vector_payload(data, normalize_offset(offset)?, 8, |payload| {
+        if payload.len() <= GIL_RELEASE_THRESHOLD_BYTES {
+            let values = payload
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .map(|&word| i64::from_le_bytes(word));
+            return Ok(PyTuple::new(py, values)?.unbind());
+        }
+        let values = py.detach(move || decode_i64_vector_payload(payload))?;
+        Ok(PyTuple::new(py, values)?.unbind())
+    })
+}
+
+/// Borrow immutable input or snapshot only the bounded field of an exported buffer
+///
+/// # Arguments
+///
+/// - `data`: Python wire buffer or a compatibility sequence of byte values.
+/// - `offset`: Offset of the boxed vector within the input.
+/// - `width`: Number of bytes per element.
+/// - `decode`: Converts a validated immutable payload to its Python result.
+fn with_vector_payload(
+    data: &Bound<'_, PyAny>,
+    offset: usize,
+    width: usize,
+    decode: impl FnOnce(&[u8]) -> PyResult<Py<PyTuple>>,
+) -> PyResult<(Py<PyTuple>, usize)> {
+    if !data.is_instance_of::<PyMemoryView>() && !data.is_instance_of::<PyByteArray>() {
+        let bytes = data.extract::<Cow<'_, [u8]>>()?;
+        let (_, start, next) = decode_vector_layout(&bytes, offset, width)?;
+        return Ok((decode(&bytes[start..next])?, next));
+    }
+
+    let py = data.py();
+    let view = PyMemoryView::from(data)?;
+    let buffer = PyUntypedBuffer::get(&view)?;
+    let start = offset
+        .checked_add(8)
+        .filter(|&start| start <= buffer.len_bytes())
+        .ok_or_else(|| {
+            PyValueError::new_err("TL data ended before the requested value could be decoded")
+        })?;
+    let view = if buffer.dimensions() == 1 && buffer.item_size() == 1 {
+        view
+    } else if buffer.is_c_contiguous() {
+        view.call_method1(intern!(py, "cast"), ("B",))?
+            .cast_into::<PyMemoryView>()?
+    } else {
+        let bytes = view
+            .call_method0(intern!(py, "tobytes"))?
+            .cast_into::<PyBytes>()?;
+        let (_, start, next) = decode_vector_layout(bytes.as_bytes(), offset, width)?;
+        return Ok((decode(&bytes.as_bytes()[start..next])?, next));
+    };
+    let snapshot = |from: usize, to: usize| -> PyResult<Bound<'_, PyBytes>> {
+        let part = view.get_item(PySlice::new(py, from as isize, to as isize, 1))?;
+        Ok(part
+            .call_method0(intern!(py, "tobytes"))?
+            .cast_into::<PyBytes>()?)
+    };
+    let header = snapshot(offset, start)?;
+    let (_, _, next) = vector_bounds(
+        read_fixed::<8>(header.as_bytes(), 0)?,
+        start,
+        buffer.len_bytes(),
+        width,
+    )?;
+    let payload = snapshot(start, next)?;
+    Ok((decode(payload.as_bytes())?, next))
 }
 
 /// Borrows `length` bytes at `offset` from a TL buffer.
@@ -821,32 +1295,6 @@ pub(crate) fn read_slice(data: &[u8], offset: usize, length: usize) -> PyResult<
 /// - `offset`: Byte offset at which the fixed-width field begins.
 pub(crate) fn read_fixed<const N: usize>(data: &[u8], offset: usize) -> PyResult<[u8; N]> {
     read_slice(data, offset, N).map(|slice| slice.try_into().expect("slice length checked"))
-}
-
-/// Serializes bytes with the TL short/long length prefix and zero alignment padding.
-///
-/// Returns a Python value error if the payload exceeds the 24-bit length limit.
-///
-/// # Arguments
-///
-/// - `value`: Bytes to length-prefix and pad to a four-byte boundary.
-pub(crate) fn encode_tl_bytes(value: &[u8]) -> PyResult<Vec<u8>> {
-    let mut output = Vec::new();
-    append_tl_bytes(&mut output, value)?;
-    Ok(output)
-}
-
-/// Parses and copies one padded TL bytes value, returning it and its next aligned offset.
-///
-/// Returns `ValueError` for missing length, payload or padding bytes.
-///
-/// # Arguments
-///
-/// - `data`: Complete TL input buffer.
-/// - `offset`: Byte offset at which the bytes field starts.
-pub(crate) fn decode_tl_bytes(data: &[u8], offset: usize) -> PyResult<(Vec<u8>, usize)> {
-    let (payload, next_offset) = decode_tl_bytes_slice(data, offset)?;
-    Ok((payload.to_vec(), next_offset))
 }
 
 /// Calls Python `int.to_bytes(width, "little")` for fixed-width unsigned TL integer fields.
@@ -890,18 +1338,15 @@ fn py_int_from_le_bytes(py: Python<'_>, bytes: &[u8]) -> PyResult<Py<PyAny>> {
 /// # Arguments
 ///
 /// - `values`: Signed 32-bit vector elements to serialize.
+#[cfg(test)]
 fn encode_i32_vector(values: &[i32]) -> PyResult<Vec<u8>> {
-    let capacity = checked_vector_capacity(values.len(), 4)?;
-    let mut output = Vec::new();
-    output
-        .try_reserve_exact(capacity)
-        .map_err(|_| PyMemoryError::new_err("failed to allocate TL vector"))?;
-    output.extend_from_slice(&TL_VECTOR_CONSTRUCTOR_ID.to_le_bytes());
-    output.extend_from_slice(&(values.len() as i32).to_le_bytes());
-    for value in values {
-        output.extend_from_slice(&value.to_le_bytes());
-    }
-    Ok(output)
+    Python::initialize();
+    Python::attach(|py| {
+        let items = PyTuple::new(py, values)?;
+        Ok(tl_encode_int_vector(py, items.as_any())?
+            .as_bytes()
+            .to_vec())
+    })
 }
 
 /// Decodes a generic TL vector of signed 32-bit values at `offset`.
@@ -933,9 +1378,13 @@ fn decode_i32_vector_payload(payload: &[u8]) -> PyResult<Vec<i32>> {
     values
         .try_reserve_exact(count)
         .map_err(|_| PyMemoryError::new_err("failed to allocate TL vector"))?;
-    for &bytes in payload.as_chunks::<4>().0 {
-        values.push(i32::from_le_bytes(bytes));
-    }
+    values.extend(
+        payload
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&bytes| i32::from_le_bytes(bytes)),
+    );
     Ok(values)
 }
 
@@ -946,9 +1395,25 @@ fn decode_i32_vector_payload(payload: &[u8]) -> PyResult<Vec<i32>> {
 /// # Arguments
 ///
 /// - `values`: Signed 64-bit vector elements to serialize.
+#[cfg(test)]
 fn encode_i64_vector(values: &[i64]) -> PyResult<Vec<u8>> {
+    Python::initialize();
+    Python::attach(|py| {
+        let items = PyTuple::new(py, values)?;
+        Ok(tl_encode_long_vector(py, items.as_any())?
+            .as_bytes()
+            .to_vec())
+    })
+}
+
+/// Append a boxed long vector without staging separate wire bytes for service messages
+///
+/// # Arguments
+///
+/// - `output`: Destination constructor or standalone vector buffer.
+/// - `values`: Validated signed 64-bit values.
+fn append_i64_vector(output: &mut Vec<u8>, values: &[i64]) -> PyResult<()> {
     let capacity = checked_vector_capacity(values.len(), 8)?;
-    let mut output = Vec::new();
     output
         .try_reserve_exact(capacity)
         .map_err(|_| PyMemoryError::new_err("failed to allocate TL vector"))?;
@@ -957,7 +1422,7 @@ fn encode_i64_vector(values: &[i64]) -> PyResult<Vec<u8>> {
     for value in values {
         output.extend_from_slice(&value.to_le_bytes());
     }
-    Ok(output)
+    Ok(())
 }
 
 /// Decodes a generic TL vector of signed 64-bit values at `offset`.
@@ -968,6 +1433,7 @@ fn encode_i64_vector(values: &[i64]) -> PyResult<Vec<u8>> {
 ///
 /// - `data`: Complete TL input buffer.
 /// - `offset`: Byte offset at which the generic vector begins.
+#[cfg(test)]
 fn decode_i64_vector(data: &[u8], offset: usize) -> PyResult<(Vec<i64>, usize)> {
     let (_, payload_offset, next_offset) = decode_vector_layout(data, offset, 8)?;
     Ok((
@@ -988,9 +1454,13 @@ fn decode_i64_vector_payload(payload: &[u8]) -> PyResult<Vec<i64>> {
     values
         .try_reserve_exact(count)
         .map_err(|_| PyMemoryError::new_err("failed to allocate TL vector"))?;
-    for &bytes in payload.as_chunks::<8>().0 {
-        values.push(i64::from_le_bytes(bytes));
-    }
+    values.extend(
+        payload
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|&bytes| i64::from_le_bytes(bytes)),
+    );
     Ok(values)
 }
 
@@ -1015,9 +1485,28 @@ fn decode_vector_layout(
     let payload_offset = offset
         .checked_add(8)
         .ok_or_else(|| PyValueError::new_err("TL vector header offset overflow"))?;
-    let header = data.get(offset..payload_offset).ok_or_else(|| {
-        PyValueError::new_err("TL data ended before the requested value could be decoded")
-    })?;
+    vector_bounds(
+        read_fixed::<8>(data, offset)?,
+        payload_offset,
+        data.len(),
+        element_width,
+    )
+}
+
+/// Validate the signed vector count against the complete enclosing buffer before allocating values
+///
+/// # Arguments
+///
+/// - `header`: Exact vector constructor and count words.
+/// - `payload_offset`: Checked position immediately after the header.
+/// - `input_length`: Size of the enclosing wire buffer.
+/// - `element_width`: Byte size of a single encoded integer.
+fn vector_bounds(
+    header: [u8; 8],
+    payload_offset: usize,
+    input_length: usize,
+    element_width: usize,
+) -> PyResult<(usize, usize, usize)> {
     let constructor_id = u32::from_le_bytes(header[..4].try_into().expect("header width checked"));
     if constructor_id != TL_VECTOR_CONSTRUCTOR_ID {
         return Err(PyValueError::new_err(format!(
@@ -1029,7 +1518,7 @@ fn decode_vector_layout(
         return Err(PyValueError::new_err("TL vector count cannot be negative"));
     }
     let count = count as usize;
-    let remaining = data.len() - payload_offset;
+    let remaining = input_length - payload_offset;
     if count > remaining / element_width {
         return Err(PyValueError::new_err(
             "vector count exceeds remaining payload",
@@ -1132,6 +1621,41 @@ mod tests {
     static TEST_ALLOCATOR: CountingAllocator = CountingAllocator;
 
     #[test]
+    /// Upload and container encoders should only allocate payload-sized storage in the returned Python bytes
+    fn large_payloads_do_not_require_rust_staging_buffers() {
+        Python::initialize();
+        Python::attach(|py| {
+            let payload = vec![0xA5; 512 * 1024];
+            let bytes = PyBytes::new(py, &payload);
+            let view = PyMemoryView::from(&bytes).unwrap();
+            let upload = (7_i64, 3_i32, view).into_pyobject(py).unwrap();
+            let messages = (
+                (17_i64, 1_i32, &bytes),
+                (19_i64, 2_i32, PyBytes::new(py, b"body")),
+            )
+                .into_pyobject(py)
+                .unwrap();
+            let container = (messages,).into_pyobject(py).unwrap();
+            for (constructor, values, start) in
+                [(0xb304_a621, &upload, 20), (0x73f1_f8dc, &container, 24)]
+            {
+                tl_fast_encode(constructor, values, true).unwrap().unwrap();
+                ALLOCATED_BYTES.set(Some(0));
+                let result = tl_fast_encode(constructor, values, true).unwrap().unwrap();
+                let allocated = ALLOCATED_BYTES.replace(None).unwrap();
+                assert_eq!(
+                    &result.as_bytes()[start..start + payload.len()],
+                    payload.as_slice()
+                );
+                assert!(
+                    allocated < payload.len() / 4,
+                    "allocated {allocated} Rust bytes for constructor {constructor:#x}"
+                );
+            }
+        });
+    }
+
+    #[test]
     /// Checks that repeated primitive-vector bindings allocate by values rather than input padding
     fn python_vector_bindings_allocate_for_values_only() {
         Python::initialize();
@@ -1153,22 +1677,28 @@ mod tests {
                                 }
                             }
                             buffer.resize(buffer.len() + padding, 0x5A);
-                            let data = PyBytes::new(py, &buffer);
-                            decoder.call1((&data, 3)).unwrap();
-
-                            ALLOCATED_BYTES.set(Some(0));
-                            let mut succeeded = true;
-                            for index in 0..repetitions {
-                                let offset = 3 + index * (8 + count * width);
-                                succeeded &= decoder.call1((&data, offset)).is_ok();
+                            let bytes = PyBytes::new(py, &buffer);
+                            let view = PyMemoryView::from(&bytes).unwrap();
+                            let mutable = PyByteArray::new(py, &buffer);
+                            for (data, overhead) in [
+                                (bytes.as_any(), 64),
+                                (view.as_any(), 256),
+                                (mutable.as_any(), 256),
+                            ] {
+                                decoder.call1((data, 3)).unwrap();
+                                ALLOCATED_BYTES.set(Some(0));
+                                let mut succeeded = true;
+                                for index in 0..repetitions {
+                                    let offset = 3 + index * (8 + count * width);
+                                    succeeded &= decoder.call1((data, offset)).is_ok();
+                                }
+                                let allocated = ALLOCATED_BYTES.replace(None).unwrap();
+                                assert!(succeeded);
+                                assert!(
+                                    allocated <= repetitions * (count * width + overhead),
+                                    "width={width}, count={count}, repetitions={repetitions}, padding={padding}, allocated={allocated}"
+                                );
                             }
-                            let allocated = ALLOCATED_BYTES.replace(None).unwrap();
-
-                            assert!(succeeded);
-                            assert!(
-                                allocated <= repetitions * (count * width + 64),
-                                "width={width}, count={count}, repetitions={repetitions}, padding={padding}, allocated={allocated}"
-                            );
                         }
                     }
                 }
@@ -1190,27 +1720,33 @@ mod tests {
     #[test]
     /// Checks short TL bytes and strings round-trip with four-byte padding.
     fn bytes_and_string_roundtrip_with_padding() {
-        let encoded = encode_tl_bytes(b"telegram").unwrap();
-        assert_eq!(encoded.len() % 4, 0);
-        assert_eq!(
-            decode_tl_bytes(&encoded, 0).unwrap(),
-            (b"telegram".to_vec(), 12)
-        );
-
-        let encoded = tl_encode_string("telegram").unwrap();
-        assert_eq!(
-            tl_decode_string(&encoded, 0).unwrap(),
-            ("telegram".to_string(), 12)
-        );
+        Python::initialize();
+        Python::attach(|py| {
+            let encoded = tl_encode_bytes(&PyBytes::new(py, b"telegram")).unwrap();
+            assert_eq!(encoded.as_bytes().len() % 4, 0);
+            assert_eq!(
+                tl_decode_bytes(encoded.as_bytes(), 0).unwrap(),
+                (b"telegram".as_slice(), 12)
+            );
+            let encoded = tl_encode_string(py, "telegram").unwrap();
+            assert_eq!(
+                tl_decode_string(encoded.as_bytes(), 0).unwrap(),
+                ("telegram", 12)
+            );
+        });
     }
 
     #[test]
     /// Checks the three-byte TL long-length header with a payload above 253 bytes.
     fn large_bytes_header_roundtrips() {
         let payload = vec![7; 300];
-        let encoded = encode_tl_bytes(&payload).unwrap();
+        let mut encoded = Vec::new();
+        append_tl_bytes(&mut encoded, &payload).unwrap();
         assert_eq!(encoded[0], 254);
-        assert_eq!(decode_tl_bytes(&encoded, 0).unwrap(), (payload, 304));
+        assert_eq!(
+            tl_decode_bytes(&encoded, 0).unwrap(),
+            (payload.as_slice(), 304)
+        );
     }
 
     #[test]
@@ -1321,8 +1857,9 @@ mod tests {
             )
             .unwrap();
             let encoded = tl_fast_encode(0xb304_a621, &values, true).unwrap().unwrap();
+            let encoded = encoded.as_bytes();
             assert_eq!(&encoded[..4], &0xb304_a621_u32.to_le_bytes());
-            let (decoded, offset) = tl_fast_decode(py, 0xb304_a621, &encoded, 0, true)
+            let (decoded, offset) = tl_fast_decode(py, 0xb304_a621, encoded, 0, true)
                 .unwrap()
                 .unwrap();
             let decoded = decoded.bind(py);
@@ -1340,7 +1877,8 @@ mod tests {
             let msg_ids = PyTuple::new(py, [-1_i64, 2_i64, 1_i64 << 40]).unwrap();
             let values = PyTuple::new(py, [msg_ids.into_any().unbind()]).unwrap();
             let encoded = tl_fast_encode(0x62d6_b459, &values, true).unwrap().unwrap();
-            let (decoded, offset) = tl_fast_decode(py, 0x62d6_b459, &encoded, 0, true)
+            let encoded = encoded.as_bytes();
+            let (decoded, offset) = tl_fast_decode(py, 0x62d6_b459, encoded, 0, true)
                 .unwrap()
                 .unwrap();
             let decoded = decoded.bind(py);

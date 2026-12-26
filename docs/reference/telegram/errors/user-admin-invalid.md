@@ -9,7 +9,7 @@ qualified_name: "400:USER_ADMIN_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You're not an admin.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`channels.editBanned`](/reference/telegram/functions/channels/edit-banned/)
+- mapped methods: [`channels.editBanned()`](/reference/telegram/functions/channels/edit-banned/)
 
 ## Python error class
 

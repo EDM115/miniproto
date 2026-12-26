@@ -9,7 +9,7 @@ qualified_name: "help.inviteText"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x18cb9f78"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.HelpInviteText`.
 ## Relationships
 
 - Result family: [`help.InviteText`](/reference/telegram/types/results/help-invite-text/)
-- Returned by: [`help.getInviteText`](/reference/telegram/functions/help/get-invite-text/)
+- Returned by: [`help.getInviteText()`](/reference/telegram/functions/help/get-invite-text/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "encryptedChatRequested"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x48f1d94c"
 ---
@@ -60,6 +60,6 @@ Public access: `miniproto.raw.types.EncryptedChatRequested`.
 - Result family: [`EncryptedChat`](/reference/telegram/types/results/encrypted-chat/)
 - Related constructors: [`encryptedChat`](/reference/telegram/types/base/encrypted-chat/), [`encryptedChatDiscarded`](/reference/telegram/types/base/encrypted-chat-discarded/), [`encryptedChatEmpty`](/reference/telegram/types/base/encrypted-chat-empty/), [`encryptedChatWaiting`](/reference/telegram/types/base/encrypted-chat-waiting/)
 - Accepted by: [`updateEncryption`](/reference/telegram/types/base/update-encryption/)
-- Returned by: [`messages.acceptEncryption`](/reference/telegram/functions/messages/accept-encryption/), [`messages.requestEncryption`](/reference/telegram/functions/messages/request-encryption/)
+- Returned by: [`messages.acceptEncryption()`](/reference/telegram/functions/messages/accept-encryption/), [`messages.requestEncryption()`](/reference/telegram/functions/messages/request-encryption/)
 
 [Schema sources](/reference/telegram/#provenance)

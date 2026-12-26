@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.file_id.try_encode_file_id"
 source_path: "src/miniproto/file_id.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/file_id.py#L170"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/file_id.py#L193"
 aliases: ["miniproto.try_encode_file_id"]
 module: "miniproto.file_id"
 ---
 
-## `miniproto.file_id.try_encode_file_id`
+## `miniproto.file_id.try_encode_file_id()`
 
 ```python
 try_encode_file_id(media: Media | object | None) -> str | None

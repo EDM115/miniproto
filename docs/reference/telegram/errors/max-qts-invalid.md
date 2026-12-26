@@ -9,7 +9,7 @@ qualified_name: "400:MAX_QTS_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified max_qts is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.receivedQueue`](/reference/telegram/functions/messages/received-queue/)
+- mapped methods: [`messages.receivedQueue()`](/reference/telegram/functions/messages/received-queue/)
 
 ## Python error class
 

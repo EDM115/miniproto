@@ -9,7 +9,7 @@ qualified_name: "payments.savedStarGifts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x95f389b1"
 ---
@@ -58,6 +58,6 @@ Public access: `miniproto.raw.types.PaymentsSavedStarGifts`.
 ## Relationships
 
 - Result family: [`payments.SavedStarGifts`](/reference/telegram/types/results/payments-saved-star-gifts/)
-- Returned by: [`payments.getCraftStarGifts`](/reference/telegram/functions/payments/get-craft-star-gifts/), [`payments.getSavedStarGift`](/reference/telegram/functions/payments/get-saved-star-gift/), [`payments.getSavedStarGifts`](/reference/telegram/functions/payments/get-saved-star-gifts/)
+- Returned by: [`payments.getCraftStarGifts()`](/reference/telegram/functions/payments/get-craft-star-gifts/), [`payments.getSavedStarGift()`](/reference/telegram/functions/payments/get-saved-star-gift/), [`payments.getSavedStarGifts()`](/reference/telegram/functions/payments/get-saved-star-gifts/)
 
 [Schema sources](/reference/telegram/#provenance)

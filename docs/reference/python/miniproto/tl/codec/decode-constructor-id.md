@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.decode_constructor_id"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L88"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L196"
 aliases: ["miniproto.tl.decode_constructor_id"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.decode_constructor_id`
+## `miniproto.tl.codec.decode_constructor_id()`
 
 ```python
 decode_constructor_id(data: bytes | memoryview, offset: int = 0) -> tuple[int, int]

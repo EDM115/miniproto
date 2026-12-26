@@ -1,0 +1,23 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const paths = [
+  ['Start', 'start/'],
+  ['Tutorial', 'tutorial/'],
+  ['Guides', 'guides/'],
+  ['Reference', 'reference/'],
+  ['Benchmarks', 'benchmarks/'],
+  ['Blog', 'blog/'],
+];
+---
+<nav aria-label="Quick links" class="mp-links">
+  {paths.map(([label, path]) => (
+    <a href={base + path} aria-current={Astro.url.pathname.startsWith(base + path) ? 'location' : undefined}>{label}</a>
+  ))}
+</nav>
+<style>
+  nav { display:flex; align-items:center; gap:clamp(1.15rem, 2.1vw, 2.15rem); }
+  a { display:flex; position:relative; align-items:center; min-block-size:2.75rem; color:var(--mp-text-soft); font-size:.9125rem; font-weight:530; text-decoration:none; letter-spacing:-.012em; }
+  a:hover, a[aria-current] { color:var(--sl-color-white); }
+  a::after { position:absolute; inset:auto 0 2px; content:""; height:2px; background:var(--sl-color-accent); transform:scaleX(0); transform-origin:left; transition:transform 150ms ease; }
+  nav a:is([aria-current], :hover)::after { transform:none; }
+</style>

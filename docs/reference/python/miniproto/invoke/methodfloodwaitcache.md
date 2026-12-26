@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.invoke.MethodFloodWaitCache"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L418"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L451"
 module: "miniproto.invoke"
 ---
 
@@ -29,3 +29,8 @@ Create a bounded LRU cache using a monotonic clock.
 **Raises:**
 
 - <code>ValueError</code> – If `max_entries` is not positive.
+
+## Public members
+
+- [`remember()`](/reference/python/miniproto/invoke/methodfloodwaitcache/remember/) — Record a cacheable Telegram method flood wait without shortening it.
+- [`get()`](/reference/python/miniproto/invoke/methodfloodwaitcache/get/) — Return a reconstructed remaining flood wait for `request`, if any.

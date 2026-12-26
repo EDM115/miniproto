@@ -30,7 +30,7 @@ cargo check
 ```
 
 Use `uv sync --group docs` whenever you sync this checkout. It installs the default `dev` group along with the reference generators used by the docs and tooling tests. Use `uv lock` after dependency metadata changes. Use `cargo check` after Rust crate metadata changes to refresh `Cargo.lock` and validate the workspace.
-The runtime dependencies include `cryptography` on supported platforms and select `uvloop` or `winloop` by operating system. Windows ARM64 and Intel macOS rely on the bundled Rust backend for AES and Scrypt. The same platform markers apply to source, wheel and free-threaded installs.
+The runtime dependencies include `cryptography` on supported platforms and select `uvloop` or `winloop` by operating system. Intel macOS relies on the bundled Rust backend for AES and Scrypt. The same platform markers apply to source, wheel and free-threaded installs.
 
 ## Tool CLI Contract
 
@@ -44,6 +44,9 @@ uv run poe schema-update --help
 uv run poe release-artifacts --help
 uv run poe release-check --help
 uv run poe bench-acceptance --help
+uv run poe bench-delivery --help
+uv run poe bench-session-storage --help
+uv run poe bench-media-envelopes --help
 uv run poe bench-imports --help
 uv run poe bench-media-scheduler --help
 uv run poe bench-native-fallback-crypto --help
@@ -73,7 +76,7 @@ Custom TL and JSON schemas must use supported ASCII dotted identifiers with unam
 uv run poe schema-update
 ```
 
-This fetches the TDLib and Telegram Desktop TL schemas plus the core JSON, schema page, layer changelog and RPC error sources. It validates every source in memory, stages each output in a temporary file and atomically replaces the pin only after validation: verbatim TDLib `schema.tl`, normalized canonical `schema.json`, verbatim `schema-tdesktop.tl`, core mirrors, RPC errors, source diff and metadata. TDLib owns structure. The layer comes from Telegram Desktop's strict end-of-file marker after all shared declarations match. Documentation falls back from TDLib to Telegram Desktop to core JSON. Run `uv run poe schema-generate` afterwards to refresh generated raw modules, then review the output with the source comparison.
+This fetches the TDLib and Telegram Desktop TL schemas plus the core JSON, schema page, layer changelog and RPC error sources. It validates every source in memory, stages each output in a temporary file and atomically replaces the pin only after validation: verbatim TDLib `schema.tl`, normalized canonical `schema.json`, verbatim `schema-tdesktop.tl`, core mirrors, RPC errors, source diff and metadata. TDLib owns structure. The layer comes from TDLib’s `Version.h` at the same immutable commit as the schema. Telegram Desktop’s end-of-file layer is checked independently. The report shows any structural differences between layers. Documentation falls back from TDLib to Telegram Desktop to core JSON. Run `uv run poe schema-generate` afterwards to refresh generated raw modules, then review the output with the source comparison.
 
 ## Schema Freshness Check
 
@@ -91,7 +94,7 @@ uv run poe schema-update --check-upstream --report .tmp/schema-upstream-report.j
 
 This network-dependent check fails when pinned schema inputs or RPC error data differ, including changes within the same layer. Differences confined to source provenance, such as core HTML hashes, byte counts or the advisory changelog layer, pass with an explicit provenance-only message when all other pins and semantic metadata still match. The JSON report distinguishes `current`, `provenance_only` and `inputs_changed`, lists stale schema inputs separately from stale provenance metadata and retains all source hashes plus declaration comparisons without updating pins. The scheduled/manual `.github/workflows/schema-upstream.yml` job always uploads that report. Routine pull-request CI keeps using the offline generation check above so external availability cannot make deterministic CI flaky.
 
-When reviewing an update, inspect `tools/schema/schema-source-diff.json`, `tools/schema/schema-metadata.json` and the generated code diff before accepting it. Do not accept a newer file merely because its timestamp moved: a missing/malformed Desktop layer marker, any structural disagreement in shared TDLib/Desktop declarations, an unexpected constructor-ID collision or an unknown TL declaration is a hard failure.
+When reviewing an update, inspect `tools/schema/schema-source-diff.json`, `tools/schema/schema-metadata.json` and the generated code diff before accepting it. Do not accept a newer file merely because its timestamp moved: an invalid TDLib revision or layer, a missing or malformed Desktop layer marker, a structural disagreement between TDLib and Desktop on the same layer, an unexpected constructor-ID collision or an unknown TL declaration is a hard failure.
 
 ## Documentation
 
@@ -184,6 +187,9 @@ uv run poe release-check --live --artifacts-dir .tmp/release-live
 
 ```pwsh
 uv run poe bench-acceptance --mode smoke --json .tmp/bench/runtime-acceptance.json
+uv run poe bench-delivery --mode smoke --json .tmp/bench/delivery.json
+uv run poe bench-session-storage --mode smoke --json .tmp/bench/storage.json
+uv run poe bench-media-envelopes --lanes 1 2 --rounds 2 --parts 16 --memory --responsiveness --json .tmp/bench/envelopes.json
 uv run poe bench-imports --runs 3
 uv run poe bench-media-scheduler
 uv run poe bench-native-fallback-crypto --mode smoke --json .tmp/bench/native-fallback.json
@@ -194,16 +200,17 @@ uv run poe bench-transport-framing --check --mode smoke --json .tmp/bench/transp
 uv run poe profile-lazy-raw-codec
 ```
 
-Routine CI runs all nine non-live benchmark families after a release native build. It saves each JSON report and log, then uploads the directory even when a gate fails.  
-Five families—acceptance, native/fallback crypto, session crypto, TL fast paths and transport framing—use the `miniproto.benchmark.v1` schema. Their reports include package/native versions, commit and dirty state, OS/CPU/architecture, Python/Rust, backend and loop identity where applicable, configuration, warmups, raw samples, p50/p95/p99, throughput, RSS, loop lag and failures. Synchronous workloads record no executing loop.  
+Routine CI runs eleven non-live benchmark families after a release native build. It saves the JSON reports and logs, then uploads the directory even when a check fails. The separate multi-process media envelope experiment runs on demand.  
+Seven families use the `miniproto.benchmark.v1` schema. They cover acceptance, handler delivery, session storage, native/fallback crypto, session crypto, TL fast paths and transport framing. Their reports include versions, commit and dirty state, platform, loop identity where applicable, configuration, warmups, raw samples, statistics and failures. Delivery and storage keep separate distributions for each operation and workload. Synchronous workloads record no executing loop.  
 The imports, media-scheduler, runtime-path and lazy raw-codec benchmarks use their own report formats.  
 The acceptance benchmark covers generic TL round trips; a held 1,000-RPC burst; update-dispatch distributions; in-memory upload/download; iterator backpressure; per-DC scheduler fairness; encrypted reconnect, resend and cancellation cycles; retained-object/RSS soak; and fixed-cadence loop lag. It fails on correctness and accounting invariants, including pending slots, prefetch bounds, byte caps, scheduler fairness/leaks and reconnect cleanup, not host-specific timing.  
-Use `--mode full` for longer local runs. The TL fast-path threshold of 1.5x and transport-framing threshold of 2x are local release gates; routine CI records results without enforcing these host-dependent ratios.  
-Smoke mode caps TL at 8 mix iterations, 64 KiB and 3 rounds, and framing at 1,024 frames and 3 rounds. Reports include effective values. TL checks apply only to the eligible 64 KiB release or 256 KiB full upload/CDN fixture; framing checks apply to the eligible 72-byte production-adapter workload. Checked runs with custom or ineligible workloads fail as configuration errors.
+Use `--mode full` for longer runs of tools that offer it. The TL fast-path target of 1.5× and pre-fed transport target of 2× are local release checks. Routine CI records results without enforcing these host-dependent ratios. In one 0.3 development run on arm64 macOS the 64 KiB TL workload passed and the 256 KiB comparison missed. Record failures and absolute times together. The [codec article](../blog/codec.md) explains the results.  
+Smoke mode caps TL at 8 mix iterations, 64 KiB and 3 rounds, and framing at 1,024 frames and 3 rounds. The local release checker runs the same 64 KiB mix with 192 iterations and 15 rounds to reduce timing noise. Reports include effective values. TL checks apply to the 64 KiB release or 256 KiB full upload/CDN fixture. Framing checks apply to the 72-byte production-adapter workload. Checked runs with ineligible workloads fail as configuration errors.
 
 Native/fallback tools time crypto, TL primitives and single-call MTProto envelope encode/decode, then benchmark async runtime paths such as the 10,000-entry peer cache.  
 `benchmark_session_crypto_backends.py` checks exact native, cryptography and selected-path parity. It records warmed interleaved timings for 1 KiB, 64 KiB and 1 MiB AES-GCM encryption/decryption, Scrypt with `N=16384`, `r=8`, `p=1`, and the combined protected-session round trip. Session operations remain native-first where available; these results do not establish a platform-wide size threshold.  
 `benchmark_media_scheduler.py` reports scheduler permits per second and requested bytes per permit, byte-cap peaks, queue waits, grant imbalance among unfinished competitors under the workload admission bound, queued-cancellation cleanup and datacenter/direction isolation. Final grant totals are accounting only. `tests/tooling/test_media_scheduler_benchmark.py` enforces the accounting invariants.  
+With `--lanes` the scheduler benchmark instead exercises concurrent bulk requests and eight 4 KiB foreground probes with a warm lane. `--setup-ms` delays additional senders, `--hold-ms` delays service after admission. The report separates extra senders, per-lane counts, foreground latency, total time and peak charges. For real encrypted TCP loopback, use `bench-media-envelopes`.  
 `benchmark_transport_framing.py` compares the production native chunk pump with the previous per-frame `readexactly` path for each TCP mode. It records interleaved samples, loop preference separately from the executing loop, and maximum synchronous batch duration on the designated 72-byte service/RPC frame workload.  
 `benchmark_tl_fast_paths.py` compares the generated Rust selection with the generic Python fallback for the selected upload/CDN constructors. It checks encoded bytes and decoded values before timing and reports throughput per mix iteration. Each mix has four API operations and no MTProto service messages.  
 The peer-cache case reports cold construction and indexed versus canonical-scan medians for kind/id, numeric, username and phone lookups. It also records per-type and combined speedups, wrapper loads, tuple visits, retained heap with shared-object deduplication, and end-to-end durable-update and incremental-reconciliation times.  
@@ -233,12 +240,12 @@ Upload concurrency defaults to 8 through `MINIPROTO_LIVE_BENCH_UPLOAD_CONCURRENC
 Known-size downloads default to 6 requests and 2 media lanes through `MINIPROTO_LIVE_BENCH_DOWNLOAD_CONCURRENCY` / `--download-concurrency` and `MINIPROTO_LIVE_BENCH_DOWNLOAD_MEDIA_LANES` / `--download-media-lanes`. Set download lanes to 0 for the legacy main-sender comparison.  
 Upload media lanes default to 2. Set the lane count to 0 for the legacy main-sender comparison. DC4 upload samples are noisy, so compare repeated runs before changing a nonzero value.
 Uploads use 512 KiB parts. `MINIPROTO_LIVE_BENCH_UPLOAD_REQUEST_TIMEOUT` / `--upload-request-timeout` defaults to 45 seconds, below the global 120-second request timeout, so stale parts do not hold slots for two minutes. Set `MINIPROTO_LIVE_BENCH_UPLOAD_PART_RETRIES` / `--upload-part-retries` to change upload retries. Tail retries near 100% remain a performance issue.
-Downloads default to 512 KiB `upload.getFile` chunks through `MINIPROTO_LIVE_BENCH_DOWNLOAD_CHUNK_SIZE` / `--download-chunk-size` and can adapt up to 1 MiB. Set `MINIPROTO_LIVE_BENCH_DOWNLOAD_MAX_CHUNK_SIZE=524288` for fixed 512 KiB comparisons.
+Downloads default to 512 KiB `upload.getFile()` chunks through `MINIPROTO_LIVE_BENCH_DOWNLOAD_CHUNK_SIZE` / `--download-chunk-size` and can adapt up to 1 MiB. Set `MINIPROTO_LIVE_BENCH_DOWNLOAD_MAX_CHUNK_SIZE=524288` for fixed 512 KiB comparisons.
 `MINIPROTO_LIVE_BENCH_DOWNLOAD_REQUEST_TIMEOUT` / `--download-request-timeout` sets the chunk timeout. `MINIPROTO_LIVE_BENCH_DOWNLOAD_PART_RETRIES` / `--download-part-retries` sets media-layer retry count.  
 Short download `FLOOD_WAIT` responses sleep and retry up to `MINIPROTO_LIVE_BENCH_DOWNLOAD_FLOOD_SLEEP_THRESHOLD` / `--download-flood-sleep-threshold`, which defaults to 30 seconds. This setting is separate from the broader `MINIPROTO_LIVE_BENCH_FLOOD_SLEEP_THRESHOLD` used for non-chunk calls.  
 When adaptive concurrency is enabled, connection-health failures lower the active request limit by one. After the cooldown, eight clean completions raise it by one up to the configured limit. Ordinary `FLOOD_WAIT` keeps the affected slot occupied and pauses growth until the wait passes. The pacing estimate has a 1 request/s floor, and added inter-launch spacing is capped at 250 ms; these controls do not promise an achieved request rate. `FloodPremiumWait` forces one active request for the rest of the transfer and disables further growth.  
 Set `MINIPROTO_LIVE_BENCH_DOWNLOAD_ADAPTIVE_CONCURRENCY=0` or pass `--no-download-adaptive-concurrency` for a controlled comparison.  
-Reports include full-operation and byte-transfer durations, `native_available`, part counts, retries, flood-wait totals by error type, retry sleep, launch pacing, reconnects, sender drops, media-lane builds, failures and closes, and requests per second.  
+Reports include full-operation and byte-transfer durations, `native_available()`, part counts, retries, flood-wait totals by error type, retry sleep, launch pacing, reconnects, sender drops, media-lane builds, failures and closes, and requests per second.  
 Configured benchmark targets are reported as `user:configured-peer` or `bot:configured-peer`, self aliases remain `self`. The original peer is used for Telegram requests but omitted from progress and result records. Reports still include message IDs and reusable media file IDs, review them before sharing and protect older artifacts that may contain raw target settings. Derived download filenames are normalized and checked against the benchmark destination before deletion or opening, this does not protect against a hostile local process changing filesystem links concurrently.
 Set `MINIPROTO_LIVE_BENCH_LOG_LEVEL=INFO` or `DEBUG`, `MINIPROTO_LIVE_BENCH_LOG_FORMAT=json` and `MINIPROTO_LIVE_BENCH_TRACE_MEMORY=1` for structured redacted logs and tracemalloc deltas. If a combined upload/download run has high RSS but low traced memory, rerun `--operation upload --trace-memory` before changing memory code.
 
@@ -295,13 +302,13 @@ The manual workflow builds 40 wheels for standard CPython 3.13, 3.14 and 3.15 an
 
 Linux aarch64 wheel lanes build and run under QEMU in pinned official PyPA images. Each wheel is installed with its declared dependencies in its target environment. Acceptance verifies the platform event-loop backend, ABI, protected string-session round trips, concurrent native calls and `--help` for every installed console script. It checks for `cryptography` where the platform markers include it. The free-threaded lanes verify that the GIL stays disabled after importing the extension under the interpreter's default settings. PyO3 no longer supports CPython 3.13t. ARMv7 lacks published Rust musl host tools and has weaker dependency wheel coverage.
 
-Windows ARM64 and Intel macOS use the bundled Rust crypto backend, including for AES-GCM and Scrypt. Other supported targets declare `cryptography` and can use it as a fallback for those operations. The platform event-loop backend is installed where supported. Explicit `*_native` and `*_cryptography` functions remain available for parity testing and measurement when their backends are installed.
+Intel macOS uses the bundled Rust crypto backend, including for AES-GCM and Scrypt. Other supported targets declare `cryptography` and can use it as a fallback for those operations. The platform event-loop backend is installed where supported. Explicit `*_native` and `*_cryptography` functions remain available for parity testing and measurement when their backends are installed.
 
 For a focused local free-threaded check, build against an explicit `t` interpreter and start it with the GIL disabled:
 
 ```pwsh
 uv venv .tmp/ft315 --python 3.15t
-uv run --python .tmp/ft315/Scripts/python.exe --with maturin==1.16.0 maturin build --release --locked -i .tmp/ft315/Scripts/python.exe --out .tmp/ft315-wheel
+uv run --python .tmp/ft315/Scripts/python.exe --with maturin==1.17.1 maturin build --release --locked -i .tmp/ft315/Scripts/python.exe --out .tmp/ft315-wheel
 $wheels = @(Get-ChildItem .tmp/ft315-wheel/*.whl)
 if ($wheels.Count -ne 1) { throw "Expected exactly one wheel, found $($wheels.Count)" }
 $wheel = $wheels[0]
@@ -359,7 +366,7 @@ For the Alpha line, the Cargo package records accelerator source provenance and 
 uv run poe release-check --offline --artifacts-dir .tmp/release-offline
 ```
 
-Use the format/lint/type/test/build commands in the preceding sections to diagnose the named failing stage. The aggregate is authoritative because it also inspects fresh wheel/sdist contents, rejects editable `.pth` linkage, installs the wheel into a clean isolated environment, verifies the native import and emits artifact hashes.
+Use the individual checks above to diagnose a failing stage. The aggregate also inspects fresh Python distributions, rejects editable `.pth` linkage and records artifact hashes. It installs the wheel, the source distribution and the wheel with `[web]` into three clean environments. Each runs the public and native smoke checks. The two base installations also check that the web parsers stay unloaded. The third checks HTTP and WebSocket availability.
 
 ## Live Telegram Integration Test Environment
 

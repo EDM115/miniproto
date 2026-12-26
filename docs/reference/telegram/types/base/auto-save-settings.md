@@ -9,7 +9,7 @@ qualified_name: "autoSaveSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc84834ce"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.AutoSaveSettings`.
 ## Relationships
 
 - Result family: [`AutoSaveSettings`](/reference/telegram/types/results/auto-save-settings/)
-- Accepted by: [`account.saveAutoSaveSettings`](/reference/telegram/functions/account/save-auto-save-settings/), [`account.autoSaveSettings`](/reference/telegram/types/account/auto-save-settings/), [`autoSaveException`](/reference/telegram/types/base/auto-save-exception/)
+- Accepted by: [`account.saveAutoSaveSettings()`](/reference/telegram/functions/account/save-auto-save-settings/), [`account.autoSaveSettings`](/reference/telegram/types/account/auto-save-settings/), [`autoSaveException`](/reference/telegram/types/base/auto-save-exception/)
 
 [Schema sources](/reference/telegram/#provenance)

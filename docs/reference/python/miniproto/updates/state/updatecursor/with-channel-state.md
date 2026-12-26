@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.state.UpdateCursor.with_channel_state"
 source_path: "src/miniproto/updates/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/state.py#L202"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/state.py#L209"
 aliases: ["miniproto.updates.UpdateCursor.with_channel_state"]
 module: "miniproto.updates.state"
 ---
 
-## `miniproto.updates.state.UpdateCursor.with_channel_state`
+## `miniproto.updates.state.UpdateCursor.with_channel_state()`
 
 ```python
 with_channel_state(channel_id: int, *, pts: int, date: datetime | int | float | str | None = None) -> UpdateCursor

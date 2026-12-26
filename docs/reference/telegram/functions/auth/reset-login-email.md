@@ -1,6 +1,6 @@
 ---
 title: "auth.resetLoginEmail"
-description: "Telegram function auth.resetLoginEmail returning auth.SentCode."
+description: "Telegram function auth.resetLoginEmail() returning auth.SentCode."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "auth.resetLoginEmail"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x7e960193"
 ---
@@ -64,7 +64,7 @@ Known selected constructors: [`auth.sentCode`](/reference/telegram/types/auth/se
 
 ## Related methods
 
-[`account.sendChangePhoneCode`](/reference/telegram/functions/account/send-change-phone-code/), [`account.sendConfirmPhoneCode`](/reference/telegram/functions/account/send-confirm-phone-code/), [`account.sendVerifyPhoneCode`](/reference/telegram/functions/account/send-verify-phone-code/), [`auth.checkPaidAuth`](/reference/telegram/functions/auth/check-paid-auth/), [`auth.resendCode`](/reference/telegram/functions/auth/resend-code/), [`auth.sendCode`](/reference/telegram/functions/auth/send-code/)
+[`account.sendChangePhoneCode()`](/reference/telegram/functions/account/send-change-phone-code/), [`account.sendConfirmPhoneCode()`](/reference/telegram/functions/account/send-confirm-phone-code/), [`account.sendVerifyPhoneCode()`](/reference/telegram/functions/account/send-verify-phone-code/), [`auth.checkPaidAuth()`](/reference/telegram/functions/auth/check-paid-auth/), [`auth.resendCode()`](/reference/telegram/functions/auth/resend-code/), [`auth.sendCode()`](/reference/telegram/functions/auth/send-code/)
 
 ## Availability evidence
 

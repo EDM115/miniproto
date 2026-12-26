@@ -9,7 +9,7 @@ qualified_name: "400:FORUM_ENABLED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You can't execute the specified action because the group is a [forum](https://co
 
 - code: 400
 - parameterized: no
-- mapped methods: [`channels.convertToGigagroup`](/reference/telegram/functions/channels/convert-to-gigagroup/), [`channels.togglePreHistoryHidden`](/reference/telegram/functions/channels/toggle-pre-history-hidden/)
+- mapped methods: [`channels.convertToGigagroup()`](/reference/telegram/functions/channels/convert-to-gigagroup/), [`channels.togglePreHistoryHidden()`](/reference/telegram/functions/channels/toggle-pre-history-hidden/)
 
 ## Python error class
 

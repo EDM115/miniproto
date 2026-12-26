@@ -9,7 +9,7 @@ qualified_name: "exportedMessageLink"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5dab1af4"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ExportedMessageLink`.
 ## Relationships
 
 - Result family: [`ExportedMessageLink`](/reference/telegram/types/results/exported-message-link/)
-- Returned by: [`channels.exportMessageLink`](/reference/telegram/functions/channels/export-message-link/)
+- Returned by: [`channels.exportMessageLink()`](/reference/telegram/functions/channels/export-message-link/)
 
 [Schema sources](/reference/telegram/#provenance)

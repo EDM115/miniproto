@@ -9,7 +9,7 @@ qualified_name: "searchPostsFlood"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3e0b5b6a"
 ---
@@ -58,6 +58,6 @@ Public access: `miniproto.raw.types.SearchPostsFlood`.
 
 - Result family: [`SearchPostsFlood`](/reference/telegram/types/results/search-posts-flood/)
 - Accepted by: [`messages.messagesSlice`](/reference/telegram/types/messages/messages-slice/)
-- Returned by: [`channels.checkSearchPostsFlood`](/reference/telegram/functions/channels/check-search-posts-flood/)
+- Returned by: [`channels.checkSearchPostsFlood()`](/reference/telegram/functions/channels/check-search-posts-flood/)
 
 [Schema sources](/reference/telegram/#provenance)

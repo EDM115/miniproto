@@ -1,6 +1,6 @@
 ---
 title: "updates.getDifference"
-description: "Telegram function updates.getDifference returning updates.Difference."
+description: "Telegram function updates.getDifference() returning updates.Difference."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "updates.getDifference"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "updates"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x19c2f763"
 ---

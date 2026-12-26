@@ -9,7 +9,7 @@ qualified_name: "inputStickerSetItem"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x32da9e9c"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.InputStickerSetItem`.
 ## Relationships
 
 - Result family: [`InputStickerSetItem`](/reference/telegram/types/results/input-sticker-set-item/)
-- Accepted by: [`stickers.addStickerToSet`](/reference/telegram/functions/stickers/add-sticker-to-set/), [`stickers.createStickerSet`](/reference/telegram/functions/stickers/create-sticker-set/), [`stickers.replaceSticker`](/reference/telegram/functions/stickers/replace-sticker/)
+- Accepted by: [`stickers.addStickerToSet()`](/reference/telegram/functions/stickers/add-sticker-to-set/), [`stickers.createStickerSet()`](/reference/telegram/functions/stickers/create-sticker-set/), [`stickers.replaceSticker()`](/reference/telegram/functions/stickers/replace-sticker/)
 
 [Schema sources](/reference/telegram/#provenance)

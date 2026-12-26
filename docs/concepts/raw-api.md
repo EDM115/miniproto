@@ -16,9 +16,15 @@ print(config.this_dc)
 
 The Python bindings load request and constructor classes when you access them. The generated stubs expose their signatures to type checkers. Look up the [schema sources](../reference/telegram/index.md#provenance) for the pinned inputs, layer and source differences.
 
+## Wire types and flags
+Use the field type from the [pinned layer](../reference/telegram/index.md#provenance). Telegram can assign a single flag to several fields. Supply every associated value or leave the group absent. A flag-only `true` field occupies a bit, while an ordinary `Bool` carries a value on the wire. The generator validates shared bits and nested result types when serializing.  
+A TL `Vector` needs an element type from its surrounding field or RPC. An untyped vector cannot decode itself. Use the generated parent class or a typed vector reader. When Telegram returns a constructor that the installed schema doesn't know, look up [layer compatibility](./protocol-coverage.md) before interpreting those bytes.  
+The Python bindings create classes on first access, including those within a loaded shard. Use the documented module exports and generated type stubs. The contents of a module's dictionary before first access are an incomplete inventory.
+
 ## Retries and acknowledgements
 
-`invoke()` applies the client's timeout, migration, retry and flood-wait policies. A `stats.*` request can follow one statistics-DC redirect using a secondary connection. Raw file RPCs expose `FileMigrate`, while the high-level transfer methods follow file migrations. Set `retry=True` on writes only when the operation is idempotent or Telegram deduplicates it. A transport quick acknowledgement reports that Telegram received the packet. Await the RPC to obtain its result.
+`invoke()` applies the client's timeout, migration, retry and flood-wait policies. A `stats.*` request can follow one statistics-DC redirect using a secondary connection. Raw file RPCs expose `FileMigrate`, while the high-level transfer methods follow file migrations. Set `retry=True` on writes only when the operation is idempotent or Telegram deduplicates it. A transport quick acknowledgement reports that Telegram received the packet. Await the RPC to obtain its result.  
+A plain method can renew an explicitly rejected [file reference](../guides/media.md#handle-an-album-rejection). The original raw instance stays unchanged. Set `refresh_file_references=False` when you want the rejection returned directly.
 
 ## Bound concurrent calls
 

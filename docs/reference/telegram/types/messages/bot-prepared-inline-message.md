@@ -9,7 +9,7 @@ qualified_name: "messages.botPreparedInlineMessage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8ecf0511"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.MessagesBotPreparedInlineMessage`.
 ## Relationships
 
 - Result family: [`messages.BotPreparedInlineMessage`](/reference/telegram/types/results/messages-bot-prepared-inline-message/)
-- Returned by: [`messages.savePreparedInlineMessage`](/reference/telegram/functions/messages/save-prepared-inline-message/)
+- Returned by: [`messages.savePreparedInlineMessage()`](/reference/telegram/functions/messages/save-prepared-inline-message/)
 
 [Schema sources](/reference/telegram/#provenance)

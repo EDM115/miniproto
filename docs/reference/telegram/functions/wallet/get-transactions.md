@@ -1,6 +1,6 @@
 ---
 title: "wallet.getTransactions"
-description: "Telegram function wallet.getTransactions returning wallet.Transactions."
+description: "Telegram function wallet.getTransactions() returning wallet.Transactions."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "wallet.getTransactions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa8830a83"
 ---
@@ -69,6 +69,6 @@ Known selected constructors: [`wallet.transactions`](/reference/telegram/types/w
 
 ## Related methods
 
-[`wallet.getTransactionsByIDs`](/reference/telegram/functions/wallet/get-transactions-by-ids/), [`wallet.getTransactionsByMsgHash`](/reference/telegram/functions/wallet/get-transactions-by-msg-hash/)
+[`wallet.getTransactionsByIDs()`](/reference/telegram/functions/wallet/get-transactions-by-ids/), [`wallet.getTransactionsByMsgHash()`](/reference/telegram/functions/wallet/get-transactions-by-msg-hash/)
 
 [Schema sources](/reference/telegram/#provenance)

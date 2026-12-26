@@ -25,3 +25,7 @@ Start, end and peak resource snapshots for one monitored interval.
 - **start** (<code>[ResourceSnapshot](/reference/python/miniproto/observability/resourcesnapshot/)</code>) – First captured resource snapshot.
 - **end** (<code>[ResourceSnapshot](/reference/python/miniproto/observability/resourcesnapshot/)</code>) – Final captured resource snapshot.
 - **peak** (<code>[ResourceSnapshot](/reference/python/miniproto/observability/resourcesnapshot/)</code>) – Snapshot selected by reported RSS or tracemalloc peak bytes.
+
+## Public members
+
+- [`leak_suspected()`](/reference/python/miniproto/observability/memorydelta/leak-suspected/) — Report whether reported RSS/peak-RSS growth exceeds the configured threshold.

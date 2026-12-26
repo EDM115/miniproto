@@ -9,7 +9,7 @@ qualified_name: "stats.pollStats"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stats"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2999beed"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.StatsPollStats`.
 ## Relationships
 
 - Result family: [`stats.PollStats`](/reference/telegram/types/results/stats-poll-stats/)
-- Returned by: [`stats.getPollStats`](/reference/telegram/functions/stats/get-poll-stats/)
+- Returned by: [`stats.getPollStats()`](/reference/telegram/functions/stats/get-poll-stats/)
 
 [Schema sources](/reference/telegram/#provenance)

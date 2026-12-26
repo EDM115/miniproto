@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.types.Message"
 source_path: "src/miniproto/types.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/types.py#L105"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/types.py#L111"
 aliases: ["miniproto.Message"]
 module: "miniproto.types"
 ---
@@ -26,6 +26,6 @@ Normalized Telegram message returned by high-level messaging helpers.
 - **peer** (<code>[Peer](/reference/python/miniproto/types/peer/)</code>) – Conversation containing the message.
 - **text** (<code>str</code>) – Parsed message text.
 - **date** (<code>datetime</code>) – Telegram timestamp.
-- **media** (<code>[Media](/reference/python/miniproto/types/media/) | None</code>) – Optional normalized attachment from messaging helpers. Pushed `NewMessage` updates retain the raw TL media object instead.
-- **entities** (<code>tuple[object, ...]</code>) – Formatting entities from messaging helpers. Pushed-update conversion leaves this tuple empty.
+- **media** (<code>[Media](/reference/python/miniproto/types/media/) | None</code>) – Normalized attachment from a Telegram message or update, when supported.
+- **entities** (<code>tuple[object, ...]</code>) – Telegram formatting entities with UTF-16 offsets.
 - **raw** (<code>object | None</code>) – Optional underlying TL message.

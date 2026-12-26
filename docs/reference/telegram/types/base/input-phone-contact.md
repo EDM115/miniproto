@@ -9,7 +9,7 @@ qualified_name: "inputPhoneContact"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6a1dc4be"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.InputPhoneContact`.
 ## Relationships
 
 - Result family: [`InputContact`](/reference/telegram/types/results/input-contact/)
-- Accepted by: [`contacts.importContacts`](/reference/telegram/functions/contacts/import-contacts/)
+- Accepted by: [`contacts.importContacts()`](/reference/telegram/functions/contacts/import-contacts/)
 
 [Schema sources](/reference/telegram/#provenance)

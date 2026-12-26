@@ -7,14 +7,14 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::mtproto::register"
 source_path: "rust/miniproto/src/mtproto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/mtproto.rs#L76"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/mtproto.rs#L74"
 python_visible: false
 ---
 
 ## Provenance
 
 - Rust visibility: `public`
-- Source: [`rust/miniproto/src/mtproto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/mtproto.rs#L76)
+- Source: [`rust/miniproto/src/mtproto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/mtproto.rs#L74)
 - Python exposure: Not evidenced by static PyO3 attributes.
 
 ## Signature
@@ -27,17 +27,17 @@ fn register(m: &_) -> _
 
 - `m`: The Python extension module to receive the envelope callables.
 
-### `register`
+### `register()`
 
 ```rust
 fn register(m: &Bound<'_, pyo3::types::PyModule>) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/mtproto.rs:76-81`*
+*Defined in `rust/miniproto/src/mtproto.rs:74-80`*
 
 Adds the Python-visible MTProto envelope functions to `miniproto._native`.
 
-Returns a Python exception when PyO3 cannot register either callable.
+Returns a Python exception when PyO3 cannot register a callable.
 
 #### Arguments
 

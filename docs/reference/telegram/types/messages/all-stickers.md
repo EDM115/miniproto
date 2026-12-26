@@ -9,7 +9,7 @@ qualified_name: "messages.allStickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xcdbbcebb"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesAllStickers`.
 
 - Result family: [`messages.AllStickers`](/reference/telegram/types/results/messages-all-stickers/)
 - Related constructors: [`messages.allStickersNotModified`](/reference/telegram/types/messages/all-stickers-not-modified/)
-- Returned by: [`messages.getAllStickers`](/reference/telegram/functions/messages/get-all-stickers/), [`messages.getEmojiStickers`](/reference/telegram/functions/messages/get-emoji-stickers/), [`messages.getMaskStickers`](/reference/telegram/functions/messages/get-mask-stickers/)
+- Returned by: [`messages.getAllStickers()`](/reference/telegram/functions/messages/get-all-stickers/), [`messages.getEmojiStickers()`](/reference/telegram/functions/messages/get-emoji-stickers/), [`messages.getMaskStickers()`](/reference/telegram/functions/messages/get-mask-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

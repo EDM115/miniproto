@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.auth.key_exchange.AuthKeyExchangeResult"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L439"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L451"
 aliases: ["miniproto.AuthKeyExchangeResult","miniproto.auth.AuthKeyExchangeResult"]
 module: "miniproto.auth.key_exchange"
 ---
@@ -15,7 +15,7 @@ module: "miniproto.auth.key_exchange"
 ## `miniproto.auth.key_exchange.AuthKeyExchangeResult`
 
 ```python
-AuthKeyExchangeResult(auth_key: bytes, auth_key_id: bytes, server_salt: int, time_offset: float, dc_id: int) -> None
+AuthKeyExchangeResult(auth_key: bytes, auth_key_id: bytes, server_salt: int, time_offset: float, dc_id: int, expires_at: int | None = None) -> None
 ```
 
 Authenticated MTProto key material and metadata produced by an exchange.
@@ -30,3 +30,4 @@ must store it only in the configured protected session storage.
 - **server_salt** (<code>int</code>) – Initial MTProto server salt derived from exchange nonces.
 - **time_offset** (<code>float</code>) – Server time minus local wall-clock time, in seconds.
 - **dc_id** (<code>int</code>) – Logical Telegram data-center ID authorized by the key.
+- **expires_at** (<code>int | None</code>) – Temporary key expiration in server Unix seconds, or `None` for permanent keys.

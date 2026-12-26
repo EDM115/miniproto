@@ -9,7 +9,7 @@ qualified_name: "onrampQuote"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x7a8011e9"
 ---
@@ -55,6 +55,6 @@ Public access: `miniproto.raw.types.OnrampQuote`.
 ## Relationships
 
 - Result family: [`OnrampQuote`](/reference/telegram/types/results/onramp-quote/)
-- Returned by: [`payments.getOnrampQuote`](/reference/telegram/functions/payments/get-onramp-quote/)
+- Returned by: [`payments.getOnrampQuote()`](/reference/telegram/functions/payments/get-onramp-quote/)
 
 [Schema sources](/reference/telegram/#provenance)

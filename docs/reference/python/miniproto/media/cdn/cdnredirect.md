@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.media.cdn.CdnRedirect"
 source_path: "src/miniproto/media/cdn.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/cdn.py#L35"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/cdn.py#L123"
 aliases: ["miniproto.media.CdnRedirect"]
 module: "miniproto.media.cdn"
 ---
@@ -28,4 +28,4 @@ Metadata supplied by Telegram when it redirects a file to its CDN.
 - **encryption_iv** (<code>bytes</code>) – Expected 16-byte IV, validated at decryption. Its first 12 bytes form the counter prefix, the file block offset replaces its final four bytes. Retained without zeroization.
 - **file_hashes** (<code>tuple[object, ...]</code>) – Hash metadata supplied with the redirect.
 - **raw** (<code>UploadFileCdnRedirect</code>) – Original raw Telegram redirect object.
-- **_hashes** (<code>dict[int, FileHash]</code>) – Transfer-scoped index of file hashes provided by the origin.
+- **_hashes** (<code>_CdnHashIndex</code>) – Transfer-scoped origin hashes and at most one verified plaintext remainder for adjacent requests.

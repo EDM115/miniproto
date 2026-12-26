@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.download_media"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L1044"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L1615"
 aliases: ["miniproto.Client.download_media"]
 module: "miniproto.client"
 ---
 
-## `miniproto.client.Client.download_media`
+## `miniproto.client.Client.download_media()`
 
 ```python
 download_media(media: object, destination: Destination = None, **kwargs: Any) -> MediaDownloadResult
@@ -35,7 +35,7 @@ Downloads default to two media lanes and bounded in-flight bytes. Multi-session 
 <details class="lifecycle" open markdown="1">
 <summary>Lifecycle</summary>
 
-Range caches own shared producers and read-ahead work, which may outlive this call. Keep their client available or await the supplied cache's `clear` method before disconnecting it.
+Range caches own producers and read-ahead work, which may outlive this call. `range_cache=True` selects a cache tied to this login and cleared on disconnect. Explicit cache instances remain caller-owned. Await their `clear` method before disconnecting the producer.
 
 </details>
 

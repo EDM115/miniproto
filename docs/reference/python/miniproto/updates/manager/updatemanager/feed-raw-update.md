@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.manager.UpdateManager.feed_raw_update"
 source_path: "src/miniproto/updates/manager.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L215"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L473"
 aliases: ["miniproto.updates.UpdateManager.feed_raw_update"]
 module: "miniproto.updates.manager"
 ---
 
-## `miniproto.updates.manager.UpdateManager.feed_raw_update`
+## `miniproto.updates.manager.UpdateManager.feed_raw_update()`
 
 ```python
 feed_raw_update(raw_update: object) -> None

@@ -9,7 +9,7 @@ qualified_name: "400:NEED_ACTION_MISSING"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The caller didn't specify a valid action (either save or suggest) for the contac
 
 - code: 400
 - parameterized: no
-- mapped methods: [`photos.uploadContactProfilePhoto`](/reference/telegram/functions/photos/upload-contact-profile-photo/)
+- mapped methods: [`photos.uploadContactProfilePhoto()`](/reference/telegram/functions/photos/upload-contact-profile-photo/)
 
 ## Python error class
 

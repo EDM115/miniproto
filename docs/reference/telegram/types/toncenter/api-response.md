@@ -9,7 +9,7 @@ qualified_name: "toncenter.apiResponse"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "toncenter"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xac8dfe19"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.ToncenterApiResponse`.
 ## Relationships
 
 - Result family: [`toncenter.ApiResponse`](/reference/telegram/types/results/toncenter-api-response/)
-- Returned by: [`toncenter.performApiRequest`](/reference/telegram/functions/toncenter/perform-api-request/)
+- Returned by: [`toncenter.performApiRequest()`](/reference/telegram/functions/toncenter/perform-api-request/)
 
 [Schema sources](/reference/telegram/#provenance)

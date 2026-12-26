@@ -1,6 +1,6 @@
 ---
 title: "channels.getInactiveChannels"
-description: "Telegram function channels.getInactiveChannels returning messages.InactiveChats."
+description: "Telegram function channels.getInactiveChannels() returning messages.InactiveChats."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "channels.getInactiveChannels"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "channels"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x11e831ee"
 ---

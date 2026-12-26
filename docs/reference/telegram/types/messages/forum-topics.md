@@ -9,7 +9,7 @@ qualified_name: "messages.forumTopics"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa9ce6e95"
 ---
@@ -60,6 +60,6 @@ Public access: `miniproto.raw.types.MessagesForumTopics`.
 ## Relationships
 
 - Result family: [`messages.ForumTopics`](/reference/telegram/types/results/messages-forum-topics/)
-- Returned by: [`messages.getForumTopics`](/reference/telegram/functions/messages/get-forum-topics/), [`messages.getForumTopicsByID`](/reference/telegram/functions/messages/get-forum-topics-by-id/)
+- Returned by: [`messages.getForumTopics()`](/reference/telegram/functions/messages/get-forum-topics/), [`messages.getForumTopicsByID()`](/reference/telegram/functions/messages/get-forum-topics-by-id/)
 
 [Schema sources](/reference/telegram/#provenance)

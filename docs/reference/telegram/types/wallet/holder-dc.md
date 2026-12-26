@@ -9,7 +9,7 @@ qualified_name: "wallet.holderDc"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf9d612ef"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.WalletHolderDc`.
 ## Relationships
 
 - Result family: [`wallet.HolderDc`](/reference/telegram/types/results/wallet-holder-dc/)
-- Returned by: [`wallet.getBackupHolderDcs`](/reference/telegram/functions/wallet/get-backup-holder-dcs/)
+- Returned by: [`wallet.getBackupHolderDcs()`](/reference/telegram/functions/wallet/get-backup-holder-dcs/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -1,0 +1,181 @@
+---
+import mark from '../assets/brand/mark.svg';
+
+const face = "M-204 -12 -19 -111 Q0 -121 19 -111 L204 -12 Q225 0 204 12 L19 111 Q0 121 -19 111 L-204 12 Q-225 0 -204 -12Z";
+// Every rim starts at the same two tangents as the face, only its lower edge moves
+const rimAt = (depth:number) => `M-214.5 0 Q-214.5 6 -204 12 L-19 111 Q0 121 19 111 L204 12 Q214.5 6 214.5 0 V${depth} q0 6 -10.5 12 L19 ${111+depth} q-19 10 -38 0 L-204 ${12+depth} q-10.5 -6 -10.5 -12Z`;
+const rim = rimAt(24);
+const circuits = [
+  'M92 154 155 188 155 219 261 276',
+  'M4 175 62 206 110 206 206 257',
+  'M22 248 63 226 91 226 201 285',
+  'M70 274 98 259 200 314',
+  'M75 366 165 318 215 318',
+  'M5 382 53 356 88 356 165 315',
+  'M64 431 171 374 211 374 274 340',
+  'M122 444 193 406 226 406 284 375',
+  'M169 466 291 401 323 401',
+  'M249 483 332 439 332 402',
+  'M369 476 369 440 462 390 501 390 557 420',
+  'M584 447 544 426 527 426 445 382',
+  'M620 428 551 391 536 391 485 364',
+  'M683 392 595 345 545 345 493 317',
+  'M630 333 597 315 559 315 522 295',
+  'M663 278 602 278 548 307',
+  'M630 226 594 245 575 245 500 285',
+  'M661 161 583 203 554 203 479 243',
+  'M608 148 544 182 523 182 442 226',
+  'M577 66 492 112 492 157 441 184',
+  'M530 51 472 82 472 114 410 147',
+  'M172 42 231 74 231 111 269 131',
+  'M130 57 208 99 208 152 243 171',
+];
+const lit = [0,4,7,10,14,17,20,22];
+const pins = Array.from({length: 21}, (_,i) => 29 + i*8.15);
+const contacts = Array.from({length: 10}, (_,i) => 20 + i*16);
+---
+<figure class="instrument">
+  <button type="button" class="device" data-device disabled aria-label="Keep layers separated · Python, Rust, MTProto" aria-pressed="false" aria-describedby="device-desc">
+  <svg class="machine" viewBox="0 -24 690 544" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <path id="layer-guides" d="M192 118H97L74 95H29M527 254H571L602 223h59M198 374h-57l-35 35H20" fill="none"/>
+      <pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><circle cx="10.5" cy="10.5" r=".95" fill="var(--trace)" opacity=".55"/></pattern>
+      <radialGradient id="fade"><stop offset=".46" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+      <mask id="fading"><ellipse cx="339" cy="273" rx="360" ry="279" fill="url(#fade)"/></mask>
+      <linearGradient id="porcelain" x2=".8" y2="1"><stop stop-color="#f8fff8"/><stop offset=".5" stop-color="#f0faea"/><stop offset="1" stop-color="#bbdad0"/></linearGradient>
+      <linearGradient id="bevel"><stop stop-color="#8bad9d"/><stop offset=".03" stop-color="#bad7c8"/><stop offset=".47" stop-color="#d4e5cf"/><stop offset=".51" stop-color="#8eb8ad"/><stop offset=".95" stop-color="#709c93"/><stop offset="1" stop-color="#9abdb0"/></linearGradient>
+      <linearGradient id="jade" x1="0" x2=".95" y1="0" y2="1"><stop stop-color="#82ead1"/><stop offset=".4" stop-color="#217f72"/><stop offset=".8" stop-color="#0e544f"/><stop offset="1" stop-color="#369384"/></linearGradient>
+      <linearGradient id="pcb"><stop stop-color="#073932"/><stop offset=".04" stop-color="#13534c"/><stop offset=".45" stop-color="#0a4b43"/><stop offset=".5" stop-color="#1b6658"/><stop offset=".54" stop-color="#052925"/><stop offset=".97" stop-color="#041f1e"/><stop offset="1" stop-color="#185b50"/></linearGradient>
+      <linearGradient id="acid"><stop stop-color="#79ad0a"/><stop offset=".03" stop-color="#d9ff57"/><stop offset=".44" stop-color="#c5f533"/><stop offset=".5" stop-color="#edffac"/><stop offset=".56" stop-color="#92bf0f"/><stop offset="1" stop-color="#bff145"/></linearGradient>
+      <filter id="bleed" x="-35%" y="-70%" width="170%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
+      <filter id="base-shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+      <g id="bolt"><ellipse rx="6" ry="3.3" fill="#709e95"/><ellipse cy="-.9" rx="6" ry="3.2" fill="#bedbd0" stroke="#88ac9f"/><path d="M-3 -2.4 3 .6" stroke="#558279" stroke-width="1.25"/></g>
+      <g id="pinBank">{pins.map(x => <g transform={`translate(${x} ${-x*.535})`}>
+        <path d="M0 0v9q0 3 3 5l8 4 0 4 4-2v-5l-8-4q-3-1-3-5v-8" fill="#83ac97" stroke="#0a3431" stroke-width=".75"/>
+        <path d="M1 0v8q0 3 3 5l7 3 3-1" stroke="#d8efd1" stroke-width="1.4"/>
+      </g>)}</g>
+      <g id="contacts">{contacts.map(x => <g transform={`translate(${x} ${-x*.535})`}>
+        <path d="M0 0 9-5v9L0 9z" fill="#032e29"/><path d="m1 1 7-4v3l-7 4z" fill="#9adac1"/>
+      </g>)}</g>
+    </defs>
+    <g mask="url(#fading)">
+      <rect width="690" height="544" fill="url(#grid)"/>
+      {circuits.map((d,i)=><g>
+        <path d={d} stroke="var(--trace)" stroke-linejoin="round" stroke-width={lit.includes(i)?1.5:1} opacity={lit.includes(i)?1:.66}/>
+      </g>)}
+    </g>
+    {lit.map((index,i)=><g style={`--delay:${-.61*i}s;--period:${4.5+(i%3)*.65}s`}>
+      <path class="pulse" d={circuits[index]} pathLength="100" stroke="var(--signal)" stroke-width="1.85" stroke-dasharray="9 110" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="pulse" d={circuits[index]} pathLength="100" stroke="var(--signal)" stroke-width="4" stroke-dasharray=".1 118.9" stroke-linecap="round"/>
+    </g>)}
+    {circuits.map((d,i)=>{const [cx,cy]=d.slice(1).split(' '); return <g>
+      <circle cx={cx} cy={cy} r={lit.includes(i)?4:2.6} stroke="var(--trace)" stroke-width="1.2" fill="var(--sl-color-black)"/>
+      {lit.includes(i)&& <circle cx={cx} cy={cy} r="2" fill="var(--signal)"/>}
+    </g>})}
+    <g transform="translate(345 362)"><path d={face} fill="#001e19" opacity=".34" filter="url(#base-shadow)" /></g>
+    <g class="bottom">
+      <g transform="translate(345 299)">
+        <use href="#pinBank" transform="translate(0 136)" />
+        <use href="#pinBank" transform="translate(0 136) scale(-1 1)"/>
+        <path d={rim} fill="url(#pcb)" stroke="#337c69"/>
+        <path d={face} transform="translate(0 6)" fill="#113530" stroke="#46ac8f"/>
+        <path d={face} fill="url(#jade)" stroke="#81dab9" stroke-width="1.7"/>
+        <path d={face} transform="scale(.86)" fill="#05302b" stroke="#54bfa1" stroke-width="1.3"/>
+        <path d={face} transform="scale(.62)" fill="none" stroke="#51ae96" stroke-width="1.5" stroke-dasharray="3 4"/>
+        <use href="#contacts" transform="translate(0 127)" />
+        <g transform="translate(-185 33) skewY(28)"><rect width="73" height="12" rx="3" fill="#042622"/>{[0,1,2,3,4,5].map(i=><rect x={6+i*11} y="3" width="6" height="6" rx="1" fill={i<4?'#b9fc41':'#186456'}/>)}</g>
+      </g>
+    </g>
+    <g class="middle">
+      <g transform="translate(345 242)">
+        <path d={face} transform="translate(0 28) scale(.93)" fill="#001b1c" opacity=".76" filter="url(#bleed)"/>
+        <path d={rim} fill="url(#pcb)" stroke="#5bba98"/>
+        <use href="#contacts" transform="translate(0 124) scale(-1 1)"/>
+        <path d={rim} transform="scale(1 .975)" fill="url(#acid)" opacity=".56" filter="url(#bleed)"/>
+        <path d={rimAt(14)} fill="url(#acid)" stroke="#eaff99" stroke-width="1"/>
+        <path d={face} fill="#bded42" stroke="#eeffb2" stroke-width="1.5"/>
+        <path d={face} transform="translate(0 -4) scale(.96)" fill="url(#jade)" stroke="#08473e" stroke-width="3"/>
+        <path d={face} transform="translate(0 -4) scale(.88)" fill="#063c39" stroke="#7adabd" stroke-width="1.25"/>
+        <path d={face} transform="translate(0 -3) scale(.78)" fill="none" stroke="#528b77" stroke-dasharray="2 5" stroke-width="3"/>
+      </g>
+    </g>
+    <g class="top">
+      <g transform="translate(345 168)">
+        <path d={face} transform="translate(0 44) scale(.96)" fill="#001b18" filter="url(#bleed)" opacity=".75"/>
+        <path d={rim} transform="translate(0 7)" fill="url(#pcb)" stroke="#496f58"/>
+        <path d={rim} fill="url(#bevel)" stroke="#477f71"/>
+        <path d={face} transform="translate(0 5)" fill="#accfc1" stroke="#e1f4dd"/>
+        <path d={face} fill="url(#porcelain)" stroke="#fafff8" stroke-width="2.5"/>
+        <path d={face} transform="scale(.913)" stroke="#92bbab" stroke-width="1"/>
+        <use href="#bolt" x="-177"/><use href="#bolt" x="177"/><use href="#bolt" y="-95"/><use href="#bolt" y="95"/>
+        <g transform="matrix(.868 -.465 .868 .465 0 0)">
+          <image href={mark.src} width="186" height="186" x="-93" y="-93" />
+        </g>
+        <g transform="translate(21 116) skewY(-28)"><rect width="64" height="12" rx="2.25" fill="#416c61"/><rect x="3" y="3" width="58" height="6" rx="1" fill="#173f39"/><path d="M6 8h52" stroke="#75a88e" stroke-width="1.3"/>{[0,1,2].map(i=><rect x={150+i*9} y="2" width="5" height="7.5" rx="1" fill={i===2?"#cdff27":"#275648"}/>)}</g>
+        <g transform="translate(-187 26) skewY(28)">{Array.from({length:15},(_,i)=><rect x={i*4.8} y="0" rx=".8" width={i%3===0?2.7:1.6} height="11" fill="#668e81"/>)}</g>
+      </g>
+    </g>
+    <g class="labels" font-size="15" font-weight="570" font-family="var(--sl-font-mono)" fill="var(--sl-color-white)">
+      <use href="#layer-guides" stroke="var(--sl-color-black)" stroke-width="3.6" opacity=".8"/>
+      <use href="#layer-guides" stroke="var(--sl-color-white)" stroke-width="1.4"/>
+      <g stroke="var(--sl-color-black)" stroke-width="1.6">
+        <circle cx="192" cy="118" r="4.5"/><circle cx="527" cy="254" r="4.5"/><circle cx="198" cy="374" r="4.5"/>
+      </g>
+      <text x="29" y="85">Python</text>{' '}
+      <text x="661" y="213" text-anchor="end">Rust</text>{' '}
+      <text x="20" y="399">MTProto</text>
+    </g>
+  </svg>
+  </button>
+  <figcaption class="sr-only" id="device-desc">The miniproto logo sits on three layers. Your Python client calls native Rust routines and communicates with Telegram over MTProto.</figcaption>
+</figure>
+<script>
+  const device = document.querySelector<HTMLButtonElement>('[data-device]');
+  if (device) {
+    let pinned = false;
+    const pin = (value:boolean) => {
+      pinned = value;
+      device.setAttribute('aria-pressed',String(value));
+      device.classList.toggle('open',value);
+    };
+    device.disabled = false;
+    device.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') device.classList.add('open');
+    });
+    device.addEventListener('pointerleave', () => {
+      if (!pinned) device.classList.remove('open');
+    });
+    device.addEventListener('click', () => {
+      pin(!pinned);
+    });
+    const observer = new IntersectionObserver(([entry]) => {
+      device.classList.toggle('paused', !entry.isIntersecting);
+    });
+    observer.observe(device);
+  }
+</script>
+<style>
+  .instrument { position:relative; margin:0; --trace:#528079; --signal:#c7f406; user-select:none; }
+  :global([data-theme="light"]) .instrument { --trace:#8cb5a6; --signal:#2d714e; }
+  .machine { width:100%; display:block; overflow:visible; }
+  .machine .labels text {paint-order:stroke;stroke:var(--sl-color-black); stroke-width:2px; stroke-linejoin:round;}
+  .device { display:block; appearance:none; padding:0; border:0; border-radius:1rem; width:100%; background:transparent; color:inherit; touch-action:manipulation; }
+  .device:enabled {cursor:pointer;}
+  .device:disabled {opacity:1;}
+  .device:focus-visible {outline:2px solid var(--sl-color-accent); outline-offset:3px;}
+  .top, .bottom { transition:transform .65s cubic-bezier(.2,.82,.16,1.1); }
+  .open .top { transform:translateY(-42px); }
+  .open .bottom { transform:translateY(47px); }
+  .labels { opacity:0; transition:opacity .25s; }
+  .open .labels { opacity:1; transition-delay:.18s; }
+  .pulse { animation:flow var(--period) var(--delay) linear infinite; }
+  .paused .pulse { animation-play-state:paused; }
+  @keyframes flow {
+    0% {stroke-dashoffset:0;opacity:0;}
+    5% {opacity:.96;}
+    31% {opacity:.92;}
+    42%,100% {stroke-dashoffset:-100;opacity:0;}
+  }
+  @media(max-width:32rem){ .labels {font-size:24px;} }
+  @media(prefers-reduced-motion:reduce){.pulse{display:none;} .open .labels {transition-delay:0s;}}
+</style>

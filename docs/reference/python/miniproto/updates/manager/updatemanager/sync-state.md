@@ -7,18 +7,22 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.manager.UpdateManager.sync_state"
 source_path: "src/miniproto/updates/manager.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L439"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L941"
 aliases: ["miniproto.updates.UpdateManager.sync_state"]
 module: "miniproto.updates.manager"
 ---
 
-## `miniproto.updates.manager.UpdateManager.sync_state`
+## `miniproto.updates.manager.UpdateManager.sync_state()`
 
 ```python
-sync_state() -> UpdateCursor
+sync_state(*, include_entities: bool = True) -> UpdateCursor
 ```
 
 Fetch Telegram's current global update state and persist it atomically.
+
+**Parameters:**
+
+- **include_entities** (<code>bool</code>) – Include a detached snapshot of all persisted peers in the returned cursor. Disable when only the counters are needed.
 
 **Returns:**
 

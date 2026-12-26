@@ -9,7 +9,7 @@ qualified_name: "help.noAppUpdate"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc45a6536"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.HelpNoAppUpdate`.
 
 - Result family: [`help.AppUpdate`](/reference/telegram/types/results/help-app-update/)
 - Related constructors: [`help.appUpdate`](/reference/telegram/types/help/app-update/)
-- Returned by: [`help.getAppUpdate`](/reference/telegram/functions/help/get-app-update/)
+- Returned by: [`help.getAppUpdate()`](/reference/telegram/functions/help/get-app-update/)
 
 [Schema sources](/reference/telegram/#provenance)

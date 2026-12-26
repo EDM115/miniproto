@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.connect"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L397"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L448"
 aliases: ["miniproto.Client.connect"]
 module: "miniproto.client"
 ---
 
-## `miniproto.client.Client.connect`
+## `miniproto.client.Client.connect()`
 
 ```python
 connect() -> None

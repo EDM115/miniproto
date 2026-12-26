@@ -9,7 +9,7 @@ qualified_name: "starsGiftOption"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5e0589f1"
 ---
@@ -57,6 +57,6 @@ Public access: `miniproto.raw.types.StarsGiftOption`.
 ## Relationships
 
 - Result family: [`StarsGiftOption`](/reference/telegram/types/results/stars-gift-option/)
-- Returned by: [`payments.getStarsGiftOptions`](/reference/telegram/functions/payments/get-stars-gift-options/)
+- Returned by: [`payments.getStarsGiftOptions()`](/reference/telegram/functions/payments/get-stars-gift-options/)
 
 [Schema sources](/reference/telegram/#provenance)

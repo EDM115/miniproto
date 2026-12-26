@@ -1,6 +1,6 @@
 ---
 title: "messages.getEmojiGameInfo"
-description: "Telegram function messages.getEmojiGameInfo returning messages.EmojiGameInfo."
+description: "Telegram function messages.getEmojiGameInfo() returning messages.EmojiGameInfo."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getEmojiGameInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xfb7e8ca7"
 ---

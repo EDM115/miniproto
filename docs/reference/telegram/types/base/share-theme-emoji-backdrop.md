@@ -9,7 +9,7 @@ qualified_name: "shareThemeEmojiBackdrop"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x64b334e1"
 ---
@@ -55,6 +55,6 @@ Public access: `miniproto.raw.types.ShareThemeEmojiBackdrop`.
 
 - Result family: [`ShareTheme`](/reference/telegram/types/results/share-theme/)
 - Related constructors: [`inputShareThemeGift`](/reference/telegram/types/base/input-share-theme-gift/), [`shareThemeDefault`](/reference/telegram/types/base/share-theme-default/), [`shareThemeGift`](/reference/telegram/types/base/share-theme-gift/)
-- Accepted by: [`messages.setShareTheme`](/reference/telegram/functions/messages/set-share-theme/), [`channelFull`](/reference/telegram/types/base/channel-full/), [`userFull`](/reference/telegram/types/base/user-full/)
+- Accepted by: [`messages.setShareTheme()`](/reference/telegram/functions/messages/set-share-theme/), [`channelFull`](/reference/telegram/types/base/channel-full/), [`userFull`](/reference/telegram/types/base/user-full/)
 
 [Schema sources](/reference/telegram/#provenance)

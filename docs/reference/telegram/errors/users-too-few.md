@@ -9,7 +9,7 @@ qualified_name: "400:USERS_TOO_FEW"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Not enough users (to create a chat, for example).
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.createChat`](/reference/telegram/functions/messages/create-chat/)
+- mapped methods: [`messages.createChat()`](/reference/telegram/functions/messages/create-chat/)
 
 ## Python error class
 

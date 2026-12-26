@@ -9,7 +9,7 @@ qualified_name: "messages.invitedUsers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x7f5defa6"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.MessagesInvitedUsers`.
 ## Relationships
 
 - Result family: [`messages.InvitedUsers`](/reference/telegram/types/results/messages-invited-users/)
-- Returned by: [`channels.inviteToChannel`](/reference/telegram/functions/channels/invite-to-channel/), [`messages.addChatUser`](/reference/telegram/functions/messages/add-chat-user/), [`messages.createChat`](/reference/telegram/functions/messages/create-chat/)
+- Returned by: [`channels.inviteToChannel()`](/reference/telegram/functions/channels/invite-to-channel/), [`messages.addChatUser()`](/reference/telegram/functions/messages/add-chat-user/), [`messages.createChat()`](/reference/telegram/functions/messages/create-chat/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -1,6 +1,6 @@
 ---
 title: "payments.getCraftStarGifts"
-description: "Telegram function payments.getCraftStarGifts returning payments.SavedStarGifts."
+description: "Telegram function payments.getCraftStarGifts() returning payments.SavedStarGifts."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "payments.getCraftStarGifts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xfd05dd00"
 ---
@@ -64,7 +64,7 @@ Known selected constructors: [`payments.savedStarGifts`](/reference/telegram/typ
 
 ## Related methods
 
-[`payments.getSavedStarGift`](/reference/telegram/functions/payments/get-saved-star-gift/), [`payments.getSavedStarGifts`](/reference/telegram/functions/payments/get-saved-star-gifts/)
+[`payments.getSavedStarGift()`](/reference/telegram/functions/payments/get-saved-star-gift/), [`payments.getSavedStarGifts()`](/reference/telegram/functions/payments/get-saved-star-gifts/)
 
 ## Availability evidence
 

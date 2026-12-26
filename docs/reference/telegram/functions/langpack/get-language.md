@@ -1,6 +1,6 @@
 ---
 title: "langpack.getLanguage"
-description: "Telegram function langpack.getLanguage returning LangPackLanguage."
+description: "Telegram function langpack.getLanguage() returning LangPackLanguage."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "langpack.getLanguage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "langpack"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6a596502"
 ---
@@ -63,7 +63,7 @@ Known selected constructors: [`langPackLanguage`](/reference/telegram/types/base
 
 ## Related methods
 
-[`langpack.getLanguages`](/reference/telegram/functions/langpack/get-languages/)
+[`langpack.getLanguages()`](/reference/telegram/functions/langpack/get-languages/)
 
 ## Availability evidence
 

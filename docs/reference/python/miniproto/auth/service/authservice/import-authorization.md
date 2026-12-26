@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.service.AuthService.import_authorization"
 source_path: "src/miniproto/auth/service.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/service.py#L170"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/service.py#L162"
 aliases: ["miniproto.AuthService.import_authorization","miniproto.auth.AuthService.import_authorization"]
 module: "miniproto.auth.service"
 ---
 
-## `miniproto.auth.service.AuthService.import_authorization`
+## `miniproto.auth.service.AuthService.import_authorization()`
 
 ```python
 import_authorization(exported: types.AuthExportedAuthorization) -> object

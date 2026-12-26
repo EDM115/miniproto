@@ -31,3 +31,8 @@ Decoded local file-id fields used to recreate a media location or input media.
 - **file_name** (<code>str | None</code>) – Optional document filename retained as metadata.
 - **mime_type** (<code>str | None</code>) – Optional MIME type retained as metadata.
 - **thumb_size** (<code>str</code>) – Input-location thumbnail size, defaulting to the empty size.
+
+## Public members
+
+- [`to_media()`](/reference/python/miniproto/file_id/decodedfileid/to-media/) — Build a `Media` value retaining the encoded file location.
+- [`to_input_media()`](/reference/python/miniproto/file_id/decodedfileid/to-input-media/) — Build the matching Telegram input-media object.

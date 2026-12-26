@@ -9,7 +9,7 @@ qualified_name: "400:MAX_ID_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The provided max ID is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`photos.getUserPhotos`](/reference/telegram/functions/photos/get-user-photos/), [`stories.readStories`](/reference/telegram/functions/stories/read-stories/)
+- mapped methods: [`photos.getUserPhotos()`](/reference/telegram/functions/photos/get-user-photos/), [`stories.readStories()`](/reference/telegram/functions/stories/read-stories/)
 
 ## Python error class
 

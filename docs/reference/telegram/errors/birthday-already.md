@@ -9,7 +9,7 @@ qualified_name: "400:BIRTHDAY_ALREADY"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The target user already has a birthday set.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`users.suggestBirthday`](/reference/telegram/functions/users/suggest-birthday/)
+- mapped methods: [`users.suggestBirthday()`](/reference/telegram/functions/users/suggest-birthday/)
 
 ## Python error class
 

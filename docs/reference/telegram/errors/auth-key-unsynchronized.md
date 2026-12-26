@@ -9,7 +9,7 @@ qualified_name: "500:AUTH_KEY_UNSYNCHRONIZED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Internal error, please repeat the method call.
 
 - code: 500
 - parameterized: no
-- mapped methods: [`auth.checkPassword`](/reference/telegram/functions/auth/check-password/)
+- mapped methods: [`auth.checkPassword()`](/reference/telegram/functions/auth/check-password/)
 
 ## Python error class
 

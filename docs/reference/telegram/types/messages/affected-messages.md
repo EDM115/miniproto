@@ -9,7 +9,7 @@ qualified_name: "messages.affectedMessages"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x84d19185"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.MessagesAffectedMessages`.
 ## Relationships
 
 - Result family: [`messages.AffectedMessages`](/reference/telegram/types/results/messages-affected-messages/)
-- Returned by: [`channels.deleteMessages`](/reference/telegram/functions/channels/delete-messages/), [`messages.deleteMessages`](/reference/telegram/functions/messages/delete-messages/), [`messages.readHistory`](/reference/telegram/functions/messages/read-history/), [`messages.readMessageContents`](/reference/telegram/functions/messages/read-message-contents/)
+- Returned by: [`channels.deleteMessages()`](/reference/telegram/functions/channels/delete-messages/), [`messages.deleteMessages()`](/reference/telegram/functions/messages/delete-messages/), [`messages.readHistory()`](/reference/telegram/functions/messages/read-history/), [`messages.readMessageContents()`](/reference/telegram/functions/messages/read-message-contents/)
 
 [Schema sources](/reference/telegram/#provenance)

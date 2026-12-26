@@ -9,7 +9,7 @@ qualified_name: "400:TOPIC_NOT_MODIFIED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The updated topic info is equal to the current topic info, nothing was changed.
 
 - code: 400
 - parameterized: no
-- mapped methods: `channels.editForumTopic` (unavailable in this API snapshot), [`messages.editForumTopic`](/reference/telegram/functions/messages/edit-forum-topic/)
+- mapped methods: `channels.editForumTopic` (unavailable in this API snapshot), [`messages.editForumTopic()`](/reference/telegram/functions/messages/edit-forum-topic/)
 
 ## Python error class
 

@@ -9,7 +9,7 @@ qualified_name: "403:BOT_GUARD_NOT_SUPPORTED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ This bot is not designated as a "join guard" bot. This method is only available 
 
 - code: 403
 - parameterized: no
-- mapped methods: [`bots.setJoinChatResults`](/reference/telegram/functions/bots/set-join-chat-results/)
+- mapped methods: [`bots.setJoinChatResults()`](/reference/telegram/functions/bots/set-join-chat-results/)
 
 ## Python error class
 

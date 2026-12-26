@@ -9,7 +9,7 @@ qualified_name: "messages.checkedHistoryImportPeer"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa24de717"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.MessagesCheckedHistoryImportPeer`.
 ## Relationships
 
 - Result family: [`messages.CheckedHistoryImportPeer`](/reference/telegram/types/results/messages-checked-history-import-peer/)
-- Returned by: [`messages.checkHistoryImportPeer`](/reference/telegram/functions/messages/check-history-import-peer/)
+- Returned by: [`messages.checkHistoryImportPeer()`](/reference/telegram/functions/messages/check-history-import-peer/)
 
 [Schema sources](/reference/telegram/#provenance)

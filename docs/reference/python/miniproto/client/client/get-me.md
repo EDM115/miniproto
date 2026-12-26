@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.get_me"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L585"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L926"
 aliases: ["miniproto.Client.get_me"]
 module: "miniproto.client"
 ---
 
-## `miniproto.client.Client.get_me`
+## `miniproto.client.Client.get_me()`
 
 ```python
 get_me(*, refresh: bool = False) -> User

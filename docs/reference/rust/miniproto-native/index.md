@@ -38,7 +38,7 @@ Python imports this crate as `miniproto._native` for cryptography, encrypted MTP
 
 ## Functions
 
-### `_native`
+### `_native()`
 
 ```rust
 fn _native(m: &Bound<'_, pyo3::types::PyModule>) -> PyResult<()>

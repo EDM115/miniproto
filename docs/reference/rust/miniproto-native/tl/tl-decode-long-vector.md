@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::tl::tl_decode_long_vector"
 source_path: "rust/miniproto/src/tl.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L782"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L1193"
 aliases: ["miniproto._native.tl_decode_long_vector"]
 python_visible: true
 ---
@@ -15,13 +15,13 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L782)
+- Source: [`rust/miniproto/src/tl.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/tl.rs#L1193)
 - Python exposure: `miniproto._native.tl_decode_long_vector` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
 
 ```rust
-fn tl_decode_long_vector(py: _, data: _, offset: i128) -> _
+fn tl_decode_long_vector(py: _, data: &_, offset: i128) -> _
 ```
 
 ## Arguments
@@ -30,13 +30,13 @@ fn tl_decode_long_vector(py: _, data: _, offset: i128) -> _
 - `data`: TL bytes containing a generic long vector.
 - `offset`: Python-facing signed byte offset that must convert to `usize`.
 
-### `tl_decode_long_vector`
+### `tl_decode_long_vector()`
 
 ```rust
-fn tl_decode_long_vector(py: Python<'_>, data: std::borrow::Cow<'_, [u8]>, offset: i128) -> PyResult<(Py<pyo3::types::PyTuple>, usize)>
+fn tl_decode_long_vector(py: Python<'_>, data: &Bound<'_, PyAny>, offset: i128) -> PyResult<(Py<pyo3::types::PyTuple>, usize)>
 ```
 
-*Defined in `rust/miniproto/src/tl.rs:782-794`*
+*Defined in `rust/miniproto/src/tl.rs:1193-1210`*
 
 Decodes Python `tl_decode_long_vector(data, offset)` into values and a next offset.
 

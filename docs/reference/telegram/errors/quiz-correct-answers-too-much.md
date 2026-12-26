@@ -9,7 +9,7 @@ qualified_name: "400:QUIZ_CORRECT_ANSWERS_TOO_MUCH"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You specified too many correct answers in a quiz, quizzes can only have one righ
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.sendMedia`](/reference/telegram/functions/messages/send-media/)
+- mapped methods: [`messages.sendMedia()`](/reference/telegram/functions/messages/send-media/)
 
 ## Python error class
 

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.factorize_pq"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L737"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L862"
 aliases: ["miniproto.auth.factorize_pq"]
 module: "miniproto.auth.key_exchange"
 ---
 
-## `miniproto.auth.key_exchange.factorize_pq`
+## `miniproto.auth.key_exchange.factorize_pq()`
 
 ```python
 factorize_pq(pq: int) -> tuple[int, int]

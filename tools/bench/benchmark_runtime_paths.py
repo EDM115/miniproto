@@ -7,20 +7,33 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import statistics
 import sys
+import tempfile
 import time
+import tracemalloc
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import UTC, datetime
+from functools import partial
+from pathlib import Path
 from typing import Any
 
-from miniproto import ClientConfig, event_loop
+from miniproto import Client, ClientConfig, event_loop
 from miniproto.client import _CachedSessionStorage
 from miniproto.config import TransportConfig
-from miniproto.connection.sender import MTProtoSender
+from miniproto.connection.sender import MTProtoSender, _compressed_query
 from miniproto.connection.transport import ConnectionEndpoint
-from miniproto.media import DEFAULT_CHUNK_SIZE, download_file, upload_file
+from miniproto.media import (
+    DEFAULT_CHUNK_SIZE,
+    DownloadRangeCache,
+    decrypt_cdn_chunk,
+    download_file,
+    iter_download,
+    upload_file,
+)
+from miniproto.mtproto.codec import GzipPacked, decode_message_body
 from miniproto.mtproto.state import MTProtoState
 from miniproto.peers import (
     USERNAME_CACHE_TTL,
@@ -31,10 +44,10 @@ from miniproto.peers import (
     _resolve_numeric_peer_from_record,
 )
 from miniproto.raw import functions, types
-from miniproto.session.models import PeerCacheEntry, SessionRecord, UserIdentity
+from miniproto.session.models import PeerCacheEntry, SessionRecord, UserIdentity, session_record_from_mapping
 from miniproto.session.storage import InMemorySessionStorage
 from miniproto.tl import decode_object
-from miniproto.types import Peer, Update
+from miniproto.types import NewMessage, Peer, Update
 from miniproto.updates.manager import UpdateManager
 
 
@@ -141,6 +154,38 @@ class ConcurrentInvoker:
         return types.BoolTrue()
 
 
+@dataclass(slots=True)
+class _PreparedReply:
+    """Deliver one pre-encoded RPC reply without introducing a network or encryption cost.
+
+    Attributes:
+        method: Expected raw request instance on the already initialized connection.
+        reply: Complete wire result, as a slice of a decrypted envelope would appear.
+        is_connected: Whether this synthetic sender is available to the client.
+        connection_initialized: Whether the first-call wrappers can be omitted.
+    """
+
+    method: object
+    reply: memoryview
+    is_connected: bool = True
+    connection_initialized: bool = True
+
+    async def request(self, body: object, **kwargs: object) -> memoryview:
+        """Return the same immutable reply to each matching method.
+
+        Args:
+            body: Original method passed through the production invocation path.
+            **kwargs: Dispatch flags and deadlines that require no synthetic waiting.
+        """
+        if body is not self.method:
+            raise AssertionError("unexpected method or connection initializer")
+        return self.reply
+
+    async def disconnect(self) -> None:
+        """Retire the prepared sender."""
+        self.is_connected = False
+
+
 class CountingPeerBackendStorage(InMemorySessionStorage):
     """In-memory session backend instrumented to count underlying ``load`` calls."""
 
@@ -208,10 +253,18 @@ async def _main(*, check_timings: bool = False) -> int:
     """
     loop = asyncio.get_running_loop()
     print(f"benchmark_event_loop={type(loop).__module__}.{type(loop).__name__}")
+    _benchmark_request_compression()
+    await _bench_prepared_replies()
     payload = bytes((index * 17) % 256 for index in range(8 * 1024 * 1024))
+    large_upload = payload * 2
+    fragment = payload[:1024]
     cases = (
         AsyncBenchmarkCase("update_dispatch_10k", lambda: _bench_update_dispatch(10_000)),
         AsyncBenchmarkCase("media_upload_8m_concurrency_8", lambda: _bench_upload(payload)),
+        AsyncBenchmarkCase("media_upload_single_part_2k_100", lambda: _bench_small_uploads(payload[:2048])),
+        AsyncBenchmarkCase("media_upload_16m_yielding", lambda: _bench_upload_parts(large_upload)),
+        AsyncBenchmarkCase("media_upload_spool_4m_1k_chunks", lambda: _bench_fragments(fragment, streaming=False)),
+        AsyncBenchmarkCase("media_upload_stream_4m_1k_chunks", lambda: _bench_fragments(fragment, streaming=True)),
         AsyncBenchmarkCase("media_download_8m", lambda: _bench_download(payload)),
         AsyncBenchmarkCase("tl_upload_get_file_encode_10k", lambda: _bench_tl_upload_get_file_encode(10_000)),
         AsyncBenchmarkCase("tl_upload_file_decode_100", lambda: _bench_tl_upload_file_decode(100)),
@@ -219,6 +272,10 @@ async def _main(*, check_timings: bool = False) -> int:
     for case in cases:
         result = await _run(case.name, case.func)
         print(f"{result.name}: best={result.best_ms:.3f}ms median={result.median_ms:.3f}ms runs={result.runs}")
+    await _bench_download_variants()
+    for first_ms in (3, 70):
+        elapsed = await _bench_staged_download(first_ms)
+        print(f"staged_download_16m: first_part_ms={first_ms} other_part_ms=3 median_ms={elapsed:.3f} runs=10")
     replay_costs = {}
     for retained in (0, 4096, 8192):
         replay_costs[retained] = _replay_window_ns(retained)
@@ -252,7 +309,46 @@ async def _main(*, check_timings: bool = False) -> int:
         f"median_overhead_pct={(contended.median_ms / scheduling.median_ms - 1) * 100:.1f}%"
     )
     await _bench_peer_cache_10k(check_timings=check_timings)
+    await _bench_peer_observations_10k()
+    for cached in (1000, 10_000):
+        for with_user in (False, True):
+            elapsed = await _bench_update_commit(cached, with_user=with_user)
+            print(f"update_commit_32: peers={cached} user_per_envelope={int(with_user)} median_ms={elapsed:.3f}")
+    for path, size in (("sparse", 1), ("short", 32), ("channel", 32), ("difference", 1000)):
+        elapsed = await _bench_update_commit(10_000, with_user=path == "sparse", path=path, batch_size=size)
+        print(
+            f"update_commit_{path}_{size}: peers=10000 channels={1000 if path == 'channel' else 0} median_ms={elapsed:.3f} runs=6"
+        )
     return 0
+
+
+def _benchmark_request_compression() -> None:
+    """Measure gzip selection CPU time and boxed TL bytes on pre-serialized requests without network or encryption"""
+    examples = {
+        "message": functions.MessagesSendMessage(
+            peer=types.InputPeerSelf(),
+            message="Quarterly report\n" + "\n".join(f"Item {i}: checked" for i in range(90)),
+            random_id=1,
+        ).serialize(),
+        "batch": functions.MessagesGetMessages(id=tuple(types.InputMessageID(id=i) for i in range(1, 101))).serialize(),
+        "incompressible_control": hashlib.shake_256(b"benchmark").digest(16384),
+    }
+    for name, encoded in examples.items():
+        decision = _compressed_query(encoded)
+        if decision is not None:
+            packed = decode_message_body(decision)
+            if not isinstance(packed, GzipPacked) or packed.unpack() != encoded or len(decision) >= len(encoded):
+                raise AssertionError("invalid or unprofitable gzip selection")
+        samples = []
+        for _ in range(7):
+            start = time.perf_counter_ns()
+            for _ in range(100):
+                _compressed_query(encoded)
+            samples.append((time.perf_counter_ns() - start) / 100)
+        print(
+            f"request_gzip_{name}: original_bytes={len(encoded)} wire_bytes={len(decision or encoded)} "
+            f"selection_median_ns={statistics.median(samples):.0f}"
+        )
 
 
 def _replay_window_ns(retained: int, *, messages: int = 128, runs: int = 7) -> float:
@@ -300,6 +396,48 @@ async def _run(name: str, func: Callable[[], Awaitable[object]], runs: int = 10)
     return BenchmarkResult(name=name, runs=runs, best_ms=min(durations), median_ms=statistics.median(durations))
 
 
+async def _bench_prepared_replies(*, count: int = 1000, runs: int = 10) -> None:
+    """Measure warm public invocation, decoding and local observation on two common replies.
+
+    Args:
+        count: Verified invocations per sample.
+        runs: Retained samples per result type.
+    """
+
+    async def verify(client: Client, method: object, expected: object) -> None:
+        """Check the complete decoded value on every invocation.
+
+        Args:
+            client: Connected client with an initialized synthetic sender.
+            method: Method to dispatch through the ordinary raw API.
+            expected: Full decoded result, including every state counter.
+        """
+        for _ in range(count):
+            if await client.invoke(method) != expected:
+                raise AssertionError("wrong prepared RPC result")
+
+    state = types.UpdatesState(pts=1, qts=2, date=3, seq=4, unread_count=5)
+    for label, method, encoded, expected in (
+        ("state", functions.UpdatesGetState(), state.serialize(), state),
+        (
+            "upload_ack",
+            functions.UploadSaveFilePart(file_id=13, file_part=0, bytes=b"part"),
+            types.BoolTrue().serialize(),
+            True,
+        ),
+    ):
+        config = ClientConfig(
+            api_id=1, api_hash="offline", auto_refresh_dc_options=False, session_storage=InMemorySessionStorage()
+        )
+        client = Client(config)
+        client._sender = _PreparedReply(method, memoryview(encoded))
+        async with client:
+            batch = partial(verify, client, method, expected)
+            await batch()
+            result = await _run(f"rpc_prepared_{label}_{count}", batch, runs=runs)
+            print(f"{result.name}: best={result.best_ms:.3f}ms median={result.median_ms:.3f}ms runs={result.runs}")
+
+
 async def _bench_update_dispatch(count: int) -> int:
     """Measure public update queue/iterator dispatch for ``count`` synthetic updates.
 
@@ -326,6 +464,92 @@ async def _bench_update_dispatch(count: int) -> int:
     return consumed
 
 
+async def _bench_update_commit(
+    peer_count: int, *, with_user: bool, path: str = "common", batch_size: int = 32
+) -> float:
+    """Time six warmed commits of decoded messages, excluding network, handlers and fixture construction.
+
+    Args:
+        peer_count: Number of cached user records before the first transaction.
+        with_user: Attach the sender to every ordinary envelope to exercise entity reconciliation.
+        path: Common or sparse envelopes, abbreviated messages, an active channel among 1000 cursors, or a reversed common difference page.
+        batch_size: Number of fresh messages processed in each transaction.
+    """
+    entries = tuple(PeerCacheEntry(id=i + 1, kind="user", access_hash=i + 100) for i in range(peer_count))
+    channels = (
+        {str(i): {"pts": 1, "date": "2026-01-01T00:00:00+00:00"} for i in range(1, 1001)} if path == "channel" else {}
+    )
+    account = UserIdentity(id=peer_count + 1) if path == "short" else None
+    record = SessionRecord(
+        dc_id=2, peers=entries, user=account, metadata={"updates": {"channels": channels}} if channels else {}
+    )
+    backend = InMemorySessionStorage(record)
+    storage = _CachedSessionStorage(backend)
+    manager = UpdateManager(ClientConfig(api_id=1, api_hash="offline"), storage, _noop_invoke)
+    durations = []
+    try:
+        for batch in range(7):
+            envelopes: list[object] = []
+            messages: list[types.Message] = []
+            first = batch * batch_size + 1
+            last = first + batch_size - 1
+            for i in range(first, last + 1):
+                if path == "short":
+                    envelopes.append(
+                        types.UpdateShortMessage(
+                            id=i, user_id=1, message="Hello", date=1_800_000_000 + i, pts=i, pts_count=1
+                        )
+                    )
+                    continue
+                message = types.Message(
+                    id=i,
+                    peer_id=types.PeerChannel(channel_id=1000) if channels else types.PeerUser(user_id=1),
+                    from_id=types.PeerUser(user_id=1),
+                    date=1_800_000_000 + i,
+                    message="Hello",
+                )
+                if path == "difference":
+                    messages.append(message)
+                    continue
+                update = (
+                    types.UpdateNewChannelMessage(message=message, pts=i + 1, pts_count=1)
+                    if channels
+                    else types.UpdateNewMessage(message=message, pts=i, pts_count=1)
+                )
+                users = (types.User(id=1, access_hash=100, first_name="Test"),) if with_user else ()
+                envelopes.append(types.Updates(updates=(update,), users=users, chats=(), date=message.date, seq=i))
+            if messages:
+                state = types.UpdatesState(pts=last, qts=0, seq=last, date=1_800_000_000 + last, unread_count=0)
+                envelopes.append(
+                    types.UpdatesDifference(
+                        new_messages=tuple(reversed(messages)),
+                        new_encrypted_messages=(),
+                        other_updates=(),
+                        users=(),
+                        chats=(),
+                        state=state,
+                    )
+                )
+            start = time.perf_counter_ns()
+            events = await manager._commit_updates(envelopes)
+            durations.append(time.perf_counter_ns() - start)
+            ids = [event.message.id for event in events if isinstance(event, NewMessage) and event.message]
+            if len(events) != batch_size or ids != list(range(first, last + 1)):
+                raise RuntimeError("update burst lost or reordered a message")
+        committed = session_record_from_mapping(await backend.load() or {})
+        total = 7 * batch_size
+        expected = (0 if channels else total, 0 if path == "short" else total)
+        if (committed.update_state.pts, committed.update_state.seq) != expected or len(committed.peers) != peer_count:
+            raise RuntimeError("update burst persisted the wrong cursor or peer count")
+        if channels and committed.metadata["updates"]["channels"]["1000"]["pts"] != total + 1:
+            raise RuntimeError("channel burst persisted the wrong independent counter")
+        if with_user and (committed.peers[0].raw or {}).get("first_name") != "Test":
+            raise RuntimeError("update burst lost the observed sender")
+        return statistics.median(durations[1:]) / 1_000_000
+    finally:
+        await storage.close()
+
+
 async def _bench_upload(payload: bytes) -> int:
     """Measure 8-way synthetic media upload chunking against an in-memory success invoker.
 
@@ -337,6 +561,56 @@ async def _bench_upload(payload: bytes) -> int:
         invoker, payload, file_name="bench.bin", part_size=DEFAULT_CHUNK_SIZE, concurrency=8, file_id=123
     )
     return result.size
+
+
+async def _bench_small_uploads(payload: bytes) -> None:
+    """Time one hundred complete small uploads with checksum and an immediate success response.
+
+    Args:
+        payload: Single-part sample reused by all one hundred calls.
+    """
+    for _ in range(100):
+        if await _bench_upload(payload) != len(payload):
+            raise RuntimeError("single-part upload size mismatch")
+
+
+async def _bench_upload_parts(payload: bytes) -> None:
+    """Measure large-file slicing and scheduling with one cooperative yield per RPC and no retained requests.
+
+    Args:
+        payload: Immutable, preallocated contents of a file above the MD5 threshold.
+    """
+    received = 0
+
+    async def accept(request: object, **kwargs: object) -> bool:
+        """Acknowledge one full big-file part after yielding to other senders.
+
+        Args:
+            request: Generated big-file part request to count.
+            kwargs: Forwarded media request options.
+        """
+        nonlocal received
+        if not isinstance(request, functions.UploadSaveBigFilePart):
+            raise TypeError("expected a big-file part")
+        await asyncio.sleep(0)
+        received += len(request.bytes)
+        return True
+
+    result = await upload_file(accept, payload, file_id=123)
+    if received != result.size or received != len(payload):
+        raise RuntimeError("big-file upload size mismatch")
+
+
+async def _bench_fragments(fragment: bytes, *, streaming: bool) -> None:
+    """Upload a synchronous iterable in 4096 fragments, including spool I/O and MD5 only in ordinary mode.
+
+    Args:
+        fragment: Reused one-KiB source chunk.
+        streaming: Send full parts as they form and a final marker at EOF.
+    """
+    result = await upload_file(UploadInvoker(), (fragment for _ in range(4096)), streaming=streaming, file_id=123)
+    if result.size != len(fragment) * 4096 or result.big != streaming:
+        raise RuntimeError("fragmented upload size or mode mismatch")
 
 
 async def _bench_download(payload: bytes) -> int:
@@ -351,6 +625,166 @@ async def _bench_download(payload: bytes) -> int:
         invoker, location, limit=len(payload), part_size=DEFAULT_CHUNK_SIZE, total_size=len(payload)
     )
     return result.bytes_downloaded
+
+
+async def _bench_download_variants() -> None:
+    """Measure 4 MiB download variants with distinct 4 KiB blocks and an in-process source.
+
+    The timings include request generation, response slicing and output validation. The streaming cases consume each part before requesting more. Fixture encryption, 128 KiB hash generation and cache priming happen before timing. A separate warmed pass measures peak traced Python allocations, excluding fixture buffers and native allocations.
+    """
+    small_part = 4096
+    data = b"".join(index.to_bytes(2, "little") * (small_part // 2) for index in range(1024))
+    location = types.InputDocumentFileLocation(id=1, access_hash=2, file_reference=b"ref", thumb_size="")
+    cache = DownloadRangeCache(max_bytes=len(data))
+    for offset in range(0, len(data), small_part):
+        await cache.put("cached", offset, small_part, data[offset : offset + small_part])
+    block = 128 * 1024
+    hashes = tuple(
+        types.FileHash(offset=offset, limit=block, hash=hashlib.sha256(data[offset : offset + block]).digest())
+        for offset in range(0, len(data), block)
+    )
+    key, iv = bytes(range(32)), bytes(16)
+    ciphertext = decrypt_cdn_chunk(data, key=key, iv=iv)
+    redirect = types.UploadFileCdnRedirect(
+        dc_id=4, file_token=b"synthetic", encryption_key=key, encryption_iv=iv, file_hashes=hashes
+    )
+
+    class Source:
+        """Serve the same file through plain, verified and CDN paths."""
+
+        async def __call__(self, request: object, **_kwargs: object) -> object:
+            """Answer a synthetic origin request.
+
+            Args:
+                request: File or hash metadata request.
+                **_kwargs: Unused invocation controls.
+            """
+            if isinstance(request, functions.UploadGetFileHashes):
+                return hashes
+            assert isinstance(request, functions.UploadGetFile)
+            if request.cdn_supported:
+                return redirect
+            return types.UploadFile(
+                type=types.StorageFileUnknown(), mtime=0, bytes=data[request.offset : request.offset + request.limit]
+            )
+
+        async def invoke_cdn(self, request: object, **_kwargs: object) -> types.UploadCdnFile:
+            """Return only the requested ciphertext.
+
+            Args:
+                request: Aligned CDN file request.
+                **_kwargs: Unused invocation controls.
+            """
+            assert isinstance(request, functions.UploadGetCdnFile)
+            return types.UploadCdnFile(bytes=ciphertext[request.offset : request.offset + request.limit])
+
+    source = Source()
+
+    async def assemble() -> None:
+        """Materialize 1,024 small parts to expose per-request and writer scheduling costs."""
+        result = await download_file(source, location, total_size=len(data), part_size=small_part, cdn_supported=False)
+        if result.data != data:
+            raise RuntimeError("small-part download returned incorrect bytes")
+
+    async def cache_miss(request: object, **_kwargs: object) -> object:
+        """Reject an unintended origin request during a warm-cache measurement.
+
+        Args:
+            request: Unexpected request to identify in the benchmark failure.
+            **_kwargs: Unused invocation controls.
+        """
+        raise RuntimeError(f"warm-cache benchmark sent {type(request).__name__}")
+
+    async def stream(mode: str) -> None:
+        """Read the entire file in order and validate bytes without assembling the output.
+
+        Args:
+            mode: Unknown-size, verified origin, CDN or warm-cache access.
+        """
+        received = 0
+        cached = mode == "cached"
+        async for part in iter_download(
+            cache_miss if cached else source,
+            location,
+            total_size=None if mode == "unknown" else len(data),
+            part_size=small_part if cached else DEFAULT_CHUNK_SIZE,
+            adaptive_part_size=False,
+            cdn_supported=mode == "cdn",
+            verify_plain_hashes=mode == "verified",
+            range_cache=cache if cached else None,
+            range_cache_key="cached" if cached else None,
+        ):
+            if not data.startswith(part, received):
+                raise RuntimeError(f"incorrect {mode} stream at offset {received}")
+            received += len(part)
+            del part
+        if received != len(data):
+            raise RuntimeError(f"incomplete {mode} stream")
+
+    cases = (
+        AsyncBenchmarkCase("media_download_4m_parts_4k", assemble),
+        AsyncBenchmarkCase("media_stream_4m_unknown_parts_512k", lambda: stream("unknown")),
+        AsyncBenchmarkCase("media_stream_4m_verified_parts_512k", lambda: stream("verified")),
+        AsyncBenchmarkCase("media_stream_4m_cdn_parts_512k", lambda: stream("cdn")),
+        AsyncBenchmarkCase("media_stream_4m_cached_parts_4k", lambda: stream("cached")),
+    )
+    for case in cases:
+        result = await _run(case.name, case.func)
+        print(f"{result.name}: best={result.best_ms:.3f}ms median={result.median_ms:.3f}ms runs={result.runs}")
+        if not tracemalloc.is_tracing():
+            tracemalloc.start()
+            try:
+                await case.func()
+                peak = tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+            print(f"{result.name}_memory: peak_traced_bytes={peak}")
+
+
+async def _bench_staged_download(first_ms: int) -> float:
+    """Time private file writes and atomic publication using four slots and a four-part byte window.
+
+    Args:
+        first_ms: Simulated first request latency. The other 63 requests take 3 ms each.
+    """
+    chunk = 256 * 1024
+    data = b"".join(bytes([index]) * chunk for index in range(64))
+    location = types.InputDocumentFileLocation(id=1, access_hash=2, file_reference=b"ref", thumb_size="")
+    samples = []
+
+    async def fetch(request: object, **_kwargs: object) -> types.UploadFile:
+        """Return a distinct payload for each offset after its simulated network delay
+
+        Args:
+            request: Generated Telegram request, optionally wrapped in invocation helpers.
+            **_kwargs: Forwarded download controls unused by the simulated network.
+        """
+        assert isinstance(request, functions.UploadGetFile)
+        await asyncio.sleep(first_ms / 1000 if request.offset == 0 else 0.003)
+        return types.UploadFile(
+            type=types.StorageFileUnknown(), mtime=0, bytes=data[request.offset : request.offset + request.limit]
+        )
+
+    with tempfile.TemporaryDirectory() as root:
+        path = Path(root) / "download.bin"
+        for _ in range(10):
+            start = time.perf_counter()
+            result = await download_file(
+                fetch,
+                location,
+                path,
+                part_size=chunk,
+                total_size=len(data),
+                concurrency=4,
+                max_in_flight_bytes=chunk * 4,
+                adaptive_part_size=False,
+                adaptive_concurrency=False,
+                launch_stagger=False,
+            )
+            samples.append(1000 * (time.perf_counter() - start))
+            if result.bytes_downloaded != len(data) or await asyncio.to_thread(path.read_bytes) != data:
+                raise RuntimeError("staged download returned incorrect bytes")
+    return statistics.median(samples)
 
 
 async def _bench_tl_upload_get_file_encode(count: int) -> int:
@@ -454,6 +888,63 @@ async def _bench_pending_slot_held_burst(sender: MTProtoSender, count: int) -> i
     if sender.sender_state.pending_count != 0:
         raise AssertionError("pending slot burst benchmark leaked occupancy")
     return count
+
+
+async def _bench_peer_observations_10k() -> None:
+    """Measure direct entity observation through the built-in client cache and in-memory backend.
+
+    The first save includes building any storage index. Repeated saves include extraction, durable merging and warm peer index reconciliation. The empty envelope measures scanning the same updates without a peer write.
+    """
+    entries = _peer_entries_10k()
+    backend = InMemorySessionStorage(SessionRecord(dc_id=2, peers=entries))
+    cache = PeerCache(ClientConfig(api_id=1, api_hash="offline"), _CachedSessionStorage(backend), _noop_peer_invoke)
+    updates = tuple(
+        types.UpdateNewMessage(
+            message=types.Message(id=i, date=1, peer_id=types.PeerUser(user_id=i), message="hello"), pts=i, pts_count=1
+        )
+        for i in range(1, 1001)
+    )
+    users = tuple(types.User(id=i, access_hash=10_000_000 + i, username=f"observed_{i}") for i in range(1, 101))
+    started = time.perf_counter_ns()
+    await cache.remember_raw_entities(users[0])
+    first = time.perf_counter_ns() - started
+    if await cache.resolve_peer("@observed_1") != Peer(id=1, kind="user", access_hash=10_000_001):
+        raise AssertionError("initial peer observation was not visible")
+    print(f"peer_observation_10k: first_save_ms={first / 1_000_000:.3f}")
+    warm = cache.index_stats
+    runs = 7
+    for count in (0, 1, len(users)):
+        envelope = types.Updates(updates=updates, users=users[:count], chats=(), date=1, seq=1)
+        samples = []
+        for _ in range(runs):
+            started = time.perf_counter_ns()
+            await cache.remember_raw_entities(envelope)
+            samples.append(time.perf_counter_ns() - started)
+        print(
+            f"peer_observation_10k: updates={len(updates)} users={count} "
+            f"median_ms={statistics.median(samples) / 1_000_000:.3f} runs={runs}"
+        )
+    committed = session_record_from_mapping(await backend.load() or {})
+    for original, observed in zip(entries, committed.peers, strict=True):
+        if original.kind != "user" or original.id > len(users):
+            if original != observed:
+                raise AssertionError("peer observation changed an unrelated entry")
+            continue
+        user = users[original.id - 1]
+        expected = 1 + 2 * runs if user.id == 1 else runs
+        if (
+            observed.id != user.id
+            or observed.kind != "user"
+            or observed.access_hash != user.access_hash
+            or (observed.raw or {}).get("_miniproto_full_observation_revision") != expected
+        ):
+            raise AssertionError("peer observation dropped a full update")
+        if await cache.resolve_peer(f"@observed_{user.id}") != Peer(
+            id=user.id, kind="user", access_hash=user.access_hash
+        ):
+            raise AssertionError("peer observation did not update a username index")
+    if cache.index_stats["rebuilds"] != warm["rebuilds"]:
+        raise AssertionError("peer observations unexpectedly rebuilt the warm client index")
 
 
 async def _bench_peer_cache_10k(*, check_timings: bool = False) -> None:

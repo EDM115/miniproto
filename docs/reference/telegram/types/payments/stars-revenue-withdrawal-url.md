@@ -9,7 +9,7 @@ qualified_name: "payments.starsRevenueWithdrawalUrl"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x1dab80b7"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.PaymentsStarsRevenueWithdrawalUrl`.
 ## Relationships
 
 - Result family: [`payments.StarsRevenueWithdrawalUrl`](/reference/telegram/types/results/payments-stars-revenue-withdrawal-url/)
-- Returned by: [`payments.getStarsRevenueWithdrawalUrl`](/reference/telegram/functions/payments/get-stars-revenue-withdrawal-url/)
+- Returned by: [`payments.getStarsRevenueWithdrawalUrl()`](/reference/telegram/functions/payments/get-stars-revenue-withdrawal-url/)
 
 [Schema sources](/reference/telegram/#provenance)

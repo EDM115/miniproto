@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.mtproto_decode_message"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L777"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L791"
 aliases: ["miniproto.crypto.mtproto_decode_message"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.mtproto_decode_message`
+## `miniproto.crypto.native.mtproto_decode_message()`
 
 ```python
 mtproto_decode_message(auth_key: bytes, packet: BytesLike, *, client_to_server: bool = False) -> tuple[bytes, int, int, int, int, bytes, bytes]

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.compute_auth_key"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L860"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L985"
 aliases: ["miniproto.auth.compute_auth_key"]
 module: "miniproto.auth.key_exchange"
 ---
 
-## `miniproto.auth.key_exchange.compute_auth_key`
+## `miniproto.auth.key_exchange.compute_auth_key()`
 
 ```python
 compute_auth_key(*, g_a: int, b: int, dh_prime: int) -> bytes

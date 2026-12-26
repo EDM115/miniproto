@@ -1,6 +1,6 @@
 ---
 title: "account.getAccountTTL"
-description: "Telegram function account.getAccountTTL returning AccountDaysTTL."
+description: "Telegram function account.getAccountTTL() returning AccountDaysTTL."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getAccountTTL"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x08fc711d"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`accountDaysTTL`](/reference/telegram/types/base/a
 
 ## Related methods
 
-[`account.setAccountTTL`](/reference/telegram/functions/account/set-account-ttl/)
+[`account.setAccountTTL()`](/reference/telegram/functions/account/set-account-ttl/)
 
 ## Availability evidence
 

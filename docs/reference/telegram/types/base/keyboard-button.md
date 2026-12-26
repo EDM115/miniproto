@@ -9,7 +9,7 @@ qualified_name: "keyboardButton"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2f67a72f"
 ---
@@ -54,7 +54,7 @@ Public access: `miniproto.raw.types.KeyboardButton`.
 ## Relationships
 
 - Result family: [`KeyboardButton`](/reference/telegram/types/results/keyboard-button/)
-- Accepted by: [`bots.requestWebViewButton`](/reference/telegram/functions/bots/request-web-view-button/), [`keyboardButtonRow`](/reference/telegram/types/base/keyboard-button-row/)
-- Returned by: [`bots.getRequestedWebViewButton`](/reference/telegram/functions/bots/get-requested-web-view-button/)
+- Accepted by: [`bots.requestWebViewButton()`](/reference/telegram/functions/bots/request-web-view-button/), [`keyboardButtonRow`](/reference/telegram/types/base/keyboard-button-row/)
+- Returned by: [`bots.getRequestedWebViewButton()`](/reference/telegram/functions/bots/get-requested-web-view-button/)
 
 [Schema sources](/reference/telegram/#provenance)

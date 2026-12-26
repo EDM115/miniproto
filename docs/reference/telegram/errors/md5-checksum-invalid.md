@@ -9,7 +9,7 @@ qualified_name: "400:MD5_CHECKSUM_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The MD5 checksums do not match.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.sendEncryptedFile`](/reference/telegram/functions/messages/send-encrypted-file/), [`messages.sendMedia`](/reference/telegram/functions/messages/send-media/)
+- mapped methods: [`messages.sendEncryptedFile()`](/reference/telegram/functions/messages/send-encrypted-file/), [`messages.sendMedia()`](/reference/telegram/functions/messages/send-media/)
 
 ## Python error class
 

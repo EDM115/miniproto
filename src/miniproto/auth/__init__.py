@@ -18,6 +18,7 @@ from miniproto.auth.key_exchange import (
     ServerDHParamsFail,
     ServerDHParamsOk,
     SetClientDHParams,
+    build_bind_temp_auth_key,
     compute_auth_key,
     compute_new_nonce_hash,
     decrypt_server_dh_answer,
@@ -30,7 +31,8 @@ from miniproto.auth.key_exchange import (
     select_rsa_key,
     server_salt,
 )
-from miniproto.auth.password import compute_check_password
+from miniproto.auth.login import LoginStage, PhoneLogin
+from miniproto.auth.password import compute_check_password, compute_password_settings
 from miniproto.auth.service import AuthService
 
 __all__ = [
@@ -43,7 +45,9 @@ __all__ = [
     "DHGenFail",
     "DHGenOk",
     "DHGenRetry",
+    "LoginStage",
     "PQInnerDataDC",
+    "PhoneLogin",
     "RSAKey",
     "ReqDHParams",
     "ReqPQMulti",
@@ -52,9 +56,11 @@ __all__ = [
     "ServerDHParamsFail",
     "ServerDHParamsOk",
     "SetClientDHParams",
+    "build_bind_temp_auth_key",
     "compute_auth_key",
     "compute_check_password",
     "compute_new_nonce_hash",
+    "compute_password_settings",
     "dc_options_from_env",
     "dc_options_from_raw",
     "decrypt_server_dh_answer",

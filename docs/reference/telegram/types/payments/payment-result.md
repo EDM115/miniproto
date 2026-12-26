@@ -9,7 +9,7 @@ qualified_name: "payments.paymentResult"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4e5f810d"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.PaymentsPaymentResult`.
 
 - Result family: [`payments.PaymentResult`](/reference/telegram/types/results/payments-payment-result/)
 - Related constructors: [`payments.paymentVerificationNeeded`](/reference/telegram/types/payments/payment-verification-needed/)
-- Returned by: [`payments.sendPaymentForm`](/reference/telegram/functions/payments/send-payment-form/), [`payments.sendStarsForm`](/reference/telegram/functions/payments/send-stars-form/)
+- Returned by: [`payments.sendPaymentForm()`](/reference/telegram/functions/payments/send-payment-form/), [`payments.sendStarsForm()`](/reference/telegram/functions/payments/send-stars-form/)
 
 [Schema sources](/reference/telegram/#provenance)

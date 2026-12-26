@@ -9,7 +9,7 @@ qualified_name: "account.connectedBots"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x17d7f87b"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.AccountConnectedBots`.
 ## Relationships
 
 - Result family: [`account.ConnectedBots`](/reference/telegram/types/results/account-connected-bots/)
-- Returned by: [`account.getConnectedBots`](/reference/telegram/functions/account/get-connected-bots/)
+- Returned by: [`account.getConnectedBots()`](/reference/telegram/functions/account/get-connected-bots/)
 
 [Schema sources](/reference/telegram/#provenance)

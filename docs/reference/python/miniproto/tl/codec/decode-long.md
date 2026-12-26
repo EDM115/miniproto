@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.decode_long"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L113"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L221"
 aliases: ["miniproto.tl.decode_long"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.decode_long`
+## `miniproto.tl.codec.decode_long()`
 
 ```python
 decode_long(data: bytes | memoryview, offset: int = 0) -> tuple[int, int]

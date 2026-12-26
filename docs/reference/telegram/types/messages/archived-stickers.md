@@ -9,7 +9,7 @@ qualified_name: "messages.archivedStickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4fcba9c8"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.MessagesArchivedStickers`.
 ## Relationships
 
 - Result family: [`messages.ArchivedStickers`](/reference/telegram/types/results/messages-archived-stickers/)
-- Returned by: [`messages.getArchivedStickers`](/reference/telegram/functions/messages/get-archived-stickers/)
+- Returned by: [`messages.getArchivedStickers()`](/reference/telegram/functions/messages/get-archived-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

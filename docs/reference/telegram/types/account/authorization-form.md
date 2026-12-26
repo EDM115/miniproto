@@ -9,7 +9,7 @@ qualified_name: "account.authorizationForm"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xad2e1cd8"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.AccountAuthorizationForm`.
 ## Relationships
 
 - Result family: [`account.AuthorizationForm`](/reference/telegram/types/results/account-authorization-form/)
-- Returned by: [`account.getAuthorizationForm`](/reference/telegram/functions/account/get-authorization-form/)
+- Returned by: [`account.getAuthorizationForm()`](/reference/telegram/functions/account/get-authorization-form/)
 
 [Schema sources](/reference/telegram/#provenance)

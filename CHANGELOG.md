@@ -6,6 +6,112 @@
 
 </div>
 
+## `v0.3.0` - Layer 238, update recovery and concurrent transfers
+
+### Breaking changes
+
+💥🧩 schema : Move from Telegram layer 234 to 238. Five wire IDs changed for `userFull`, `messages.sponsoredMessages`, `inputMessageReadMetric`, `updateChannelTooLong` and `channels.joinChannel()`. Regenerate custom bindings and rebuild saved raw bytes from their original data. Existing sessions remain usable.  
+💥📦️ package : Source builds now require Rust 1.101 or newer. Rebuild the extension alongside the matching Python sources with `uv run maturin develop --release --locked`.  
+💥🧩 schema : Generated classes load individually on first access. Use imports or attributes on `miniproto.raw.functions` and `miniproto.raw.types` instead of enumerating private shards or module dictionaries.  
+💥🧩 schema : Use Python booleans for TL `Bool`, unsigned 32-bit values for `#`, integers for integer vectors and complete sets of fields for shared flags. Supply the element type to `encode_vector()` and `decode_vector()` for standalone vectors.  
+💥🧩 schema : Nested objects and RPC results must match their declared types. Pass a request to a generic query wrapper and catch `UnknownConstructorError` to distinguish an unrecognized wire ID from a known but unexpected type.  
+💥🔑 auth : A transport key alone no longer satisfies `Client.is_authorized()`. Check for a signed-in identity or validated imported login and use `get_me(refresh=True)` to confirm it with Telegram.  
+💥🌐 transport : Bootstrap and imported routes can refresh automatically. Explicit custom endpoints stay pinned by default. Set `auto_refresh_dc_options=False` to disable discovery and keep each authorization key with its own DC.  
+💥🌐 transport : Use `send()` for one-way service messages and mark typed API requests as content-related. Reserve `http_wait` for HTTP transports. Use a fresh frame codec for each connection and supply nonempty, word-aligned MTProto payloads.  
+💥🌐 transport : Unsolicited sender waits end on disconnect. Code inspecting `PendingRequest` must replace `quick_ack_waiters` with the optional `quick_ack_waiter` and handle `initialization_ids=None` until the first initialization attempt.  
+💥📨 messages : For an uncached bot recipient, pass a typed `Peer` or signed chat ID. Use `resolve_peer_photo_location()` for photo-only hashes. Omit `random_id` or pass a nonzero signed 64-bit integer.  
+💥📨 messages : Omit text in `edit_message()` to preserve a caption or pass an empty string to clear it. Use raw history if you need service records and empty placeholders.  
+💥📨 updates : New duplicate keys can deliver a previously seen event without PTS once on upgrade. Deduplicate application effects by stable IDs and reconcile critical work.  
+💥📁 media : Known protected or expiring attachments can lose their portable file ID. Check `Media.protected` and `Media.file_id` before reuse and keep restricted playback in memory.  
+💥📁 media : Finite downloads now fail on incomplete coverage even with a single request. Handle early EOF and use `iter_download()` for ranges larger than the 1 MiB limit on individual `get_cdn_file_part()` calls.  
+💥📁 media : For low-level range caching and read-ahead, replace implicit caching with an explicit `DownloadRangeCache` and await `cache.clear()` at shutdown. High-level clients manage their own cache per login.  
+💥📁 media : Plain `Client.invoke()` calls can now renew a rejected file reference within the existing retry budget. Forward the new `refresh_file_references` keyword in overrides or pass `False` if your application handles these errors.
+
+### Performance improvements
+
+⚡️ perf : read login and cursor state without materializing the full peer directory, reuse the peer index across updates and commit sparse changes while preserving full snapshots for custom storage  
+⚡️ perf : process large encrypted media packets in bounded workers across active lanes on multicore hosts. Single-lane transfers stay inline by default. Set `ClientConfig.media_crypto_workers=0` to disable offloading.  
+⚡️ perf : write completed ranges straight to their final offsets in a private staging file for fresh, known-size downloads. Publish only after verifying full coverage and keep iterators in order.  
+⚡️ perf : refill upload slots as parts finish, batch short reads and let streamed producers send complete parts without waiting for EOF  
+⚡️ perf : share foreign authorization per DC and key generation, prefer media-only routes and let small requests use a ready lane while another connects  
+⚡️ perf : avoid extra connections for single-part transfers, preserve scheduler credit across differently sized requests and release shared permits during retry and flood waits  
+⚡️ perf : defer raw class construction and codec imports, pack adjacent scalar fields, batch fixed-width vector reads and decode selected records directly into frozen Python objects in Rust  
+⚡️ perf : reduce intermediate copies in native TL, encryption and framing code, buffer only incomplete frames and use vectored writes for eligible media packets  
+⚡️ perf : select Rust for small AES-CTR operations and CBC encryption when available, prefer `cryptography` above 16 KiB when installed and retain native CBC decryption  
+⚡️ perf : reuse decompressed updates and the anonymous CDN initializer, skip service decoding for known API reply IDs and release large reply buffers once their contents are consumed  
+⚡️ perf : compress eligible text and batch requests from 256 bytes when gzip saves at least 10% of the boxed body. Set `TransportConfig.compress_requests=False` to opt out.
+
+### Security fixes
+
+🔒️ security : reject malformed RSA keys, repeated handshake response IDs, incomplete random input and invalid DH or SRP parameters before accepting a new authorization  
+🔒️ security : report a single integrity failure for invalid encrypted packets and validate message direction, timestamps, sequence numbers and salt changes before updating session state  
+🔒️ security : reject nested or malformed containers as a unit, cap each batch at 1,024 messages and limit service vectors to 8,192 message IDs  
+🔒️ security : require canonical TL lengths, zero padding and valid UTF-8, bound vector counts by the remaining payload and reject executable requests in RPC results  
+🔒️ security : validate proxy negotiation and web transport upgrades, verify TLS hostnames and keep proxy credentials and MTProxy secrets out of diagnostics  
+🔒️ security : redact payment credentials, stream keys, web authorization data and sensitive file-reference lookups, and hide phone numbers, key material and file references from object representations  
+🔒️ security : discard stale peer lookups, queued updates and account-specific caches across login changes. A delayed authorization error cannot erase a newer login.  
+🔒️ security : isolate implicit media range caches by login and drain read-ahead tasks at shutdown so one client cannot receive another account's cached bytes  
+🔒️ security : withhold portable IDs for protected and expiring media and prevent cache reuse and destination writes for restricted attachments, including those returned in short send replies  
+🔒️ security : verify the file and source identity on renewal, revoke origins after edits or protection changes and require a one-use callback for sensitive lookups
+
+### Bug fixes
+
+🐛 fix : restart a rejected key exchange on a fresh connection, refresh expired two-step verification challenges and prevent cancelled or superseded phone logins from submitting stale codes  
+🐛 fix : validate refreshed DC configuration before replacing working routes, share concurrent lookups and preserve the current route when a waiting caller cancels  
+🐛 fix : enforce connect, read and write deadlines through handshakes and partial I/O, retire failed streams and preserve the order of queued packets, quick ACKs and transport errors at EOF  
+🐛 fix : validate abridged length encodings and recover the actual MTProto payload boundaries in padded intermediate frames, including unencrypted handshake replies  
+🐛 fix : preserve API sequence numbers through gzip to avoid Telegram error 35, keep dependency wrappers outside connection initialization and reinitialize after supported layer mismatches  
+🐛 fix : correlate clock and salt corrections, state replies and resends with the original request. Preserve message IDs on retransmission and avoid replaying an unsafe call twice after a rejection.  
+🐛 fix : fit pending acknowledgements into the available packet space without changing their order or deadlines, handle colliding quick ACKs in order and fire each callback at most once  
+🐛 fix : stop reconnect loops when the retry budget expires, wake pending receivers on shutdown and expose Telegram's numeric transport error through `TransportError.code`  
+🐛 fix : recover after raw intake loss, missing compact-message peers or 15 minutes of silence, keep distinct repeated actions and retain fresh events in partially replayed batches  
+🐛 fix : reconcile account PTS, QTS, SEQ and channel PTS independently, seed missing channel positions from RPC results and resume paginated differences from the last committed page  
+🐛 fix : apply updates embedded in RPC replies once, filter signed-out traffic and send requested Gateway delivery notifications only after commit  
+🐛 fix : preserve full access hashes and active aliases across minimal peer updates, refresh changed group membership and use the correct linked chat for direct-message links  
+🐛 fix : route business calls to the advertised DC, share missing connection lookups and preserve newer connection updates when an older lookup completes  
+🐛 fix : distinguish scheduled, edited and quick-reply message IDs, prefer returned text and entities and avoid guessing between ambiguous send results  
+🐛 fix : correct UTF-16 formatting offsets around whitespace and preserve quoted replies, topic information and explicit draft clearing  
+🐛 fix : verify complete ordinary and CDN hash intervals across wire boundaries before caching or yielding bytes, reuse verified remainders and return to the origin when a CDN token expires  
+🐛 fix : keep bot downloads on the origin, route web files through the configured web-file DC and handle group-call segment readiness separately from ordinary file flood waits  
+🐛 fix : renew only the rejected attachment in a plain request, including numbered album errors, without changing siblings or random IDs. Ambiguous selections, paid delivery, wrapped calls and `retry=False` skip automatic repair.  
+🐛 fix : honor account-specific upload limits and restore a missing part from an unchanged, replayable source while keeping the original upload and send IDs  
+🐛 fix : join active reads, writes and part saves on failure or cancellation, handle partial writes and preserve the original error if cleanup also fails  
+🐛 fix : use standard asyncio in debug mode through uvloop 0.24.0 after reproducing the [async generator finalization crash](https://github.com/MagicStack/uvloop/issues/715) on Python 3.14
+
+### Documentation
+
+📝 docs : redesign the documentation site with an animated layer diagram (like Vite) and an [interactive checklist bot tutorial](https://miniproto.edm115.dev/tutorial/) covering setup, storage, testing and deployment  
+📝 docs : publish [Inside miniproto](https://miniproto.edm115.dev/blog/), a blog with implementation notes, cross-library comparisons, topic filters, adjacent articles and RSS  
+📝 docs : serve each page as Markdown, support `Accept: text/markdown` in development, preview and NGINX, and generate ordered `llms.txt`, `llms-full.txt`, sitemap and robots files  
+📝 docs : generate a social card per page on the primary site, use one shared card on the GitHub Pages backup and use the local origin for development and preview links  
+📝 docs : add [interactive benchmarks](https://miniproto.edm115.dev/benchmarks/) for 89,000 messages in four Python clients, replay and codecs across eleven libraries, encrypted transfers, storage and live Telegram calls, with a downloadable ZIP generated from the [benchmark source](examples/benchmarks/)  
+📝 examples : add [standalone demos](examples/README.md) for Saved Messages link export, release announcements, a private status bot and a resumable single-chat media archive  
+📝 docs : share one mobile menu, open the active sidebar branch, group Python exports by topic and link expandable Python, Rust and Telegram indexes to their own pages  
+📝 docs : refresh the generated references, improve narrow tables and document [peer resolution](https://miniproto.edm115.dev/guides/peers/), [protocol coverage](https://miniproto.edm115.dev/concepts/protocol-coverage/) and [migration steps](https://miniproto.edm115.dev/project/migration/)
+
+### Tooling & Other changes
+
+✨ feat : add 35 constructors and 28 methods for feeds, bot profile widgets, channel news, SIM binding, VoIP models, gifts and wallet staking, including `for_news` on `channels.joinChannel()`  
+✨ feat : support full TCP framing with CRC32 in Python and Rust, direct transport obfuscation and MTProxy with standard or `dd` secrets. Full TCP requires unobfuscated TCP without quick ACKs.  
+✨ feat : install `miniproto[web]` for HTTP(S) with a dedicated long poll and binary WS(S) over an obfuscated stream. The standard installation keeps TCP as the default.  
+✨ feat : add `Client.begin_phone_login()` for code resend, cancellation, email verification and registration with explicit consent, and `Client.sign_in_qr()` for rotating QR tokens and DC migration  
+✨ feat : prepare two-step password changes with `compute_password_settings()` and use `Client.log_out()` to end an authorization while retaining future login tokens. Use `disconnect()` to keep the login.  
+✨ feat : bind and renew memory-only temporary keys for non-CDN sessions with `perfect_forward_secrecy=True` and `temporary_key_lifetime`, also enabling them when Telegram requires parallel main sessions  
+✨ feat : add `Client.refresh_dc_options()` for manual discovery and `Client.get_business_connection()` for bot connection details  
+✨ feat : support MTProto message copies, state and resend queries, server pings, future salts and session or key destruction replies. A cancelled or timed-out RPC can request a best-effort answer drop.  
+✨ feat : expose `Peer.from_message` for minimal users and channels, resolve missing numeric peers from user dialogs and track Premium status on `User` and `UserIdentity`  
+✨ feat : page through concrete messages with `Client.iter_history()`, preserve rich messages and support repeating schedules on sends and edits  
+✨ feat : use `streaming=True` to upload documents of unknown length without spooling. Streaming uses fixed-size big-file parts and skips missing-part repair.  
+✨ feat : download Telegram web files and individual group-call segments and share a `MediaBudget` across clients, DCs and transfer directions on one event loop  
+✨ feat : renew observed references from eligible messages, shortcuts, stories, profiles and collections. Use `Client.file_reference_refresher()` for a specific webpage, admin event, Stars transaction or accessible paid attachment.  
+📦️ build : install `cryptography` 51.0.1 on Windows ARM64 too, keep the bundled Rust backend on Intel macOS and update uvloop, maturin, Rust dependencies and the documentation toolchain  
+📦️ build : include the five standalone Python examples in the source distribution and keep the comparison clients in separate environments under `.tmp/` with `uv run poe bench-clients`  
+👷 ci : pin TDLib's schema and `Version.h` to the same revision, record Telegram Desktop drift and enforce structural agreement when layers match  
+👷 ci : refresh wheel images and build tools, validate the `web` extra separately and check clean wheel and source installations without importing optional web dependencies  
+🧪 test : exercise required and populated TL fields across the pinned schema, check Python and Rust parity and cover encrypted transports, update recovery, file renewal and the runnable examples  
+🧪 test : add delivery and session storage measurements to CI summaries and offline release checks, compare transfer workers with `bench-media-envelopes` and measure foreground latency with `bench-media-scheduler --lanes 2`  
+🧪 test : add loopback framing and TL dispatch breakdowns. The local [TL release check](https://miniproto.edm115.dev/blog/codec/) now runs 192 iterations over 15 rounds at 64 KiB. That workload met the 1.5× target on arm64 and the separate 256 KiB workload fell short.
+
 ## `v0.2.0` - Runtime, packaging and documentation
 
 ### Breaking changes

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.security.redaction.redact_text"
 source_path: "src/miniproto/security/redaction.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L105"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L121"
 aliases: ["miniproto.security.redact_text"]
 module: "miniproto.security.redaction"
 ---
 
-## `miniproto.security.redaction.redact_text`
+## `miniproto.security.redaction.redact_text()`
 
 ```python
 redact_text(text: str) -> str

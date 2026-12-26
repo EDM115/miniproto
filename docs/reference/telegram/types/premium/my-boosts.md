@@ -9,7 +9,7 @@ qualified_name: "premium.myBoosts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "premium"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9ae228e2"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.PremiumMyBoosts`.
 ## Relationships
 
 - Result family: [`premium.MyBoosts`](/reference/telegram/types/results/premium-my-boosts/)
-- Returned by: [`premium.applyBoost`](/reference/telegram/functions/premium/apply-boost/), [`premium.getMyBoosts`](/reference/telegram/functions/premium/get-my-boosts/)
+- Returned by: [`premium.applyBoost()`](/reference/telegram/functions/premium/apply-boost/), [`premium.getMyBoosts()`](/reference/telegram/functions/premium/get-my-boosts/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "inlineBotWebView"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb57295d5"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.InlineBotWebView`.
 ## Relationships
 
 - Result family: [`InlineBotWebView`](/reference/telegram/types/results/inline-bot-web-view/)
-- Accepted by: [`messages.setInlineBotResults`](/reference/telegram/functions/messages/set-inline-bot-results/), [`messages.botResults`](/reference/telegram/types/messages/bot-results/)
+- Accepted by: [`messages.setInlineBotResults()`](/reference/telegram/functions/messages/set-inline-bot-results/), [`messages.botResults`](/reference/telegram/types/messages/bot-results/)
 
 [Schema sources](/reference/telegram/#provenance)

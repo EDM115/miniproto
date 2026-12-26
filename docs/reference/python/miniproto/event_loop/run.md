@@ -11,7 +11,7 @@ source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/event
 module: "miniproto.event_loop"
 ---
 
-## `miniproto.event_loop.run`
+## `miniproto.event_loop.run()`
 
 ```python
 run(main: Coroutine[Any, Any, T], *, debug: bool | None = None) -> T

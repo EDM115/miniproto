@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.password.compute_check_password"
 source_path: "src/miniproto/auth/password.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/password.py#L13"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/password.py#L18"
 aliases: ["miniproto.auth.compute_check_password"]
 module: "miniproto.auth.password"
 ---
 
-## `miniproto.auth.password.compute_check_password`
+## `miniproto.auth.password.compute_check_password()`
 
 ```python
 compute_check_password(password: str, password_state: types.AccountPassword) -> types.InputCheckPasswordEmpty | types.InputCheckPasswordSRP

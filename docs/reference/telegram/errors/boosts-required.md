@@ -9,7 +9,7 @@ qualified_name: "400:BOOSTS_REQUIRED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified channel must first be [boosted by its users](https://core.telegram
 
 - code: 400
 - parameterized: no
-- mapped methods: [`channels.updateColor`](/reference/telegram/functions/channels/update-color/), [`stories.canSendStory`](/reference/telegram/functions/stories/can-send-story/), [`stories.sendStory`](/reference/telegram/functions/stories/send-story/)
+- mapped methods: [`channels.updateColor()`](/reference/telegram/functions/channels/update-color/), [`stories.canSendStory()`](/reference/telegram/functions/stories/can-send-story/), [`stories.sendStory()`](/reference/telegram/functions/stories/send-story/)
 
 ## Python error class
 

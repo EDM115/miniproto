@@ -1,6 +1,6 @@
 ---
 title: "upload.getFile"
-description: "Telegram function upload.getFile returning upload.File."
+description: "Telegram function upload.getFile() returning upload.File."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "upload.getFile"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "upload"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xbe5335be"
 ---
@@ -87,6 +87,6 @@ Known selected constructors: [`upload.file`](/reference/telegram/types/upload/fi
 
 ## Related methods
 
-[`upload.getFileHashes`](/reference/telegram/functions/upload/get-file-hashes/)
+[`upload.getFileHashes()`](/reference/telegram/functions/upload/get-file-hashes/)
 
 [Schema sources](/reference/telegram/#provenance)

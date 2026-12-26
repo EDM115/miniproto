@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.wrap_raw_request"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L156"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L159"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.wrap_raw_request`
+## `miniproto.invoke.wrap_raw_request()`
 
 ```python
 wrap_raw_request(raw_request: object, config: ClientConfig, *, needs_init: bool = True, without_updates: bool = False) -> object

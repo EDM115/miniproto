@@ -9,7 +9,7 @@ qualified_name: "channelAdminLogEventsFilter"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xea107ae4"
 ---
@@ -90,6 +90,6 @@ Public access: `miniproto.raw.types.ChannelAdminLogEventsFilter`.
 ## Relationships
 
 - Result family: [`ChannelAdminLogEventsFilter`](/reference/telegram/types/results/channel-admin-log-events-filter/)
-- Accepted by: [`channels.getAdminLog`](/reference/telegram/functions/channels/get-admin-log/)
+- Accepted by: [`channels.getAdminLog()`](/reference/telegram/functions/channels/get-admin-log/)
 
 [Schema sources](/reference/telegram/#provenance)

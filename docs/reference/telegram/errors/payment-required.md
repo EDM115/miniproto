@@ -9,7 +9,7 @@ qualified_name: "400:PAYMENT_REQUIRED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Payment is required for this action, see [here &raquo;](https://core.telegram.or
 
 - code: 400
 - parameterized: no
-- mapped methods: [`payments.transferStarGift`](/reference/telegram/functions/payments/transfer-star-gift/), [`payments.upgradeStarGift`](/reference/telegram/functions/payments/upgrade-star-gift/)
+- mapped methods: [`payments.transferStarGift()`](/reference/telegram/functions/payments/transfer-star-gift/), [`payments.upgradeStarGift()`](/reference/telegram/functions/payments/upgrade-star-gift/)
 
 ## Python error class
 

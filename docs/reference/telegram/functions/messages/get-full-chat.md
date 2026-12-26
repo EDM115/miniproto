@@ -1,6 +1,6 @@
 ---
 title: "messages.getFullChat"
-description: "Telegram function messages.getFullChat returning messages.ChatFull."
+description: "Telegram function messages.getFullChat() returning messages.ChatFull."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getFullChat"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xaeb00b34"
 ---
@@ -63,6 +63,6 @@ Known selected constructors: [`messages.chatFull`](/reference/telegram/types/mes
 
 ## Related methods
 
-[`channels.getFullChannel`](/reference/telegram/functions/channels/get-full-channel/)
+[`channels.getFullChannel()`](/reference/telegram/functions/channels/get-full-channel/)
 
 [Schema sources](/reference/telegram/#provenance)

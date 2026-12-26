@@ -9,7 +9,7 @@ qualified_name: "400:GEO_POINT_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Invalid geoposition provided.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`contacts.getLocated`](/reference/telegram/functions/contacts/get-located/)
+- mapped methods: [`contacts.getLocated()`](/reference/telegram/functions/contacts/get-located/)
 
 ## Python error class
 

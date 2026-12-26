@@ -4,6 +4,7 @@ import { unified } from "@astrojs/markdown-remark";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 
+import { publications } from "./src/publications.ts";
 import remarkLocalMarkdownLinks from "./src/remark-local-markdown-links.ts";
 import { buildDocumentationSidebar } from "./src/sidebar.ts";
 
@@ -11,7 +12,6 @@ const site = process.env.MINIPROTO_DOCS_SITE ?? "https://miniproto.edm115.dev";
 const base = normaliseBase(process.env.MINIPROTO_DOCS_BASE ?? "/");
 const docsRoot = fileURLToPath(new URL("../docs", import.meta.url));
 const sitePath = (path: string): string => (base === "/" ? `/${path}` : `${base}/${path}`);
-const absoluteAssetUrl = (asset: string): string => new URL(sitePath(asset), site).href;
 
 /**
  * Convert the hosting path into Astro's leading-slash, no-trailing-slash form.
@@ -55,6 +55,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "miniproto",
+      credits: false,
       description:
         "A fast, async-first MTProto client core for Python with bundled Rust acceleration",
       logo: {
@@ -66,22 +67,14 @@ export default defineConfig({
       head: [
         { tag: "meta", attrs: { name: "theme-color", content: "#082e2c" } },
         { tag: "meta", attrs: { name: "color-scheme", content: "dark light" } },
-        { tag: "link", attrs: { rel: "sitemap", href: sitePath("sitemap-index.xml") } },
-        {
-          tag: "meta",
-          attrs: { property: "og:image", content: absoluteAssetUrl("social-card.png") },
-        },
-        { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
-        {
-          tag: "meta",
-          attrs: { name: "twitter:image", content: absoluteAssetUrl("social-card.png") },
-        },
+        { tag: "link", attrs: { rel: "sitemap", href: sitePath("sitemap.xml") } },
       ],
-      editLink: {
-        baseUrl: "https://github.com/EDM115/miniproto/edit/master/docs/",
-      },
       customCss: ["./src/styles/foundation.css"],
       components: {
+        Header: "./src/components/Header.astro",
+        Sidebar: "./src/components/Sidebar.astro",
+        PageTitle: "./src/components/PageTitle.astro",
+        MarkdownContent: "./src/components/MarkdownContent.astro",
         EditLink: "./src/components/EditLink.astro",
         Footer: "./src/components/Footer.astro",
         Head: "./src/components/Head.astro",
@@ -117,5 +110,6 @@ export default defineConfig({
       },
       sidebar: buildDocumentationSidebar({ docsRoot }),
     }),
+    publications(site, base),
   ],
 });

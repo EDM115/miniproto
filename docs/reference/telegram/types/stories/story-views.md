@@ -9,7 +9,7 @@ qualified_name: "stories.storyViews"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stories"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xde9eed1d"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.StoriesStoryViews`.
 ## Relationships
 
 - Result family: [`stories.StoryViews`](/reference/telegram/types/results/stories-story-views/)
-- Returned by: [`stories.getStoriesViews`](/reference/telegram/functions/stories/get-stories-views/)
+- Returned by: [`stories.getStoriesViews()`](/reference/telegram/functions/stories/get-stories-views/)
 
 [Schema sources](/reference/telegram/#provenance)

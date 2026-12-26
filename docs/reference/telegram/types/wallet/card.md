@@ -9,7 +9,7 @@ qualified_name: "wallet.card"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8ed043b1"
 ---
@@ -56,7 +56,7 @@ Public access: `miniproto.raw.types.WalletCard`.
 ## Relationships
 
 - Result family: [`wallet.Card`](/reference/telegram/types/results/wallet-card/)
-- Accepted by: [`updateBotWidgetCopyQuery`](/reference/telegram/types/base/update-bot-widget-copy-query/), [`updateBotWidgetQuery`](/reference/telegram/types/base/update-bot-widget-query/), [`updateInlineBotWidgetQuery`](/reference/telegram/types/base/update-inline-bot-widget-query/), [`userFull`](/reference/telegram/types/base/user-full/)
-- Returned by: [`wallet.setCardStickers`](/reference/telegram/functions/wallet/set-card-stickers/)
+- Accepted by: [`updateBotProfileWidgetQuery`](/reference/telegram/types/base/update-bot-profile-widget-query/), [`updateBotWidgetCopyQuery`](/reference/telegram/types/base/update-bot-widget-copy-query/), [`updateBotWidgetQuery`](/reference/telegram/types/base/update-bot-widget-query/), [`updateInlineBotWidgetQuery`](/reference/telegram/types/base/update-inline-bot-widget-query/), [`userFull`](/reference/telegram/types/base/user-full/)
+- Returned by: [`wallet.setCardStickers()`](/reference/telegram/functions/wallet/set-card-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

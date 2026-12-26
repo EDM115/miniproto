@@ -9,7 +9,7 @@ qualified_name: "400:FILE_REFERENCE_EXPIRED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ File reference expired, it must be refetched as described in [the documentation]
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.sendMedia`](/reference/telegram/functions/messages/send-media/), [`upload.getFile`](/reference/telegram/functions/upload/get-file/)
+- mapped methods: [`messages.sendMedia()`](/reference/telegram/functions/messages/send-media/), [`upload.getFile()`](/reference/telegram/functions/upload/get-file/)
 
 ## Python error class
 

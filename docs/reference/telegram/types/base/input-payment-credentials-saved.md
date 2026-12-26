@@ -9,7 +9,7 @@ qualified_name: "inputPaymentCredentialsSaved"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc10eb2cf"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.InputPaymentCredentialsSaved`.
 
 - Result family: [`InputPaymentCredentials`](/reference/telegram/types/results/input-payment-credentials/)
 - Related constructors: [`inputPaymentCredentials`](/reference/telegram/types/base/input-payment-credentials/), [`inputPaymentCredentialsApplePay`](/reference/telegram/types/base/input-payment-credentials-apple-pay/), [`inputPaymentCredentialsGooglePay`](/reference/telegram/types/base/input-payment-credentials-google-pay/)
-- Accepted by: [`payments.sendPaymentForm`](/reference/telegram/functions/payments/send-payment-form/)
+- Accepted by: [`payments.sendPaymentForm()`](/reference/telegram/functions/payments/send-payment-form/)
 
 [Schema sources](/reference/telegram/#provenance)

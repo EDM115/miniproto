@@ -9,7 +9,7 @@ qualified_name: "updates.channelDifferenceTooLong"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "updates"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x15b37781"
 ---
@@ -61,6 +61,6 @@ Public access: `miniproto.raw.types.UpdatesChannelDifferenceTooLong`.
 
 - Result family: [`updates.ChannelDifference`](/reference/telegram/types/results/updates-channel-difference/)
 - Related constructors: [`updates.channelDifference`](/reference/telegram/types/updates/channel-difference/), [`updates.channelDifferenceEmpty`](/reference/telegram/types/updates/channel-difference-empty/)
-- Returned by: [`updates.getChannelDifference`](/reference/telegram/functions/updates/get-channel-difference/)
+- Returned by: [`updates.getChannelDifference()`](/reference/telegram/functions/updates/get-channel-difference/)
 
 [Schema sources](/reference/telegram/#provenance)

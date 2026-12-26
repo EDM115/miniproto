@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.messages.message_from_raw"
 source_path: "src/miniproto/messages.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/messages.py#L119"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/messages.py#L164"
 module: "miniproto.messages"
 ---
 
-## `miniproto.messages.message_from_raw`
+## `miniproto.messages.message_from_raw()`
 
 ```python
 message_from_raw(raw: types.Message, *, fallback_peer: Peer) -> Message

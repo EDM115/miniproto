@@ -9,7 +9,7 @@ qualified_name: "smsjobs.eligibleToJoin"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "smsjobs"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xdc8b44cf"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.SmsjobsEligibleToJoin`.
 ## Relationships
 
 - Result family: [`smsjobs.EligibilityToJoin`](/reference/telegram/types/results/smsjobs-eligibility-to-join/)
-- Returned by: [`smsjobs.isEligibleToJoin`](/reference/telegram/functions/smsjobs/is-eligible-to-join/)
+- Returned by: [`smsjobs.isEligibleToJoin()`](/reference/telegram/functions/smsjobs/is-eligible-to-join/)
 
 [Schema sources](/reference/telegram/#provenance)

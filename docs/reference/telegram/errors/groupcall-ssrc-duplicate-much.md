@@ -9,7 +9,7 @@ qualified_name: "400:GROUPCALL_SSRC_DUPLICATE_MUCH"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The app needs to retry joining the group call with a new SSRC value.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`phone.joinGroupCall`](/reference/telegram/functions/phone/join-group-call/)
+- mapped methods: [`phone.joinGroupCall()`](/reference/telegram/functions/phone/join-group-call/)
 
 ## Python error class
 

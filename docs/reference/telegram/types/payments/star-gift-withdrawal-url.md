@@ -9,7 +9,7 @@ qualified_name: "payments.starGiftWithdrawalUrl"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x84aa3a9c"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.PaymentsStarGiftWithdrawalUrl`.
 ## Relationships
 
 - Result family: [`payments.StarGiftWithdrawalUrl`](/reference/telegram/types/results/payments-star-gift-withdrawal-url/)
-- Returned by: [`payments.getStarGiftWithdrawalUrl`](/reference/telegram/functions/payments/get-star-gift-withdrawal-url/)
+- Returned by: [`payments.getStarGiftWithdrawalUrl()`](/reference/telegram/functions/payments/get-star-gift-withdrawal-url/)
 
 [Schema sources](/reference/telegram/#provenance)

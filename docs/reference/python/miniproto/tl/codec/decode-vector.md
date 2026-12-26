@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.decode_vector"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L313"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L475"
 aliases: ["miniproto.tl.decode_vector"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.decode_vector`
+## `miniproto.tl.codec.decode_vector()`
 
 ```python
 decode_vector(data: bytes | memoryview, offset: int, item_type: str, *, boxed: bool = True) -> tuple[tuple[Any, ...], int]
@@ -33,5 +33,5 @@ Decode a TL vector whose elements consume wire bytes.
 
 **Raises:**
 
-- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the element type is zero-width `true`, including an empty vector.
+- <code>[TLCodecError](/reference/python/miniproto/tl/codec/tlcodecerror/)</code> – If the element type has zero width, including an empty vector.
 - <code>ValueError</code> – If the constructor, count or element bytes are invalid, including `TLCodecError` from the generic path.

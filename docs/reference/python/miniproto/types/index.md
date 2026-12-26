@@ -17,9 +17,12 @@ Frozen public value types produced by client helpers and update conversion.
 
 Freezing prevents attribute reassignment. Raw payloads and metadata may remain mutable.
 
-## Public objects
+## Types and constants
 
 - [`PeerKind`](./peerkind/) — Public attribute `miniproto.types.PeerKind`.
+
+## Classes
+
 - [`Peer`](./peer/) — Telegram peer reference suitable for high-level client operations.
 - [`User`](./user/) — Normalized Telegram user returned by peer and authorization helpers.
 - [`Media`](./media/) — Normalized Telegram media descriptor used for upload and download helpers.

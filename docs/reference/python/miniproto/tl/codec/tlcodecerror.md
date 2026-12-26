@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.tl.codec.TLCodecError"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L20"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L32"
 aliases: ["miniproto.tl.TLCodecError"]
 module: "miniproto.tl.codec"
 ---

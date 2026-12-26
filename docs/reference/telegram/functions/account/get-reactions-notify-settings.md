@@ -1,6 +1,6 @@
 ---
 title: "account.getReactionsNotifySettings"
-description: "Telegram function account.getReactionsNotifySettings returning ReactionsNotifySettings."
+description: "Telegram function account.getReactionsNotifySettings() returning ReactionsNotifySettings."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getReactionsNotifySettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x06dd654c"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`reactionsNotifySettings`](/reference/telegram/typ
 
 ## Related methods
 
-[`account.setReactionsNotifySettings`](/reference/telegram/functions/account/set-reactions-notify-settings/)
+[`account.setReactionsNotifySettings()`](/reference/telegram/functions/account/set-reactions-notify-settings/)
 
 ## Availability evidence
 

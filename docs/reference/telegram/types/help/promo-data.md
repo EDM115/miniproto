@@ -9,7 +9,7 @@ qualified_name: "help.promoData"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x08a4d87a"
 ---
@@ -66,6 +66,6 @@ Public access: `miniproto.raw.types.HelpPromoData`.
 
 - Result family: [`help.PromoData`](/reference/telegram/types/results/help-promo-data/)
 - Related constructors: [`help.promoDataEmpty`](/reference/telegram/types/help/promo-data-empty/)
-- Returned by: [`help.getPromoData`](/reference/telegram/functions/help/get-promo-data/)
+- Returned by: [`help.getPromoData()`](/reference/telegram/functions/help/get-promo-data/)
 
 [Schema sources](/reference/telegram/#provenance)

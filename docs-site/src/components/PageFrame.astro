@@ -1,9 +1,56 @@
 ---
-import DefaultPageFrame from '@astrojs/starlight/components/PageFrame.astro';
+import Sidebar from './Sidebar.astro';
+import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
+import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
+const {hasSidebar}=Astro.locals.starlightRoute;
 ---
-
-<DefaultPageFrame {...Astro.props}>
-  <slot name="header" slot="header" />
-  <slot name="sidebar" slot="sidebar" />
-  <slot />
-</DefaultPageFrame>
+<div class="page sl-flex">
+  <header class="header"><slot name="header" /></header>
+  <nav popover="auto" id="mp-menu" class="sidebar-pane print:hidden" aria-label={hasSidebar?'Main':'Quick links'}>
+    <div class="sidebar-content">
+      {hasSidebar ? <slot name="sidebar" /> : <Sidebar/>}
+      <div class="mp-preferences"><SocialIcons/><ThemeSelect/></div>
+    </div>
+  </nav>
+  <div class="main-frame"><slot/></div>
+</div>
+<script>
+  const menu = document.getElementById('mp-menu')!;
+  const main = document.querySelector<HTMLElement>('.main-frame')!;
+  const sidebar = document.documentElement.hasAttribute('data-has-sidebar');
+  const desktop = matchMedia(sidebar ? '(min-width:50rem)' : '(min-width:59rem)');
+  function layout() {
+    if(menu.matches(':popover-open')) menu.hidePopover();
+    menu.popover=desktop.matches && sidebar?null:'auto';
+    main.inert=false;
+  }
+  desktop.addEventListener('change',layout);
+  layout();
+  menu.addEventListener('toggle',()=>{main.inert=menu.matches(':popover-open');});
+  menu.addEventListener('click',event=>{
+    if(event.target instanceof Element && event.target.closest('a') && menu.matches(':popover-open')) menu.hidePopover();
+  });
+  const overflow = new ResizeObserver(items=>{
+    for(const {target} of items){
+      if(target.scrollWidth > target.clientWidth+1) target.setAttribute('tabindex','0');
+      else target.removeAttribute('tabindex');
+    }
+  });
+  document.querySelectorAll('main pre, main table').forEach(element=>overflow.observe(element));
+</script>
+<style>
+  .page {flex-direction:column;}
+  .header {position:fixed;inset:0 0 auto;z-index:var(--sl-z-index-navbar);height:var(--sl-nav-height);padding:var(--sl-nav-pad-y) var(--sl-nav-pad-x);}
+  .main-frame {padding-top:calc(var(--sl-nav-height) + var(--sl-mobile-toc-height));padding-inline-start:var(--sl-content-inline-start);}
+  #mp-menu {position:fixed;inset:var(--sl-nav-height) 0 auto;margin:0;padding:0;width:100%;max-width:none;height:auto;max-height:calc(100dvh - var(--sl-nav-height));overscroll-behavior:contain;overflow-y:auto;background:var(--sl-color-black);color:var(--sl-color-white);border:none;border-bottom:1px solid var(--mp-seam-strong);z-index:var(--sl-z-index-menu);}
+  #mp-menu::backdrop {background:#011a194d;}
+  :global(body:has(#mp-menu:popover-open)) {overflow:hidden;}
+  .sidebar-content{padding:.75rem var(--sl-nav-pad-x) max(1rem,env(safe-area-inset-bottom));}
+  .mp-preferences{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--mp-seam);padding-top:.8rem;margin-top:.5rem;}
+  .mp-preferences :global(a) {display:grid;place-items:center;color:var(--sl-color-white);width:2.75rem;height:2.75rem;}
+  @media(min-width:50rem){
+    :global([data-has-sidebar]) #mp-menu {display:block;inset:auto;top:var(--sl-nav-height);bottom:0;left:0;width:var(--sl-sidebar-width);border:0;border-right:1px solid var(--mp-seam);scrollbar-gutter:stable;}
+    :global([data-has-sidebar]) .sidebar-content {padding:1rem var(--sl-sidebar-pad-x);}
+    :global([data-has-sidebar]) .mp-preferences {display:none;}
+  }
+</style>

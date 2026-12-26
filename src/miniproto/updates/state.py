@@ -61,6 +61,7 @@ class EntityReference:
         updated_at: Observation timestamp, passed through until ``to_peer_cache_entry`` applies session-model timezone handling.
         usernames: Active secondary usernames retained through cursor and storage projection.
         username_observed_at: Per-alias observation times preserved through cursor projection, ``None`` denotes a newly observed entity.
+        raw: Extra peer metadata, including minimal access hashes, message references and basic group versions.
     """
 
     id: int
@@ -73,10 +74,13 @@ class EntityReference:
     updated_at: datetime = field(default_factory=utc_now)
     usernames: tuple[str, ...] = ()
     username_observed_at: Mapping[str, datetime] | None = field(default=None, repr=False)
+    raw: Mapping[str, Any] | None = field(default=None, repr=False)
 
     def to_peer_cache_entry(self) -> PeerCacheEntry:
         """Convert this reference to the session peer-cache representation."""
-        raw: dict[str, object] = {"title": self.title} if self.title else {}
+        raw = dict(self.raw or {})
+        if self.title:
+            raw["title"] = self.title
         if self.complete:
             raw["_miniproto_complete"] = True
         if self.complete or self.usernames:
@@ -112,15 +116,15 @@ class ChannelUpdateCursor:
 class UpdateCursor:
     """Immutable global and per-channel update state persisted in a session record.
 
-    ``duplicate_keys`` retains a bounded recent-history window for best-effort duplicate suppression. ``entities`` supplies access hashes needed for channel gap recovery.
+    ``duplicate_keys`` retains a bounded recent-history window for best-effort duplicate suppression. ``entities`` holds a peer snapshot when requested. A client can also recover channel access hashes directly from session storage.
 
     Attributes:
         pts: Global persistent timestamp.
-        qts: Secret-chat persistent timestamp.
+        qts: Secondary event counter for secret chats, bots and other QTS updates.
         seq: Global sequence number.
         date: Global-state timestamp. ``with_state`` coerces replacements, direct construction retains the supplied value.
         channel_cursors: Independent channel PTS states.
-        entities: Peer references observed while processing updates.
+        entities: Cached peer references, empty when ``sync_state(include_entities=False)`` requests counters only.
         duplicate_keys: Recent raw-update identity keys.
     """
 
@@ -145,7 +149,10 @@ class UpdateCursor:
         """
         metadata = update_metadata(record.metadata)
         raw_keys = metadata.get(UPDATE_DUPLICATE_KEYS_KEY, ())
-        keys = tuple(str(key) for key in raw_keys if isinstance(key, str))[-duplicate_window:]
+        # Drop pre-0.3 update keys based on mutable fields while keeping stable message and snapshot identities
+        keys = tuple(
+            key for key in raw_keys if isinstance(key, str) and (not key.startswith("Update") or "|payload:" in key)
+        )[-duplicate_window:]
         return cls(
             pts=record.update_state.pts,
             qts=record.update_state.qts,
@@ -174,7 +181,7 @@ class UpdateCursor:
 
         Args:
             pts: Optional replacement global persistent timestamp.
-            qts: Optional replacement secret-chat timestamp.
+            qts: Optional replacement secondary event counter.
             seq: Optional replacement global sequence number.
             date: Optional datetime/string/Unix timestamp; aware values retain their timezone.
         """
@@ -223,6 +230,18 @@ class UpdateCursor:
             entities=self.entities,
             duplicate_keys=self.duplicate_keys,
         )
+
+    def with_initial_channels(self, states: Mapping[int, int]) -> UpdateCursor:
+        """Seed all missing channel cursors from one server snapshot in a single pass.
+
+        Args:
+            states: Channel identifiers mapped to the reported PTS values.
+        """
+        cursors = {cursor.channel_id: cursor for cursor in self.channel_cursors}
+        for channel_id, pts in states.items():
+            if pts > 0 and (channel_id not in cursors or not cursors[channel_id].pts):
+                cursors[channel_id] = ChannelUpdateCursor(channel_id=channel_id, pts=pts, date=self.date)
+        return replace(self, channel_cursors=tuple(cursors.values()))
 
     def with_entities(self, entities: Iterable[EntityReference]) -> UpdateCursor:
         """Return a cursor with incoming entities merged by peer kind and identifier.
@@ -324,7 +343,11 @@ def update_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def metadata_with_duplicate_keys(
-    metadata: Mapping[str, Any], keys: Iterable[str], channel_cursors: Iterable[ChannelUpdateCursor] = ()
+    metadata: Mapping[str, Any],
+    keys: Iterable[str],
+    channel_cursors: Iterable[ChannelUpdateCursor] = (),
+    *,
+    merge_channels: bool = False,
 ) -> dict[str, Any]:
     """Return metadata updated with duplicate keys and, when supplied, channel cursors.
 
@@ -334,15 +357,18 @@ def metadata_with_duplicate_keys(
         metadata: Session metadata mapping to copy and update.
         keys: Recent raw-update keys to store for duplicate suppression.
         channel_cursors: Optional channel cursor states to serialize.
+        merge_channels: Keep unrelated stored channels when applying a partial transaction.
     """
     updated = dict(metadata)
     update_values = update_metadata(updated)
     update_values[UPDATE_DUPLICATE_KEYS_KEY] = list(keys)
     cursors = tuple(channel_cursors)
     if cursors:
-        update_values[UPDATE_CHANNELS_KEY] = {
-            str(cursor.channel_id): {"pts": cursor.pts, "date": cursor.date.isoformat()} for cursor in cursors
-        }
+        existing = update_values.get(UPDATE_CHANNELS_KEY)
+        channels = dict(existing) if merge_channels and isinstance(existing, Mapping) else {}
+        for cursor in cursors:
+            channels[str(cursor.channel_id)] = {"pts": cursor.pts, "date": cursor.date.isoformat()}
+        update_values[UPDATE_CHANNELS_KEY] = channels
     updated[UPDATE_METADATA_KEY] = update_values
     return updated
 
@@ -420,13 +446,18 @@ def entity_reference_from_peer(peer: PeerCacheEntry) -> EntityReference:
     title = None
     complete = False
     usernames: tuple[str, ...] = ()
-    if isinstance(peer.raw, Mapping):
-        raw_title = peer.raw.get("title")
+    extra = dict(peer.raw or {})
+    if extra:
+        raw_title = extra.pop("title", None)
         title = None if raw_title is None else str(raw_title)
-        complete = peer.raw.get("_miniproto_complete") is True
-        raw_usernames = peer.raw.get("usernames", ())
+        complete = extra.get("_miniproto_complete") is True
+        if complete:
+            del extra["_miniproto_complete"]
+        raw_usernames = extra.get("usernames", ())
         if isinstance(raw_usernames, Iterable) and not isinstance(raw_usernames, str | bytes):
             usernames = tuple(username for username in raw_usernames if isinstance(username, str))
+            if complete or usernames:
+                extra.pop("usernames", None)
     return EntityReference(
         id=peer.id,
         kind=peer.kind,
@@ -438,4 +469,5 @@ def entity_reference_from_peer(peer: PeerCacheEntry) -> EntityReference:
         updated_at=peer.updated_at,
         usernames=usernames,
         username_observed_at=peer.username_observed_at,
+        raw=extra or None,
     )

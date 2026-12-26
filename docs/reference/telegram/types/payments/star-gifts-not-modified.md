@@ -9,7 +9,7 @@ qualified_name: "payments.starGiftsNotModified"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa388a368"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.PaymentsStarGiftsNotModified`.
 
 - Result family: [`payments.StarGifts`](/reference/telegram/types/results/payments-star-gifts/)
 - Related constructors: [`payments.starGifts`](/reference/telegram/types/payments/star-gifts/)
-- Returned by: [`payments.getStarGifts`](/reference/telegram/functions/payments/get-star-gifts/)
+- Returned by: [`payments.getStarGifts()`](/reference/telegram/functions/payments/get-star-gifts/)
 
 [Schema sources](/reference/telegram/#provenance)

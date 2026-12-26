@@ -9,7 +9,7 @@ qualified_name: "messages.searchCounter"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe844ebff"
 ---
@@ -54,6 +54,6 @@ Public access: `miniproto.raw.types.MessagesSearchCounter`.
 ## Relationships
 
 - Result family: [`messages.SearchCounter`](/reference/telegram/types/results/messages-search-counter/)
-- Returned by: [`messages.getSearchCounters`](/reference/telegram/functions/messages/get-search-counters/)
+- Returned by: [`messages.getSearchCounters()`](/reference/telegram/functions/messages/get-search-counters/)
 
 [Schema sources](/reference/telegram/#provenance)

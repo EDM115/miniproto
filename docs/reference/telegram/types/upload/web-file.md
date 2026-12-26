@@ -9,7 +9,7 @@ qualified_name: "upload.webFile"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "upload"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x21e753bc"
 ---
@@ -49,6 +49,6 @@ Public access: `miniproto.raw.types.UploadWebFile`.
 ## Relationships
 
 - Result family: [`upload.WebFile`](/reference/telegram/types/results/upload-web-file/)
-- Returned by: [`upload.getWebFile`](/reference/telegram/functions/upload/get-web-file/)
+- Returned by: [`upload.getWebFile()`](/reference/telegram/functions/upload/get-web-file/)
 
 [Schema sources](/reference/telegram/#provenance)

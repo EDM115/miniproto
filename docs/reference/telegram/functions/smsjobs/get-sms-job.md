@@ -1,6 +1,6 @@
 ---
 title: "smsjobs.getSmsJob"
-description: "Telegram function smsjobs.getSmsJob returning SmsJob."
+description: "Telegram function smsjobs.getSmsJob() returning SmsJob."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "smsjobs.getSmsJob"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "smsjobs"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x778d902f"
 ---

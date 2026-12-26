@@ -9,7 +9,7 @@ qualified_name: "attachMenuBots"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3c4301c0"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.AttachMenuBots`.
 
 - Result family: [`AttachMenuBots`](/reference/telegram/types/results/attach-menu-bots/)
 - Related constructors: [`attachMenuBotsNotModified`](/reference/telegram/types/base/attach-menu-bots-not-modified/)
-- Returned by: [`messages.getAttachMenuBots`](/reference/telegram/functions/messages/get-attach-menu-bots/)
+- Returned by: [`messages.getAttachMenuBots()`](/reference/telegram/functions/messages/get-attach-menu-bots/)
 
 [Schema sources](/reference/telegram/#provenance)

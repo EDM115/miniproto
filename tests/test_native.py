@@ -45,7 +45,7 @@ def test_mtproto_decoder_rejects_wrong_envelope_auth_key_id(backend: str) -> Non
     )
     wrong_auth_key_id = bytes(value ^ 0xFF for value in packet[:8])
 
-    with pytest.raises(ValueError, match="auth_key_id"):
+    with pytest.raises(ValueError, match="msg_key verification failed"):
         decoder(_MT_PROTO_AUTH_KEY, wrong_auth_key_id + packet[8:], True)
 
 

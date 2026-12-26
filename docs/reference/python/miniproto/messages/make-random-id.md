@@ -11,7 +11,7 @@ source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/messa
 module: "miniproto.messages"
 ---
 
-## `miniproto.messages.make_random_id`
+## `miniproto.messages.make_random_id()`
 
 ```python
 make_random_id() -> int

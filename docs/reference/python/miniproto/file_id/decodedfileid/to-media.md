@@ -12,7 +12,7 @@ aliases: ["miniproto.DecodedFileId.to_media"]
 module: "miniproto.file_id"
 ---
 
-## `miniproto.file_id.DecodedFileId.to_media`
+## `miniproto.file_id.DecodedFileId.to_media()`
 
 ```python
 to_media() -> Media

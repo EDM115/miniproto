@@ -9,7 +9,7 @@ qualified_name: "400:CURRENCY_TOTAL_AMOUNT_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The total amount of all prices is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.sendMedia`](/reference/telegram/functions/messages/send-media/), [`payments.exportInvoice`](/reference/telegram/functions/payments/export-invoice/)
+- mapped methods: [`messages.sendMedia()`](/reference/telegram/functions/messages/send-media/), [`payments.exportInvoice()`](/reference/telegram/functions/payments/export-invoice/)
 
 ## Python error class
 

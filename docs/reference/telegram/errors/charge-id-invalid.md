@@ -9,7 +9,7 @@ qualified_name: "400:CHARGE_ID_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified charge_id is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`payments.botCancelStarsSubscription`](/reference/telegram/functions/payments/bot-cancel-stars-subscription/)
+- mapped methods: [`payments.botCancelStarsSubscription()`](/reference/telegram/functions/payments/bot-cancel-stars-subscription/)
 
 ## Python error class
 

@@ -9,7 +9,7 @@ qualified_name: "upload.fileCdnRedirect"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "upload"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf18cda44"
 ---
@@ -50,6 +50,6 @@ Public access: `miniproto.raw.types.UploadFileCdnRedirect`.
 
 - Result family: [`upload.File`](/reference/telegram/types/results/upload-file/)
 - Related constructors: [`upload.file`](/reference/telegram/types/upload/file/)
-- Returned by: [`upload.getFile`](/reference/telegram/functions/upload/get-file/)
+- Returned by: [`upload.getFile()`](/reference/telegram/functions/upload/get-file/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "400:STORY_SEND_FLOOD_MONTHLY_%d"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You've hit the monthly story limit as specified by the [`stories_sent_monthly_li
 
 - code: 400
 - parameterized: yes
-- mapped methods: [`stories.canSendStory`](/reference/telegram/functions/stories/can-send-story/)
+- mapped methods: [`stories.canSendStory()`](/reference/telegram/functions/stories/can-send-story/)
 
 ## Python error class
 

@@ -9,7 +9,7 @@ qualified_name: "403:PUBLIC_CHANNEL_MISSING"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You can only export group call invite links for public chats or channels.
 
 - code: 403
 - parameterized: no
-- mapped methods: [`phone.exportGroupCallInvite`](/reference/telegram/functions/phone/export-group-call-invite/)
+- mapped methods: [`phone.exportGroupCallInvite()`](/reference/telegram/functions/phone/export-group-call-invite/)
 
 ## Python error class
 

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.ResPQ.serialize"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L144"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L152"
 aliases: ["miniproto.auth.ResPQ.serialize"]
 module: "miniproto.auth.key_exchange"
 ---
 
-## `miniproto.auth.key_exchange.ResPQ.serialize`
+## `miniproto.auth.key_exchange.ResPQ.serialize()`
 
 ```python
 serialize() -> bytes

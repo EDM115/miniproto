@@ -9,7 +9,7 @@ qualified_name: "400:STARGIFT_ALREADY_CONVERTED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified star gift was already converted to Stars.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`payments.getPaymentForm`](/reference/telegram/functions/payments/get-payment-form/), [`payments.upgradeStarGift`](/reference/telegram/functions/payments/upgrade-star-gift/)
+- mapped methods: [`payments.getPaymentForm()`](/reference/telegram/functions/payments/get-payment-form/), [`payments.upgradeStarGift()`](/reference/telegram/functions/payments/upgrade-star-gift/)
 
 ## Python error class
 

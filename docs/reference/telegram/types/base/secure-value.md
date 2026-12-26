@@ -9,7 +9,7 @@ qualified_name: "secureValue"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x187fa0ca"
 ---
@@ -67,6 +67,6 @@ Public access: `miniproto.raw.types.SecureValue`.
 
 - Result family: [`SecureValue`](/reference/telegram/types/results/secure-value/)
 - Accepted by: [`account.authorizationForm`](/reference/telegram/types/account/authorization-form/), [`messageActionSecureValuesSentMe`](/reference/telegram/types/base/message-action-secure-values-sent-me/)
-- Returned by: [`account.getAllSecureValues`](/reference/telegram/functions/account/get-all-secure-values/), [`account.getSecureValue`](/reference/telegram/functions/account/get-secure-value/), [`account.saveSecureValue`](/reference/telegram/functions/account/save-secure-value/)
+- Returned by: [`account.getAllSecureValues()`](/reference/telegram/functions/account/get-all-secure-values/), [`account.getSecureValue()`](/reference/telegram/functions/account/get-secure-value/), [`account.saveSecureValue()`](/reference/telegram/functions/account/save-secure-value/)
 
 [Schema sources](/reference/telegram/#provenance)

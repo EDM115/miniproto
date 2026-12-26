@@ -9,7 +9,7 @@ qualified_name: "400:THEME_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Invalid theme provided.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.getTheme`](/reference/telegram/functions/account/get-theme/), [`account.saveTheme`](/reference/telegram/functions/account/save-theme/), [`account.updateTheme`](/reference/telegram/functions/account/update-theme/)
+- mapped methods: [`account.getTheme()`](/reference/telegram/functions/account/get-theme/), [`account.saveTheme()`](/reference/telegram/functions/account/save-theme/), [`account.updateTheme()`](/reference/telegram/functions/account/update-theme/)
 
 ## Python error class
 

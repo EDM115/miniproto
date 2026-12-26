@@ -9,7 +9,7 @@ qualified_name: "phone.exportedGroupCallInvite"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x204bd158"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.PhoneExportedGroupCallInvite`.
 ## Relationships
 
 - Result family: [`phone.ExportedGroupCallInvite`](/reference/telegram/types/results/phone-exported-group-call-invite/)
-- Returned by: [`phone.exportGroupCallInvite`](/reference/telegram/functions/phone/export-group-call-invite/)
+- Returned by: [`phone.exportGroupCallInvite()`](/reference/telegram/functions/phone/export-group-call-invite/)
 
 [Schema sources](/reference/telegram/#provenance)

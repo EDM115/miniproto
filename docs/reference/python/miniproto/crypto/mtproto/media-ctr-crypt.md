@@ -12,7 +12,7 @@ aliases: ["miniproto.crypto.media_ctr_crypt"]
 module: "miniproto.crypto.mtproto"
 ---
 
-## `miniproto.crypto.mtproto.media_ctr_crypt`
+## `miniproto.crypto.mtproto.media_ctr_crypt()`
 
 ```python
 media_ctr_crypt(data: BytesLike, key: bytes, iv: bytes) -> bytes

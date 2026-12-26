@@ -9,7 +9,7 @@ qualified_name: "channelParticipantsSearch"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x0656ac4b"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ChannelParticipantsSearch`.
 
 - Result family: [`ChannelParticipantsFilter`](/reference/telegram/types/results/channel-participants-filter/)
 - Related constructors: [`channelParticipantsAdmins`](/reference/telegram/types/base/channel-participants-admins/), [`channelParticipantsBanned`](/reference/telegram/types/base/channel-participants-banned/), [`channelParticipantsBots`](/reference/telegram/types/base/channel-participants-bots/), [`channelParticipantsContacts`](/reference/telegram/types/base/channel-participants-contacts/), [`channelParticipantsKicked`](/reference/telegram/types/base/channel-participants-kicked/), [`channelParticipantsMentions`](/reference/telegram/types/base/channel-participants-mentions/), [`channelParticipantsRecent`](/reference/telegram/types/base/channel-participants-recent/)
-- Accepted by: [`channels.getParticipants`](/reference/telegram/functions/channels/get-participants/)
+- Accepted by: [`channels.getParticipants()`](/reference/telegram/functions/channels/get-participants/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "messages.searchResultsPositions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x53b22baf"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.MessagesSearchResultsPositions`.
 ## Relationships
 
 - Result family: [`messages.SearchResultsPositions`](/reference/telegram/types/results/messages-search-results-positions/)
-- Returned by: [`messages.getSearchResultsPositions`](/reference/telegram/functions/messages/get-search-results-positions/)
+- Returned by: [`messages.getSearchResultsPositions()`](/reference/telegram/functions/messages/get-search-results-positions/)
 
 [Schema sources](/reference/telegram/#provenance)

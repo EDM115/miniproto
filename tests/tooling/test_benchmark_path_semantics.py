@@ -12,6 +12,7 @@ from typing import Any, cast
 import pytest
 from tools.bench import benchmark_live_media_limit as benchmark
 from tools.bench import benchmark_matrix as matrix
+from tools.bench import benchmark_media_envelopes as envelopes
 from tools.bench import benchmark_multi_session_download as multi_session
 from tools.bench import benchmark_runtime_paths as runtime
 from tools.bench import benchmark_tl_fast_paths as tl
@@ -20,10 +21,37 @@ from tools.bench import benchmark_transport_framing as framing
 from miniproto import Client
 from miniproto.file_id import encode_file_id
 from miniproto.media.download import MediaDownloadResult, download_media
+from miniproto.mtproto.codec import FutureSalts, GetFutureSalts, Pong, RpcAnswerUnknown, RpcDropAnswer
 from miniproto.raw import functions, types
 from miniproto.session.models import PeerCacheEntry
 from miniproto.tl import fast
 from miniproto.types import Media, Peer
+
+
+def test_prepared_rpc_benchmark_rejects_a_valid_reply_with_one_wrong_counter(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def wrong_state(sender: runtime._PreparedReply, body: object, **kwargs: object) -> memoryview:
+        return memoryview(types.UpdatesState(pts=1, qts=2, date=3, seq=4, unread_count=6).serialize())
+
+    asyncio.run(runtime._bench_prepared_replies(count=2, runs=1))
+    monkeypatch.setattr(runtime._PreparedReply, "request", wrong_state)
+    with pytest.raises(AssertionError):
+        asyncio.run(runtime._bench_prepared_replies(count=2, runs=1))
+
+
+def test_media_envelope_responder_handles_connection_maintenance_between_file_requests() -> None:
+    async def run() -> None:
+        async with asyncio.timeout(15), envelopes._lane() as sender:
+            await envelopes._transfer(sender, True, 1)
+            assert isinstance(await sender.ping(), Pong)
+            salts = await sender.request(GetFutureSalts(2), content_related=False)
+            assert isinstance(salts, FutureSalts)
+            assert salts.salts[0].valid_since <= salts.now < salts.salts[0].valid_until
+            assert salts.salts[0].salt == sender.state.server_salt
+            assert isinstance(await sender.request(RpcDropAnswer(4), content_related=False), RpcAnswerUnknown)
+            await envelopes._transfer(sender, False, 1)
+            assert not sender.sender_state.pending_count
+
+    asyncio.run(run())
 
 
 def test_padded_framing_workload_exercises_all_padding_lengths() -> None:
@@ -163,6 +191,45 @@ def test_tl_preflight_rejects_same_length_or_unchecked_field_corruption(
     monkeypatch.setattr(fast, "_native_decode", wrong_decode)
     with pytest.raises(AssertionError, match="parity"):
         tl._benchmark(iterations=1, payload_bytes=64, rounds=1)
+
+
+def test_tl_breakdown_compares_dispatch_with_python_and_direct_vector_bindings() -> None:
+    if not fast.native_fast_paths_available():
+        pytest.skip("native TL fast paths are unavailable")
+    selected = tl.native._native_impl
+    before = fast._native_encode, fast._native_decode
+    rows = tl._benchmark_breakdown(iterations=2, payload_bytes=255, rounds=3)
+    operations = {row["name"]: row["implementations"] for row in rows}
+    for name in ("messages.sendMessage.encode", "upload.saveBigFilePart.decode_view", "users.getUsers_32.decode_bytes"):
+        assert set(operations[name]) == {"dispatch", "python"}
+    for kind in ("int", "long"):
+        for count in (2, 4096):
+            for operation in ("encode", "decode_bytes", "decode_view_with_suffix"):
+                samples = operations[f"vector_{kind}_{count}.{operation}"]
+                assert set(samples) == {"dispatch", "python", "native_direct"}
+                for implementation in samples.values():
+                    assert len(implementation["batch_ms"]) == 3
+                    assert implementation["median_ns_per_call"] == implementation["statistics_ms"]["median"] * 500_000
+    assert tl.native._native_impl is selected
+    assert (fast._native_encode, fast._native_decode) == before
+
+
+def test_tl_breakdown_restores_dispatch_after_fallback_parity_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    if not fast.native_fast_paths_available():
+        pytest.skip("native TL fast paths are unavailable")
+    selected = tl.native._native_impl
+    before = fast._native_encode, fast._native_decode
+    monkeypatch.setattr(tl.native._fallback_impl, "tl_decode_int_vector", lambda data, offset: ((), offset + 8))
+    with pytest.raises(AssertionError, match="parity"):
+        tl._benchmark_breakdown(iterations=1, payload_bytes=64, rounds=1)
+    assert tl.native._native_impl is selected
+    assert (fast._native_encode, fast._native_decode) == before
+
+
+def test_tl_breakdown_does_not_label_fallback_bindings_as_native(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tl.native, "_native_impl", tl.native._fallback_impl)
+    with pytest.raises(RuntimeError, match="compiled primitive bindings"):
+        tl._benchmark_breakdown(iterations=1, payload_bytes=64, rounds=1)
 
 
 def test_peer_preflight_rejects_wrong_warm_results_before_timing(monkeypatch: pytest.MonkeyPatch) -> None:

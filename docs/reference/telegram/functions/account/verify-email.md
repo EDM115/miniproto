@@ -1,6 +1,6 @@
 ---
 title: "account.verifyEmail"
-description: "Telegram function account.verifyEmail returning account.EmailVerified."
+description: "Telegram function account.verifyEmail() returning account.EmailVerified."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.verifyEmail"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x032da4cf"
 ---
@@ -67,7 +67,7 @@ Known selected constructors: [`account.emailVerified`](/reference/telegram/types
 
 ## Related methods
 
-[`account.sendVerifyEmailCode`](/reference/telegram/functions/account/send-verify-email-code/), [`auth.signIn`](/reference/telegram/functions/auth/sign-in/)
+[`account.sendVerifyEmailCode()`](/reference/telegram/functions/account/send-verify-email-code/), [`auth.signIn()`](/reference/telegram/functions/auth/sign-in/)
 
 ## Availability evidence
 

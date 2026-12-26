@@ -9,7 +9,7 @@ qualified_name: "messages.botResults"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe021f2f6"
 ---
@@ -62,6 +62,6 @@ Public access: `miniproto.raw.types.MessagesBotResults`.
 ## Relationships
 
 - Result family: [`messages.BotResults`](/reference/telegram/types/results/messages-bot-results/)
-- Returned by: [`messages.getInlineBotResults`](/reference/telegram/functions/messages/get-inline-bot-results/)
+- Returned by: [`messages.getInlineBotResults()`](/reference/telegram/functions/messages/get-inline-bot-results/)
 
 [Schema sources](/reference/telegram/#provenance)

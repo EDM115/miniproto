@@ -10,7 +10,7 @@ from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, replace
-from functools import cache
+from functools import cache, lru_cache
 from typing import Any, Protocol, cast, runtime_checkable
 
 from miniproto.auth.dc import select_dc_option
@@ -31,19 +31,22 @@ from miniproto.errors import (
     classify_rpc_error,
 )
 from miniproto.mtproto.codec import (
+    _CONSTRUCTOR,
     DEFAULT_GZIP_MAX_OUTPUT_SIZE,
     MAX_GZIP_WRAPPER_DEPTH,
     GzipPacked,
     RpcErrorBody,
-    decode_message_body,
+    _decode_message_body,
     encode_message_body,
 )
 from miniproto.mtproto.state import MTProtoState
 from miniproto.raw import functions, types
-from miniproto.raw.base import RAW_API_LAYER, TLRequest
-from miniproto.session.models import AuthKey, SessionRecord, session_record_from_mapping
+from miniproto.raw._registry import TYPE_CONSTRUCTORS
+from miniproto.raw.base import RAW_API_LAYER, TLConstructor, TLRequest
+from miniproto.session.cache import _load_without_peers
+from miniproto.session.models import AuthKey, SessionRecord, UpdateState, session_record_from_mapping
 from miniproto.session.storage import SessionStorage
-from miniproto.tl.codec import _PRIMITIVES, TLCodecError, decode_object, decode_value
+from miniproto.tl.codec import _BOOL_VALUES, _PRIMITIVES, TLCodecError, _vector_item_type, decode_object, decode_value
 
 TELEGRAM_LAYER = RAW_API_LAYER
 _FLOOD_TIMER_TOLERANCE = max(0.001, time.get_clock_info("monotonic").resolution)
@@ -168,6 +171,13 @@ def wrap_raw_request(
     """
     if not needs_init:
         return raw_request
+    if isinstance(raw_request, functions.InvokeAfterMsg | functions.InvokeAfterMsgs):
+        query = wrap_raw_request(raw_request.query, config, needs_init=needs_init, without_updates=without_updates)
+        if query is raw_request.query:
+            return raw_request
+        if isinstance(raw_request, functions.InvokeAfterMsg):
+            return functions.InvokeAfterMsg(msg_id=raw_request.msg_id, query=query)
+        return functions.InvokeAfterMsgs(msg_ids=raw_request.msg_ids, query=query)
     if isinstance(raw_request, functions.InvokeWithoutUpdates):
         query = wrap_raw_request(raw_request.query, config)
         return raw_request if query is raw_request.query else functions.InvokeWithoutUpdates(query=query)
@@ -182,6 +192,12 @@ def wrap_raw_request(
     if isinstance(raw_request, functions.InitConnection):
         return functions.InvokeWithLayer(layer=layer, query=raw_request)
     device = config.device
+    proxy = None
+    if config.transport.proxy is not None and config.transport.proxy.lower().startswith("mtproxy://"):
+        from miniproto.connection.obfuscation import mtproxy_address
+
+        endpoint, _ = mtproxy_address(config.transport.proxy)
+        proxy = types.InputClientProxy(address=endpoint.host, port=endpoint.port)
     return functions.InvokeWithLayer(
         layer=layer,
         query=functions.InitConnection(
@@ -192,6 +208,7 @@ def wrap_raw_request(
             system_lang_code=device.system_lang_code,
             lang_pack="",
             lang_code=device.lang_code,
+            proxy=proxy,
             query=raw_request,
         ),
     )
@@ -298,7 +315,7 @@ def decode_result_payload(
 def validate_result_type(result: object, expected_type: str | None, raw_request: object) -> None:
     """Raise when a concrete TL response does not match the request result contract.
 
-    Generic and absent result types deliberately bypass runtime checking.
+    Responses can contain data constructors or primitives, never executable TL requests.
 
     Args:
         result: Decoded RPC result to validate.
@@ -308,7 +325,13 @@ def validate_result_type(result: object, expected_type: str | None, raw_request:
     Raises:
         ResultTypeMismatch: If the concrete response has an incompatible type.
     """
-    if expected_type is None or _is_generic_result_type(expected_type):
+    if isinstance(result, TLRequest):
+        raise ResultTypeMismatch(expected_type or "Object", result, request=raw_request)
+    if (
+        expected_type is None
+        or (isinstance(result, TLConstructor) and expected_type == type(result).RESULT_TYPE)
+        or _is_generic_result_type(expected_type)
+    ):
         return
     if not _result_matches_expected(result, expected_type):
         raise ResultTypeMismatch(expected_type, result, request=raw_request)
@@ -415,6 +438,16 @@ class _MethodFloodWaitEntry:
     context: Mapping[str, Any] | None
 
 
+def _is_group_call_segment(request: object) -> bool:
+    """Distinguish group-call chunk readiness from an ordinary file-method rate limit
+
+    Args:
+        request: Generated Telegram request, optionally wrapped in invocation helpers.
+    """
+    inner = _innermost_request(request)
+    return isinstance(inner, functions.UploadGetFile) and isinstance(inner.location, types.InputGroupCallStream)
+
+
 class MethodFloodWaitCache:
     """Bounded client-local cache for Telegram's method-scoped flood waits."""
 
@@ -450,7 +483,7 @@ class MethodFloodWaitCache:
             otherwise ``False`` without modifying the cache.
         """
         error_name = _cacheable_flood_wait_name(error)
-        if error_name is None:
+        if error_name is None or _is_group_call_segment(request):
             return False
         key = method_name_for_request(request)
         deadline = self._clock() + max(0, error.seconds)
@@ -480,7 +513,7 @@ class MethodFloodWaitCache:
         Args:
             request: Request whose innermost method selects a cached flood wait.
         """
-        if not self._entries:
+        if not self._entries or _is_group_call_segment(request):
             return None
         key = method_name_for_request(request)
         entry = self._entries.get(key)
@@ -580,7 +613,7 @@ async def build_sender_from_session(
         InvalidDatacenter: If the session has no saved DC options or its stored key belongs to a different selected DC.
         ValueError: If the saved options do not match the target DC and optional CDN requirement.
     """
-    payload = await storage.load()
+    payload = await storage.load() if factory is not None else await _load_without_peers(storage)
     record = load_session_record(payload, config.dc_id)
     if dc_id_override is not None and record.dc_id != dc_id_override:
         record = replace(record, dc_id=dc_id_override)
@@ -600,7 +633,14 @@ async def build_sender_from_session(
             raise InvalidDatacenter("selected DC does not match the stored auth key DC")
     if not record.dc_options:
         raise InvalidDatacenter(f"no DC options stored for dc_id={dc_id}")
-    option = select_dc_option(record.dc_options, dc_id, allow_media_only=allow_media_only, require_cdn=require_cdn)
+    option = select_dc_option(
+        record.dc_options,
+        dc_id,
+        allow_media_only=allow_media_only,
+        require_cdn=require_cdn,
+        prefer_ipv6=bool(record.metadata.get("force_try_ipv6")),
+        transport=config.transport,
+    )
     metadata = dict(record.metadata)
     server_salt = (
         server_salt_override
@@ -614,12 +654,33 @@ async def build_sender_from_session(
     reconnect_attempts = (
         config.max_reconnect_attempts if config.max_reconnect_attempts is not None else config.max_request_retries + 1
     )
+    parallel = metadata.get("tmp_sessions")
+    if not require_cdn and (config.perfect_forward_secrecy or (isinstance(parallel, int) and parallel > 1)):
+        from miniproto.auth.temporary import _bind_sender
+
+        if auth_key_override is None:
+            created_at = metadata.get("auth_key_created_at")
+            if created_at is None and record.auth_key is not None:
+                created_at = record.auth_key.created_at.timestamp()
+        else:
+            dc_auth = metadata.get("dc_auth")
+            saved = dc_auth.get(str(dc_id)) if isinstance(dc_auth, Mapping) else None
+            created_at = (
+                saved.get("created_at") if isinstance(saved, Mapping) and saved.get("key") == auth_key_bytes else None
+            )
+        return await _bind_sender(
+            config,
+            option,
+            auth_key_bytes,
+            created_at if isinstance(created_at, int | float) else None,
+            reconnect_attempts,
+        )
     offset = metadata.get("time_offset")
     time_offset = (
         offset if isinstance(offset, int | float) and not isinstance(offset, bool) and math.isfinite(offset) else 0.0
     )
     sender = MTProtoSender(
-        ConnectionEndpoint(option.ip_address, option.port),
+        ConnectionEndpoint.from_dc(option, test_mode=config.test_mode),
         config.transport,
         MTProtoState(auth_key=auth_key_bytes, server_salt=server_salt, session_id=session_id, time_offset=time_offset),
         reconnect_attempts=reconnect_attempts,
@@ -631,15 +692,28 @@ async def build_sender_from_session(
 
 
 async def clear_invalid_auth_key(
-    storage: SessionStorage, config: ClientConfig, *, expected_auth_key: AuthKey | None = None
-) -> None:
+    storage: SessionStorage,
+    config: ClientConfig,
+    *,
+    expected_auth_key: AuthKey | None = None,
+    forget_login: bool = False,
+    future_token: bytes | None = None,
+) -> bool:
     """Atomically clear rejected origin credentials, preserving replacements and unrelated DCs.
 
     Args:
         storage: Session storage to mutate.
         config: Supplies the fallback DC when parsing a legacy session mapping.
         expected_auth_key: Rejected key and owning DC to compare atomically. Omission explicitly clears the current primary key and user without comparing provenance.
+        forget_login: Clear account-scoped caches too if and only if the active key matches.
+        future_token: Optional token returned by the logout operation.
+
+    Returns:
+        Whether the active login was cleared rather than a foreign or already replaced key.
     """
+    from miniproto.auth.service import _login_metadata
+
+    cleared = False
 
     def clear_auth(payload: Mapping[str, Any] | None) -> SessionRecord:
         """Preserve unrelated session data while removing failed credentials.
@@ -647,6 +721,7 @@ async def clear_invalid_auth_key(
         Args:
             payload: Latest stored session mapping supplied by ``storage.mutate``.
         """
+        nonlocal cleared
         record = load_session_record(payload, config.dc_id)
         if expected_auth_key is not None:
             metadata = record.metadata
@@ -664,12 +739,23 @@ async def clear_invalid_auth_key(
                 or record.auth_key.key != expected_auth_key.key
             ):
                 return replace(record, metadata=metadata) if metadata is not record.metadata else record
-            return replace(record, auth_key=None, user=None, metadata=metadata)
+            record = replace(record, metadata=metadata)
         if record.auth_key is None and record.user is None:
             return record
+        cleared = True
+        if forget_login:
+            return replace(
+                record,
+                auth_key=None,
+                user=None,
+                peers=(),
+                update_state=UpdateState(),
+                metadata=_login_metadata(record.metadata, logged_out=True, future_token=future_token),
+            )
         return replace(record, auth_key=None, user=None)
 
     await storage.mutate(clear_auth)
+    return cleared
 
 
 def wrap_transport_failure(exc: BaseException, raw_request: object, *, connected: bool) -> RpcError:
@@ -698,35 +784,38 @@ def _decode_result_bytes(data: bytes | memoryview, expected_type: str | None, *,
         expected_type: Optional concrete TL type for primitive value decoding.
         max_output_size: Maximum decompressed bytes per gzip wrapper.
     """
-    for depth in range(MAX_GZIP_WRAPPER_DEPTH + 1):
-        body = decode_message_body(data)
-        if not isinstance(body, GzipPacked):
+    depth = 0
+    while True:
+        if len(data) < 4:
+            raise ValueError("TL data ended before the requested value could be decoded")
+        constructor = _CONSTRUCTOR.unpack_from(data)[0]
+        # A known API result needs no MTProto service dispatch or class import to identify it
+        if constructor in TYPE_CONSTRUCTORS:
+            if expected_type == "Bool" and len(data) == 4 and constructor in _BOOL_VALUES:
+                return _BOOL_VALUES[constructor]
             break
+        body = _decode_message_body(data, constructor)
+        if body is data:
+            break
+        if not isinstance(body, GzipPacked):
+            return body
         if depth == MAX_GZIP_WRAPPER_DEPTH:
             raise ProtocolValidationError("gzip_wrapper_depth", context={"maximum": MAX_GZIP_WRAPPER_DEPTH})
+        if max_output_size <= 0:
+            raise ProtocolValidationError("gzip_payload_too_large")
         data = body.unpack(max_output_size=max_output_size)
-    if body is not data:
-        return body
+        max_output_size -= len(data)
+        depth += 1
     expected = _clean_type(expected_type) if expected_type is not None else ""
     if (
         expected not in _PRIMITIVES and not expected.startswith(("Vector<", "vector<", "Vector ", "vector "))
-    ) or _starts_with_constructor(data, types.Error.CONSTRUCTOR_ID):
+    ) or constructor == types.Error.CONSTRUCTOR_ID:
         value, offset = decode_object(data, 0)
     else:
         value, offset = decode_value(expected, data, 0)
     if offset != len(data):
         raise TLCodecError("RPC result payload has trailing bytes")
     return value
-
-
-def _starts_with_constructor(data: bytes | memoryview, constructor_id: int) -> bool:
-    """Return whether bytes begin with the unsigned little-endian TL constructor ID.
-
-    Args:
-        data: Candidate TL-encoded byte payload.
-        constructor_id: Expected unsigned 32-bit constructor identifier.
-    """
-    return len(data) >= 4 and int.from_bytes(data[:4], "little", signed=False) == constructor_id
 
 
 def _result_matches_expected(result: object, expected_type: str) -> bool:
@@ -736,11 +825,18 @@ def _result_matches_expected(result: object, expected_type: str) -> bool:
         result: Already decoded value to check.
         expected_type: Declared non-generic TL result type.
     """
+    if isinstance(result, TLRequest):
+        return False
     clean = _clean_type(expected_type)
     if clean in {"X", "Object", "!X"}:
         return True
     if clean.startswith(("Vector<", "vector<", "Vector ", "vector ")):
-        return isinstance(result, tuple)
+        item_type = _vector_item_type(clean)
+        return (
+            isinstance(result, tuple)
+            and item_type is not None
+            and all(_result_matches_expected(item, item_type) for item in result)
+        )
     if clean in {"Bool", "bool"}:
         return isinstance(result, bool) or getattr(type(result), "RESULT_TYPE", None) == "Bool"
     if clean == "true":
@@ -765,6 +861,7 @@ def _is_generic_result_type(result_type: str) -> bool:
     return _clean_type(result_type) in {"X", "Object"}
 
 
+@lru_cache(maxsize=512)
 def _clean_type(type_name: str) -> str:
     """Normalize TL generic and parenthesized result-type spelling for comparisons.
 
@@ -783,16 +880,35 @@ def _innermost_request(raw_request: object) -> object:
     Args:
         raw_request: Request or invocation envelope from which to follow ``query`` links.
     """
+    if getattr(type(raw_request), "QUALNAME", "") not in INIT_CONNECTION_ENVELOPES:
+        return raw_request
+    return _unwrap_query(raw_request)[0]
+
+
+def _unwrap_query(raw_request: object) -> tuple[object, str | None]:
+    """Resolve the enclosed method and optional business connection without following text queries
+
+    Args:
+        raw_request: Telegram method or nested invocation envelope.
+    """
     current = raw_request
-    while True:
+    seen: set[int] = set()
+    business_id = None
+    while getattr(type(current), "QUALNAME", "") in INIT_CONNECTION_ENVELOPES:
+        if id(current) in seen:
+            raise ValueError("cyclic invocation envelope")
+        seen.add(id(current))
+        if isinstance(current, functions.InvokeWithBusinessConnection):
+            if business_id is not None:
+                raise ValueError("a request may use only one business connection")
+            business_id = current.connection_id
+            if not isinstance(business_id, str) or not business_id:
+                raise ValueError("business connection ID must be a non-empty string")
         query = getattr(current, "query", None)
-        if (
-            not isinstance(query, TLRequest)
-            or query is current
-            or getattr(type(current), "QUALNAME", "") not in INIT_CONNECTION_ENVELOPES
-        ):
-            return current
+        if not isinstance(query, TLRequest):
+            break
         current = query
+    return current, business_id
 
 
 def _record_from_legacy_mapping(data: Mapping[str, Any], dc_id: int) -> SessionRecord:

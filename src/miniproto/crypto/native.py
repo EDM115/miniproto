@@ -25,6 +25,8 @@ _DOUBLE = struct.Struct("<d")
 _LOGGER = get_logger("crypto.native")
 _SCRYPT_MAX_MEMORY_BYTES = 256 * 1024 * 1024
 _SCRYPT_MAX_WORK_BYTES = 1024 * 1024 * 1024
+# Keep small media calls on Rust, see tools/bench/benchmark_native_fallback_crypto.py
+_NATIVE_MEDIA_SMALL_BYTES = 16 * 1024
 
 
 def _validate_scrypt_parameters(n: int, r: int, p: int, length: int) -> None:
@@ -630,7 +632,7 @@ def mtproto_message_key(auth_key: bytes, plaintext_with_padding: BytesLike, *, c
     This deterministic derivation uses the fallback implementation and does not
     validate padding contents or encrypt data.
     """
-    return bytes(_fallback_impl.mtproto_message_key(auth_key, plaintext_with_padding, client_to_server))
+    return _fallback_impl.mtproto_message_key(auth_key, _immutable_bytes(plaintext_with_padding), client_to_server)
 
 
 def mtproto_derive_aes_key_iv(auth_key: bytes, msg_key: bytes, *, client_to_server: bool = True) -> tuple[bytes, bytes]:
@@ -654,6 +656,24 @@ def mtproto_derive_aes_key_iv(auth_key: bytes, msg_key: bytes, *, client_to_serv
     return bytes(aes_key), bytes(aes_iv)
 
 
+def _immutable_bytes(data: BytesLike) -> bytes:
+    """Snapshot mutable buffers and sliced views before crossing the native boundary.
+
+    Args:
+        data: Binary input, possibly a view of an entire immutable bytes object.
+    """
+    if isinstance(data, bytes):
+        return data
+    if isinstance(data, bytearray):
+        return bytes(data)
+    if not isinstance(data, memoryview):
+        raise TypeError("expected a bytes-like object")
+    owner = data.obj
+    if type(owner) is bytes and data.c_contiguous and data.nbytes == len(owner):
+        return owner
+    return data.tobytes()
+
+
 def mtproto_encrypt_payload(
     auth_key: bytes, plaintext_with_padding: BytesLike, *, client_to_server: bool = True
 ) -> tuple[bytes, bytes, bytes]:
@@ -675,10 +695,7 @@ def mtproto_encrypt_payload(
     lower-level primitive neither generates padding nor authenticates a separate
     transport envelope.
     """
-    auth_key_id, msg_key, ciphertext = _native_impl.mtproto_encrypt_payload(
-        auth_key, plaintext_with_padding, client_to_server
-    )
-    return bytes(auth_key_id), bytes(msg_key), bytes(ciphertext)
+    return _native_impl.mtproto_encrypt_payload(auth_key, _immutable_bytes(plaintext_with_padding), client_to_server)
 
 
 def mtproto_decrypt_payload(
@@ -701,7 +718,7 @@ def mtproto_decrypt_payload(
     The message-key check is specific to this MTProto construction; callers must
     still parse and validate the resulting envelope at the protocol layer.
     """
-    return bytes(_native_impl.mtproto_decrypt_payload(auth_key, msg_key, ciphertext, client_to_server))
+    return _native_impl.mtproto_decrypt_payload(auth_key, msg_key, _immutable_bytes(ciphertext), client_to_server)
 
 
 def mtproto_encode_message(
@@ -737,10 +754,8 @@ def mtproto_encode_message(
 
     The selected backend supplies the random padding when omitted.
     """
-    return bytes(
-        _native_impl.mtproto_encode_message(
-            auth_key, server_salt, session_id, msg_id, seq_no, body, client_to_server, padding
-        )
+    return _native_impl.mtproto_encode_message(
+        auth_key, server_salt, session_id, msg_id, seq_no, _immutable_bytes(body), client_to_server, padding
     )
 
 
@@ -768,10 +783,9 @@ def mtproto_encode_message_with_ack(
         padding: Explicit MTProto padding, or None to generate it.
     """
     backend = _native_impl if hasattr(_native_impl, "mtproto_encode_message_with_ack") else _fallback_impl
-    packet, token = backend.mtproto_encode_message_with_ack(
-        auth_key, server_salt, session_id, msg_id, seq_no, body, client_to_server, padding
+    return backend.mtproto_encode_message_with_ack(
+        auth_key, server_salt, session_id, msg_id, seq_no, _immutable_bytes(body), client_to_server, padding
     )
-    return bytes(packet), token
 
 
 def mtproto_decode_message(
@@ -795,18 +809,30 @@ def mtproto_decode_message(
     This checks the packet's auth-key identifier and message key, but transport
     ordering, replay handling and message semantics remain the caller's job.
     """
-    auth_key_id, server_salt, session_id, msg_id, seq_no, body, padding = _native_impl.mtproto_decode_message(
-        auth_key, packet, client_to_server
-    )
-    return (
-        bytes(auth_key_id),
-        int(server_salt),
-        int(session_id),
-        int(msg_id),
-        int(seq_no),
-        bytes(body),
-        bytes(padding),
-    )
+    return _native_impl.mtproto_decode_message(auth_key, _immutable_bytes(packet), client_to_server)
+
+
+def _mtproto_decode_message_views(
+    auth_key: bytes, packet: BytesLike, client_to_server: bool
+) -> tuple[bytes, int, int, int, int, memoryview, memoryview]:
+    """Return authenticated envelope fields with immutable body and padding views.
+
+    Args:
+        auth_key: Exactly 256 bytes of authorization-key material.
+        packet: Encrypted packet to snapshot before native work releases the GIL.
+        client_to_server: Selects the client-to-server key schedule when true.
+    """
+    # Materialize buffer views in bulk, PyO3 would otherwise extract each byte individually
+    packet = _immutable_bytes(packet)
+    decode = getattr(_native_impl, "mtproto_decode_message_view", None)
+    if decode is None:
+        key_id, salt, session, msg_id, seq_no, body, padding = _native_impl.mtproto_decode_message(
+            auth_key, packet, client_to_server
+        )
+        return key_id, salt, session, msg_id, seq_no, memoryview(body), memoryview(padding)
+    key_id, salt, session, msg_id, seq_no, plaintext, end = decode(auth_key, packet, client_to_server)
+    # A retained padding view should not keep a large message alive
+    return key_id, salt, session, msg_id, seq_no, memoryview(plaintext)[32:end], memoryview(plaintext[end:])
 
 
 def xor_bytes(left: bytes, right: bytes) -> bytes:
@@ -844,7 +870,7 @@ def aes_256_ige_encrypt(plaintext: bytes, key: bytes, iv: bytes) -> bytes:
     This selects the loaded backend.  IGE supplies no standalone authentication;
     use it only in the MTProto construction that defines its integrity checks.
     """
-    return bytes(_native_impl.aes_256_ige_encrypt(plaintext, key, iv))
+    return _native_impl.aes_256_ige_encrypt(_immutable_bytes(plaintext), key, iv)
 
 
 def aes_256_ige_decrypt(ciphertext: bytes, key: bytes, iv: bytes) -> bytes:
@@ -864,7 +890,7 @@ def aes_256_ige_decrypt(ciphertext: bytes, key: bytes, iv: bytes) -> bytes:
     Decryption alone does not authenticate arbitrary ciphertext; the MTProto
     message-key verification wrapper provides the construction-specific check.
     """
-    return bytes(_native_impl.aes_256_ige_decrypt(ciphertext, key, iv))
+    return _native_impl.aes_256_ige_decrypt(_immutable_bytes(ciphertext), key, iv)
 
 
 def aes_256_ctr_crypt(data: BytesLike, key: bytes, iv: bytes) -> bytes:
@@ -883,11 +909,13 @@ def aes_256_ctr_crypt(data: BytesLike, key: bytes, iv: bytes) -> bytes:
 
     CTR is symmetric and does not authenticate input.  Never reuse the same key
     and IV for different plaintexts; this wrapper does not enforce uniqueness.
-    With ``cryptography`` installed, the benchmarked C-backed fallback is chosen.
+    Rust handles small inputs when available. Larger inputs use ``cryptography`` when installed.
     """
-    # Prefer cryptography for media CTR/CBC when installed, see tools/bench/benchmark_native_fallback_crypto.py
-    implementation = _fallback_impl if _CRYPTOGRAPHY_AVAILABLE else _native_impl
-    return bytes(implementation.aes_256_ctr_crypt(data, key, iv))
+    if _CRYPTOGRAPHY_AVAILABLE and len(data) > _NATIVE_MEDIA_SMALL_BYTES:
+        if isinstance(data, memoryview) and not data.c_contiguous:
+            data = data.tobytes()
+        return _fallback_impl.aes_256_ctr_crypt(data, key, iv)
+    return _native_impl.aes_256_ctr_crypt(_immutable_bytes(data), key, iv)
 
 
 def aes_256_cbc_encrypt(plaintext: bytes, key: bytes, iv: bytes) -> bytes:
@@ -905,10 +933,11 @@ def aes_256_cbc_encrypt(plaintext: bytes, key: bytes, iv: bytes) -> bytes:
         ValueError: If key/IV lengths or block alignment are invalid.
 
     The caller owns padding and IV uniqueness.  CBC has no authenticity here;
-    dispatch prefers ``cryptography`` when available for the measured media path.
+    dispatch uses Rust for small inputs and prefers ``cryptography`` for larger ones when installed.
     """
-    implementation = _fallback_impl if _CRYPTOGRAPHY_AVAILABLE else _native_impl
-    return bytes(implementation.aes_256_cbc_encrypt(plaintext, key, iv))
+    if _CRYPTOGRAPHY_AVAILABLE and len(plaintext) > _NATIVE_MEDIA_SMALL_BYTES:
+        return _fallback_impl.aes_256_cbc_encrypt(plaintext, key, iv)
+    return _native_impl.aes_256_cbc_encrypt(plaintext, key, iv)
 
 
 def aes_256_cbc_decrypt(ciphertext: BytesLike, key: bytes, iv: bytes) -> bytes:
@@ -926,10 +955,9 @@ def aes_256_cbc_decrypt(ciphertext: BytesLike, key: bytes, iv: bytes) -> bytes:
         ValueError: If key/IV lengths or block alignment are invalid.
 
     This operation does not authenticate ciphertext or validate a padding scheme;
-    callers must supply the applicable integrity and decoding checks.
+    callers must supply the applicable integrity and decoding checks. Rust handles decryption when available.
     """
-    implementation = _fallback_impl if _CRYPTOGRAPHY_AVAILABLE else _native_impl
-    return bytes(implementation.aes_256_cbc_decrypt(ciphertext, key, iv))
+    return _native_impl.aes_256_cbc_decrypt(_immutable_bytes(ciphertext), key, iv)
 
 
 def aes_256_gcm_encrypt(plaintext: bytes, key: bytes, nonce: bytes, associated_data: bytes) -> bytes:
@@ -1306,7 +1334,7 @@ def tl_encode_int128(value: int) -> bytes:
     Raises:
         ValueError: If ``value`` does not fit the unsigned field.
     """
-    return bytes(_fallback_impl.tl_encode_int128(value))
+    return _fallback_impl.tl_encode_int128(value)
 
 
 def tl_decode_int128(data: BytesLike, offset: int = 0) -> tuple[int, int]:
@@ -1336,7 +1364,7 @@ def tl_encode_int256(value: int) -> bytes:
     Raises:
         ValueError: If ``value`` does not fit the unsigned field.
     """
-    return bytes(_fallback_impl.tl_encode_int256(value))
+    return _fallback_impl.tl_encode_int256(value)
 
 
 def tl_decode_int256(data: BytesLike, offset: int = 0) -> tuple[int, int]:
@@ -1396,7 +1424,7 @@ def tl_encode_bytes(value: BytesLike) -> bytes:
 
     The selected backend preserves TL wire bytes; the input is copied to output.
     """
-    return bytes(_native_impl.tl_encode_bytes(value))
+    return _native_impl.tl_encode_bytes(value)
 
 
 def tl_decode_bytes(data: BytesLike, offset: int = 0) -> tuple[bytes, int]:
@@ -1410,8 +1438,7 @@ def tl_decode_bytes(data: BytesLike, offset: int = 0) -> tuple[bytes, int]:
     Raises:
         ValueError: If the header, payload or padding is truncated.
     """
-    value, new_offset = _tl_decode_impl(data).tl_decode_bytes(data, offset)
-    return bytes(value), int(new_offset)
+    return _tl_decode_impl(data).tl_decode_bytes(data, offset)
 
 
 def tl_encode_string(value: str) -> bytes:
@@ -1422,7 +1449,7 @@ def tl_encode_string(value: str) -> bytes:
     Returns:
         A padded TL byte-string representation.
     """
-    return bytes(_native_impl.tl_encode_string(value))
+    return _native_impl.tl_encode_string(value)
 
 
 def tl_decode_string(data: BytesLike, offset: int = 0) -> tuple[str, int]:
@@ -1436,8 +1463,7 @@ def tl_decode_string(data: BytesLike, offset: int = 0) -> tuple[str, int]:
     Raises:
         ValueError: If TL data is truncated or the payload is not valid UTF-8. The Python fallback uses the ``UnicodeDecodeError`` subclass for invalid UTF-8.
     """
-    value, new_offset = _tl_decode_impl(data).tl_decode_string(data, offset)
-    return str(value), int(new_offset)
+    return _tl_decode_impl(data).tl_decode_string(data, offset)
 
 
 def tl_encode_int_vector(values: Iterable[int]) -> bytes:
@@ -1455,7 +1481,7 @@ def tl_encode_int_vector(values: Iterable[int]) -> bytes:
     Vector batching uses the selected backend; do not rely on lazy iteration after
     this call because ``values`` has been consumed.
     """
-    return bytes(_native_impl.tl_encode_int_vector(tuple(values)))
+    return _native_impl.tl_encode_int_vector(tuple(values))
 
 
 def tl_decode_int_vector(data: BytesLike, offset: int = 0) -> tuple[tuple[int, ...], int]:
@@ -1469,8 +1495,7 @@ def tl_decode_int_vector(data: BytesLike, offset: int = 0) -> tuple[tuple[int, .
     Raises:
         ValueError: If constructor, count or remaining payload is invalid.
     """
-    values, new_offset = _tl_decode_impl(data).tl_decode_int_vector(data, offset)
-    return tuple(values), new_offset
+    return _tl_decode_impl(data).tl_decode_int_vector(data, offset)
 
 
 def tl_encode_long_vector(values: Iterable[int]) -> bytes:
@@ -1485,7 +1510,7 @@ def tl_encode_long_vector(values: Iterable[int]) -> bytes:
         OverflowError: If native conversion rejects an element outside the signed 64-bit range.
         struct.error: If the fallback cannot encode an element as signed 64-bit.
     """
-    return bytes(_native_impl.tl_encode_long_vector(tuple(values)))
+    return _native_impl.tl_encode_long_vector(tuple(values))
 
 
 def tl_decode_long_vector(data: BytesLike, offset: int = 0) -> tuple[tuple[int, ...], int]:
@@ -1499,8 +1524,7 @@ def tl_decode_long_vector(data: BytesLike, offset: int = 0) -> tuple[tuple[int, 
     Raises:
         ValueError: If constructor, count or remaining payload is invalid.
     """
-    values, new_offset = _tl_decode_impl(data).tl_decode_long_vector(data, offset)
-    return tuple(values), new_offset
+    return _tl_decode_impl(data).tl_decode_long_vector(data, offset)
 
 
 def _tl_decode_impl(data: BytesLike) -> _NativeModule:

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.xor_bytes"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L812"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L838"
 aliases: ["miniproto.crypto.xor_bytes"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.xor_bytes`
+## `miniproto.crypto.native.xor_bytes()`
 
 ```python
 xor_bytes(left: bytes, right: bytes) -> bytes

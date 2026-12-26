@@ -12,7 +12,7 @@ aliases: ["miniproto.MemoryMonitor.finish"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.MemoryMonitor.finish`
+## `miniproto.observability.MemoryMonitor.finish()`
 
 ```python
 finish() -> MemoryDelta

@@ -9,7 +9,7 @@ qualified_name: "400:PHOTO_FILE_MISSING"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Profile photo file missing.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`channels.editPhoto`](/reference/telegram/functions/channels/edit-photo/), [`photos.uploadProfilePhoto`](/reference/telegram/functions/photos/upload-profile-photo/)
+- mapped methods: [`channels.editPhoto()`](/reference/telegram/functions/channels/edit-photo/), [`photos.uploadProfilePhoto()`](/reference/telegram/functions/photos/upload-profile-photo/)
 
 ## Python error class
 

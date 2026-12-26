@@ -9,7 +9,7 @@ qualified_name: "contacts.contactBirthdays"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x114ff30d"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ContactsContactBirthdays`.
 ## Relationships
 
 - Result family: [`contacts.ContactBirthdays`](/reference/telegram/types/results/contacts-contact-birthdays/)
-- Returned by: [`contacts.getBirthdays`](/reference/telegram/functions/contacts/get-birthdays/)
+- Returned by: [`contacts.getBirthdays()`](/reference/telegram/functions/contacts/get-birthdays/)
 
 [Schema sources](/reference/telegram/#provenance)

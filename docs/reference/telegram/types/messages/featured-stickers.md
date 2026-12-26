@@ -9,7 +9,7 @@ qualified_name: "messages.featuredStickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xbe382906"
 ---
@@ -57,6 +57,6 @@ Public access: `miniproto.raw.types.MessagesFeaturedStickers`.
 
 - Result family: [`messages.FeaturedStickers`](/reference/telegram/types/results/messages-featured-stickers/)
 - Related constructors: [`messages.featuredStickersNotModified`](/reference/telegram/types/messages/featured-stickers-not-modified/)
-- Returned by: [`messages.getFeaturedEmojiStickers`](/reference/telegram/functions/messages/get-featured-emoji-stickers/), [`messages.getFeaturedStickers`](/reference/telegram/functions/messages/get-featured-stickers/), [`messages.getOldFeaturedStickers`](/reference/telegram/functions/messages/get-old-featured-stickers/)
+- Returned by: [`messages.getFeaturedEmojiStickers()`](/reference/telegram/functions/messages/get-featured-emoji-stickers/), [`messages.getFeaturedStickers()`](/reference/telegram/functions/messages/get-featured-stickers/), [`messages.getOldFeaturedStickers()`](/reference/telegram/functions/messages/get-old-featured-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

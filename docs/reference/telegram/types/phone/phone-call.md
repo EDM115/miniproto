@@ -9,7 +9,7 @@ qualified_name: "phone.phoneCall"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xec82e140"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.PhonePhoneCall`.
 ## Relationships
 
 - Result family: [`phone.PhoneCall`](/reference/telegram/types/results/phone-phone-call/)
-- Returned by: [`phone.acceptCall`](/reference/telegram/functions/phone/accept-call/), [`phone.confirmCall`](/reference/telegram/functions/phone/confirm-call/), [`phone.requestCall`](/reference/telegram/functions/phone/request-call/)
+- Returned by: [`phone.acceptCall()`](/reference/telegram/functions/phone/accept-call/), [`phone.confirmCall()`](/reference/telegram/functions/phone/confirm-call/), [`phone.requestCall()`](/reference/telegram/functions/phone/request-call/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -15,6 +15,6 @@ module: "miniproto.media.retry"
 
 Retry-delay calculation for transient media-transfer failures.
 
-## Public objects
+## Functions
 
-- [`backoff_delay`](./backoff-delay/) — Calculate a jittered exponential delay for a transient non-flood retry.
+- [`backoff_delay()`](./backoff-delay/) — Calculate a jittered exponential delay for a transient non-flood retry.

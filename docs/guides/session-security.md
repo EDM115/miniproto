@@ -5,7 +5,7 @@ slug: /guides/session-security/
 generated: false
 ---
 
-Status: encrypted durable default and atomic domain storage are implemented; explicit key-rotation tooling remains future work.
+Keep a separate encrypted database for every account. Protect session strings, backups and any future login tokens as credentials. The library does not automatically rotate a user-supplied database key.
 
 ## Storage Choices
 
@@ -33,7 +33,9 @@ Provide at least 16 bytes of key material; 32 bytes or more is recommended. The 
 ```python
 from miniproto import Client, ClientConfig, EncryptedSQLiteSessionStorage
 
-storage = EncryptedSQLiteSessionStorage("client.session.sqlite", key="use-a-long-random-secret-value")
+import os
+
+storage = EncryptedSQLiteSessionStorage("client.session.sqlite", key=os.environ["ACCOUNT_SESSION_KEY"])
 client = Client(ClientConfig(api_id=12345, api_hash="...", session_storage=storage))
 ```
 
@@ -42,6 +44,10 @@ For deployments, load `MINIPROTO_SESSION_KEY` from the platform secret manager i
 ```pwsh
 $env:MINIPROTO_SESSION_KEY = "use-a-long-random-secret-value"
 ```
+
+## Connection keys and logout
+The on-disk database key, permanent Telegram authorization and temporary transport key have different lifetimes. `ClientConfig(perfect_forward_secrecy=True, …)` enables Telegram's [cloud PFS procedure](https://core.telegram.org/api/pfs). A server requirement for parallel main sessions also enables it. A non-CDN sender binds a new memory-only key to the permanent one and reinitializes the connection. The requested lifetime defaults to 86,400 seconds. Keep the system clock accurate and account for extra key exchanges when measuring startup.  
+Temporary keys stay out of exported sessions. They do not turn cloud messages into secret chats. Normal disconnect preserves a durable login. Explicit logout invalidates that authorization and clears account-scoped state, retaining saved future-auth tokens when issued. Keep the remaining session file private. [Login and logout](../start/authentication.md) explains the user-facing flow.
 
 ## Encrypted Envelope
 
@@ -106,18 +112,18 @@ All session strings are bearer credentials. Anyone who obtains one with its pass
 
 ### Telethon v1 compatibility
 
-The `telethon` format implements Telethon 1.44's version-`1` IPv4 and IPv6 layouts from the [tagged source](https://codeberg.org/Lonami/Telethon/src/tag/v1.44.0/telethon/sessions/string.py) without importing Telethon at runtime. Import and export preserve only active DC ID, server IP, port and the 256-byte auth key. Telethon strings do not contain API ID/hash, account identity, update cursors, peers, salts, media-DC authorizations or miniproto metadata. Configure the original API credentials yourself. Imported records are marked for one `updates.getState` bootstrap when the client next connects. Telethon v2 removed this format and is not a compatibility target.
+The `telethon` format implements Telethon 1.44's version-`1` IPv4 and IPv6 layouts from the [tagged source](https://codeberg.org/Lonami/Telethon/src/tag/v1.44.0/telethon/sessions/string.py) without importing Telethon at runtime. Import and export preserve only active DC ID, server IP, port and the 256-byte auth key. Telethon strings do not contain API ID/hash, account identity, update cursors, peers, salts, media-DC authorizations or miniproto metadata. Configure the original API credentials yourself. Imported records are marked for one `updates.getState()` bootstrap when the client next connects. Telethon v2 removed this format and is not a compatibility target.
 
 ### Pyrogram compatibility
 
-The `pyrogram` format implements Pyrogram 2.0's current `>BI?256sQ?` layout and imports both legacy `>B?256sI?` and `>B?256sQ?` layouts from the [pinned upstream storage definitions](https://github.com/pyrogram/pyrogram/blob/30de1e21e3e8b5949971ba0bba56bb818ba43b71/pyrogram/storage/storage.py) without importing Pyrogram at runtime. Import preserves DC ID, test-mode flag, auth key, user ID and bot/user kind; the modern layout also preserves API ID. Pyrogram strings contain no server endpoint, API hash, update cursor, peer cache, salts, media-DC authorizations or miniproto metadata. Miniproto uses its normal production/test DC endpoint configuration and performs one `updates.getState` bootstrap after connection.
+The `pyrogram` format implements Pyrogram 2.0's current `>BI?256sQ?` layout and imports both legacy `>B?256sI?` and `>B?256sQ?` layouts from the [pinned upstream storage definitions](https://github.com/pyrogram/pyrogram/blob/30de1e21e3e8b5949971ba0bba56bb818ba43b71/pyrogram/storage/storage.py) without importing Pyrogram at runtime. Import preserves DC ID, test-mode flag, auth key, user ID and bot/user kind; the modern layout also preserves API ID. Pyrogram strings contain no server endpoint, API hash, update cursor, peer cache, salts, media-DC authorizations or miniproto metadata. Miniproto uses its normal production/test DC endpoint configuration and performs one `updates.getState()` bootstrap after connection.
 
 Export emits only the modern Pyrogram layout and requires a 256-byte auth key, account identity, positive API ID and explicit test-mode value. `Client.export_session_string(format="pyrogram")` supplies the API ID and test mode from `ClientConfig`; record-level export uses explicitly supplied values or compatible metadata from a modern Pyrogram import. Client import validates an encoded API ID and test-mode value against `ClientConfig` and a configured bot token against an imported user account. A deliberate migration with known mismatches must pass `allow_mismatch=True`; the override does not rewrite the imported credential.
 
 ## Redaction
 
 Secret-like values are redacted by key name before rendering helper output or RPC errors. The protected names include `api_hash`, `phone`, `auth_key`, `session_key`, `bot_token`, `password`, `proxy`, `raw_session` and case-insensitive variants. Generated reprs for public configuration, session models and auth-key exchange results also omit secret-bearing fields, including proxy configuration, storage objects, API hashes, bot tokens, auth-key bytes, DC secrets, phone numbers, raw peer payloads and session metadata. Do not log raw session mappings directly; use the public error and redaction helpers when debugging.  
-Bare `code` fields are also hidden for `auth.recoverPassword`, `auth.checkRecoveryPassword`, `account.confirmPasswordEmail` and `emailVerificationCode` in nested redacted rendering. Ordinary RPC status codes and unrelated objects with a `code` field retain their diagnostic value.
+Bare `code` fields are also hidden for `auth.recoverPassword()`, `auth.checkRecoveryPassword()`, `account.confirmPasswordEmail()` and `emailVerificationCode` in nested redacted rendering. Ordinary RPC status codes and unrelated objects with a `code` field retain their diagnostic value.
 
 Field-level repr omission only makes ordinary dataclass reprs safer. It does not redact direct attribute access, `dataclasses.asdict()`, session serialization, pickling or process memory; those paths intentionally retain the original values. Continue to use the redaction helpers for arbitrary mappings, generated raw requests and other debug output.
 

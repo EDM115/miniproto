@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.connection.sender.MTProtoSender"
 source_path: "src/miniproto/connection/sender.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L166"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L381"
 aliases: ["miniproto.connection.MTProtoSender"]
 module: "miniproto.connection.sender"
 ---
@@ -30,7 +30,7 @@ Configure a disconnected sender and its bounded background machinery.
 
 **Parameters:**
 
-- **endpoint** (<code>[ConnectionEndpoint](/reference/python/miniproto/connection/transport/connectionendpoint/)</code>) – Remote MTProto TCP destination.
+- **endpoint** (<code>[ConnectionEndpoint](/reference/python/miniproto/connection/transport/connectionendpoint/)</code>) – Remote MTProto destination.
 - **transport_config** (<code>[TransportConfig](/reference/python/miniproto/config/transportconfig/)</code>) – Transport framing, deadline and reconnect bounds.
 - **state** (<code>[MTProtoState](/reference/python/miniproto/mtproto/state/mtprotostate/)</code>) – Mutable authorization/session state used to encrypt, validate,
 sequence, acknowledge and persist MTProto messages.
@@ -39,8 +39,7 @@ sequence, acknowledge and persist MTProto messages.
 defaults to 3.
 - **ping_disconnect_delay** (<code>int</code>) – Telegram disconnect timeout armed by pings;
 defaults to 75 seconds.
-- **ping_interval** (<code>float</code>) – Requested ping cadence, clamped to at least 0.05 s
-and no more than half the read deadline; defaults to 45 s.
+- **ping_interval** (<code>float</code>) – Requested ping cadence in seconds, defaulting to 45. The sender aims for half the read deadline or 80% of the disconnect timer, whichever comes first, with a 0.05 second minimum.
 - **ack_flush_threshold** (<code>int</code>) – Pending acknowledgements that trigger an eager
 flush; clamped to at least 1 and defaults to 16.
 - **ack_max_delay** (<code>float</code>) – Maximum age before the keepalive task flushes queued
@@ -57,6 +56,19 @@ dies; clamped to zero or greater and defaults to one second.
 <summary>Notes</summary>
 
 Construction starts no tasks or network I/O. Methods share internal
-connect/send locks; use this instance from one event loop.
+connect/send locks, use this instance from one event loop. HTTP and HTTPS sessions manage one separate long poll after the first API write.
 
 </details>
+
+## Public members
+
+- [`connect()`](/reference/python/miniproto/connection/sender/mtprotosender/connect/) — Open the transport and start owned receive and keepalive tasks.
+- [`disconnect()`](/reference/python/miniproto/connection/sender/mtprotosender/disconnect/) — Stop background tasks, close the transport and fail unresolved requests.
+- [`take_fatal_error()`](/reference/python/miniproto/connection/sender/mtprotosender/take-fatal-error/) — Return and clear the most recent fatal receive-loop exception, if any.
+- [`bind_temp_auth_key()`](/reference/python/miniproto/connection/sender/mtprotosender/bind-temp-auth-key/) — Bind this sender's temporary authorization key and require a successful Telegram reply.
+- [`request()`](/reference/python/miniproto/connection/sender/mtprotosender/request/) — Send one RPC and await its decoded result with safe retry controls.
+- [`send()`](/reference/python/miniproto/connection/sender/mtprotosender/send/) — Send a one-way encrypted message and return its MTProto message ID.
+- [`ping()`](/reference/python/miniproto/connection/sender/mtprotosender/ping/) — Send a retry-safe `ping_delay_disconnect` and require its `Pong`.
+- [`recv_message()`](/reference/python/miniproto/connection/sender/mtprotosender/recv-message/) — Wait for the next unsolicited validated encrypted message.
+- [`acked()`](/reference/python/miniproto/connection/sender/mtprotosender/acked/) — Return whether a retained explicit acknowledgment or reply confirms `msg_id`.
+- [`flush_acks()`](/reference/python/miniproto/connection/sender/mtprotosender/flush-acks/) — Send currently queued acknowledgements or return `None` when empty.

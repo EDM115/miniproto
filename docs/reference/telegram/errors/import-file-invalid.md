@@ -9,7 +9,7 @@ qualified_name: "400:IMPORT_FILE_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified chat export file is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.initHistoryImport`](/reference/telegram/functions/messages/init-history-import/)
+- mapped methods: [`messages.initHistoryImport()`](/reference/telegram/functions/messages/init-history-import/)
 
 ## Python error class
 

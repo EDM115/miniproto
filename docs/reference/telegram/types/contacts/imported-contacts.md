@@ -9,7 +9,7 @@ qualified_name: "contacts.importedContacts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x77d01c3b"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.ContactsImportedContacts`.
 ## Relationships
 
 - Result family: [`contacts.ImportedContacts`](/reference/telegram/types/results/contacts-imported-contacts/)
-- Returned by: [`contacts.importContacts`](/reference/telegram/functions/contacts/import-contacts/)
+- Returned by: [`contacts.importContacts()`](/reference/telegram/functions/contacts/import-contacts/)
 
 [Schema sources](/reference/telegram/#provenance)

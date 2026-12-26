@@ -1,6 +1,6 @@
 ---
 title: "payments.updateStarGiftOnchainPrice"
-description: "Telegram function payments.updateStarGiftOnchainPrice returning payments.StarGiftOnchainSalePayload."
+description: "Telegram function payments.updateStarGiftOnchainPrice() returning payments.StarGiftOnchainSalePayload."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "payments.updateStarGiftOnchainPrice"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc240e3cf"
 ---
@@ -59,6 +59,6 @@ Known selected constructors: [`payments.starGiftOnchainFixedSalePayload`](/refer
 
 ## Related methods
 
-[`payments.buyStarGiftOnchain`](/reference/telegram/functions/payments/buy-star-gift-onchain/), [`payments.cancelStarGiftOnchainSale`](/reference/telegram/functions/payments/cancel-star-gift-onchain-sale/)
+[`payments.buyStarGiftOnchain()`](/reference/telegram/functions/payments/buy-star-gift-onchain/), [`payments.cancelStarGiftOnchainSale()`](/reference/telegram/functions/payments/cancel-star-gift-onchain-sale/)
 
 [Schema sources](/reference/telegram/#provenance)

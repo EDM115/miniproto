@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.storage.EncryptedSQLiteSessionStorage.close"
 source_path: "src/miniproto/session/storage.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L368"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L495"
 aliases: ["miniproto.EncryptedSQLiteSessionStorage.close","miniproto.session.EncryptedSQLiteSessionStorage.close"]
 module: "miniproto.session.storage"
 ---
 
-## `miniproto.session.storage.EncryptedSQLiteSessionStorage.close`
+## `miniproto.session.storage.EncryptedSQLiteSessionStorage.close()`
 
 ```python
 close() -> None

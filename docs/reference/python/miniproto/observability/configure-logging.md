@@ -12,7 +12,7 @@ aliases: ["miniproto.configure_logging"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.configure_logging`
+## `miniproto.observability.configure_logging()`
 
 ```python
 configure_logging(level: str | int = 'INFO', *, format: LogFormat = 'text', stream: TextIO | None = None) -> None

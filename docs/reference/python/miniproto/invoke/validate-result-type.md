@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.validate_result_type"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L298"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L315"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.validate_result_type`
+## `miniproto.invoke.validate_result_type()`
 
 ```python
 validate_result_type(result: object, expected_type: str | None, raw_request: object) -> None
@@ -19,7 +19,7 @@ validate_result_type(result: object, expected_type: str | None, raw_request: obj
 
 Raise when a concrete TL response does not match the request result contract.
 
-Generic and absent result types deliberately bypass runtime checking.
+Responses can contain data constructors or primitives, never executable TL requests.
 
 **Parameters:**
 

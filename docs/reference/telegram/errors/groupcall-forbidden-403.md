@@ -9,7 +9,7 @@ qualified_name: "403:GROUPCALL_FORBIDDEN"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified group call cannot be used in this context.
 
 - code: 403
 - parameterized: no
-- mapped methods: [`messages.setTyping`](/reference/telegram/functions/messages/set-typing/), [`phone.discardGroupCall`](/reference/telegram/functions/phone/discard-group-call/), [`phone.editGroupCallParticipant`](/reference/telegram/functions/phone/edit-group-call-participant/), [`phone.editGroupCallTitle`](/reference/telegram/functions/phone/edit-group-call-title/), [`phone.getGroupCall`](/reference/telegram/functions/phone/get-group-call/), [`phone.inviteToGroupCall`](/reference/telegram/functions/phone/invite-to-group-call/), [`phone.joinGroupCall`](/reference/telegram/functions/phone/join-group-call/), [`phone.toggleGroupCallRecord`](/reference/telegram/functions/phone/toggle-group-call-record/), [`phone.toggleGroupCallSettings`](/reference/telegram/functions/phone/toggle-group-call-settings/), [`phone.toggleGroupCallStartSubscription`](/reference/telegram/functions/phone/toggle-group-call-start-subscription/)
+- mapped methods: [`messages.setTyping()`](/reference/telegram/functions/messages/set-typing/), [`phone.discardGroupCall()`](/reference/telegram/functions/phone/discard-group-call/), [`phone.editGroupCallParticipant()`](/reference/telegram/functions/phone/edit-group-call-participant/), [`phone.editGroupCallTitle()`](/reference/telegram/functions/phone/edit-group-call-title/), [`phone.getGroupCall()`](/reference/telegram/functions/phone/get-group-call/), [`phone.inviteToGroupCall()`](/reference/telegram/functions/phone/invite-to-group-call/), [`phone.joinGroupCall()`](/reference/telegram/functions/phone/join-group-call/), [`phone.toggleGroupCallRecord()`](/reference/telegram/functions/phone/toggle-group-call-record/), [`phone.toggleGroupCallSettings()`](/reference/telegram/functions/phone/toggle-group-call-settings/), [`phone.toggleGroupCallStartSubscription()`](/reference/telegram/functions/phone/toggle-group-call-start-subscription/)
 
 ## Python error class
 

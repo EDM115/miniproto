@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.framing.TransportFrameCodec.encode_packet"
 source_path: "src/miniproto/connection/framing.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/framing.py#L71"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/framing.py#L73"
 module: "miniproto.connection.framing"
 ---
 
-## `miniproto.connection.framing.TransportFrameCodec.encode_packet`
+## `miniproto.connection.framing.TransportFrameCodec.encode_packet()`
 
 ```python
 encode_packet(payload: bytes, *, quick_ack: bool = False) -> bytes

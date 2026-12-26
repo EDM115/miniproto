@@ -1,6 +1,6 @@
 ---
 title: "auth.exportAuthorization"
-description: "Telegram function auth.exportAuthorization returning auth.ExportedAuthorization."
+description: "Telegram function auth.exportAuthorization() returning auth.ExportedAuthorization."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "auth.exportAuthorization"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe5bfffcd"
 ---

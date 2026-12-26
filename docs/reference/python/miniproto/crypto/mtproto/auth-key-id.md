@@ -12,7 +12,7 @@ aliases: ["miniproto.crypto.auth_key_id"]
 module: "miniproto.crypto.mtproto"
 ---
 
-## `miniproto.crypto.mtproto.auth_key_id`
+## `miniproto.crypto.mtproto.auth_key_id()`
 
 ```python
 auth_key_id(auth_key: bytes) -> bytes

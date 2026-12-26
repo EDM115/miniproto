@@ -86,3 +86,61 @@ def test_scheduler_fairness_rejects_monopolization_despite_equal_completed_count
         == 1
     )
     assert json.loads(capsys.readouterr().out)["failures"][0]["type"] == "SchedulerFairnessError"
+
+
+@pytest.mark.parametrize(("lanes", "setups"), [(1, 0), (2, 1)])
+def test_mixed_lane_benchmark_counts_actual_requests_and_respects_both_budgets(
+    capsys: pytest.CaptureFixture[str], lanes: int, setups: int
+) -> None:
+    unit = 64 * 1024
+    args = [
+        "--lanes", str(lanes), "--transfers", "2", "--parts-per-transfer", "3", "--part-size", str(2 * unit),
+        "--max-bytes", str(4 * unit), "--shared-max-bytes", str(2 * unit), "--setup-ms", "0", "--hold-ms", "0",
+    ]  # fmt: skip
+    assert benchmark.main(args) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert not report["failures"]
+    assert report["workload"]["initial_warm_lanes"] == 1
+    assert report["lanes"]["new_senders"] == setups
+    assert len(report["lanes"]["background_requests"]) == setups + 1
+    assert sum(report["lanes"]["background_requests"]) == 6
+    assert sum(report["lanes"]["probe_requests"]) == 8
+    assert report["accounting"] == {"peak_active_bytes": 2 * unit, "active_bytes_after": 0, "queued_bytes_after": 0}
+    aggregate = report["aggregate"]
+    assert aggregate["permits"] == 14
+    assert aggregate["requested_bytes"] == 6 * 2 * unit + 8 * 4096
+    assert aggregate["mib_per_second"] == pytest.approx(aggregate["requested_bytes"] / aggregate["duration_seconds"] / 2**20)  # fmt: skip
+    latency = report["probe_latency_seconds"]
+    assert 0 <= latency["p50"] <= latency["p95"] <= latency["max"] <= aggregate["duration_seconds"]
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"lanes": 0},
+        {"part_size": 12288},
+        {"setup_ms": float("inf")},
+        {"hold_ms": -1},
+        {"max_bytes": 4096},
+        {"shared_max_bytes": 4096},
+    ],
+)
+def test_mixed_lane_benchmark_rejects_an_invalid_workload(options: dict[str, Any]) -> None:
+    workload: dict[str, Any] = {"lanes": 2, "transfers": 2, "parts_per_transfer": 1, "part_size": 4096, "max_bytes": 65536}  # fmt: skip
+    with pytest.raises(ValueError):
+        asyncio.run(benchmark.run_lane_benchmark(**(workload | options)))
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--lanes", "2", "--clients", "2"],
+        ["--lanes", "2", "--wire-slots", "1"],
+        ["--lanes", "2", "--trace-allocations"],
+        ["--setup-ms", "0"],
+    ],
+)
+def test_lane_benchmark_options_do_not_change_other_workloads(args: list[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        benchmark.parse_args(args)
+    assert exc.value.code == 2

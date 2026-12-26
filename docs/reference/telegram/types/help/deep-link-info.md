@@ -9,7 +9,7 @@ qualified_name: "help.deepLinkInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6a4ee832"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.HelpDeepLinkInfo`.
 
 - Result family: [`help.DeepLinkInfo`](/reference/telegram/types/results/help-deep-link-info/)
 - Related constructors: [`help.deepLinkInfoEmpty`](/reference/telegram/types/help/deep-link-info-empty/)
-- Returned by: [`help.getDeepLinkInfo`](/reference/telegram/functions/help/get-deep-link-info/)
+- Returned by: [`help.getDeepLinkInfo()`](/reference/telegram/functions/help/get-deep-link-info/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -1,6 +1,6 @@
 ---
 title: "help.getConfig"
-description: "Telegram function help.getConfig returning Config."
+description: "Telegram function help.getConfig() returning Config."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "help.getConfig"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc4f9186b"
 ---

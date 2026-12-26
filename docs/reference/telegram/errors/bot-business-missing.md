@@ -9,7 +9,7 @@ qualified_name: "400:BOT_BUSINESS_MISSING"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified bot is not a business bot (the [user](https://core.telegram.org/co
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.updateConnectedBot`](/reference/telegram/functions/account/update-connected-bot/)
+- mapped methods: [`account.updateConnectedBot()`](/reference/telegram/functions/account/update-connected-bot/)
 
 ## Python error class
 

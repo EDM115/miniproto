@@ -9,7 +9,7 @@ qualified_name: "telegram.types.base"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -76,6 +76,7 @@ schema_source: "tdlib"
 - [`botMenuButtonCommands`](/reference/telegram/types/base/bot-menu-button-commands/): `BotMenuButton`
 - [`botMenuButtonDefault`](/reference/telegram/types/base/bot-menu-button-default/): `BotMenuButton`
 - [`botPreviewMedia`](/reference/telegram/types/base/bot-preview-media/): `BotPreviewMedia`
+- [`botProfileWidget`](/reference/telegram/types/base/bot-profile-widget/): `BotProfileWidget`
 - [`botVerification`](/reference/telegram/types/base/bot-verification/): `BotVerification`
 - [`botVerifierSettings`](/reference/telegram/types/base/bot-verifier-settings/): `BotVerifierSettings`
 - [`businessAwayMessage`](/reference/telegram/types/base/business-away-message/): `BusinessAwayMessage`
@@ -275,6 +276,12 @@ schema_source: "tdlib"
 - [`exportedNoPaidMessagesToken`](/reference/telegram/types/base/exported-no-paid-messages-token/): `ExportedNoPaidMessagesToken`
 - [`exportedStoryLink`](/reference/telegram/types/base/exported-story-link/): `ExportedStoryLink`
 - [`factCheck`](/reference/telegram/types/base/fact-check/): `FactCheck`
+- [`feedItemInterestCategories`](/reference/telegram/types/base/feed-item-interest-categories/): `FeedItem`
+- [`feedItemMessage`](/reference/telegram/types/base/feed-item-message/): `FeedItem`
+- [`feedItemMessageGroup`](/reference/telegram/types/base/feed-item-message-group/): `FeedItem`
+- [`feedPosition`](/reference/telegram/types/base/feed-position/): `FeedPosition`
+- [`feedSettings`](/reference/telegram/types/base/feed-settings/): `FeedSettings`
+- [`feedSourcesSettings`](/reference/telegram/types/base/feed-sources-settings/): `FeedSourcesSettings`
 - [`fileHash`](/reference/telegram/types/base/file-hash/): `FileHash`
 - [`folder`](/reference/telegram/types/base/folder/): `Folder`
 - [`folderPeer`](/reference/telegram/types/base/folder-peer/): `FolderPeer`
@@ -374,6 +381,9 @@ schema_source: "tdlib"
 - [`inputEncryptedFileEmpty`](/reference/telegram/types/base/input-encrypted-file-empty/): `InputEncryptedFile`
 - [`inputEncryptedFileLocation`](/reference/telegram/types/base/input-encrypted-file-location/): `InputFileLocation`
 - [`inputEncryptedFileUploaded`](/reference/telegram/types/base/input-encrypted-file-uploaded/): `InputEncryptedFile`
+- [`inputFeedEvent`](/reference/telegram/types/base/input-feed-event/): `InputFeedEvent`
+- [`inputFeedPost`](/reference/telegram/types/base/input-feed-post/): `InputFeedPost`
+- [`inputFeedPostText`](/reference/telegram/types/base/input-feed-post-text/): `InputFeedPost`
 - [`inputFile`](/reference/telegram/types/base/input-file/): `InputFile`
 - [`inputFileBig`](/reference/telegram/types/base/input-file-big/): `InputFile`
 - [`inputFileLocation`](/reference/telegram/types/base/input-file-location/): `InputFileLocation`
@@ -540,6 +550,9 @@ schema_source: "tdlib"
 - [`inputSecureValue`](/reference/telegram/types/base/input-secure-value/): `InputSecureValue`
 - [`inputSendMessageRichMessageDraftAction`](/reference/telegram/types/base/input-send-message-rich-message-draft-action/): `SendMessageAction`
 - [`inputShareThemeGift`](/reference/telegram/types/base/input-share-theme-gift/): `ShareTheme`
+- [`inputSimBindDiagnosticEvent`](/reference/telegram/types/base/input-sim-bind-diagnostic-event/): `InputSimBindDiagnosticEvent`
+- [`inputSimBindDiagnosticSubscription`](/reference/telegram/types/base/input-sim-bind-diagnostic-subscription/): `InputSimBindDiagnosticSubscription`
+- [`inputSimInfo`](/reference/telegram/types/base/input-sim-info/): `InputSimInfo`
 - [`inputSingleMedia`](/reference/telegram/types/base/input-single-media/): `InputSingleMedia`
 - [`inputStarGiftAuction`](/reference/telegram/types/base/input-star-gift-auction/): `InputStarGiftAuction`
 - [`inputStarGiftAuctionSlug`](/reference/telegram/types/base/input-star-gift-auction-slug/): `InputStarGiftAuction`
@@ -1187,6 +1200,9 @@ schema_source: "tdlib"
 - [`updateBotMessageReactions`](/reference/telegram/types/base/update-bot-message-reactions/): `Update`
 - [`updateBotNewBusinessMessage`](/reference/telegram/types/base/update-bot-new-business-message/): `Update`
 - [`updateBotPrecheckoutQuery`](/reference/telegram/types/base/update-bot-precheckout-query/): `Update`
+- [`updateBotProfileWidget`](/reference/telegram/types/base/update-bot-profile-widget/): `Update`
+- [`updateBotProfileWidgetData`](/reference/telegram/types/base/update-bot-profile-widget-data/): `Update`
+- [`updateBotProfileWidgetQuery`](/reference/telegram/types/base/update-bot-profile-widget-query/): `Update`
 - [`updateBotPurchasedPaidMedia`](/reference/telegram/types/base/update-bot-purchased-paid-media/): `Update`
 - [`updateBotShippingQuery`](/reference/telegram/types/base/update-bot-shipping-query/): `Update`
 - [`updateBotStarsSubscription`](/reference/telegram/types/base/update-bot-stars-subscription/): `Update`
@@ -1242,6 +1258,7 @@ schema_source: "tdlib"
 - [`updateEphemeralBotCallbackQuery`](/reference/telegram/types/base/update-ephemeral-bot-callback-query/): `Update`
 - [`updateFavedStickers`](/reference/telegram/types/base/update-faved-stickers/): `Update`
 - [`updateFolderPeers`](/reference/telegram/types/base/update-folder-peers/): `Update`
+- [`updateForYouSettings`](/reference/telegram/types/base/update-for-you-settings/): `Update`
 - [`updateGeoLiveViewed`](/reference/telegram/types/base/update-geo-live-viewed/): `Update`
 - [`updateGroupCall`](/reference/telegram/types/base/update-group-call/): `Update`
 - [`updateGroupCallChainBlocks`](/reference/telegram/types/base/update-group-call-chain-blocks/): `Update`
@@ -1300,6 +1317,7 @@ schema_source: "tdlib"
 - [`updateReadChannelOutbox`](/reference/telegram/types/base/update-read-channel-outbox/): `Update`
 - [`updateReadFeaturedEmojiStickers`](/reference/telegram/types/base/update-read-featured-emoji-stickers/): `Update`
 - [`updateReadFeaturedStickers`](/reference/telegram/types/base/update-read-featured-stickers/): `Update`
+- [`updateReadFeed`](/reference/telegram/types/base/update-read-feed/): `Update`
 - [`updateReadHistoryInbox`](/reference/telegram/types/base/update-read-history-inbox/): `Update`
 - [`updateReadHistoryOutbox`](/reference/telegram/types/base/update-read-history-outbox/): `Update`
 - [`updateReadMessagesContents`](/reference/telegram/types/base/update-read-messages-contents/): `Update`
@@ -1321,6 +1339,7 @@ schema_source: "tdlib"
 - [`updateShortChatMessage`](/reference/telegram/types/base/update-short-chat-message/): `Updates`
 - [`updateShortMessage`](/reference/telegram/types/base/update-short-message/): `Updates`
 - [`updateShortSentMessage`](/reference/telegram/types/base/update-short-sent-message/): `Updates`
+- [`updateSimBindState`](/reference/telegram/types/base/update-sim-bind-state/): `Update`
 - [`updateSmsJob`](/reference/telegram/types/base/update-sms-job/): `Update`
 - [`updateStarGiftAuctionState`](/reference/telegram/types/base/update-star-gift-auction-state/): `Update`
 - [`updateStarGiftAuctionUserState`](/reference/telegram/types/base/update-star-gift-auction-user-state/): `Update`
@@ -1372,6 +1391,7 @@ schema_source: "tdlib"
 - [`videoSize`](/reference/telegram/types/base/video-size/): `VideoSize`
 - [`videoSizeEmojiMarkup`](/reference/telegram/types/base/video-size-emoji-markup/): `VideoSize`
 - [`videoSizeStickerMarkup`](/reference/telegram/types/base/video-size-sticker-markup/): `VideoSize`
+- [`voipModel`](/reference/telegram/types/base/voip-model/): `VoipModel`
 - [`wallPaper`](/reference/telegram/types/base/wall-paper/): `WallPaper`
 - [`wallPaperNoFile`](/reference/telegram/types/base/wall-paper-no-file/): `WallPaper`
 - [`wallPaperSettings`](/reference/telegram/types/base/wall-paper-settings/): `WallPaperSettings`
@@ -1384,6 +1404,11 @@ schema_source: "tdlib"
 - [`walletOnchainGiftActionOfferDecline`](/reference/telegram/types/base/wallet-onchain-gift-action-offer-decline/): `WalletOnchainGiftAction`
 - [`walletOnchainGiftActionOfferExpire`](/reference/telegram/types/base/wallet-onchain-gift-action-offer-expire/): `WalletOnchainGiftAction`
 - [`walletOwnershipProof`](/reference/telegram/types/base/wallet-ownership-proof/): `WalletOwnershipProof`
+- [`walletStakingActionDeposit`](/reference/telegram/types/base/wallet-staking-action-deposit/): `WalletStakingAction`
+- [`walletStakingActionWithdraw`](/reference/telegram/types/base/wallet-staking-action-withdraw/): `WalletStakingAction`
+- [`walletStakingActionWithdrawPending`](/reference/telegram/types/base/wallet-staking-action-withdraw-pending/): `WalletStakingAction`
+- [`walletStakingInfo`](/reference/telegram/types/base/wallet-staking-info/): `wallet.StakingInfo`
+- [`walletStakingPrepared`](/reference/telegram/types/base/wallet-staking-prepared/): `wallet.StakingPrepared`
 - [`walletState`](/reference/telegram/types/base/wallet-state/): `WalletState`
 - [`walletStateEmpty`](/reference/telegram/types/base/wallet-state-empty/): `WalletState`
 - [`walletTransaction`](/reference/telegram/types/base/wallet-transaction/): `WalletTransaction`
@@ -1391,6 +1416,7 @@ schema_source: "tdlib"
 - [`walletTransactionPeerChannel`](/reference/telegram/types/base/wallet-transaction-peer-channel/): `WalletTransactionPeer`
 - [`walletTransactionPeerOnchainGift`](/reference/telegram/types/base/wallet-transaction-peer-onchain-gift/): `WalletTransactionPeer`
 - [`walletTransactionPeerOnramp`](/reference/telegram/types/base/wallet-transaction-peer-onramp/): `WalletTransactionPeer`
+- [`walletTransactionPeerStaking`](/reference/telegram/types/base/wallet-transaction-peer-staking/): `WalletTransactionPeer`
 - [`walletTransactionPeerTelegramGift`](/reference/telegram/types/base/wallet-transaction-peer-telegram-gift/): `WalletTransactionPeer`
 - [`walletTransactionPeerUnsupported`](/reference/telegram/types/base/wallet-transaction-peer-unsupported/): `WalletTransactionPeer`
 - [`walletTransactionPeerUser`](/reference/telegram/types/base/wallet-transaction-peer-user/): `WalletTransactionPeer`

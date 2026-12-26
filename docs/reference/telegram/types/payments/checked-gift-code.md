@@ -9,7 +9,7 @@ qualified_name: "payments.checkedGiftCode"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xeb983f8f"
 ---
@@ -64,6 +64,6 @@ Public access: `miniproto.raw.types.PaymentsCheckedGiftCode`.
 ## Relationships
 
 - Result family: [`payments.CheckedGiftCode`](/reference/telegram/types/results/payments-checked-gift-code/)
-- Returned by: [`payments.checkGiftCode`](/reference/telegram/functions/payments/check-gift-code/)
+- Returned by: [`payments.checkGiftCode()`](/reference/telegram/functions/payments/check-gift-code/)
 
 [Schema sources](/reference/telegram/#provenance)

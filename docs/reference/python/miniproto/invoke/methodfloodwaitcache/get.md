@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.MethodFloodWaitCache.get"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L473"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L506"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.MethodFloodWaitCache.get`
+## `miniproto.invoke.MethodFloodWaitCache.get()`
 
 ```python
 get(request: object) -> FloodWait | None

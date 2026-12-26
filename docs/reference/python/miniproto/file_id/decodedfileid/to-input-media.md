@@ -12,7 +12,7 @@ aliases: ["miniproto.DecodedFileId.to_input_media"]
 module: "miniproto.file_id"
 ---
 
-## `miniproto.file_id.DecodedFileId.to_input_media`
+## `miniproto.file_id.DecodedFileId.to_input_media()`
 
 ```python
 to_input_media(*, spoiler: bool = False, ttl_seconds: int | None = None, video_cover: object | None = None, video_timestamp: int | None = None) -> object

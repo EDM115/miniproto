@@ -9,7 +9,7 @@ qualified_name: "wallet.existingBalance"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xbde90a8d"
 ---
@@ -53,6 +53,6 @@ Public access: `miniproto.raw.types.WalletExistingBalance`.
 ## Relationships
 
 - Result family: [`wallet.ExistingBalance`](/reference/telegram/types/results/wallet-existing-balance/)
-- Returned by: [`wallet.getExistingWaltBalance`](/reference/telegram/functions/wallet/get-existing-walt-balance/)
+- Returned by: [`wallet.getExistingWaltBalance()`](/reference/telegram/functions/wallet/get-existing-walt-balance/)
 
 [Schema sources](/reference/telegram/#provenance)

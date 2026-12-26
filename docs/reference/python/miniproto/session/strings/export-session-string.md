@@ -12,7 +12,7 @@ aliases: ["miniproto.export_session_string","miniproto.session.export_session_st
 module: "miniproto.session.strings"
 ---
 
-## `miniproto.session.strings.export_session_string`
+## `miniproto.session.strings.export_session_string()`
 
 ```python
 export_session_string(record_or_mapping: SessionRecord | Mapping[str, Any], *, format: Literal['miniproto', 'telethon', 'pyrogram'] = 'miniproto', passphrase: str | bytes | None = None, api_id: int | None = None, test_mode: bool | None = None) -> SessionString

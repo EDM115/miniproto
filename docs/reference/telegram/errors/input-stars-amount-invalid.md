@@ -9,7 +9,7 @@ qualified_name: "400:INPUT_STARS_AMOUNT_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified offer amount in stars is invalid, see [here &raquo;](https://core.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`payments.sendStarGiftOffer`](/reference/telegram/functions/payments/send-star-gift-offer/)
+- mapped methods: [`payments.sendStarGiftOffer()`](/reference/telegram/functions/payments/send-star-gift-offer/)
 
 ## Python error class
 

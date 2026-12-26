@@ -9,7 +9,7 @@ qualified_name: "inputStickeredMediaPhoto"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4a992157"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.InputStickeredMediaPhoto`.
 
 - Result family: [`InputStickeredMedia`](/reference/telegram/types/results/input-stickered-media/)
 - Related constructors: [`inputStickeredMediaDocument`](/reference/telegram/types/base/input-stickered-media-document/)
-- Accepted by: [`messages.getAttachedStickers`](/reference/telegram/functions/messages/get-attached-stickers/)
+- Accepted by: [`messages.getAttachedStickers()`](/reference/telegram/functions/messages/get-attached-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

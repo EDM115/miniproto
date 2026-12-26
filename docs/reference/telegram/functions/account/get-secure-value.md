@@ -1,6 +1,6 @@
 ---
 title: "account.getSecureValue"
-description: "Telegram function account.getSecureValue returning Vector<SecureValue>."
+description: "Telegram function account.getSecureValue() returning Vector<SecureValue>."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getSecureValue"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x73665bc2"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`secureValue`](/reference/telegram/types/base/secu
 
 ## Related methods
 
-[`account.deleteSecureValue`](/reference/telegram/functions/account/delete-secure-value/), [`account.getAllSecureValues`](/reference/telegram/functions/account/get-all-secure-values/), [`account.saveSecureValue`](/reference/telegram/functions/account/save-secure-value/)
+[`account.deleteSecureValue()`](/reference/telegram/functions/account/delete-secure-value/), [`account.getAllSecureValues()`](/reference/telegram/functions/account/get-all-secure-values/), [`account.saveSecureValue()`](/reference/telegram/functions/account/save-secure-value/)
 
 ## Availability evidence
 

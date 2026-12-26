@@ -9,7 +9,7 @@ qualified_name: "phone.groupParticipants"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf47751b6"
 ---
@@ -50,6 +50,6 @@ Public access: `miniproto.raw.types.PhoneGroupParticipants`.
 ## Relationships
 
 - Result family: [`phone.GroupParticipants`](/reference/telegram/types/results/phone-group-participants/)
-- Returned by: [`phone.getGroupParticipants`](/reference/telegram/functions/phone/get-group-participants/)
+- Returned by: [`phone.getGroupParticipants()`](/reference/telegram/functions/phone/get-group-participants/)
 
 [Schema sources](/reference/telegram/#provenance)

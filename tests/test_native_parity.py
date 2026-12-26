@@ -194,25 +194,27 @@ def test_all_scrypt_backends_reject_excessive_resource_parameters_before_derivat
             implementation(b"password", b"salt", 1 << 20, 8, 16, 32)
 
 
-def test_native_and_fallback_reject_wrong_auth_key_id_before_authenticating_payload() -> None:
+def test_native_and_fallback_report_a_single_error_for_envelope_integrity_failures() -> None:
     auth_key = bytes(range(256))
     packet = bytearray(
         fallback.mtproto_encode_message(
             auth_key, 0x0102030405060708, 0x1112131415161718, 0x2122232425262728, 3, b"body", True, b"\x00" * 12
         )
     )
-    packet[0] ^= 1
-    packet[8] ^= 1
-
+    errors = set()
     for implementation in (native, fallback):
-        with pytest.raises(ValueError, match="auth_key_id does not match"):
-            implementation.mtproto_decode_message(auth_key, bytes(packet), True)
-        with pytest.raises(ValueError, match="packet is too short"):
-            implementation.mtproto_decode_message(auth_key, bytes(packet[:-1]), True)
-    packet[0] ^= 1
-    for implementation in (native, fallback):
-        with pytest.raises(ValueError, match="msg_key verification failed"):
-            implementation.mtproto_decode_message(auth_key, bytes(packet), True)
+        for indices in ((0,), (8,), (0, 8), (24,), (-1,)):
+            corrupt = packet.copy()
+            for index in indices:
+                corrupt[index] ^= 1
+            with pytest.raises(ValueError, match="msg_key verification failed") as error:
+                implementation.mtproto_decode_message(auth_key, bytes(corrupt), True)
+            errors.add(str(error.value))
+        for invalid in (b"", packet[:8], packet[:24], packet[:40], packet[:56], packet[:-1], packet + b"\x00"):
+            with pytest.raises(ValueError, match="msg_key verification failed") as error:
+                implementation.mtproto_decode_message(auth_key, bytes(invalid), True)
+            errors.add(str(error.value))
+    assert len(errors) == 1
 
 
 @pytest.mark.parametrize(("decoder_name", "width"), [("tl_decode_int_vector", 4), ("tl_decode_long_vector", 8)])

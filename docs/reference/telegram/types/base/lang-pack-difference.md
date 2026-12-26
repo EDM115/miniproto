@@ -9,7 +9,7 @@ qualified_name: "langPackDifference"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf385c1f6"
 ---
@@ -49,6 +49,6 @@ Public access: `miniproto.raw.types.LangPackDifference`.
 
 - Result family: [`LangPackDifference`](/reference/telegram/types/results/lang-pack-difference/)
 - Accepted by: [`updateLangPack`](/reference/telegram/types/base/update-lang-pack/)
-- Returned by: [`langpack.getDifference`](/reference/telegram/functions/langpack/get-difference/), [`langpack.getLangPack`](/reference/telegram/functions/langpack/get-lang-pack/)
+- Returned by: [`langpack.getDifference()`](/reference/telegram/functions/langpack/get-difference/), [`langpack.getLangPack()`](/reference/telegram/functions/langpack/get-lang-pack/)
 
 [Schema sources](/reference/telegram/#provenance)

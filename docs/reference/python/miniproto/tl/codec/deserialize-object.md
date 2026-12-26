@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.deserialize_object"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L378"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L633"
 aliases: ["miniproto.tl.deserialize_object"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.deserialize_object`
+## `miniproto.tl.codec.deserialize_object()`
 
 ```python
 deserialize_object(cls: type[TLObjectT], data: bytes | memoryview, offset: int = 0, *, boxed: bool = True) -> tuple[TLObjectT, int]

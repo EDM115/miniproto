@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.sender.MTProtoSender.flush_acks"
 source_path: "src/miniproto/connection/sender.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L608"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L1129"
 aliases: ["miniproto.connection.MTProtoSender.flush_acks"]
 module: "miniproto.connection.sender"
 ---
 
-## `miniproto.connection.sender.MTProtoSender.flush_acks`
+## `miniproto.connection.sender.MTProtoSender.flush_acks()`
 
 ```python
 flush_acks() -> int | None

@@ -9,7 +9,7 @@ qualified_name: "account.passwordInputSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc23727c9"
 ---
@@ -60,6 +60,6 @@ Public access: `miniproto.raw.types.AccountPasswordInputSettings`.
 ## Relationships
 
 - Result family: [`account.PasswordInputSettings`](/reference/telegram/types/results/account-password-input-settings/)
-- Accepted by: [`account.updatePasswordSettings`](/reference/telegram/functions/account/update-password-settings/), [`auth.recoverPassword`](/reference/telegram/functions/auth/recover-password/)
+- Accepted by: [`account.updatePasswordSettings()`](/reference/telegram/functions/account/update-password-settings/), [`auth.recoverPassword()`](/reference/telegram/functions/auth/recover-password/)
 
 [Schema sources](/reference/telegram/#provenance)

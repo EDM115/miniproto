@@ -1,253 +1,109 @@
 ---
 import DefaultHero from '@astrojs/starlight/components/Hero.astro';
+import { getEntry } from 'astro:content';
+import { version } from '../../package.json';
+import Icon from './Icon.astro';
+import LayerDiagram from './LayerDiagram.astro';
 import mark from '../assets/brand/mark.svg';
-
-interface HeroAction {
-  link: string;
-  text: string;
-  variant?: 'primary' | 'secondary' | 'minimal';
-}
-
-interface HeroRouteData {
-  hero?: {
-    actions?: HeroAction[];
-    tagline?: string;
-    title?: string;
-  };
-  title: string;
-  slug?: string;
-}
-
-const route = Astro.locals.starlightRoute;
-const data = (route.entry?.data ?? { title: '' }) as HeroRouteData;
-const id = route.entry?.id;
-const { title = data.title, tagline, actions = [] } = data.hero || {};
-const isHomepage = id === 'index' || data.slug === '/' || Astro.url.pathname === import.meta.env.BASE_URL;
-const isNotFound = id === '404';
-const resolvedActions = actions.map((action) => ({
-  ...action,
-  link: isNotFound && action.link === '/' ? import.meta.env.BASE_URL.replace(/\/?$/, '/') : action.link,
-}));
+const { entry } = Astro.locals.starlightRoute;
+const {tagline, actions=[]} = entry.data.hero ?? {};
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const home = entry.id === 'index' || entry.id === '';
+const reference = home ? await getEntry('docs', 'reference/telegram') : undefined;
 ---
-
-{
-  isHomepage || isNotFound ? (
-    <section class="mp-hero" aria-labelledby="mp-hero-title">
-      <div class="mp-hero-copy">
-        <p class="mp-release-status"><span aria-hidden="true" />{isNotFound ? 'Route unavailable' : 'Alpha'}</p>
-        <h1 id="mp-hero-title" data-page-title set:html={title} />
-        {tagline && <p class="mp-hero-tagline" set:html={tagline} />}
-        <div class="mp-hero-actions">
-          {resolvedActions.map(({ link, text, variant = 'primary' }) => (
-            <a class:list={['mp-hero-action', variant]} href={link}>{text}</a>
-          ))}
-        </div>
-        {!isNotFound && <p class="mp-hero-compatibility">CPython 3.13–3.15 · Free-threaded 3.14t and 3.15t · Linux, macOS, Windows · x86-64 and ARM64</p>}
-      </div>
-      <div class="mp-hero-stage">
-        {!isNotFound && <div class="mp-flow-label mp-flow-python">Python API</div>}
-        {!isNotFound && <div class="mp-flow-label mp-flow-media">Media transfers</div>}
-        {!isNotFound && <div class="mp-flow-label mp-flow-rust">Rust acceleration</div>}
-        <div class="mp-mark-field">
-          <span class="mp-mark-halo" aria-hidden="true" />
-          <img src={mark.src} width={mark.width} height={mark.height} alt="miniproto logo" />
-        </div>
-        {!isNotFound && <div class="mp-output-label"><span aria-hidden="true" />MTProto</div>}
-      </div>
-    </section>
-  ) : (
-    <DefaultHero {...Astro.props} />
-  )
-}
-
+{home ? <section class="mp-hero" aria-labelledby="_top">
+  <div class="copy">
+    <div class="release">
+      <a href={base+'project/migration/'}><span></span>v{version} alpha</a>
+      {reference && <a href={base+'reference/telegram/#provenance'}>Layer {reference.data.layer}</a>}
+    </div>
+    <h1 id="_top" tabindex="-1" data-page-title>MTProto for<br/><em>Python</em></h1>
+    <p>{tagline}</p>
+    <div class="ctas">
+      {actions.map(({link, text, variant}) => <a href={link} class:list={['mp-action',{quiet:variant==='secondary'}]}>{variant==='secondary' && <Icon name="book"/>}{text}{variant!=='secondary' && <Icon name="arrow" size={19}/>}</a>)}
+    </div>
+    <div class="install">
+      <code><span aria-hidden="true">$ </span>uv add miniproto</code>
+      <button type="button" aria-label="Copy install command" hidden><Icon name="copy" size={16}/><Icon name="check" size={16}/></button>
+      <span role="status" aria-live="polite"></span>
+      <a class="mp-text-link" href={base+'start/installation/'}>Installation instructions <Icon name="arrow" size={15}/></a>
+    </div>
+    <div class="compatibility">CPython 3.13–3.15 · Linux, macOS and Windows</div>
+  </div>
+  <LayerDiagram />
+</section> : entry.id==='404' ?
+  <section class="error">
+    <img src={mark.src} width="120" height="120" alt="" />
+    <h1 id="_top" tabindex="-1">Page not found</h1>
+    <p>That link may have changed. Try searching for the method or guide you need.</p>
+    <a class="mp-action" href={base}>Return to the documentation <Icon name="arrow"/></a>
+  </section>
+: <DefaultHero {...Astro.props} />}
+<script>
+  const install = document.querySelector<HTMLButtonElement>('.install button');
+  if (install && navigator.clipboard) {
+    install.hidden = false;
+    const message = install.nextElementSibling!;
+    let timeout: ReturnType<typeof setTimeout>;
+    install.addEventListener('click', async () => {
+      clearTimeout(timeout);
+      try {
+        await navigator.clipboard.writeText('uv add miniproto');
+        message.textContent = 'Copied';
+        install.classList.add('copied');
+      } catch {
+        message.textContent = 'Select and copy the command';
+      }
+      timeout = setTimeout(() => { message.textContent = ''; install.classList.remove('copied'); },2200);
+    });
+  }
+</script>
 <style>
-  .mp-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(20rem, 0.88fr);
-    gap: clamp(3rem, 7vw, 8rem);
-    align-items: center;
-    min-height: calc(100vh - var(--sl-nav-height));
-    padding: clamp(4rem, 8vw, 8.5rem) 0 clamp(5rem, 10vw, 10rem);
+  .mp-hero { position:relative; display:grid; grid-template-columns: 47% 53%; align-items:center; padding:clamp(2.8rem,4.7vw,5rem) 0 clamp(3.25rem,5.2vw,5rem); }
+  .mp-hero :global(figure) { width:103%; margin-inline-start:-3%; }
+  .release { display:flex; align-items:center; gap:1rem; font:500 .8rem/1.35 var(--sl-font-mono); }
+  .release a { color:var(--mp-text-soft); display:flex; align-items:center; gap:.68rem; text-decoration:none; }
+  .release a:hover { color:var(--sl-color-text-accent); text-decoration:underline; text-underline-offset:.25rem; }
+  .release a+a { border-inline-start:1px solid var(--mp-seam-strong); padding-left:1rem; }
+  .release span { width:8px; height:8px; background:var(--sl-color-accent); box-shadow:0 0 0 4px var(--sl-color-accent-low); border-radius:2px; margin-inline-start:4px; }
+  h1 { font-size:clamp(3.4rem,6.45vw,6.15rem); letter-spacing:-.038em; font-weight:690; line-height:1.005; margin:1.5rem 0; color:var(--sl-color-white); }
+  em { font-style:normal; color:var(--mp-highlight); }
+  p { max-width:42ch; margin:0; color:var(--mp-text-soft); font-size:clamp(1.05rem,1.42vw,1.22rem); line-height:1.56; letter-spacing:-.018em; text-wrap:pretty; }
+  .ctas, .install { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; }
+  .ctas { margin-top:2rem; }
+  .install { margin-top:1.25rem; gap:.45rem; color:var(--mp-text-soft); font:normal .865rem/1.4 var(--sl-font-mono); }
+  code { font:inherit; user-select:all; }
+  code span { color:var(--mp-text-faint); user-select:none; }
+  .install button { background:none; border:none; color:var(--mp-text-faint); cursor:pointer; padding:.55rem; border-radius:.4rem; }
+  .install button:not([hidden]) { display:grid; }
+  .install button:hover { color:var(--sl-color-white);background:var(--mp-surface-raised); }
+  .install button:not(.copied) :global(svg+svg), .copied :global(svg:first-child) { display:none; }
+  .install {position:relative;}
+  .install [role=status] {position:absolute;inset:auto auto 100% 0;font-size:.72rem; color:var(--sl-color-text-accent);}
+  .install .mp-text-link {font:500 .84rem/1.35 var(--sl-font);margin-inline-start:.5rem;gap:.45rem;}
+  .compatibility {font-size:.84rem;line-height:1.6;color:var(--mp-text-faint);margin-top:.3rem;}
+  .error { max-width:43rem; margin:5rem auto; }
+  .error img { background:var(--mp-paper); border-radius:20%; }
+  .error h1 { font-size:clamp(3rem,6vw,5rem); }
+  .error a { margin-top:1.5rem; }
+  @media(max-width:60rem) and (min-width:48.01rem){
+    .mp-hero { grid-template-columns:50% 50%; }
+    h1 { font-size:6.7vw; }
+    .ctas {gap:.5rem;}
+    .mp-action {padding-inline:1rem;}
   }
-
-  .mp-hero-copy {
-    position: relative;
-    z-index: 2;
+  @media(max-width:48rem){
+    .mp-hero { grid-template-columns:100%; gap:1.35rem; padding:3rem 0; }
+    .mp-hero :global(figure) { width:min(100%,32rem); margin:auto; }
+    .copy { display:flex; flex-direction:column; align-items:center; text-align:center; }
+    h1 { font-size:clamp(2.85rem,12.85vw,4.7rem); margin:1.25rem 0; }
+    p {font-size:1.035rem; text-wrap:balance;}
+    .ctas { justify-content:center; margin-top:1.6rem; }
+    .install { margin-top:.75rem; justify-content:center; position:relative; }
+    .install [role=status] {left:50%;translate:-50% 0;}
+    .install .mp-text-link {margin:0;}
+    .compatibility {font-size:.8rem;margin-top:.7rem;}
+    .mp-action {padding-inline:1rem; gap:.55rem;}
   }
-
-  .mp-release-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.65rem;
-    width: fit-content;
-    margin: 0 0 1.5rem;
-    color: var(--mp-text-soft);
-    font-size: 0.78rem;
-    font-weight: 750;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .mp-release-status span {
-    width: 0.7rem;
-    height: 0.7rem;
-    border-radius: 0.22rem;
-    background: var(--mp-lime);
-    box-shadow: 0 0.35rem 1rem color-mix(in srgb, var(--mp-lime) 42%, transparent);
-  }
-
-  h1 {
-    max-width: 11ch;
-    margin: 0;
-    color: var(--sl-color-white);
-    font-family: var(--mp-display-font);
-    font-size: clamp(3.4rem, 7.4vw, 6rem);
-    font-weight: 800;
-    letter-spacing: -0.035em;
-    line-height: 0.96;
-    text-wrap: balance;
-  }
-
-  .mp-hero-tagline {
-    max-width: 62ch;
-    margin: 1.75rem 0 0;
-    color: var(--mp-text-soft);
-    font-size: clamp(1.05rem, 1.65vw, 1.32rem);
-    line-height: 1.65;
-    text-wrap: pretty;
-  }
-
-  .mp-hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.8rem;
-    margin-top: 2.25rem;
-  }
-
-  .mp-hero-action {
-    display: inline-flex;
-    align-items: center;
-    min-height: 3.25rem;
-    padding: 0.78rem 1.15rem;
-    border: 1px solid var(--mp-seam-strong);
-    border-radius: 0.82rem;
-    color: var(--sl-color-white);
-    font-weight: 750;
-    line-height: 1;
-    text-decoration: none;
-    transition: translate 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease, color 180ms ease;
-  }
-
-  .mp-hero-action:hover {
-    translate: 0 -0.12rem;
-  }
-
-  .mp-hero-action.primary {
-    border-color: var(--mp-lime);
-    background: var(--mp-lime);
-    color: var(--mp-teal-950);
-  }
-
-  .mp-hero-action.secondary {
-    background: color-mix(in srgb, var(--mp-teal-700) 36%, transparent);
-  }
-
-  .mp-hero-compatibility {
-    margin: 1.3rem 0 0;
-    color: var(--mp-text-faint);
-    font-size: 0.78rem;
-    line-height: 1.5;
-  }
-
-  .mp-hero-stage {
-    position: relative;
-    min-height: 32rem;
-    isolation: isolate;
-  }
-
-  .mp-mark-field {
-    position: absolute;
-    inset: 10% 1% auto auto;
-    width: min(86%, 30rem);
-    aspect-ratio: 1;
-  }
-
-  .mp-mark-field img {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    height: 100%;
-    filter: drop-shadow(0 2rem 3.2rem color-mix(in srgb, var(--mp-teal-950) 30%, transparent));
-  }
-
-  .mp-mark-halo {
-    position: absolute;
-    inset: 11%;
-    border-radius: 42% 58% 53% 47%;
-    background: color-mix(in srgb, var(--mp-lime) 15%, var(--mp-teal-500) 6%);
-    filter: blur(3.2rem);
-    opacity: 0.72;
-  }
-
-  .mp-flow-label,
-  .mp-output-label {
-    position: absolute;
-    z-index: 3;
-    padding: 0.55rem 0.68rem;
-    border: 1px solid var(--mp-seam-strong);
-    border-radius: 0.65rem;
-    background: var(--mp-surface-raised);
-    color: var(--mp-text-soft);
-    font-family: var(--__sl-font-mono);
-    font-size: 0.7rem;
-    font-weight: 700;
-    box-shadow: 0 0.7rem 1.8rem color-mix(in srgb, var(--mp-teal-950) 18%, transparent);
-  }
-
-  .mp-flow-python { inset: 10% auto auto -3%; }
-  .mp-flow-media { inset: 42% auto auto -8%; }
-  .mp-flow-rust { inset: auto auto 13% 2%; }
-
-  .mp-output-label {
-    inset: 43% -3% auto auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    color: var(--mp-teal-950);
-    background: var(--mp-lime);
-    border-color: var(--mp-lime);
-  }
-
-  .mp-output-label span {
-    width: 0.52rem;
-    height: 0.52rem;
-    border-radius: 0.16rem;
-    background: var(--mp-teal-950);
-  }
-
-  @media (max-width: 62rem) {
-    .mp-hero {
-      grid-template-columns: 1fr;
-      min-height: auto;
-      gap: 1.5rem;
-      padding-top: 4.5rem;
-    }
-
-    .mp-hero-copy { text-align: center; }
-    .mp-release-status, .mp-hero-actions { margin-inline: auto; justify-content: center; }
-    h1, .mp-hero-tagline { margin-inline: auto; }
-    .mp-hero-stage { min-height: 24rem; }
-    .mp-mark-field { inset: 0 50% auto auto; width: min(88%, 23rem); translate: 50% 0; }
-    .mp-flow-python { inset: 9% auto auto 6%; }
-    .mp-flow-media { inset: 44% auto auto 0; }
-    .mp-flow-rust { inset: auto auto 8% 8%; }
-    .mp-output-label { inset: 43% 1% auto auto; }
-  }
-
-  @media (max-width: 32rem) {
-    .mp-hero { padding-top: 3.6rem; }
-    h1 { font-size: clamp(3rem, 15vw, 4.5rem); }
-    .mp-hero-stage { min-height: 21rem; }
-    .mp-flow-label, .mp-output-label { font-size: 0.6rem; }
-  }
+  @media(max-width:23rem){.ctas {gap:.45rem;} .ctas .mp-action{font-size:.875rem; padding-inline:.8rem;} }
 </style>

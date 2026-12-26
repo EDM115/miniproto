@@ -1,6 +1,6 @@
 ---
 title: "account.editBusinessChatLink"
-description: "Telegram function account.editBusinessChatLink returning BusinessChatLink."
+description: "Telegram function account.editBusinessChatLink() returning BusinessChatLink."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.editBusinessChatLink"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8c3410af"
 ---
@@ -64,7 +64,7 @@ Known selected constructors: [`businessChatLink`](/reference/telegram/types/base
 
 ## Related methods
 
-[`account.createBusinessChatLink`](/reference/telegram/functions/account/create-business-chat-link/)
+[`account.createBusinessChatLink()`](/reference/telegram/functions/account/create-business-chat-link/)
 
 ## Availability evidence
 

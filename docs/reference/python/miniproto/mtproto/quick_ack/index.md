@@ -15,6 +15,6 @@ module: "miniproto.mtproto.quick_ack"
 
 MTProto quick-ACK token derivation with native capability fallback.
 
-## Public objects
+## Functions
 
-- [`quick_ack_token`](./quick-ack-token/) — Derive Telegram's high-bit-set quick-ACK token for an encrypted packet.
+- [`quick_ack_token()`](./quick-ack-token/) — Derive Telegram's high-bit-set quick-ACK token for an encrypted packet.

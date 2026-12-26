@@ -9,7 +9,7 @@ qualified_name: "account.sentEmailCode"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x811f854f"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.AccountSentEmailCode`.
 ## Relationships
 
 - Result family: [`account.SentEmailCode`](/reference/telegram/types/results/account-sent-email-code/)
-- Returned by: [`account.sendVerifyEmailCode`](/reference/telegram/functions/account/send-verify-email-code/)
+- Returned by: [`account.sendVerifyEmailCode()`](/reference/telegram/functions/account/send-verify-email-code/)
 
 [Schema sources](/reference/telegram/#provenance)

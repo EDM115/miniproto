@@ -9,7 +9,7 @@ qualified_name: "chatInvite"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5c9d3702"
 ---
@@ -84,6 +84,6 @@ Public access: `miniproto.raw.types.ChatInvite`.
 - Result family: [`ChatInvite`](/reference/telegram/types/results/chat-invite/)
 - Related constructors: [`chatInviteAlready`](/reference/telegram/types/base/chat-invite-already/), [`chatInvitePeek`](/reference/telegram/types/base/chat-invite-peek/)
 - Accepted by: [`recentMeUrlChatInvite`](/reference/telegram/types/base/recent-me-url-chat-invite/)
-- Returned by: [`messages.checkChatInvite`](/reference/telegram/functions/messages/check-chat-invite/)
+- Returned by: [`messages.checkChatInvite()`](/reference/telegram/functions/messages/check-chat-invite/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.manager.UpdateManager.iter_updates"
 source_path: "src/miniproto/updates/manager.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L376"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/manager.py#L878"
 aliases: ["miniproto.updates.UpdateManager.iter_updates"]
 module: "miniproto.updates.manager"
 ---
 
-## `miniproto.updates.manager.UpdateManager.iter_updates`
+## `miniproto.updates.manager.UpdateManager.iter_updates()`
 
 ```python
 iter_updates() -> AsyncGenerator[Update]

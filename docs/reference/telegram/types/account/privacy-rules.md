@@ -9,7 +9,7 @@ qualified_name: "account.privacyRules"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x50a04e45"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.AccountPrivacyRules`.
 ## Relationships
 
 - Result family: [`account.PrivacyRules`](/reference/telegram/types/results/account-privacy-rules/)
-- Returned by: [`account.getPrivacy`](/reference/telegram/functions/account/get-privacy/), [`account.setPrivacy`](/reference/telegram/functions/account/set-privacy/)
+- Returned by: [`account.getPrivacy()`](/reference/telegram/functions/account/get-privacy/), [`account.setPrivacy()`](/reference/telegram/functions/account/set-privacy/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -11,7 +11,7 @@ source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/error
 module: "miniproto.errors"
 ---
 
-## `miniproto.errors.classify_rpc_error`
+## `miniproto.errors.classify_rpc_error()`
 
 ```python
 classify_rpc_error(error: RpcError) -> RpcError

@@ -7,14 +7,14 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::transport::register"
 source_path: "rust/miniproto/src/transport.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L38"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L42"
 python_visible: false
 ---
 
 ## Provenance
 
 - Rust visibility: `public`
-- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L38)
+- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L42)
 - Python exposure: Not evidenced by static PyO3 attributes.
 
 ## Signature
@@ -27,13 +27,13 @@ fn register(m: &_) -> _
 
 - `m`: The Python extension module receiving the transport exports.
 
-### `register`
+### `register()`
 
 ```rust
 fn register(m: &Bound<'_, pyo3::types::PyModule>) -> PyResult<()>
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:38-42`*
+*Defined in `rust/miniproto/src/transport.rs:42-46`*
 
 Registers Python `TransportCodec` and `quick_ack_token` on `miniproto._native`.
 

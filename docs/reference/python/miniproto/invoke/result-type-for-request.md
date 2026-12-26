@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.result_type_for_request"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L317"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L340"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.result_type_for_request`
+## `miniproto.invoke.result_type_for_request()`
 
 ```python
 result_type_for_request(raw_request: object) -> str | None

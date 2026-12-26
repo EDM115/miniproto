@@ -1,7 +1,9 @@
-allowBuilds:
-  esbuild: true
-dedupePeers: true
+lockfile:
+  format: v13
 lockfileIncludeTarballUrl: true
 minimumReleaseAge: 120
+overrides:
+  # Starlight 0.43.4 requests 0.4.x but its MDX 8.2 peer and Astro 7.5 need 0.5.x
+  "@astrojs/starlight@0.43.4>@astrojs/markdown-satteri": "~0.5.1"
 resolutionMode: highest
 savePrefix: "~"

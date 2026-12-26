@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.encode_long"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L101"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L209"
 aliases: ["miniproto.tl.encode_long"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.encode_long`
+## `miniproto.tl.codec.encode_long()`
 
 ```python
 encode_long(value: int) -> bytes

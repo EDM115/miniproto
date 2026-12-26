@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.service.AuthService.persist_dc_options"
 source_path: "src/miniproto/auth/service.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/service.py#L186"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/service.py#L178"
 aliases: ["miniproto.AuthService.persist_dc_options","miniproto.auth.AuthService.persist_dc_options"]
 module: "miniproto.auth.service"
 ---
 
-## `miniproto.auth.service.AuthService.persist_dc_options`
+## `miniproto.auth.service.AuthService.persist_dc_options()`
 
 ```python
 persist_dc_options(raw_config: object) -> tuple[DCOption, ...]

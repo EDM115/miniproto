@@ -1,6 +1,6 @@
 ---
 title: "payments.sendStarsForm"
-description: "Telegram function payments.sendStarsForm returning payments.PaymentResult."
+description: "Telegram function payments.sendStarsForm() returning payments.PaymentResult."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "payments.sendStarsForm"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x7998c914"
 ---
@@ -86,7 +86,7 @@ Known selected constructors: [`payments.paymentResult`](/reference/telegram/type
 
 ## Related methods
 
-[`payments.getPaymentForm`](/reference/telegram/functions/payments/get-payment-form/), [`payments.sendPaymentForm`](/reference/telegram/functions/payments/send-payment-form/), [`payments.validateRequestedInfo`](/reference/telegram/functions/payments/validate-requested-info/)
+[`payments.getPaymentForm()`](/reference/telegram/functions/payments/get-payment-form/), [`payments.sendPaymentForm()`](/reference/telegram/functions/payments/send-payment-form/), [`payments.validateRequestedInfo()`](/reference/telegram/functions/payments/validate-requested-info/)
 
 ## Availability evidence
 

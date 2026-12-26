@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.framing.create_frame_codec"
 source_path: "src/miniproto/connection/framing.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/framing.py#L507"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/framing.py#L583"
 module: "miniproto.connection.framing"
 ---
 
-## `miniproto.connection.framing.create_frame_codec`
+## `miniproto.connection.framing.create_frame_codec()`
 
 ```python
 create_frame_codec(mode: TransportMode | str, *, max_payload_size: int, server_side: bool = False) -> TransportFrameCodec

@@ -9,7 +9,7 @@ qualified_name: "400:TASK_ALREADY_EXISTS"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ An email reset was already requested.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`auth.resetLoginEmail`](/reference/telegram/functions/auth/reset-login-email/)
+- mapped methods: [`auth.resetLoginEmail()`](/reference/telegram/functions/auth/reset-login-email/)
 
 ## Python error class
 

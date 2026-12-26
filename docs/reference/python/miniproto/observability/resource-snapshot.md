@@ -12,7 +12,7 @@ aliases: ["miniproto.resource_snapshot"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.resource_snapshot`
+## `miniproto.observability.resource_snapshot()`
 
 ```python
 resource_snapshot() -> ResourceSnapshot

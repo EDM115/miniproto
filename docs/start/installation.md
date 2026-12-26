@@ -1,63 +1,55 @@
 ---
-title: Installation
-description: Install miniproto from PyPI or prepare a source checkout with the supported Python and Rust toolchains.
+title: "Installation"
+description: "Install the Python distribution, check the native layer, choose a transport and set up isolated credentials."
 slug: /start/installation/
 generated: false
 ---
+Choose a standard build of CPython 3.13, 3.14 or 3.15, or a free-threaded build of 3.14t or 3.15t. For a first project, standard CPython 3.14 is a good starting point. Published [wheels](https://pypi.org/project/miniproto/#files) include the Rust extension. Check for a wheel matching your operating system, CPU and interpreter.
 
-miniproto supports standard CPython 3.13, 3.14 and 3.15, plus free-threaded CPython 3.14t and 3.15t.
-
-Install miniproto from PyPI in an application project with uv:
-
-```zsh
+## Install in an application
+In an existing [uv](https://docs.astral.sh/uv/) project, run
+```sh
 uv add miniproto
+uv run python -c "from importlib.metadata import version; print(version('miniproto'))"
 ```
-
-Or install it with pip:
-
-```zsh
+If you use pip, activate a virtual environment first. From that environment, run
+```sh
 python -m pip install miniproto
+python -c "from importlib.metadata import version; print(version('miniproto'))"
 ```
+These pages describe the 0.3 release line. Check the printed version before using a new feature. If the release you want hasn't reached your package index, use the matching source checkout below. The package is in alpha, so pin a version for a repeatable application build.
 
-For development, clone the repository and install its toolchain dependencies. The source checkout requires Python 3.13 or newer and Rust 1.100 or newer to build the bundled Rust/PyO3 extension.
-
-```pwsh
-git clone https://github.com/EDM115/miniproto.git
-Set-Location miniproto
-uv sync --group docs
-uv run python -c "from miniproto import Client, ClientConfig; print('miniproto import OK')"
+## Choose a transport
+The standard installation includes TCP, obfuscated TCP and MTProxy support. For HTTP, HTTPS, WebSocket or secure WebSocket, install the additional web protocol parsers.
+```sh
+uv add 'miniproto[web]'
 ```
+With pip, use `python -m pip install 'miniproto[web]'`. Continue with the [transport guide](../guides/proxies-and-datacenters.md) if you need to change the default connection.
 
-This builds the local package and installs the default `dev` group along with `docs`. Include `--group docs` on subsequent syncs to keep the reference generators available.
-
-## Telegram application credentials
-
-`ClientConfig` requires a positive Telegram application ID and a non-empty API hash. Get both from Telegram's official [API development tools](https://my.telegram.org/apps). Keep them out of source control, command-line arguments and logs.
-
-Use environment variables or a deployment secret manager for credentials. A minimal PowerShell setup for an interactive local shell is:
-
-```pwsh
-$env:MINIPROTO_API_ID = '<your Telegram API ID>'
-$env:MINIPROTO_API_HASH = '<your Telegram API hash>'
-$env:MINIPROTO_BOT_TOKEN = '<bot token when using bot authorization>'
-```
-
-The names above are an application convention for the examples, not configuration keys read automatically by `ClientConfig`. Pass their values explicitly when constructing the configuration.
-
-## Choose session storage
-
-`Client(ClientConfig(...))` uses encrypted SQLite storage at `miniproto.session.sqlite` unless you supply `session_storage=`. Set a constructor key or `MINIPROTO_SESSION_KEY` before creating a client with the default backend. For a disposable experiment, pass `InMemorySessionStorage()` explicitly. It loses authorization state when the process ends.
-
+## Verify the environment
+Save `check_install.py` and run `uv run python check_install.py` or `python check_install.py`. This check stays offline.
 ```python
-from miniproto import Client, ClientConfig, InMemorySessionStorage
+from importlib.metadata import version
 
-client = Client(
-    ClientConfig(api_id=12345, api_hash="read this from a secret manager", session_storage=InMemorySessionStorage())
-)
+from miniproto.crypto.native import native_available
+from miniproto.raw.functions import HelpGetConfig
+
+request = HelpGetConfig()
+assert HelpGetConfig.deserialize(request.serialize()) == request
+print("miniproto", version("miniproto"))
+print("Rust baseline available", native_available())
 ```
+If the second line ends in `False`, follow [native extension diagnosis](../guides/native-extension.md). Many operations support a Python path. Some platforms, including Intel macOS, rely on bundled Rust for cryptography.
 
-Use a distinct durable session path per account or deployment and read [Session Security](../guides/session-security.md) before exporting, importing or sharing a session string.
+## Install from a checkout
+Build the local package with Python 3.13+ and Rust 1.101 or newer. CI uses Rust 1.101.0. In the repository root, run
+```sh
+uv sync --group docs
+uv run python examples/checklist_bot.py --demo
+```
+This installs the default development tools and the documentation group, including the web extra's dependencies. For reference generation and Rust checks, see [development commands](../project/development.md).
 
-## Next step
-
-Continue with the [five-minute quickstart](./quickstart.md). For contributor commands, native builds, wheel coverage and supported free-threaded verification, use [Development Commands](../project/development.md).
+## Application credentials
+Create an application through [Telegram's API development tools](https://my.telegram.org/apps). Use your own API ID and hash. A bot also needs its token from [@BotFather](https://t.me/BotFather). A user signs in with a phone challenge or QR approval.  
+The examples read `MINIPROTO_API_ID`, `MINIPROTO_API_HASH` and `MINIPROTO_BOT_TOKEN` from your environment and explicitly pass those values to the client. The default encrypted SQLite backend reads `MINIPROTO_SESSION_KEY` if you haven't supplied a constructor key. Protect all four. The [private bot setup](../tutorial/connect.md) walks through a local environment file.  
+**Next** · [Verify a bot login](./quickstart.md) or [try the offline tutorial](../tutorial/run-locally.md).

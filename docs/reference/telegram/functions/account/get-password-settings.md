@@ -1,6 +1,6 @@
 ---
 title: "account.getPasswordSettings"
-description: "Telegram function account.getPasswordSettings returning account.PasswordSettings."
+description: "Telegram function account.getPasswordSettings() returning account.PasswordSettings."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getPasswordSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9cd4eaf9"
 ---
@@ -62,7 +62,7 @@ Known selected constructors: [`account.passwordSettings`](/reference/telegram/ty
 
 ## Related methods
 
-[`account.deleteAccount`](/reference/telegram/functions/account/delete-account/), [`account.getTmpPassword`](/reference/telegram/functions/account/get-tmp-password/), [`account.updatePasswordSettings`](/reference/telegram/functions/account/update-password-settings/), [`auth.checkPassword`](/reference/telegram/functions/auth/check-password/), [`messages.editChatCreator`](/reference/telegram/functions/messages/edit-chat-creator/), [`messages.getBotCallbackAnswer`](/reference/telegram/functions/messages/get-bot-callback-answer/), [`payments.getStarsRevenueWithdrawalUrl`](/reference/telegram/functions/payments/get-stars-revenue-withdrawal-url/), [`wallet.disableBackup`](/reference/telegram/functions/wallet/disable-backup/), [`wallet.exportSecretPhrase`](/reference/telegram/functions/wallet/export-secret-phrase/), [`wallet.replaceWallet`](/reference/telegram/functions/wallet/replace-wallet/)
+[`account.deleteAccount()`](/reference/telegram/functions/account/delete-account/), [`account.getTmpPassword()`](/reference/telegram/functions/account/get-tmp-password/), [`account.updatePasswordSettings()`](/reference/telegram/functions/account/update-password-settings/), [`auth.checkPassword()`](/reference/telegram/functions/auth/check-password/), [`messages.editChatCreator()`](/reference/telegram/functions/messages/edit-chat-creator/), [`messages.getBotCallbackAnswer()`](/reference/telegram/functions/messages/get-bot-callback-answer/), [`payments.getStarsRevenueWithdrawalUrl()`](/reference/telegram/functions/payments/get-stars-revenue-withdrawal-url/), [`wallet.disableBackup()`](/reference/telegram/functions/wallet/disable-backup/), [`wallet.exportSecretPhrase()`](/reference/telegram/functions/wallet/export-secret-phrase/), [`wallet.replaceWallet()`](/reference/telegram/functions/wallet/replace-wallet/)
 
 ## Availability evidence
 

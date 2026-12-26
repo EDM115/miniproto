@@ -83,6 +83,7 @@ class DCOption:
         tcpo_only: Whether this endpoint is TCP-obfuscated-only.
         static: Whether Telegram marks this option static.
         secret: Optional copied transport secret, hidden from ``repr``.
+        this_port_only: Whether Telegram restricts this address to the advertised port.
 
     Raises:
         ValueError: If the ID, address or port is invalid.
@@ -97,6 +98,7 @@ class DCOption:
     tcpo_only: bool = False
     static: bool = False
     secret: bytes | None = field(default=None, repr=False)
+    this_port_only: bool = False
 
     def __post_init__(self) -> None:
         """Validate endpoint ranges and defensively copy an optional secret."""
@@ -125,6 +127,7 @@ class UserIdentity:
         phone: Optional private phone number, hidden from ``repr``.
         first_name: Optional profile first name.
         last_name: Optional profile last name.
+        is_premium: Whether Telegram reported an active Premium subscription.
 
     Raises:
         ValueError: If the user ID is not positive.
@@ -137,6 +140,7 @@ class UserIdentity:
     phone: str | None = field(default=None, repr=False)
     first_name: str | None = None
     last_name: str | None = None
+    is_premium: bool = False
 
     def __post_init__(self) -> None:
         """Require a positive Telegram user identifier."""
@@ -272,6 +276,17 @@ def session_record_to_mapping(record: SessionRecord) -> dict[str, Any]:
     Returns:
         A new mapping retaining bytes and datetimes for storage encoding.
     """
+    fields = _record_fields(record)
+    fields["peers"] = [_peer_cache_entry_to_mapping(peer) for peer in record.peers]
+    return fields
+
+
+def _record_fields(record: SessionRecord) -> dict[str, Any]:
+    """Project the non-peer fields without building a second copy of the complete peer array.
+
+    Args:
+        record: Validated session whose peer domain is handled separately.
+    """
     return {
         "version": record.version,
         "dc_id": record.dc_id,
@@ -279,7 +294,7 @@ def session_record_to_mapping(record: SessionRecord) -> dict[str, Any]:
         "dc_options": [_dc_option_to_mapping(option) for option in record.dc_options],
         "user": _user_identity_to_mapping(record.user) if record.user is not None else None,
         "update_state": _update_state_to_mapping(record.update_state),
-        "peers": [_peer_cache_entry_to_mapping(peer) for peer in record.peers],
+        "peers": (),
         "metadata": dict(record.metadata),
     }
 
@@ -340,6 +355,8 @@ def _dc_option_to_mapping(option: DCOption) -> dict[str, Any]:
     }
     if option.cdn:
         payload["cdn"] = True
+    if option.this_port_only:
+        payload["this_port_only"] = True
     return payload
 
 
@@ -353,6 +370,7 @@ def _user_identity_to_mapping(user: UserIdentity) -> dict[str, Any]:
         "id": user.id,
         "access_hash": user.access_hash,
         "is_bot": user.is_bot,
+        **({"is_premium": True} if user.is_premium else {}),
         "username": user.username,
         "phone": user.phone,
         "first_name": user.first_name,
@@ -421,6 +439,7 @@ def _dc_option_from_mapping(data: object) -> DCOption:
         cdn=bool(mapping.get("cdn", False)),
         tcpo_only=bool(mapping.get("tcpo_only", False)),
         static=bool(mapping.get("static", False)),
+        this_port_only=bool(mapping.get("this_port_only", False)),
         secret=None if mapping.get("secret") is None else _require_bytes(mapping["secret"], "dc_option.secret"),
     )
 
@@ -438,6 +457,7 @@ def _user_identity_from_mapping(data: object) -> UserIdentity | None:
         id=int(mapping["id"]),
         access_hash=_optional_int(mapping.get("access_hash")),
         is_bot=bool(mapping.get("is_bot", False)),
+        is_premium=bool(mapping.get("is_premium", False)),
         username=_optional_str(mapping.get("username")),
         phone=_optional_str(mapping.get("phone")),
         first_name=_optional_str(mapping.get("first_name")),

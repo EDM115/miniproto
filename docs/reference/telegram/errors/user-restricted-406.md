@@ -9,7 +9,7 @@ qualified_name: "406:USER_RESTRICTED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You're spamreported, you can't create channels or chats.
 
 - code: 406
 - parameterized: no
-- mapped methods: [`channels.createChannel`](/reference/telegram/functions/channels/create-channel/), [`messages.createChat`](/reference/telegram/functions/messages/create-chat/)
+- mapped methods: [`channels.createChannel()`](/reference/telegram/functions/channels/create-channel/), [`messages.createChat()`](/reference/telegram/functions/messages/create-chat/)
 
 ## Python error class
 

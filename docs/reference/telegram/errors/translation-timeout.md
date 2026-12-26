@@ -9,7 +9,7 @@ qualified_name: "500:TRANSLATION_TIMEOUT"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ A timeout occurred while translating the specified text.
 
 - code: 500
 - parameterized: no
-- mapped methods: [`messages.translateText`](/reference/telegram/functions/messages/translate-text/)
+- mapped methods: [`messages.translateText()`](/reference/telegram/functions/messages/translate-text/)
 
 ## Python error class
 

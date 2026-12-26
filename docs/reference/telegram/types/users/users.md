@@ -9,7 +9,7 @@ qualified_name: "users.users"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "users"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x62d706b8"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.UsersUsers`.
 
 - Result family: [`users.Users`](/reference/telegram/types/results/users-users/)
 - Related constructors: [`users.usersSlice`](/reference/telegram/types/users/users-slice/)
-- Returned by: [`bots.getBotRecommendations`](/reference/telegram/functions/bots/get-bot-recommendations/)
+- Returned by: [`bots.getBotRecommendations()`](/reference/telegram/functions/bots/get-bot-recommendations/)
 
 [Schema sources](/reference/telegram/#provenance)

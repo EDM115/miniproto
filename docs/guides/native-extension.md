@@ -30,7 +30,7 @@ else:
 uv run maturin develop
 ```
 
-Operations with installed fallback dependencies can run when the extension is unavailable. AES and Scrypt use a `cryptography` fallback where available. Windows ARM64 and Intel macOS rely on the bundled Rust backend for those operations. Native absence can change workload performance. Measure the operation and input sizes that matter after rebuilding.
+Operations with installed fallback dependencies can run when the extension is unavailable. AES and Scrypt use a `cryptography` fallback where available. Intel macOS relies on the bundled Rust backend for those operations. Native absence can change workload performance. Measure the operation and input sizes that matter after rebuilding.
 
 ## Session crypto and errors
 

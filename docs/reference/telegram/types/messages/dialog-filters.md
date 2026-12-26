@@ -9,7 +9,7 @@ qualified_name: "messages.dialogFilters"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2ad93719"
 ---
@@ -53,6 +53,6 @@ Public access: `miniproto.raw.types.MessagesDialogFilters`.
 ## Relationships
 
 - Result family: [`messages.DialogFilters`](/reference/telegram/types/results/messages-dialog-filters/)
-- Returned by: [`messages.getDialogFilters`](/reference/telegram/functions/messages/get-dialog-filters/)
+- Returned by: [`messages.getDialogFilters()`](/reference/telegram/functions/messages/get-dialog-filters/)
 
 [Schema sources](/reference/telegram/#provenance)

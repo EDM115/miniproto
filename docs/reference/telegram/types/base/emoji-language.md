@@ -9,7 +9,7 @@ qualified_name: "emojiLanguage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb3fb5361"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.EmojiLanguage`.
 ## Relationships
 
 - Result family: [`EmojiLanguage`](/reference/telegram/types/results/emoji-language/)
-- Returned by: [`messages.getEmojiKeywordsLanguages`](/reference/telegram/functions/messages/get-emoji-keywords-languages/)
+- Returned by: [`messages.getEmojiKeywordsLanguages()`](/reference/telegram/functions/messages/get-emoji-keywords-languages/)
 
 [Schema sources](/reference/telegram/#provenance)

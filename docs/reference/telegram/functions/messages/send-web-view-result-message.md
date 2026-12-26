@@ -1,6 +1,6 @@
 ---
 title: "messages.sendWebViewResultMessage"
-description: "Telegram function messages.sendWebViewResultMessage returning WebViewMessageSent."
+description: "Telegram function messages.sendWebViewResultMessage() returning WebViewMessageSent."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.sendWebViewResultMessage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x0a4314f5"
 ---
@@ -64,7 +64,7 @@ Known selected constructors: [`webViewMessageSent`](/reference/telegram/types/ba
 
 ## Related methods
 
-[`messages.savePreparedInlineMessage`](/reference/telegram/functions/messages/save-prepared-inline-message/), [`messages.setBotGuestChatResult`](/reference/telegram/functions/messages/set-bot-guest-chat-result/), [`messages.setInlineBotResults`](/reference/telegram/functions/messages/set-inline-bot-results/)
+[`messages.savePreparedInlineMessage()`](/reference/telegram/functions/messages/save-prepared-inline-message/), [`messages.setBotGuestChatResult()`](/reference/telegram/functions/messages/set-bot-guest-chat-result/), [`messages.setInlineBotResults()`](/reference/telegram/functions/messages/set-inline-bot-results/)
 
 ## Availability evidence
 

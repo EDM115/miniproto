@@ -9,7 +9,7 @@ qualified_name: "starsSubscriptionPricing"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x05416d58"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.StarsSubscriptionPricing`.
 ## Relationships
 
 - Result family: [`StarsSubscriptionPricing`](/reference/telegram/types/results/stars-subscription-pricing/)
-- Accepted by: [`messages.exportChatInvite`](/reference/telegram/functions/messages/export-chat-invite/), [`chatInvite`](/reference/telegram/types/base/chat-invite/), [`chatInviteExported`](/reference/telegram/types/base/chat-invite-exported/), [`starsSubscription`](/reference/telegram/types/base/stars-subscription/)
+- Accepted by: [`messages.exportChatInvite()`](/reference/telegram/functions/messages/export-chat-invite/), [`chatInvite`](/reference/telegram/types/base/chat-invite/), [`chatInviteExported`](/reference/telegram/types/base/chat-invite-exported/), [`starsSubscription`](/reference/telegram/types/base/stars-subscription/)
 
 [Schema sources](/reference/telegram/#provenance)

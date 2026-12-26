@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.bootstrap.ensure_auth_key"
 source_path: "src/miniproto/auth/bootstrap.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/bootstrap.py#L99"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/bootstrap.py#L107"
 module: "miniproto.auth.bootstrap"
 ---
 
-## `miniproto.auth.bootstrap.ensure_auth_key`
+## `miniproto.auth.bootstrap.ensure_auth_key()`
 
 ```python
 ensure_auth_key(config: ClientConfig, storage: SessionStorage) -> None

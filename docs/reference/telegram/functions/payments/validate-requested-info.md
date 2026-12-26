@@ -1,6 +1,6 @@
 ---
 title: "payments.validateRequestedInfo"
-description: "Telegram function payments.validateRequestedInfo returning payments.ValidatedRequestedInfo."
+description: "Telegram function payments.validateRequestedInfo() returning payments.ValidatedRequestedInfo."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "payments.validateRequestedInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb6c8f12b"
 ---
@@ -72,7 +72,7 @@ Known selected constructors: [`payments.validatedRequestedInfo`](/reference/tele
 
 ## Related methods
 
-[`payments.getPaymentForm`](/reference/telegram/functions/payments/get-payment-form/), [`payments.sendPaymentForm`](/reference/telegram/functions/payments/send-payment-form/), [`payments.sendStarsForm`](/reference/telegram/functions/payments/send-stars-form/)
+[`payments.getPaymentForm()`](/reference/telegram/functions/payments/get-payment-form/), [`payments.sendPaymentForm()`](/reference/telegram/functions/payments/send-payment-form/), [`payments.sendStarsForm()`](/reference/telegram/functions/payments/send-stars-form/)
 
 ## Availability evidence
 

@@ -9,7 +9,7 @@ qualified_name: "outboxReadDate"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3bb842ac"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.OutboxReadDate`.
 ## Relationships
 
 - Result family: [`OutboxReadDate`](/reference/telegram/types/results/outbox-read-date/)
-- Returned by: [`messages.getOutboxReadDate`](/reference/telegram/functions/messages/get-outbox-read-date/)
+- Returned by: [`messages.getOutboxReadDate()`](/reference/telegram/functions/messages/get-outbox-read-date/)
 
 [Schema sources](/reference/telegram/#provenance)

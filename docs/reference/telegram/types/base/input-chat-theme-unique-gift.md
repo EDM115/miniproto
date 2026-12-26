@@ -9,7 +9,7 @@ qualified_name: "inputChatThemeUniqueGift"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x87e5dfe4"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.InputChatThemeUniqueGift`.
 
 - Result family: [`InputChatTheme`](/reference/telegram/types/results/input-chat-theme/)
 - Related constructors: [`inputChatTheme`](/reference/telegram/types/base/input-chat-theme/), [`inputChatThemeEmpty`](/reference/telegram/types/base/input-chat-theme-empty/)
-- Accepted by: [`messages.setChatTheme`](/reference/telegram/functions/messages/set-chat-theme/)
+- Accepted by: [`messages.setChatTheme()`](/reference/telegram/functions/messages/set-chat-theme/)
 
 [Schema sources](/reference/telegram/#provenance)

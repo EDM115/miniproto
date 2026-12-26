@@ -42,8 +42,11 @@ class FakeSender:
         request_timeout: float | None = None,
     ) -> object:
         del content_related, retry_safe, request_timeout
-        if isinstance(inner_request(body), functions.UpdatesGetState):
+        request = inner_request(body)
+        if isinstance(request, functions.UpdatesGetState):
             return types.UpdatesState(pts=1, qts=0, date=100, seq=0, unread_count=0)
+        if isinstance(request, functions.UpdatesGetDifference):
+            return types.UpdatesDifferenceEmpty(date=request.date, seq=0)
         self.requests.append(body)
         if not self.responses:
             raise AssertionError("fake sender has no queued response")
@@ -233,6 +236,33 @@ def test_get_history_returns_normalized_messages_and_remembers_entities() -> Non
     run(scenario())
 
 
+def test_history_preserves_negative_offsets_and_signed_hash_on_not_modified() -> None:
+    async def scenario() -> None:
+        peer = Peer(id=7, kind="user", access_hash=77)
+        sender = FakeSender([types.MessagesMessagesNotModified(count=34)])
+        client = Client(ClientConfig(api_id=1, api_hash="offline", session_storage=storage_with_auth()))
+        client._sender = sender
+        async with client:
+            result = await client.get_history(
+                peer, limit=0, offset_id=12, offset_date=100, add_offset=-5, max_id=22, min_id=7, hash=-23
+            )
+        assert result == ()
+        request = inner_request(sender.requests[0])
+        assert isinstance(request, functions.MessagesGetHistory)
+        assert functions.MessagesGetHistory.deserialize(request.serialize()) == functions.MessagesGetHistory(
+            peer=types.InputPeerUser(user_id=7, access_hash=77),
+            limit=0,
+            offset_id=12,
+            offset_date=100,
+            add_offset=-5,
+            max_id=22,
+            min_id=7,
+            hash=-23,
+        )
+
+    run(scenario())
+
+
 def test_edit_message_sends_generated_edit_request_and_normalizes_result() -> None:
     async def scenario() -> None:
         storage = storage_with_auth(peers=(PeerCacheEntry(id=7, kind="user", access_hash=77, username="alice"),))
@@ -277,6 +307,36 @@ def test_edit_message_sends_generated_edit_request_and_normalizes_result() -> No
         assert message.id == 77
         assert message.text == "edited bold"
         assert message.entities == request.entities
+
+    run(scenario())
+
+
+def test_markup_only_edit_omits_text_while_an_empty_caption_stays_explicit() -> None:
+    async def scenario() -> None:
+        peer = Peer(id=7, kind="user", access_hash=77)
+        markup = types.ReplyInlineMarkup(rows=())
+        raw = types.Message(id=14, peer_id=types.PeerUser(user_id=7), message="unchanged", date=100)
+        server = types.Updates(
+            updates=(types.UpdateEditMessage(message=raw, pts=2, pts_count=1),),
+            users=(types.User(id=7, access_hash=77),),
+            chats=(),
+            date=100,
+            seq=1,
+        )
+        sender = FakeSender([server, types.Updates(updates=(), users=(), chats=(), date=100, seq=0)])
+        client = Client(ClientConfig(api_id=1, api_hash="offline", session_storage=storage_with_auth()))
+        client._sender = sender
+        async with client:
+            retained = await client.edit_message(peer, 14, reply_markup=markup)
+            cleared = await client.edit_message(peer, 14, "", reply_markup=markup)
+        assert retained.text == "unchanged" and retained.raw is raw
+        assert cleared.id == 14 and cleared.text == ""
+        for request, expected in zip(sender.requests, (None, ""), strict=True):
+            edit = inner_request(request)
+            assert isinstance(edit, functions.MessagesEditMessage)
+            decoded = functions.MessagesEditMessage.deserialize(edit.serialize())
+            assert decoded.reply_markup == markup
+            assert decoded.message == expected and decoded.entities is None
 
     run(scenario())
 
@@ -342,6 +402,88 @@ def test_send_message_rejects_unknown_parse_mode_and_options() -> None:
     run(scenario())
 
 
+@pytest.mark.parametrize("random_id", [0, True, 1 << 63, -(1 << 63) - 1])
+def test_invalid_random_ids_fail_before_peer_lookup_or_file_upload(random_id: int) -> None:
+    client = Client(ClientConfig(api_id=1, api_hash="offline", session_storage=InMemorySessionStorage()))
+    with pytest.raises(ValueError, match="random_id"):
+        run(client.send_message("@unresolved", "text", random_id=random_id))
+    with pytest.raises(ValueError, match="random_id"):
+        run(client.send_file("@unresolved", b"unuploaded", random_id=random_id))
+
+
+def test_scheduled_sends_and_edits_preserve_repeat_rich_message_and_reply_fields() -> None:
+    async def scenario() -> None:
+        peer = Peer(id=7, kind="user", access_hash=77)
+        sender = FakeSender([types.Updates(updates=(), users=(), chats=(), date=100, seq=0)] * 3)
+        client = Client(ClientConfig(api_id=1, api_hash="offline", session_storage=storage_with_auth()))
+        client._sender = sender
+        reply = types.InputReplyToMessage(
+            reply_to_msg_id=15,
+            quote_text="🦊",
+            quote_offset=3,
+            quote_entities=(types.MessageEntityBold(offset=0, length=2),),
+        )
+        rich = types.InputRichMessageMarkdown(markdown="**title**")
+        scheduled = 1_900_000_000
+        repeat = 86_400
+        location = types.InputDocumentFileLocation(id=17, access_hash=37, file_reference=b"offline", thumb_size="")
+        async with client:
+            await client.send_message(
+                peer,
+                "title",
+                random_id=-(1 << 63),
+                clear_draft=True,
+                reply_to=reply,
+                schedule_date=scheduled,
+                schedule_repeat_period=repeat,
+                rich_message=rich,
+            )
+            await client.send_file(
+                peer,
+                encode_file_id(location),
+                random_id=(1 << 63) - 1,
+                caption="title",
+                clear_draft=True,
+                reply_to=reply,
+                schedule_date=scheduled,
+                schedule_repeat_period=repeat,
+            )
+            await client.edit_message(
+                peer, 81, "title", schedule_date=scheduled, schedule_repeat_period=repeat, rich_message=rich
+            )
+
+        send, media, edit = (inner_request(request) for request in sender.requests)
+        assert isinstance(send, functions.MessagesSendMessage)
+        assert isinstance(media, functions.MessagesSendMedia)
+        assert isinstance(edit, functions.MessagesEditMessage)
+        assert send.random_id == -(1 << 63) and media.random_id == (1 << 63) - 1
+        assert send.clear_draft and media.clear_draft
+        assert send.reply_to == media.reply_to == reply
+        assert send.rich_message == edit.rich_message == rich
+        for request in (send, media, edit):
+            assert request.schedule_date == scheduled
+            assert request.schedule_repeat_period == repeat
+            assert type(request).deserialize(request.serialize()) == request
+
+    run(scenario())
+
+
+def test_draft_wire_format_preserves_quoted_topic_reply_and_explicit_clear() -> None:
+    peer = types.InputPeerChannel(channel_id=34, access_hash=99)
+    parsed = messages.parse_message_text("**🦊 \n**", "md")
+    reply = types.InputReplyToMessage(
+        reply_to_msg_id=90, top_msg_id=55, quote_text=parsed.text, quote_offset=2, quote_entities=parsed.entities
+    )
+    draft = functions.MessagesSaveDraft(peer=peer, reply_to=reply, message=parsed.text, entities=parsed.entities)
+    restored = functions.MessagesSaveDraft.deserialize(draft.serialize())
+    assert restored.reply_to == reply
+    assert restored.message == "🦊 \n"
+    assert restored.entities == (types.MessageEntityBold(offset=0, length=2),)
+    clear = functions.MessagesSaveDraft(peer=peer, message="")
+    restored = functions.MessagesSaveDraft.deserialize(clear.serialize())
+    assert restored.message == "" and restored.reply_to is None and restored.entities is None
+
+
 @pytest.mark.parametrize("parse_mode", ["markdown", "markdown-lite", "md", " MARKDOWN_LITE "])
 def test_markdown_offsets_count_rendered_utf16_units(parse_mode: str) -> None:
     parsed = messages.parse_message_text("A😀\\* **é🦊**__e\u0301__`λ🚀` ```py\nZ🐈```!", parse_mode)
@@ -352,6 +494,18 @@ def test_markdown_offsets_count_rendered_utf16_units(parse_mode: str) -> None:
         types.MessageEntityItalic(offset=8, length=2),
         types.MessageEntityCode(offset=10, length=3),
         types.MessageEntityPre(offset=14, length=6, language=""),
+    )
+
+
+def test_trailing_whitespace_counts_towards_following_offsets_but_not_entity_lengths() -> None:
+    parsed = messages.parse_message_text("😀** a🦊 \t**__ \n__`b\u2003` ```c\r\n```__e\u0301__", "md")
+
+    assert parsed.text == "😀 a🦊 \t \nb\u2003 c\r\ne\u0301"
+    assert parsed.entities == (
+        types.MessageEntityBold(offset=2, length=4),
+        types.MessageEntityCode(offset=10, length=1),
+        types.MessageEntityPre(offset=13, length=1, language=""),
+        types.MessageEntityItalic(offset=16, length=2),
     )
 
 
@@ -433,6 +587,149 @@ def test_scheduled_send_correlates_random_id_and_message_box(with_message: bool)
     run(scenario())
 
 
+@pytest.mark.parametrize(
+    "operation", ["send", "edit", "schedule", "reschedule", "new-shortcut", "shortcut", "edit-shortcut"]
+)
+def test_send_and_edit_match_the_correct_message_sequence_for_the_same_peer(operation: str) -> None:
+    async def scenario() -> None:
+        peer = Peer(id=7, kind="self", access_hash=77)
+        raw_peer = types.PeerUser(user_id=7)
+        sent = types.Message(id=14, peer_id=raw_peer, message="sent", date=120, out=True)
+        edited = types.Message(id=14, peer_id=raw_peer, message="edited", date=110, out=True)
+        queued = types.Message(id=14, peer_id=raw_peer, message="queued", date=200, out=True)
+        shortcut = types.Message(id=14, peer_id=raw_peer, message="shortcut", date=100, quick_reply_shortcut_id=42)
+        updates = (
+            types.UpdateEditMessage(message=edited, pts=2, pts_count=1),
+            types.UpdateNewMessage(message=sent, pts=3, pts_count=1),
+            types.UpdateNewScheduledMessage(message=queued),
+            types.UpdateQuickReplyMessage(message=shortcut),
+            types.UpdateMessageID(id=14, random_id=-15),
+        )
+        result = types.UpdatesCombined(
+            updates=updates[::-1] if operation == "edit" else updates, users=(), chats=(), date=120, seq_start=1, seq=1
+        )
+        sender = FakeSender([result])
+        client = Client(ClientConfig(api_id=1, api_hash="offline", session_storage=storage_with_auth()))
+        client._sender = sender
+        async with client:
+            if operation == "send":
+                message = await client.send_message(peer, "submitted", random_id=-15)
+                expected = sent
+            elif operation == "edit":
+                message = await client.edit_message(peer, 14, "submitted")
+                expected = edited
+            elif operation == "schedule":
+                message = await client.send_message(peer, "submitted", random_id=-15, schedule_date=200)
+                expected = queued
+            elif operation == "reschedule":
+                message = await client.edit_message(peer, 14, "submitted", schedule_date=200)
+                expected = queued
+            elif operation == "edit-shortcut":
+                message = await client.edit_message(peer, 14, "submitted", quick_reply_shortcut_id=42)
+                expected = shortcut
+            else:
+                target = (
+                    types.InputQuickReplyShortcut(shortcut="hello")
+                    if operation == "new-shortcut"
+                    else types.InputQuickReplyShortcutId(shortcut_id=42)
+                )
+                message = await client.send_message(peer, "submitted", random_id=-15, quick_reply_shortcut=target)
+                expected = shortcut
+        assert message.raw is expected
+        assert message.peer == peer and message.id == expected.id
+        assert message.text == expected.message
+        assert message.date == datetime.fromtimestamp(expected.date, UTC)
+
+    run(scenario())
+
+
+def test_shortcut_edit_ignores_a_message_from_another_shortcut() -> None:
+    raw = types.Message(id=14, peer_id=types.PeerUser(user_id=7), message="other", date=100, quick_reply_shortcut_id=41)
+    result = types.UpdateShort(update=types.UpdateQuickReplyMessage(message=raw), date=100)
+    edited = message_from_update_result(
+        result,
+        fallback_peer=Peer(id=7, kind="self"),
+        fallback_text="submitted",
+        message_id=14,
+        quick_reply_shortcut_id=42,
+    )
+    assert edited.id == 14 and edited.text == "submitted" and edited.raw is result
+
+
+def test_immediate_scheduled_delivery_and_automatic_video_queueing() -> None:
+    peer = Peer(id=7, kind="channel")
+    raw_peer = types.PeerChannel(channel_id=7)
+    delivered = types.Message(id=14, peer_id=raw_peer, message="delivered", date=100, out=True)
+    sent = types.UpdateShort(update=types.UpdateNewChannelMessage(message=delivered, pts=1, pts_count=1), date=100)
+    assert messages.message_from_send_result(sent, peer=peer, text="submitted", schedule_date=105).raw is delivered
+
+    video = types.Message(id=13, peer_id=raw_peer, message="processing", date=200, video_processing_pending=True)
+    queued = types.UpdateShort(update=types.UpdateNewScheduledMessage(message=video), date=100)
+    assert messages.message_from_send_result(queued, peer=peer, text="submitted").raw is video
+
+
+def test_single_assignment_in_update_short_still_matches_random_id() -> None:
+    peer = Peer(id=7, kind="chat")
+    result = types.UpdateShort(update=types.UpdateMessageID(id=18, random_id=-25), date=100)
+    assert messages.message_from_send_result(result, peer=peer, text="sent", random_id=-25).id == 18
+    assert messages.message_from_send_result(result, peer=peer, text="sent", random_id=25).id == 0
+
+
+@pytest.mark.parametrize("chat", [False, True])
+@pytest.mark.parametrize("out", [False, True])
+def test_short_message_responses_must_be_outgoing_and_match_the_destination(chat: bool, out: bool) -> None:
+    peer = Peer(id=7, kind="chat" if chat else "user", access_hash=77)
+    entities = (types.MessageEntityItalic(offset=0, length=4),)
+    raw = (
+        types.UpdateShortChatMessage(
+            id=25, out=out, from_id=50, chat_id=7, message="text", pts=1, pts_count=1, date=100, entities=entities
+        )
+        if chat
+        else types.UpdateShortMessage(
+            id=25, out=out, user_id=7, message="text", pts=1, pts_count=1, date=100, entities=entities
+        )
+    )
+    message = messages.message_from_send_result(raw, peer=peer, text="submitted")
+    if out:
+        assert message == Message(
+            id=25, peer=peer, text="text", date=datetime.fromtimestamp(100, UTC), entities=entities, raw=raw
+        )
+    else:
+        assert message.id == 0 and message.text == "submitted"
+    wrong_peer = Peer(id=7, kind="user" if chat else "chat")
+    assert messages.message_from_send_result(raw, peer=wrong_peer, text="submitted").id == 0
+
+
+def test_unmapped_send_prefers_the_only_outgoing_message_and_avoids_guessing_between_two() -> None:
+    peer = Peer(id=7, kind="user")
+    raw_peer = types.PeerUser(user_id=7)
+    replies = tuple(
+        types.UpdateNewMessage(
+            message=types.Message(id=i, peer_id=raw_peer, date=100, message=str(i), out=i > 1), pts=i, pts_count=1
+        )
+        for i in (1, 2, 3)
+    )
+    result = types.Updates(updates=replies[:2], users=(), chats=(), date=100, seq=1)
+    assert messages.message_from_send_result(result, peer=peer, text="submitted").id == 2
+    ambiguous = types.Updates(updates=replies, users=(), chats=(), date=100, seq=1)
+    fallback = messages.message_from_send_result(ambiguous, peer=peer, text="submitted")
+    assert fallback.id == 0 and fallback.text == "submitted"
+
+
+def test_server_entities_and_text_take_precedence_over_submitted_spans() -> None:
+    peer = Peer(id=7, kind="user")
+    submitted = (types.MessageEntityBold(offset=0, length=6),)
+    result = types.UpdateShortSentMessage(id=20, pts=1, pts_count=1, date=100, entities=())
+    assert messages.message_from_send_result(result, peer=peer, text="longer", entities=submitted).entities == ()
+    for text, entities, expected in (("x", None, ()), ("longer", (), ()), ("longer", None, submitted)):
+        raw = types.Message(id=20, peer_id=types.PeerUser(user_id=7), message=text, date=100, entities=entities)
+        sent = messages.message_from_send_result(raw, peer=peer, text="longer", entities=submitted)
+        edited = message_from_update_result(
+            raw, fallback_peer=peer, fallback_text="longer", message_id=20, entities=submitted
+        )
+        assert sent.entities == edited.entities == expected
+
+
 def test_delete_messages_rejects_empty_selection_before_peer_lookup() -> None:
     client = Client(ClientConfig(api_id=1, api_hash="offline", session_storage=InMemorySessionStorage()))
     with pytest.raises(ValueError):
@@ -443,7 +740,12 @@ def test_delete_messages_rejects_empty_selection_before_peer_lookup() -> None:
 def test_history_slices_preserve_returned_message_order(channel: bool) -> None:
     peer = Peer(id=7, kind="channel" if channel else "user", access_hash=99)
     raw_peer = types.PeerChannel(channel_id=7) if channel else types.PeerUser(user_id=7)
-    items = tuple(types.Message(id=i, peer_id=raw_peer, message=str(i), date=i) for i in (14, 12))
+    items = (
+        types.Message(id=14, peer_id=raw_peer, message="14", date=14),
+        types.MessageService(id=13, peer_id=raw_peer, date=13, action=types.MessageActionHistoryClear()),
+        types.Message(id=12, peer_id=raw_peer, message="12", date=12),
+        types.MessageEmpty(id=11),
+    )
     history = (
         types.MessagesChannelMessages(pts=7, count=9, messages=items, topics=(), chats=(), users=())
         if channel

@@ -12,7 +12,7 @@ aliases: ["miniproto.MemoryDelta.leak_suspected"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.MemoryDelta.leak_suspected`
+## `miniproto.observability.MemoryDelta.leak_suspected()`
 
 ```python
 leak_suspected(*, rss_threshold_bytes: int = 64 * 1024 * 1024) -> bool

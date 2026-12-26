@@ -9,7 +9,7 @@ qualified_name: "400:GIF_ID_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The provided GIF ID is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.saveGif`](/reference/telegram/functions/messages/save-gif/)
+- mapped methods: [`messages.saveGif()`](/reference/telegram/functions/messages/save-gif/)
 
 ## Python error class
 

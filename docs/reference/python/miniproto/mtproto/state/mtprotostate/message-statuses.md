@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.message_statuses"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L295"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L318"
 aliases: ["miniproto.mtproto.MTProtoState.message_statuses"]
 module: "miniproto.mtproto.state"
 ---
 
-## `miniproto.mtproto.state.MTProtoState.message_statuses`
+## `miniproto.mtproto.state.MTProtoState.message_statuses()`
 
 ```python
 message_statuses(msg_ids: tuple[int, ...]) -> bytes

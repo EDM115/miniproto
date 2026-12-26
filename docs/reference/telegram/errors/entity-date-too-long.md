@@ -9,7 +9,7 @@ qualified_name: "400:ENTITY_DATE_TOO_LONG"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The maximum text span that can be covered by a date entity is 31 UTF-16 code uni
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.sendMessage`](/reference/telegram/functions/messages/send-message/)
+- mapped methods: [`messages.sendMessage()`](/reference/telegram/functions/messages/send-message/)
 
 ## Python error class
 

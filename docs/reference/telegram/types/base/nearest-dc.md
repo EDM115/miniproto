@@ -9,7 +9,7 @@ qualified_name: "nearestDc"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8e1a1775"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.NearestDc`.
 ## Relationships
 
 - Result family: [`NearestDc`](/reference/telegram/types/results/nearest-dc/)
-- Returned by: [`help.getNearestDc`](/reference/telegram/functions/help/get-nearest-dc/)
+- Returned by: [`help.getNearestDc()`](/reference/telegram/functions/help/get-nearest-dc/)
 
 [Schema sources](/reference/telegram/#provenance)

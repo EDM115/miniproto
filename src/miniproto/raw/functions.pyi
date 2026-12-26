@@ -1436,6 +1436,13 @@ class AccountDeleteWebBrowserSettingsExceptions(TLRequest):
     RESULT_TYPE: ClassVar[str]
     def __init__(self) -> None: ...
 
+class AccountReportSimBindDiagnostics(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    events: tuple[Any, ...]
+    def __init__(self, *, events: tuple[Any, ...]) -> None: ...
+
 class UsersGetUsers(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -4807,6 +4814,27 @@ class MessagesGetTranscriptionModels(TLRequest):
     version: int
     def __init__(self, *, version: int) -> None: ...
 
+class MessagesReportFeedEvents(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    events: tuple[Any, ...]
+    def __init__(self, *, events: tuple[Any, ...]) -> None: ...
+
+class MessagesReportNotSpam(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    def __init__(self, *, peer: Any) -> None: ...
+
+class MessagesGetVoipModels(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    version: int
+    def __init__(self, *, version: int) -> None: ...
+
 class UpdatesGetState(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -5299,8 +5327,9 @@ class ChannelsJoinChannel(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
     RESULT_TYPE: ClassVar[str]
+    for_news: bool
     channel: Any
-    def __init__(self, *, channel: Any) -> None: ...
+    def __init__(self, *, for_news: bool = ..., channel: Any) -> None: ...
 
 class ChannelsLeaveChannel(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -5695,6 +5724,14 @@ class ChannelsSetMainProfileTab(TLRequest):
     tab: Any
     def __init__(self, *, channel: Any, tab: Any) -> None: ...
 
+class ChannelsEditChannelNews(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    channel: Any
+    news: bool
+    def __init__(self, *, channel: Any, news: bool) -> None: ...
+
 class BotsSendCustomRequest(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
     QUALNAME: ClassVar[str]
@@ -6073,6 +6110,39 @@ class BotsSetBotSettings(TLRequest):
         bot_to_bot_communication_mode: bool | None = ...,
         callback_mode: str | None = ...,
     ) -> None: ...
+
+class BotsGetProfileWidgetQueryAnswer(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    bot: Any
+    query_type: Any
+    data: bytes
+    def __init__(self, *, bot: Any, query_type: Any, data: bytes) -> None: ...
+
+class BotsEditProfileWidgetData(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    cache_time: int | None
+    public_data: str
+    def __init__(self, *, cache_time: int | None = ..., public_data: str) -> None: ...
+
+class BotsEditProfileWidgetChatData(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    user_id: Any
+    chat_data: str
+    def __init__(self, *, user_id: Any, chat_data: str) -> None: ...
+
+class BotsGetProfileWidgetPublicData(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    bot: Any
+    hash: int
+    def __init__(self, *, bot: Any, hash: int) -> None: ...
 
 class PaymentsGetPaymentForm(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -6890,6 +6960,37 @@ class PaymentsCancelStarGiftOnchainOffer(TLRequest):
     RESULT_TYPE: ClassVar[str]
     offer_msg_id: int
     def __init__(self, *, offer_msg_id: int) -> None: ...
+
+class PaymentsGetResaleStarGiftsMerged(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    sort_by_price: bool
+    sort_by_num: bool
+    sort_desc: bool
+    stars_only: bool
+    ton_only: bool
+    attributes_hash: int | None
+    gift_ids: tuple[int, ...]
+    attributes: tuple[Any, ...] | None
+    query: str | None
+    offset: str
+    limit: int
+    def __init__(
+        self,
+        *,
+        sort_by_price: bool = ...,
+        sort_by_num: bool = ...,
+        sort_desc: bool = ...,
+        stars_only: bool = ...,
+        ton_only: bool = ...,
+        attributes_hash: int | None = ...,
+        gift_ids: tuple[int, ...],
+        attributes: tuple[Any, ...] | None = ...,
+        query: str | None = ...,
+        offset: str,
+        limit: int,
+    ) -> None: ...
 
 class StickersCreateStickerSet(TLRequest):
     CONSTRUCTOR_ID: ClassVar[int]
@@ -8642,6 +8743,164 @@ class WalletSetCardStickers(TLRequest):
     bg_nft_address: str | None
     def __init__(self, *, stickers: tuple[Any, ...], bg_nft_address: str | None = ...) -> None: ...
 
+class WalletGetStakingInfo(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class WalletStake(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    stake_all: bool
+    amount: int
+    def __init__(self, *, stake_all: bool = ..., amount: int) -> None: ...
+
+class WalletUnstake(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    withdraw_all: bool
+    amount: int
+    def __init__(self, *, withdraw_all: bool = ..., amount: int) -> None: ...
+
+class FeedGetFeed(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    offset_to_max_read: bool
+    filter_id: int
+    settings: Any | None
+    offset_position: Any | None
+    add_offset: int
+    limit: int
+    max_position: Any | None
+    min_position: Any | None
+    hash: int
+    def __init__(
+        self,
+        *,
+        offset_to_max_read: bool = ...,
+        filter_id: int,
+        settings: Any | None = ...,
+        offset_position: Any | None = ...,
+        add_offset: int,
+        limit: int,
+        max_position: Any | None = ...,
+        min_position: Any | None = ...,
+        hash: int,
+    ) -> None: ...
+
+class FeedReadFeed(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    filter_id: int
+    max_position: Any
+    def __init__(self, *, filter_id: int, max_position: Any) -> None: ...
+
+class FeedGetForYou(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    refresh: bool
+    query: str | None
+    limit: int
+    def __init__(self, *, refresh: bool = ..., query: str | None = ..., limit: int) -> None: ...
+
+class FeedGetInterestCategories(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    hash: int
+    def __init__(self, *, hash: int) -> None: ...
+
+class FeedSetInterestCategories(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    category_ids: tuple[int, ...]
+    def __init__(self, *, category_ids: tuple[int, ...]) -> None: ...
+
+class FeedLikePost(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    msg_id: int
+    def __init__(self, *, peer: Any, msg_id: int) -> None: ...
+
+class FeedDislikePost(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    peer: Any
+    msg_id: int
+    def __init__(self, *, peer: Any, msg_id: int) -> None: ...
+
+class FeedGetSponsoredMessages(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    for_you: bool
+    def __init__(self, *, for_you: bool = ...) -> None: ...
+
+class FeedGetSettings(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    def __init__(self) -> None: ...
+
+class FeedSetSelectedTab(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    open_added: bool
+    def __init__(self, *, open_added: bool) -> None: ...
+
+class FeedSetExpandedView(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    expanded_view: bool
+    def __init__(self, *, expanded_view: bool) -> None: ...
+
+class FeedSetForYouSettings(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    translate_to_lang: str | None
+    do_not_translate_langs: tuple[str, ...] | None
+    def __init__(
+        self, *, translate_to_lang: str | None = ..., do_not_translate_langs: tuple[str, ...] | None = ...
+    ) -> None: ...
+
+class FeedTranslatePosts(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    posts: tuple[Any, ...]
+    to_lang: str
+    def __init__(self, *, posts: tuple[Any, ...], to_lang: str) -> None: ...
+
+class FeedGetHiddenChannels(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    query: str | None
+    offset: str
+    limit: int
+    def __init__(self, *, query: str | None = ..., offset: str, limit: int) -> None: ...
+
+class FeedSetChannelHidden(TLRequest):
+    CONSTRUCTOR_ID: ClassVar[int]
+    QUALNAME: ClassVar[str]
+    RESULT_TYPE: ClassVar[str]
+    channel: Any
+    hidden: bool
+    def __init__(self, *, channel: Any, hidden: bool) -> None: ...
+
 class account:
     AcceptAuthorization = AccountAcceptAuthorization
     CancelPasswordEmail = AccountCancelPasswordEmail
@@ -8715,6 +8974,7 @@ class account:
     ReorderUsernames = AccountReorderUsernames
     ReportPeer = AccountReportPeer
     ReportProfilePhoto = AccountReportProfilePhoto
+    ReportSimBindDiagnostics = AccountReportSimBindDiagnostics
     ResendPasswordEmail = AccountResendPasswordEmail
     ResetAuthorization = AccountResetAuthorization
     ResetNotifySettings = AccountResetNotifySettings
@@ -8826,6 +9086,8 @@ class bots:
     DeletePreviewMedia = BotsDeletePreviewMedia
     EditAccessSettings = BotsEditAccessSettings
     EditPreviewMedia = BotsEditPreviewMedia
+    EditProfileWidgetChatData = BotsEditProfileWidgetChatData
+    EditProfileWidgetData = BotsEditProfileWidgetData
     ExportBotToken = BotsExportBotToken
     GetAccessSettings = BotsGetAccessSettings
     GetAdminedBots = BotsGetAdminedBots
@@ -8836,6 +9098,8 @@ class bots:
     GetPopularAppBots = BotsGetPopularAppBots
     GetPreviewInfo = BotsGetPreviewInfo
     GetPreviewMedias = BotsGetPreviewMedias
+    GetProfileWidgetPublicData = BotsGetProfileWidgetPublicData
+    GetProfileWidgetQueryAnswer = BotsGetProfileWidgetQueryAnswer
     GetRequestedWebViewButton = BotsGetRequestedWebViewButton
     InvokeWebViewCustomMethod = BotsInvokeWebViewCustomMethod
     RemoveUsername = BotsRemoveUsername
@@ -8869,6 +9133,7 @@ class channels:
     DeleteParticipantHistory = ChannelsDeleteParticipantHistory
     EditAdmin = ChannelsEditAdmin
     EditBanned = ChannelsEditBanned
+    EditChannelNews = ChannelsEditChannelNews
     EditLocation = ChannelsEditLocation
     EditPhoto = ChannelsEditPhoto
     EditTitle = ChannelsEditTitle
@@ -8982,6 +9247,23 @@ class ephemeral:
     GetWelcomeMessages = EphemeralGetWelcomeMessages
     ReportMessage = EphemeralReportMessage
     SendMessage = EphemeralSendMessage
+
+class feed:
+    DislikePost = FeedDislikePost
+    GetFeed = FeedGetFeed
+    GetForYou = FeedGetForYou
+    GetHiddenChannels = FeedGetHiddenChannels
+    GetInterestCategories = FeedGetInterestCategories
+    GetSettings = FeedGetSettings
+    GetSponsoredMessages = FeedGetSponsoredMessages
+    LikePost = FeedLikePost
+    ReadFeed = FeedReadFeed
+    SetChannelHidden = FeedSetChannelHidden
+    SetExpandedView = FeedSetExpandedView
+    SetForYouSettings = FeedSetForYouSettings
+    SetInterestCategories = FeedSetInterestCategories
+    SetSelectedTab = FeedSetSelectedTab
+    TranslatePosts = FeedTranslatePosts
 
 class folders:
     EditPeerFolders = FoldersEditPeerFolders
@@ -9177,6 +9459,7 @@ class messages:
     GetUnreadMentions = MessagesGetUnreadMentions
     GetUnreadPollVotes = MessagesGetUnreadPollVotes
     GetUnreadReactions = MessagesGetUnreadReactions
+    GetVoipModels = MessagesGetVoipModels
     GetWebPage = MessagesGetWebPage
     GetWebPagePreview = MessagesGetWebPagePreview
     GetWidgetPublicData = MessagesGetWidgetPublicData
@@ -9209,8 +9492,10 @@ class messages:
     ReorderStickerSets = MessagesReorderStickerSets
     Report = MessagesReport
     ReportEncryptedSpam = MessagesReportEncryptedSpam
+    ReportFeedEvents = MessagesReportFeedEvents
     ReportMessagesDelivery = MessagesReportMessagesDelivery
     ReportMusicListen = MessagesReportMusicListen
+    ReportNotSpam = MessagesReportNotSpam
     ReportReaction = MessagesReportReaction
     ReportReadMetrics = MessagesReportReadMetrics
     ReportSpam = MessagesReportSpam
@@ -9338,6 +9623,7 @@ class payments:
     GetPaymentReceipt = PaymentsGetPaymentReceipt
     GetPremiumGiftCodeOptions = PaymentsGetPremiumGiftCodeOptions
     GetResaleStarGifts = PaymentsGetResaleStarGifts
+    GetResaleStarGiftsMerged = PaymentsGetResaleStarGiftsMerged
     GetSavedInfo = PaymentsGetSavedInfo
     GetSavedStarGift = PaymentsGetSavedStarGift
     GetSavedStarGifts = PaymentsGetSavedStarGifts
@@ -9546,6 +9832,7 @@ class wallet:
     GetGaslessInfo = WalletGetGaslessInfo
     GetNfts = WalletGetNfts
     GetProofChallenge = WalletGetProofChallenge
+    GetStakingInfo = WalletGetStakingInfo
     GetState = WalletGetState
     GetTransactions = WalletGetTransactions
     GetTransactionsByIDs = WalletGetTransactionsByIDs
@@ -9554,6 +9841,7 @@ class wallet:
     ReplaceWallet = WalletReplaceWallet
     SendTransfer = WalletSendTransfer
     SetCardStickers = WalletSetCardStickers
+    Stake = WalletStake
     TonConnectClaimRequest = WalletTonConnectClaimRequest
     TonConnectCloseSession = WalletTonConnectCloseSession
     TonConnectCreateSession = WalletTonConnectCreateSession
@@ -9563,6 +9851,7 @@ class wallet:
     TonConnectRegisterKey = WalletTonConnectRegisterKey
     TonConnectSubmitConnectResult = WalletTonConnectSubmitConnectResult
     TonConnectSubmitResponse = WalletTonConnectSubmitResponse
+    Unstake = WalletUnstake
 
 ALL_FUNCTIONS: Sequence[type[TLRequest]]
 CONSTRUCTOR_ID_MAP: Mapping[int, type[TLRequest]]

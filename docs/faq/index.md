@@ -1,38 +1,80 @@
 ---
-title: Frequently Asked Questions
-description: Alpha stability, supported Python runtimes, native fallback, account types, limits, sessions, performance and mpgram scope.
+title: "Frequently asked questions"
+description: "Practical answers about credentials, peer IDs, duplicate updates, performance, file references and the difference between Telegram APIs."
 slug: /faq/
 generated: false
 ---
 
-## Is miniproto stable enough for production?
+## Getting connected
 
-miniproto is in Alpha, and the [release notes](https://github.com/EDM115/miniproto/blob/master/CHANGELOG.md) advise against production use. The public API and operational defaults may change, including through breaking changes.
+### Can I try miniproto without an API ID?
+Yes. [Run the offline bot](../tutorial/run-locally.md) to create a database, encode an inline keyboard and export a checklist. You can also construct and serialize [raw requests](../start/raw-api.md) locally. Connecting to Telegram requires application credentials.
 
-## Which Python versions and platforms are covered?
+### Why do I need an API hash if I already have a bot token?
+The application credentials identify the software using Telegram's MTProto API. The bot token identifies the account signing into that software. An HTTP Bot API application has a different login path. See [MTProto and the Bot API](../concepts/mtproto-and-bot-api.md). Never paste any of these values into a public issue.
 
-Package metadata requires Python 3.13 or newer. Repository automation covers standard CPython 3.13, 3.14 and 3.15, plus free-threaded CPython 3.14t and 3.15t with the GIL disabled. CPython 3.13t is outside the supported line. Check the [PyPI distribution files](https://pypi.org/project/miniproto/#files) for your interpreter and platform. See [Development Commands](../project/development.md) for current native and wheel checks.
+### Can I log in by scanning a QR code?
+Yes, if you have a signed-in device that can approve the login. [sign_in_qr](../start/authentication.md#approve-a-qr-code) calls your display function with a private login URL and expiry. Render it locally and replace the old image when the token rotates. Telegram can still request a two-step password.
 
-## What happens when the Rust native layer is unavailable?
+### Why is is_authorized false after a successful raw request?
+A connection can have an encryption key and call `help.getConfig()` before an account signs in. `is_authorized()` requires account login state as well. If a previously signed-in account now fails, check the session path, the environment and any explicit logout or revocation before attempting another login.
 
-The bundled native extension handles operations when it has the required capability. Protected-session AES-GCM and Scrypt use `cryptography` when that native capability is unavailable. Transport and TL code also have Python implementations for supported paths. Malformed network messages and failed cryptographic authentication do not trigger a retry through another backend. Test the wheel and runtime you plan to deploy because fallback support varies by operation.
+### How do I switch off the bot without logging out?
+Interrupt the program and let the client context exit. This closes the session storage and releases its connections. To run again, open a fresh client using the same path and key. Use `log_out()` only when you intend to end the Telegram authorization.
 
-## Are bot and user accounts interchangeable?
+### Can I copy a session to a second machine?
+Treat a session as a credential. Shut down the old owner before migrating, protect the copy and move the key separately. Never let independent processes actively reuse the same authorization. [Session strings](../guides/session-security.md#portable-session-strings) have different compatibility and confidentiality properties. A checksummed string is still a bearer credential.
 
-User accounts sign in through a phone-code flow and may require a two-step password. Bots sign in with a BotFather-issued bearer token. miniproto saves the account identity, but bot authorization does not grant user-account capabilities. Telegram still controls a bot's peer access and permissions. See [Phone, Bot and 2FA Authorization](../start/authentication.md) for both flows.
+## Messages and updates
 
-## Can miniproto bypass Telegram limits or FloodWait?
+### I know the user's ID. Why does peer resolution fail?
+A username, a raw ID and a complete address are different things. For a bot replying in a private conversation, use `message.peer` or `Peer(id=user_id, kind="user")`. A user account generally needs an access hash or a containing message. Telegram still decides who may send. Read [resolving peers](../guides/peers.md).
 
-Telegram controls peer permissions, rate limits, file limits and flood waits. `Client.invoke()` and high-level operations apply configured timeouts, retry rules and flood-wait policies. They may sleep through eligible short waits, but can still raise `FloodWait` or another classified `RpcError`. Force retries for a write only when the operation is idempotent or Telegram deduplicates it. A quick acknowledgement confirms transport receipt, not RPC completion.
+### Can a bot read the last 100 messages to recover a missing command?
+Telegram's [messages.getHistory()](https://core.telegram.org/method/messages.getHistory) is a user method. Do not design a bot around a history scan. Record the work you need while processing updates, make repeated commands harmless and provide a way to confirm or resubmit missing work. The [checklist restart exercise](../tutorial/testing.md) shows the difference.
 
-## Are session strings portable and secure?
+### Why did a handler run twice or miss an event?
+A delivery can repeat after recovery. A process can also stop after saving the Telegram cursor and before your handler finishes. Queue policy adds another failure mode. Look at [update delivery](../guides/updates.md) before choosing a larger queue. For a private bot command, the bot ID, private peer ID and message ID form a useful application key.
 
-Treat session strings as credentials. Protected native strings use a passphrase-derived key and authenticated encryption. Plain native, Telethon and Pyrogram strings are bearer encodings, and each format preserves different fields. Import requires a disconnected client and refuses non-empty storage unless you set `replace=True`. Store the string and passphrase separately, never log them, and read [Session Security](../guides/session-security.md) before migration or backup work.
+### Can two iterators subscribe to every event?
+Two active iterators compete for one queue. Register separate handlers or implement application-owned fan-out if multiple readers each need a copy. A matching handler runs in sequence, so keep its work bounded. When using an iterator, close it on early exit and cancel any pending read at shutdown.
 
-## What performance should I expect?
+### Does a quick ACK mean a message was sent?
+It confirms receipt of the encrypted packet. Await the RPC for the method's outcome. If an unsafe write has an uncertain result, [reconcile it](../concepts/transport-reliability.md) before deciding whether to repeat it.
 
-Throughput depends on native support, fallback selection, transfer size, disk and memory pressure, account type, data center, Telegram throttling and network conditions. Use the deterministic smoke commands in [Run Deterministic Benchmarks](../guides/performance-and-benchmarks.md) to compare local changes. Treat credentialed Telegram benchmarks as observations and record the environment for each run.
+### Why does an emoji move my formatting?
+Telegram message entities use UTF-16 code units. A character outside the basic multilingual plane occupies two units. Calculate an offset from the encoded prefix with `len(prefix.encode("utf-16-le")) // 2`. Test with emoji before and inside the formatted span.
 
-## Is miniproto a replacement for mpgram?
+## Files and performance
 
-`miniproto` handles authorization, sessions, MTProto transports, generated raw API access, update recovery, peer/access-hash handling and media transfers. The planned `mpgram` package adds routers, filters, decorators, middleware, commands, plugins, conversations and higher-level APIs. See the main [miniproto documentation](../index.md) for both package roles.
+### My file ID worked yesterday. Why has it expired?
+The identifier includes a reference Telegram can invalidate. miniproto can retry a matching read through supported origins observed during this login. Keep the original message or another authorized way to obtain fresh metadata. An attachment replaced in an edit has a different identity. See [renewing file references](../guides/media.md#renew-an-expired-reference).
+
+### Can I resume a partial download without verifying the prefix?
+`resume=True` trusts the bytes already on disk. Check that they belong to the same file and retain any application digest you need. For a fresh path, the library can stage and atomically publish a verified result. CDN bytes always require hash verification. Plain-file verification is opt-in.
+
+### Will more connections always make a transfer faster?
+No. A single lane on a fast local path can finish sooner without a worker handoff. Parallel lanes can help when requests overlap and the host has CPU to spare. Extra concurrency can also increase memory use and rate limiting. Compare [throughput and small-RPC latency](../blog/parallel-media.md) on your own workload.
+
+### Does a shared 8 MiB budget cap my process at 8 MiB?
+It caps the rounded charges of active transfers sharing that budget. File buffers, caches, verified data, Python objects, application jobs and the runtime need additional space. See [shared scheduler accounting](../guides/media.md#scheduling-and-fairness).
+
+### What should I do about FloodWait?
+Respect `error.seconds`. For ordinary RPCs, automatic sleeping is off by default. You can allow short waits with `flood_sleep_threshold`. Upload and download parts have their own bounded retry budgets. Increasing concurrency is unlikely to help a throttled account. Read [method flood policy](../concepts/floodwait.md).
+
+## Compatibility
+
+### Why do the generated names differ from an example on core.telegram.org?
+The installed client and the example can target different layers. Check the [pinned layer and provenance](../reference/telegram/index.md#provenance), then look up the exact Python binding in the generated reference. An ID from another layer can encode an incompatible field order.
+
+### Does a Rust wheel mean every operation runs in Rust?
+Dispatch is per capability and workload. Python handles the public objects and application-facing orchestration. Some small operations are cheaper through standard Python facilities. Validation failures stay failures regardless of backend. See [native diagnosis](../guides/native-extension.md) and [the TL benchmark](../blog/codec.md).
+
+### Which platforms does the package target?
+The wheel matrix targets CPython 3.13–3.15 and free-threaded 3.14t and 3.15t on supported Linux, macOS and Windows systems. Check [available files](https://pypi.org/project/miniproto/#files) for your exact CPU, platform and Python ABI. CPython 3.13t is outside the supported set.
+
+### Is the library stable enough for production?
+miniproto is in alpha. The API and operational defaults can change. Pin a version, test your recovery plan and check [protocol coverage](../concepts/protocol-coverage.md) and [migration notes](../project/migration.md) before upgrading. For deployment considerations see [production operation](../guides/production-operation.md).
+
+### Where does mpgram fit?
+miniproto supplies the protocol client and a small set of helpers. The planned `mpgram` layer focuses on application features such as routers, filters and middleware. You can implement a complete bot today using miniproto's handlers and [the raw API](../concepts/raw-api.md).

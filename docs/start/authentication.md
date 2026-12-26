@@ -1,50 +1,108 @@
 ---
-title: Phone, Bot and 2FA Authorization
-description: Authorize a user through a phone-code callback or a bot through its bearer token.
+title: "Bot, phone and QR login"
+description: "Reuse a protected bot or user login, handle email and two-step challenges, approve QR login, or intentionally log out."
 slug: /start/authentication/
 generated: false
 ---
+Choose one [encrypted session path](../guides/session-security.md) per account and environment. Set `MINIPROTO_SESSION_KEY` before constructing the client. Keep this key in a secret manager. A bot token, phone code, two-step password and QR login URL are also secrets.
 
-Before using a durable client, arrange a non-empty `MINIPROTO_SESSION_KEY` through a secret manager and review [Session Security](../guides/session-security.md).
+## Choose a login
+| Account or flow | Call | Best fit |
+| --- | --- | --- |
+| Bot | [sign_in_bot](../reference/python/miniproto/client/client/sign-in-bot.md) | A token from [@BotFather](https://t.me/BotFather) |
+| User with a code | [sign_in_phone](../reference/python/miniproto/client/client/sign-in-phone.md) | A command-line tool that can prompt for a code and password |
+| User with a multi-step challenge | [begin_phone_login](../reference/python/miniproto/client/client/begin-phone-login.md) | An interface that needs to display delivery options, handle email or offer cancellation |
+| User with a signed-in device | [sign_in_qr](../reference/python/miniproto/client/client/sign-in-qr.md) | A local interface that renders rotating QR codes |
 
-## Phone account with optional 2FA
+For a throwaway bot, start with the [quickstart](./quickstart.md). To keep the same bot login across restarts, follow the [checklist connection lesson](../tutorial/connect.md).
 
-`Client.sign_in_phone()` sends a code request. It calls `code_callback` when Telegram returns a code challenge and calls `password_callback` only when Telegram requires two-factor authentication. Each callback can return a string or an awaitable string.
-
-```python
+## Sign in an existing user
+Set `MINIPROTO_API_ID`, `MINIPROTO_API_HASH`, `MINIPROTO_PHONE` with the international number, and the session key. Use a private terminal that supports hidden input. Save this as `login.py` and run `uv run python login.py`.
+```python title="login.py"
+import asyncio
 import getpass
 import os
+import warnings
 
 from miniproto import Client, ClientConfig, event_loop
 
 
-def phone_code() -> str:
-    return getpass.getpass("Telegram login code: ")
-
-
-def two_factor_password() -> str:
-    return getpass.getpass("Two-step password: ")
+async def prompt(label: str) -> str:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        return await asyncio.to_thread(getpass.getpass, label)
 
 
 async def main() -> None:
-    config = ClientConfig(api_id=int(os.environ["MINIPROTO_API_ID"]), api_hash=os.environ["MINIPROTO_API_HASH"])
+    config = ClientConfig(
+        api_id=int(os.environ["MINIPROTO_API_ID"]),
+        api_hash=os.environ["MINIPROTO_API_HASH"],
+        session_path="personal.session.sqlite",
+    )
     async with Client(config) as client:
-        await client.sign_in_phone(
-            os.environ["MINIPROTO_PHONE"], code_callback=phone_code, password_callback=two_factor_password
-        )
+        if not await client.is_authorized():
+            await client.sign_in_phone(
+                os.environ["MINIPROTO_PHONE"],
+                code_callback=lambda: prompt("Telegram code: "),
+                password_callback=lambda: prompt("Two-step password: "),
+            )
+        me = await client.get_me(refresh=True)
+        if me.is_bot:
+            raise RuntimeError("Choose a user session")
+        print("User session ready")
 
 
-event_loop.run(main())
+if __name__ == "__main__":
+    event_loop.run(main())
 ```
+Keep codes as strings so leading zeroes survive. Telegram decides where to deliver them. The program prompts only when required. An invalid code raises `InvalidCode`. If a password is required and you provided no callback, expect `PasswordRequired`. A callback login that reaches registration raises `SignUpRequired`. It never silently registers a new account.  
+The local `is_authorized()` check looks for an authorization key paired with an identity or a validated imported login. A key alone can exist before sign-in. A local check cannot detect a server-side revocation. `get_me(refresh=True)` requests a refreshed identity and may preserve the cached one if Telegram returns no concrete user.
 
-An account that needs 2FA raises `PasswordRequired` if you omit the password callback. A phone number that needs registration raises `SignUpRequired`. miniproto does not create the account. Telegram classifies invalid codes as `InvalidCode`. Do not log callback results, phone numbers, API hashes or session mappings.
+## Can I sign in with a passkey?
+Telegram [restricts passkey login in unofficial apps](https://core.telegram.org/api/passkeys#passkeys-in-unofficial-telegram-apps). The raw passkey declarations appear in the layer reference because Telegram ships them in its schema. Use the phone or QR flow for a user account.
 
-## Bot account
+## Handle the challenge one step at a time
+For a richer interface, replace the call to `sign_in_phone()` with `await complete_login(client)` from the function below. It uses `Client`, `os` and `prompt` from the previous program. Define it before running `main`.
+```python
+async def complete_login(client: Client) -> None:
+    login = await client.begin_phone_login(os.environ["MINIPROTO_PHONE"])
+    while login.stage != "complete":
+        match login.stage:
+            case "email_setup":
+                await login.send_email_code(await prompt("Login email: "))
+            case "email_code":
+                await login.verify_email(await prompt("Email setup code: "))
+            case "code":
+                await login.submit_code(await prompt("Login code: "))
+            case "password":
+                await login.submit_password(await prompt("Two-step password: "))
+            case "sign_up" | "payment":
+                stage = login.stage
+                await login.cancel()
+                raise RuntimeError(f"This example stops at {stage}")
+            case _:
+                raise RuntimeError("Login stopped")
+```
+[PhoneLogin](../reference/python/miniproto/auth/login/phonelogin.md) has one active stage. Reinspect it after every operation. Saved future tokens can complete login or move directly to a password challenge. Email setup and an ordinary login code delivered by email are separate steps. When a different delivery method is available, respect the timeout in `login.sent_code` before calling `await login.resend()`. Use `await login.cancel()` to abandon an active challenge. A new login attempt or disconnect invalidates the old one.  
+The library exposes `sign_up()` for an explicit registration flow with informed agreement to any returned terms. The example stops before creating an account or purchasing anything. See [Telegram's authorization flow](https://core.telegram.org/api/auth) for platform-specific options.
 
-Bots use `Client.sign_in_bot(token)`. The token is a bearer credential, so retain it only in protected process configuration and do not place it in a URL, command line or repository file.
+## Approve a QR code
+If you already have a trusted Telegram session, use [QR login](https://core.telegram.org/api/qr-login). Give the library a function that displays a QR code on the local screen. It receives a private `tg://login` URL and an absolute Unix expiry. Replace the old code on every call. Clear it on success, cancellation or timeout. This function plugs into the same program and uses its password prompt.
+```python
+from collections.abc import Callable
 
-The [bot quickstart](./quickstart.md) shows the complete call using an in-memory session.
 
-## Reuse an authorized session
+async def approve_on_device(
+    client: Client, show_private_qr: Callable[[str, int], None], clear_qr: Callable[[], None]
+) -> None:
+    try:
+        await client.sign_in_qr(show_private_qr, password_callback=lambda: prompt("Two-step password: "), timeout=120)
+    finally:
+        clear_qr()
+```
+The callback renders the image in your own interface. Never send the URL to a remote QR generator or include it in a log. The helper handles token rotation, approval updates and DC migration. Keep updates enabled for the entire login.
 
-Use the same durable session path and key only for the same account. `Client.is_authorized()` checks stored state for an auth key or user identity. It does not prove that Telegram will permit the next network operation. Import a portable session while the client is disconnected. If storage already has a value, pass `replace=True` to replace it. [Session Security](../guides/session-security.md) covers formats, lossy third-party conversions, encryption and rotation.
+## Disconnect or log out
+A normal context exit disconnects, closes storage and preserves the login on disk. Create a fresh client with the same path and key for a later run. `await client.log_out()` intentionally ends this Telegram authorization. The client drops the old account's state and can retain future authentication tokens returned by Telegram. Keep the remaining database protected.  
+For import, disconnect first and use a new client with empty storage. Read [portable session strings](../guides/session-security.md#portable-session-strings) before replacing any existing state.  
+Next, [make your first high-level call](./high-level-operation.md).

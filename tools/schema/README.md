@@ -1,12 +1,12 @@
 # Schema Tooling
 
-Status: deterministic Telegram Schema Layer 234 pinning and generation is active. TDLib `master` is the canonical structural source, Telegram Desktop `dev` supplies the layer after strict overlap validation and core RPC error metadata remains independently pinned at layer 227.
+Miniproto supports Telegram layer 238. TDLib supplies the declarations and layer at the same immutable revision. Telegram Desktop currently reports layer 237, and the core RPC error catalog reports layer 227.
 
 ## Pinned Inputs
 
-- `tools/schema/schema.tl` is the verbatim canonical TDLib schema fetched from <https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl>.
+- `tools/schema/schema.tl` is the verbatim TDLib schema. The updater resolves the last change to [telegram_api.tl](https://github.com/tdlib/td/blob/master/td/generate/scheme/telegram_api.tl) on master and reads both the schema and [Version.h](https://github.com/tdlib/td/blob/master/td/telegram/Version.h) at that revision. The header defines the canonical `MTPROTO_LAYER`.
 - `tools/schema/schema.json` is the deterministic normalized model derived from the canonical TDLib TL declarations. Generated Python code and later schema consumers read this model.
-- `tools/schema/schema-tdesktop.tl` is the verbatim Telegram Desktop schema fetched from <https://raw.githubusercontent.com/telegramdesktop/tdesktop/refs/heads/dev/Telegram/SourceFiles/mtproto/scheme/api.tl>. Its strict final `// LAYER N` comment is the only accepted layer source.
+- `tools/schema/schema-tdesktop.tl` is the verbatim Telegram Desktop schema fetched from <https://raw.githubusercontent.com/telegramdesktop/tdesktop/refs/heads/dev/Telegram/SourceFiles/mtproto/scheme/api.tl>. Its strict final `// LAYER N` comment identifies the independent comparison layer.
 - `tools/schema/schema-core.json` is the verbatim core schema JSON fetched from <https://core.telegram.org/schema/json>.
 - `tools/schema/schema-core.tl` is the TL block extracted from <https://core.telegram.org/schema> or a deterministic JSON-derived mirror when the page exposes no valid raw block.
 - `tools/schema/rpc-errors.json` is the verbatim error database fetched from <https://core.telegram.org/api/errors.json>.
@@ -17,7 +17,7 @@ Core schema inputs enrich missing descriptions and expose drift; they never repl
 
 ## Safety Rules
 
-The updater fetches every allowlisted source into memory, decodes, parses, compares and validates the complete snapshot before replacing any pin. Telegram Desktop must contain exactly one positive `// LAYER N` marker at end of file. Every overlapping TDLib/Desktop declaration must have the same kind, constructor ID, result, parameters, flags and generic structure. Unknown constructor-ID-free declarations, malformed structured comments, unexpected duplicate IDs and partial/invalid sources abort before pinned files change.
+The updater fetches every allowlisted source into memory, decodes, parses, compares and validates the complete snapshot before replacing any pin. Telegram Desktop must contain exactly one positive `// LAYER N` marker at end of file. When both layers agree, overlapping declarations must have the same kind, constructor ID, result, parameters, flags and generic structure. When the layers differ, each difference is recorded for review and TDLib still determines the wire format and advertised layer. Unknown constructor-ID-free declarations, malformed structured comments, unexpected duplicate IDs and partial/invalid sources abort before pinned files change.
 
 Core schema and layer HTML end with a server-render timing comment whose value changes on every request. Source metadata removes only that exact trailing `<!-- page generated in …ms -->` comment before computing the recorded byte count and SHA-256; the extracted TL block, changelog layer values and all other page bytes remain strict. This prevents timing noise from masquerading as schema drift.
 
@@ -40,7 +40,7 @@ uv run poe schema-generate --check
 uv run pytest tests/tooling/test_schema_parser.py tests/tooling/test_schema_update.py tests/tooling/test_schema_generation.py tests/test_tl_codec.py tests/test_invoke.py
 ```
 
-Review `tools/schema/schema-source-diff.json`, `tools/schema/schema-metadata.json`, the generated raw API code diff and the focused test results before accepting an update. A newer source is not sufficient evidence: the Desktop layer marker and TDLib/Desktop overlap validation must both succeed. The current TDLib snapshot adds 11 declarations relative to Telegram Desktop: `accessPointRule`, `bots.setBotSettings`, `help.configSimple`, `inputPeerPhotoFileLocationLegacy`, `inputStickerSetThumbLegacy`, `invokeWithApnsSecretPrefix`, `invokeWithBusinessConnectionPrefix`, `invokeWithGooglePlayIntegrityPrefix`, `invokeWithReCaptchaPrefix`, `ipPort` and `ipPortSecret`. Telegram Desktop also declares `null`, which TDLib omits, so the previously generated `miniproto.raw.types.Null` class remains absent from Layer 234.
+Review `tools/schema/schema-source-diff.json`, `tools/schema/schema-metadata.json`, the generated raw API code diff and the focused test results before accepting an update. Layer 238 adds 35 constructors and 28 methods over the previous pin. The three changed declarations shared with Telegram Desktop layer 237 are `authorization`, `updateChannelTooLong` and `walletStakingInfo`. No Desktop-only declarations are added to the generated API.
 
 ## Generate
 
@@ -60,4 +60,5 @@ The command performs no network access and exits non-zero when generated files, 
 
 ## Current Scope
 
-Generated classes expose constructor IDs, result types, field metadata, namespace aliases, RPC error mappings and binary TL serialization/deserialization for generated objects.
+Generated classes expose constructor IDs, result types, field metadata, namespace aliases, RPC error mappings and binary TL serialization/deserialization for generated objects.  
+`src/miniproto/raw/_file_references.py` is generated separately so normal imports do not load file-repair metadata. Start at the four supported non-legacy document and photo identities. Follow containing input constructors to a fixed point, then record the method arguments, vector markers and field order leading to those identities. On each layer refresh, compare the result with [Telegram's outgoing traversal map](https://core.telegram.org/api/file-references#outgoing-traversers). The schema-based TL test rebuilds requests along acyclic paths and checks every other byte.

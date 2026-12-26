@@ -9,7 +9,7 @@ qualified_name: "406:EDIT_MESSAGE_TEMP_RESTRICTED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Message editing is temporarily forbidden for this user due to regulatory restric
 
 - code: 406
 - parameterized: no
-- mapped methods: [`messages.editMessage`](/reference/telegram/functions/messages/edit-message/)
+- mapped methods: [`messages.editMessage()`](/reference/telegram/functions/messages/edit-message/)
 
 ## Python error class
 

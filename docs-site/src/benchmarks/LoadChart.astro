@@ -1,0 +1,178 @@
+---
+import {metrics,phases,plot,tick,runs,axis,label,type Metric} from './load';
+const initial:Metric='cpu';
+const second=48;
+const pair=[runs.delivery.miniproto[0],runs.delivery.telethon[0]];
+const scale=axis(initial,pair);
+---
+<figure class="frame" data-load>
+  <div class="pickers" data-enhanced hidden>
+    <label>Workload<select data-scenario><option value="delivery">Python events</option><option value="replay">Replay · 11 libraries</option></select></label>
+    <label>Handler<select data-profile><option value="0">Fast</option><option value="1">2 ms pause</option><option value="both">Compare handlers</option></select></label>
+    {['Compare','With'].map((name,i)=><label>{name}<select data-client>{Object.keys(runs.delivery).map(k=><option value={k} selected={k===(i?'telethon':'miniproto')}>{label(k,'delivery')}</option>)}</select></label>)}
+  </div>
+  <div class="top">
+    <figcaption data-title>{metrics[initial].label}</figcaption>
+    <div role="group" aria-label="Select a load metric" class="switches" data-enhanced hidden>
+      {Object.entries(metrics).map(([id,{name}])=><button type="button" data-load-key={id} aria-pressed={id===initial}>{name}</button>)}
+    </div>
+  </div>
+  <div class="key" data-legend><span>miniproto</span><span>Telethon</span></div>
+  <div class="timeline">
+    <div class="phases" aria-hidden="true">
+      {phases.map(({name,start},i)=><span style={`left:${start/1.2}%; width:${((phases[i+1]?.start??120)-start)/1.2}%`}>{name}</span>)}
+    </div>
+    <div class="sheet">
+      {Array.from({length:5},(_,i)=><div class="rule" style={`top:${i*25}%`}><span data-tick>{+(scale*(4-i)/4).toFixed(1)}</span></div>)}
+      <svg viewBox="0 0 1200 250" preserveAspectRatio="none" role="img" aria-labelledby="graph-title">
+        <title id="graph-title">{metrics[initial].text}</title>
+        {phases.map(({start},i)=>i%2===1&&<rect x={start*10} width={((phases[i+1]?.start??120)-start)*10} height="250" fill="var(--mp-text-faint)" opacity=".07"/>)}
+        <path data-run="1" d={plot(initial,pair[1],scale)} vector-effect="non-scaling-stroke" />
+        <path data-run="0" d={plot(initial,pair[0],scale)} vector-effect="non-scaling-stroke" />
+      </svg>
+      <div class="points" aria-hidden="true"></div>
+      <div class="cursor" style={`left:${(second+.5)/1.2}%`}></div>
+      <input hidden data-enhanced type="range" min="0" max="119" step="1" value={second} aria-label="Inspect a second of the load test"/>
+    </div>
+    <div class="elapsed" aria-hidden="true">{[0,20,40,60,80,100,120].map(t=><span style={`left:${t/1.2}%`}>{t}s</span>)}</div>
+  </div>
+  <div class="key readout" data-enhanced hidden aria-hidden="true">
+    <b>{second}–{second+1}s</b><span>{tick(initial,second,pair[0])}</span><span>{tick(initial,second,pair[1])}</span>
+  </div>
+  <p class="scope" data-scope>Python events include decryption, session updates and delivery to an application callback.</p>
+  <p class="insight" data-explain>{metrics[initial].text}</p>
+</figure>
+<script>
+  import {metrics,plot,tick,runs,label,axis,type Metric,type Scenario} from './load';
+  for(const frame of document.querySelectorAll<HTMLElement>('[data-load]')){
+    const input=frame.querySelector<HTMLInputElement>('input')!;
+    const bar=frame.querySelector<HTMLElement>('.cursor')!;
+    const buttons=frame.querySelectorAll<HTMLButtonElement>('[data-load-key]');
+    const labels=frame.querySelectorAll<HTMLElement>('.readout > *');
+    const legend=frame.querySelectorAll<HTMLElement>('[data-legend] span');
+    const scenario=frame.querySelector<HTMLSelectElement>('[data-scenario]')!;
+    const profile=frame.querySelector<HTMLSelectElement>('[data-profile]')!;
+    const clients=Array.from(frame.querySelectorAll<HTMLSelectElement>('[data-client]'));
+    let key:Metric='cpu';
+    let selected:Scenario='delivery';
+    let pair=[runs.delivery.miniproto[0],runs.delivery.telethon[0]];
+    function selectTime(){
+      const sec=Number(input.value);
+      bar.style.left=(sec+.5)/1.2+'%';
+      const time=sec+'–'+(sec+1)+'s';
+      const a=tick(key,sec,pair[0]),b=tick(key,sec,pair[1]);
+      labels[0].textContent=time;
+      labels[1].textContent=a;
+      labels[2].textContent=b;
+      input.setAttribute('aria-valuetext',time+', '+metrics[key].name+', '+legend[0].textContent+' '+a+', '+legend[1].textContent+' '+b);
+    }
+    function render(){
+      const both=profile.value==='both';
+      const data=runs[selected];
+      clients[1].closest('label')!.hidden=both;
+      const names=[clients[0].value,both?clients[0].value:clients[1].value];
+      if(!both&&names[0]===names[1]){
+        names[1]=Object.keys(data).find(id=>id!==names[0])!;
+        clients[1].value=names[1];
+      }
+      pair=names.map((id,i)=>data[id][both?i:Number(profile.value)]);
+      const scale=axis(key,pair);
+      const meta=metrics[key];
+      for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.loadKey===key));
+      frame.querySelector('[data-title]')!.textContent=meta.label;
+      frame.querySelector('[data-explain]')!.textContent=meta.text;
+      frame.querySelector('title')!.textContent=meta.text;
+      frame.querySelector('[data-scope]')!.textContent=(selected==='delivery'?'Encrypted Python clients · time to the message handler.':'Raw replay · time to confirm a decoded batch over a pipe. No encryption or session management.')+(both||profile.value==='1'?' The handler pauses for 2 ms after every tenth message in the slower profile.':'')+(selected==='delivery'&&names.includes('pyroblack')?' PyroBlack uses immediate cache writes here. See the run notes below.':'');
+      frame.querySelectorAll('[data-tick]').forEach((tick,i)=>{tick.textContent=String(+(scale*(4-i)/4).toFixed(2))});
+      // Mark the ten isolated delivery samples, which would otherwise be tiny dashes
+      const points=frame.querySelector<HTMLElement>('.points')!;
+      points.replaceChildren();
+      for (const i of [0,1]){
+        if(key==='p95') {
+          pair[i].p95.forEach((value,sec)=>{
+            if(value===null||pair[i].p95[sec+1]!=null)return;
+            const dot=document.createElement('span');
+            dot.style.left=(sec+.5)/1.2+'%';
+            dot.style.bottom=(100*value/scale)+'%';
+            dot.dataset.series=String(i);
+            points.append(dot);
+          });
+        }
+        legend[i].textContent=label(names[i],selected)+(both?(i?' · pause':' · fast'):'');
+        frame.querySelector('[data-run="'+i+'"]')!.setAttribute('d',plot(key,pair[i],scale));
+      }
+      selectTime();
+    }
+    scenario.addEventListener('change',()=>{
+      selected=scenario.value==='replay'?'replay':'delivery';
+      for(const client of clients){
+        const prev=client.value;
+        client.replaceChildren(...Object.keys(runs[selected]).map(k=>new Option(label(k,selected),k,false,k===prev)));
+      }
+      render();
+    });
+    profile.addEventListener('change',render);
+    for(const [index,select] of clients.entries())select.addEventListener('change',()=>{
+      if(profile.value!=='both'&&clients[0].value===clients[1].value){
+        const previous=pair[index];
+        const same=Object.keys(runs[selected]).find(id=>runs[selected][id].includes(previous));
+        if(same)clients[1-index].value=same;
+      }
+      render();
+    });
+    for(const button of buttons)button.addEventListener('click',()=>{key=button.dataset.loadKey as Metric;render();});
+    input.addEventListener('input',selectTime);
+    input.addEventListener('pointermove',ev=>{
+      if(ev.pointerType!=='mouse'||ev.buttons)return;
+      const rect=input.getBoundingClientRect();
+      input.value=String(Math.floor(120*(ev.clientX-rect.left)/rect.width));
+      selectTime();
+    });
+    frame.querySelectorAll<HTMLElement>('[data-enhanced]').forEach(el=>{el.hidden=false});
+    render();
+  }
+</script>
+<style>
+  .pickers:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2rem;padding-bottom:1.45rem;border-bottom:1px solid var(--mp-seam);margin-bottom:1.65rem;}
+  .pickers label{font-size:.84rem;color:var(--mp-text-soft);}
+  .pickers select{display:block;font:500 .97rem var(--sl-font);margin-top:.4rem;padding:.7rem .65rem;background:var(--mp-surface-raised);color:var(--sl-color-white);border:1px solid var(--mp-seam-strong);border-radius:.5rem;width:100%;cursor:pointer;}
+  .scope {font-size:.89rem;line-height:1.55;color:var(--mp-text-soft);margin-top:.65rem;}
+  @media(max-width:57rem){.pickers:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;}}
+  @media(max-width:36rem){.pickers:not([hidden]){grid-template-columns:1fr;} .pickers select{font-size:1rem;} }
+
+  .key {display:flex; align-items:center; gap:1.55rem; flex-wrap:wrap; margin-top:1.65rem; font-size:.86rem;}
+  .key [hidden], .key[hidden] {display:none;}
+  .key span {display:flex;align-items:center;gap:.45rem;}
+  .key span::before {content:"";width:1.08rem;border-top:3px solid var(--sl-color-accent);}
+  .key span:last-child::before {border-top:3px dashed var(--second);}
+  .timeline { margin:2rem .85rem 0 2.9rem; }
+  .phases, .elapsed {position:relative; font:500 .78rem var(--sl-font-mono); color:var(--mp-text-faint);}
+  .phases {height:2.1rem;}
+  .phases span,.elapsed span {position:absolute;text-align:center;}
+  .sheet {position:relative;height:clamp(12rem,23vw,17rem);isolation:isolate;}
+  .sheet svg {width:100%;height:100%;display:block;overflow:visible;}
+  .sheet path {stroke-linejoin:round;stroke-linecap:round;stroke:var(--sl-color-accent);fill:none;stroke-width:2.4;}
+  .sheet path[data-run="1"] {stroke:var(--second);stroke-dasharray:5 5;stroke-width:2.1;}
+  .sheet .rule {position:absolute;width:100%;border-top:1px solid var(--mp-seam);z-index:-1;}
+  .rule span {position:absolute;right:calc(100% + .7rem);transform:translateY(-53%);font:500 .76rem var(--sl-font-mono); color:var(--mp-text-faint);}
+  .elapsed {height:1.65rem; margin-top:.8rem;}
+  .elapsed span {transform:translateX(-50%);}
+  .points :global(span){position:absolute;width:.44rem;height:.44rem;transform:translate(-50%,50%);border-radius:100%;background:var(--sl-color-accent);outline:1px solid var(--mp-surface);}
+  .points :global([data-series="1"]){background:var(--second);border-radius:20%;}
+  .sheet input {position:absolute;inset:0;cursor:crosshair;opacity:0;width:100%;height:100%;margin:0;touch-action:pan-y;}
+  .sheet:has(:focus-visible){outline:2px solid var(--sl-color-accent);outline-offset:.25rem;}
+  .cursor {position:absolute;inset-block:0;border-left:1.5px solid var(--sl-color-white);pointer-events:none;}
+  .cursor::before {content:"";position:absolute;top:-3px;left:-4px;width:7px;aspect-ratio:1;border-radius:50%;background:var(--sl-color-white);}
+  .readout {margin-top:.8rem; font:500 .84rem var(--sl-font-mono); color:var(--sl-color-white); min-height:2rem;}
+  .readout b {font-weight:500; color:var(--mp-text-faint);}
+  @media(max-width:40rem) {
+    .points :global(span){width:.3rem;height:.3rem;}
+    .phases,.elapsed,.rule span {font-size:.64rem;}
+    .phases span:first-child,.elapsed span:nth-child(even){display:none;}
+    .key {gap:.6rem 1rem;font-size:.79rem;}
+    .timeline{margin-left:2.1rem;}
+    .rule span{right:calc(100% + .45rem);}
+    .readout {font-size:.75rem;gap:.5rem;}
+    .readout b {width:100%;}
+  }
+</style>

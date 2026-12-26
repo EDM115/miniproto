@@ -1,6 +1,6 @@
 ---
 title: "bots.getBotCommands"
-description: "Telegram function bots.getBotCommands returning Vector<BotCommand>."
+description: "Telegram function bots.getBotCommands() returning Vector<BotCommand>."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "bots.getBotCommands"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "bots"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe34c0dd6"
 ---
@@ -63,7 +63,7 @@ Known selected constructors: [`botCommand`](/reference/telegram/types/base/bot-c
 
 ## Related methods
 
-[`bots.resetBotCommands`](/reference/telegram/functions/bots/reset-bot-commands/), [`bots.setBotCommands`](/reference/telegram/functions/bots/set-bot-commands/)
+[`bots.resetBotCommands()`](/reference/telegram/functions/bots/reset-bot-commands/), [`bots.setBotCommands()`](/reference/telegram/functions/bots/set-bot-commands/)
 
 ## Availability evidence
 

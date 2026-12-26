@@ -15,19 +15,46 @@ import secrets
 import sqlite3
 import threading
 import time
-from collections.abc import Callable, Mapping
+from array import array
+from collections.abc import Callable, Mapping, Set
 from contextlib import closing
-from dataclasses import fields, is_dataclass
+from dataclasses import dataclass, fields, is_dataclass
 from datetime import UTC, datetime
+from itertools import batched
 from pathlib import Path
 from typing import Any, Protocol, cast, runtime_checkable
 
 from miniproto.crypto.native import aes_256_gcm_decrypt, aes_256_gcm_encrypt, xor_bytes
 from miniproto.errors import SessionEnvelopeError, SessionStorageError
 from miniproto.observability import emit_event, get_logger, record_metric
-from miniproto.session.models import SessionRecord, session_record_to_mapping
+from miniproto.session.models import (
+    PeerCacheEntry,
+    SessionRecord,
+    _peer_cache_entry_from_mapping,
+    _peer_cache_entry_to_mapping,
+    _record_fields,
+    session_record_from_mapping,
+    session_record_to_mapping,
+)
 
 type SessionPayload = Mapping[str, Any] | SessionRecord
+
+type _Snapshot = tuple[dict[str, Any] | None, _PeerDomain | None]
+type _PeerKey = tuple[str, int]
+
+
+@dataclass(slots=True, repr=False)
+class _PreparedRecord:
+    """Serialized domains prepared once before handing a cached save to a worker.
+
+    Attributes:
+        domains: Fully detached canonical domain bytes of a typed record.
+        projection: Peer snapshot to publish after the write succeeds.
+    """
+
+    domains: dict[str, bytes]
+    projection: _PeerProjection
+
 
 _SERIALIZATION_VERSION = 1
 _ESCAPED_MAPPING_VERSION = 2
@@ -39,6 +66,7 @@ _SESSION_TABLES = frozenset({"session_key", "session_domains", "session_records"
 _DATABASE_KEY_SCHEMA = "CREATE TABLE IF NOT EXISTS session_key (id INTEGER PRIMARY KEY CHECK (id = 1), salt BLOB NOT NULL, verifier BLOB NOT NULL)"
 _DEFAULT_RECORD_NAME = "default"
 _JSON_TYPE_KEY = "__miniproto_type__"
+_PEER_BLOB_CHUNK = 128 * 1024
 _KDF_SALT = b"miniproto-session-storage-v1"
 _KDF_ITERATIONS = 200_000
 _NONCE_SIZE = 32
@@ -131,7 +159,9 @@ class InMemorySessionStorage:
         self._lock = threading.RLock()
         self._closed = False
         self._revisions = _new_domain_revisions()
+        # A split peer snapshot consists of the serialized base plus its committed copy-on-write edits
         self._domains = _canonical_session_domains(initial)
+        self._peer_overlay: _PeerDomain | None = None
         self._siblings: dict[str, InMemorySessionStorage] = {}
 
     def sibling(self, name: str) -> InMemorySessionStorage:
@@ -150,17 +180,26 @@ class InMemorySessionStorage:
                 reopened = InMemorySessionStorage()
                 if storage is not None:
                     reopened._domains = storage._domains.copy()
+                    reopened._peer_overlay = storage._peer_overlay
                 storage = reopened
                 self._siblings[name] = storage
             return storage
 
     async def load(self) -> Mapping[str, Any] | None:
         """Return a detached current snapshot while holding the storage lock."""
+        return (await self._read(defer_peers=False))[0]
+
+    async def _read(self, *, defer_peers: bool) -> _Snapshot:
+        """Read a consistent snapshot with optional deferred peer decoding.
+
+        Args:
+            defer_peers: Return the current peer domain separately for lazy client reads.
+        """
         started = time.perf_counter()
         with self._lock:
             self._ensure_open()
-            result = _merge_plaintexts(self._domains) if self._domains else None
-        _emit_storage_event("session.load", started, outcome="success", backend="memory", found=result is not None)
+            result = _snapshot(self._domains, defer_peers=defer_peers, overlay=self._peer_overlay)
+        _emit_storage_event("session.load", started, outcome="success", backend="memory", found=result[0] is not None)
         return result
 
     async def save(self, data: SessionPayload) -> None:
@@ -169,14 +208,23 @@ class InMemorySessionStorage:
         Args:
             data: Session mapping or typed record to deep-copy and persist.
         """
+        await self._save(data)
+
+    async def _save(self, data: SessionPayload | _PreparedRecord) -> None:
+        """Save a public payload or pre-serialized typed record.
+
+        Args:
+            data: Replacement session or detached domains prepared by the client cache.
+        """
         started = time.perf_counter()
         with self._lock:
             self._ensure_open()
             new_domains = _canonical_session_domains(
                 data, record_layout=self._domains.keys() == _RECORD_DOMAIN_FIELDS.keys()
             )
-            changed = _changed_domain_plaintexts(self._domains, new_domains)
+            changed = self._replacement_changes(new_domains)
             self._domains = new_domains
+            self._peer_overlay = None
             _advance_domain_revisions(self._revisions, changed)
         _emit_storage_event("session.save", started, outcome="success", backend="memory")
 
@@ -197,20 +245,64 @@ class InMemorySessionStorage:
             TypeError: If the transform returns an awaitable or unsupported payload.
             SessionStorageError: If storage is closed.
         """
+        return await self._mutate(transform, preserve_peers=False)
+
+    async def _mutate(
+        self,
+        transform: Callable[[Mapping[str, Any] | None], SessionPayload | None],
+        *,
+        preserve_peers: bool,
+        projection: _PeerProjection | None = None,
+    ) -> Mapping[str, Any] | None:
+        """Commit a mutation, optionally retaining the serialized peer domain outside the transform
+
+        Args:
+            transform: Synchronous mutation of the current isolated storage payload.
+            preserve_peers: Skip rewriting the peer domain when the mutation changes only the update cursor.
+            projection: Optional private peer selection and reconciliation state for this transaction.
+        """
         started = time.perf_counter()
         with self._lock:
             self._ensure_open()
-            current = _merge_plaintexts(self._domains) if self._domains else None
-            transformed = _apply_sync_transform(transform, current)
-            new_domains = _canonical_session_domains(
-                transformed, record_layout=self._domains.keys() == _RECORD_DOMAIN_FIELDS.keys()
+            new_domains, result = _transform_domains(
+                self._domains,
+                transform,
+                preserve_peers=preserve_peers,
+                projection=projection,
+                overlay=self._peer_overlay,
+                allow_overlay=type(self) is InMemorySessionStorage,
             )
-            changed = _changed_domain_plaintexts(self._domains, new_domains)
+            committed = projection.committed if projection is not None else None
+            if committed is not None or preserve_peers:
+                # A no-op keeps the identical immutable snapshot, including its pending edits
+                next_overlay = self._peer_overlay
+                if committed is not None:
+                    next_overlay = committed if committed.edits else None
+                changed = _changed_domain_plaintexts(self._domains, new_domains)
+                if self._peer_overlay is not next_overlay:
+                    changed.add("peers")
+            else:
+                next_overlay = None
+                changed = self._replacement_changes(new_domains)
             self._domains = new_domains
+            self._peer_overlay = next_overlay
             _advance_domain_revisions(self._revisions, changed)
-            result = _merge_plaintexts(new_domains) if new_domains else None
         _emit_storage_event("session.mutate", started, outcome="success", backend="memory")
         return result
+
+    def _replacement_changes(self, replacement: dict[str, bytes]) -> set[str]:
+        """Compare a full replacement against committed bytes, including any sparse peer edits.
+
+        Args:
+            replacement: Newly serialized domains about to replace the current state.
+        """
+        changed = _changed_domain_plaintexts(self._domains, replacement)
+        if self._peer_overlay is not None and (peers := replacement.get("peers")) is not None:
+            if self._peer_overlay.matches(peers):
+                changed.discard("peers")
+            else:
+                changed.add("peers")
+        return changed
 
     def domain_revisions(self) -> Mapping[str, int]:
         """Return a detached revision mapping safe to inspect without locking callers."""
@@ -224,6 +316,7 @@ class InMemorySessionStorage:
             self._ensure_open()
             changed = set(self._domains)
             self._domains = {}
+            self._peer_overlay = None
             _advance_domain_revisions(self._revisions, changed)
         _emit_storage_event("session.clear", started, outcome="success", backend="memory")
 
@@ -293,15 +386,23 @@ class EncryptedSQLiteSessionStorage:
             SessionEnvelopeError: If encrypted content cannot be authenticated or decoded.
             SessionStorageError: If SQLite loading fails or storage is closed.
         """
+        return (await self._read(defer_peers=False))[0]
+
+    async def _read(self, *, defer_peers: bool) -> _Snapshot:
+        """Read an authenticated transaction with optional deferred peer decoding.
+
+        Args:
+            defer_peers: Return the authenticated peer domain separately for lazy client reads.
+        """
         started = time.perf_counter()
         try:
-            result = await asyncio.to_thread(self._load_sync)
+            result = await asyncio.to_thread(self._load_sync, defer_peers=defer_peers)
         except BaseException as exc:
             _emit_storage_event(
                 "session.load", started, outcome="error", backend="sqlite", error_type=type(exc).__name__
             )
             raise
-        _emit_storage_event("session.load", started, outcome="success", backend="sqlite", found=result is not None)
+        _emit_storage_event("session.load", started, outcome="success", backend="sqlite", found=result[0] is not None)
         return result
 
     async def save(self, data: SessionPayload) -> None:
@@ -309,6 +410,14 @@ class EncryptedSQLiteSessionStorage:
 
         Args:
             data: Session mapping or typed record to serialize and protect.
+        """
+        await self._save(data)
+
+    async def _save(self, data: SessionPayload | _PreparedRecord) -> None:
+        """Save a public payload or pre-serialized typed record.
+
+        Args:
+            data: Replacement session or detached domains prepared by the client cache.
         """
         started = time.perf_counter()
         try:
@@ -337,9 +446,27 @@ class EncryptedSQLiteSessionStorage:
             TypeError: If the transform returns an awaitable or unsupported payload.
             SessionStorageError: If storage is closed or a SQLite operation fails.
         """
+        return await self._mutate(transform, preserve_peers=False)
+
+    async def _mutate(
+        self,
+        transform: Callable[[Mapping[str, Any] | None], SessionPayload | None],
+        *,
+        preserve_peers: bool,
+        projection: _PeerProjection | None = None,
+    ) -> Mapping[str, Any] | None:
+        """Commit under the backend lock and authenticate every domain even when retaining peers
+
+        Args:
+            transform: Synchronous mutation of the current isolated storage payload.
+            preserve_peers: Skip rewriting the peer domain when the mutation changes only the update cursor.
+            projection: Optional private peer selection and reconciliation state for this transaction.
+        """
         started = time.perf_counter()
         try:
-            result = await asyncio.to_thread(self._mutate_sync, transform)
+            result = await asyncio.to_thread(
+                self._mutate_sync, transform, preserve_peers=preserve_peers, projection=projection
+            )
         except BaseException as exc:
             _emit_storage_event(
                 "session.mutate", started, outcome="error", backend="sqlite", error_type=type(exc).__name__
@@ -372,12 +499,16 @@ class EncryptedSQLiteSessionStorage:
         """
         await asyncio.to_thread(self._close_sync)
 
-    def _load_sync(self) -> Mapping[str, Any] | None:
-        """Load and decrypt state while holding the backend lock."""
+    def _load_sync(self, *, defer_peers: bool) -> _Snapshot:
+        """Load and decrypt state while holding the backend lock.
+
+        Args:
+            defer_peers: Return complete current peer domains separately for lazy client reads.
+        """
         with self._lock:
             self._ensure_open()
             if not self.path.exists():
-                return None
+                return None, None
             try:
                 with closing(self._connect(read_only=True)) as connection:
                     connection.execute("BEGIN")
@@ -386,11 +517,11 @@ class EncryptedSQLiteSessionStorage:
                     )
                     modern = "session_key" in tables and self._read_database_key(connection)
                     domains = self._load_domains(connection, modern=modern, tables=tables)
-                    return _merge_plaintexts(domains) if domains else None
+                    return _snapshot(domains, defer_peers=modern and defer_peers)
             except sqlite3.Error as exc:
                 raise SessionStorageError("failed to load session database") from exc
 
-    def _save_sync(self, data: SessionPayload) -> None:
+    def _save_sync(self, data: SessionPayload | _PreparedRecord) -> None:
         """Replace the session, reusing unchanged domain ciphertext.
 
         Args:
@@ -398,31 +529,43 @@ class EncryptedSQLiteSessionStorage:
         """
         with self._lock:
             self._ensure_open()
-            self._replace(data, transform=None)
+            self._replace(
+                data, transform=None, projection=data.projection if isinstance(data, _PreparedRecord) else None
+            )
 
     def _mutate_sync(
-        self, transform: Callable[[Mapping[str, Any] | None], SessionPayload | None]
+        self,
+        transform: Callable[[Mapping[str, Any] | None], SessionPayload | None],
+        *,
+        preserve_peers: bool = False,
+        projection: _PeerProjection | None = None,
     ) -> Mapping[str, Any] | None:
         """Transform a snapshot inside the write transaction that commits it.
 
         Args:
             transform: Synchronous callback applied to the current session.
+            preserve_peers: Exclude peers from the private cursor-only callback and result.
+            projection: Optional private peer selection and reconciliation state for this transaction.
         """
         with self._lock:
             self._ensure_open()
-            return self._replace(None, transform=transform)
+            return self._replace(None, transform=transform, preserve_peers=preserve_peers, projection=projection)
 
     def _replace(
         self,
-        data: SessionPayload | None,
+        data: SessionPayload | _PreparedRecord | None,
         *,
         transform: Callable[[Mapping[str, Any] | None], SessionPayload | None] | None,
+        preserve_peers: bool = False,
+        projection: _PeerProjection | None = None,
     ) -> Mapping[str, Any] | None:
         """Commit domain changes and return a detached result for a mutation.
 
         Args:
             data: Replacement session for a direct save, or None for a mutation.
             transform: Optional callback producing replacement data from the current session.
+            preserve_peers: Keep the authenticated peer domain intact on cursor-only changes.
+            projection: Optional private peer selection and reconciliation state for this transaction.
         """
         self.path.parent.mkdir(parents=True, exist_ok=True)
         try:
@@ -431,7 +574,7 @@ class EncryptedSQLiteSessionStorage:
                 connection.execute("BEGIN IMMEDIATE")
                 modern = self._read_database_key(connection)
                 try:
-                    old_domains = self._load_domains(connection, modern=modern)
+                    old_domains = self._load_domains(connection, modern=modern, projection=projection)
                 except SessionEnvelopeError:
                     if transform is not None or not modern:
                         raise
@@ -439,22 +582,32 @@ class EncryptedSQLiteSessionStorage:
                     old_domains = {
                         domain: b"" for (domain,) in connection.execute("SELECT domain FROM session_domains")
                     }
-                if transform is not None:
-                    current = _merge_plaintexts(old_domains) if old_domains else None
-                    data = _apply_sync_transform(transform, current)
-                new_domains = _canonical_session_domains(
-                    data, record_layout=old_domains.keys() == _RECORD_DOMAIN_FIELDS.keys()
-                )
-                result = _merge_plaintexts(new_domains) if transform is not None and new_domains else None
+                if transform is None:
+                    new_domains = _canonical_session_domains(
+                        data, record_layout=old_domains.keys() == _RECORD_DOMAIN_FIELDS.keys()
+                    )
+                    result = None
+                else:
+                    new_domains, result = _transform_domains(
+                        old_domains,
+                        transform,
+                        preserve_peers=modern and preserve_peers,
+                        projection=projection if modern else None,
+                    )
                 changed = _changed_domain_plaintexts(old_domains, new_domains)
                 if not modern and new_domains:
                     self._create_database_key(connection)
                 writes = changed if modern else changed | set(new_domains)
-                self._apply_domain_changes(connection, new_domains, writes)
+                written_peers = self._apply_domain_changes(connection, new_domains, writes)
         except sqlite3.Error as exc:
             operation = "mutate" if transform is not None else "save"
             raise SessionStorageError(f"failed to {operation} session database") from exc
         _advance_domain_revisions(self._revisions, changed)
+        if projection is not None and projection.committed is not None:
+            envelope = written_peers or projection.envelope
+            # Small rows are cheaper to authenticate directly than through a second query and incremental BLOB I/O
+            projection.committed.envelope = envelope if envelope and len(envelope) > _PEER_BLOB_CHUNK else None
+            projection.committed.salt = self._database_salt
         return result
 
     def _read_database_key(self, connection: sqlite3.Connection) -> bool:
@@ -497,7 +650,12 @@ class EncryptedSQLiteSessionStorage:
         connection.execute("INSERT INTO session_key VALUES (1, ?, ?)", (salt, self._key_verifier(salt)))
 
     def _load_domains(
-        self, connection: sqlite3.Connection, *, modern: bool, tables: frozenset[str] = _SESSION_TABLES
+        self,
+        connection: sqlite3.Connection,
+        *,
+        modern: bool,
+        tables: frozenset[str] = _SESSION_TABLES,
+        projection: _PeerProjection | None = None,
     ) -> dict[str, bytes]:
         """Read historical or current rows as authenticated domain plaintexts.
 
@@ -505,20 +663,36 @@ class EncryptedSQLiteSessionStorage:
             connection: SQLite connection holding a consistent snapshot.
             modern: Whether a version-3 database key header was authenticated.
             tables: Existing tables when reading an archived database.
+            projection: Optional cached peer snapshot for complete authenticated envelope comparisons.
         """
-        rows = (
-            connection.execute("SELECT domain, envelope FROM session_domains").fetchall()
-            if "session_domains" in tables
-            else []
-        )
-        if rows:
-            domains: dict[str, bytes] = {}
+        domains: dict[str, bytes] = {}
+        # Reuse a prior authentication only for the same key, domain and byte-for-byte identical envelope
+        if (
+            modern
+            and projection is not None
+            and (previous := projection.previous) is not None
+            and previous.envelope is not None
+            and previous.salt == self._database_salt
+            and _matches_peer_envelope(connection, previous.envelope)
+        ):
+            projection.envelope = previous.envelope
+            domains["peers"] = previous.plaintext
+            rows = connection.execute(
+                "SELECT domain, envelope FROM session_domains WHERE domain COLLATE BINARY IS NOT 'peers'"
+            ).fetchall()
+        elif "session_domains" in tables:
+            rows = connection.execute("SELECT domain, envelope FROM session_domains").fetchall()
+        else:
+            rows = []
+        if rows or domains:
             legacy_version = None
             for domain, envelope in rows:
                 if not isinstance(domain, str) or not isinstance(envelope, bytes):
                     raise SessionEnvelopeError("invalid session domain row")
                 if modern:
                     domains[domain] = self._decrypt(envelope, domain=domain)
+                    if domain == "peers" and projection is not None:
+                        projection.envelope = envelope
                 else:
                     version, plaintext = self._decrypt_legacy(envelope, domain=domain)
                     if legacy_version is not None and legacy_version != version:
@@ -544,7 +718,7 @@ class EncryptedSQLiteSessionStorage:
 
     def _apply_domain_changes(
         self, connection: sqlite3.Connection, new_domains: Mapping[str, bytes], changed: set[str]
-    ) -> None:
+    ) -> bytes | None:
         """Apply ordered encrypted domain upserts/deletes and remove legacy storage.
 
         Args:
@@ -554,12 +728,15 @@ class EncryptedSQLiteSessionStorage:
         """
         connection.execute("DELETE FROM session_records WHERE name = ?", (_DEFAULT_RECORD_NAME,))
         now = datetime.now(UTC).isoformat()
+        peer_envelope = None
         for domain in _ordered_session_domains(changed):
             plaintext = new_domains.get(domain)
             if plaintext is None:
                 connection.execute("DELETE FROM session_domains WHERE domain = ?", (domain,))
                 continue
             envelope = self._encrypt(plaintext, domain=domain)
+            if domain == "peers":
+                peer_envelope = envelope
             connection.execute(
                 """
                 INSERT INTO session_domains (domain, envelope, updated_at)
@@ -568,6 +745,7 @@ class EncryptedSQLiteSessionStorage:
                 """,
                 (domain, envelope, now),
             )
+        return peer_envelope
 
     def _clear_sync(self) -> None:
         """Delete all stored rows under an immediate transaction."""
@@ -697,6 +875,316 @@ class EncryptedSQLiteSessionStorage:
         return version, xor_bytes(ciphertext, _keystream(encryption_key, nonce, len(ciphertext)))
 
 
+# The indexed path accepts only the canonical array wrapper written by this serializer
+_PEER_PREFIX = b'{"payload":{"peers":['
+_PEER_SUFFIX = b']},"storage_version":1}'
+_MIN_OVERLAY_PEERS = 128
+_MAX_OVERLAY_PEERS = 64
+_MAX_OVERLAY_BYTES = 64 * 1024
+_PEER_FIELDS = frozenset(
+    {"id", "kind", "username", "phone", "access_hash", "raw", "updated_at", "username_observed_at"}
+)
+
+
+@dataclass(slots=True, repr=False)
+class _PeerDomain:
+    """Indexed peer snapshot over immutable JSON bytes and optional copy-on-write replacements.
+
+    Attributes:
+        plaintext: Serialized base domain, always complete for SQLite transactions.
+        edits: Bounded replacements by ordinal for the built-in memory backend only.
+        positions: Canonical peer identity to array position, absent until the first targeted read.
+        offsets: Byte offsets of peer values and a sentinel one past the last separator.
+        unindexed: Whether irregular, duplicate or archived entries require full-record semantics.
+        envelope: Previously authenticated ciphertext for exact comparisons in SQLite transactions.
+        salt: Verified database salt associated with that ciphertext.
+    """
+
+    plaintext: bytes
+    positions: dict[_PeerKey, int] | None = None
+    offsets: array[int] | None = None
+    unindexed: bool = False
+    envelope: bytes | None = None
+    salt: bytes | None = None
+    edits: dict[int, bytes] | None = None
+
+    def _entry(self, index: int) -> bytes:
+        """Return the committed JSON bytes of one peer without copying the complete array.
+
+        Args:
+            index: Durable peer position in the indexed base array.
+        """
+        if self.edits is not None and (edited := self.edits.get(index)) is not None:
+            return edited
+        offsets = self.offsets
+        assert offsets is not None
+        return self.plaintext[offsets[index] : offsets[index + 1] - 1]
+
+    def decode(self) -> dict[str, Any]:
+        """Decode a detached full snapshot, replacing edited values without building a second serialized array."""
+        result = deserialize_session_data(self.plaintext)
+        if self.edits is not None:
+            peers = result["peers"]
+            for index, value in self.edits.items():
+                peers[index] = json.loads(value, object_hook=_decode_json_object)
+        return result
+
+    def matches(self, replacement: bytes) -> bool:
+        """Compare a contiguous replacement to the edited array without allocating a second serialized copy.
+
+        Args:
+            replacement: Canonical peer domain serialized by a full save or mutation.
+        """
+        if not self.edits:
+            return self.plaintext == replacement
+        offsets = self.offsets
+        assert offsets is not None
+        base = memoryview(self.plaintext)
+        start = cursor = 0
+        for index, entry in sorted(self.edits.items()):
+            unchanged = base[start : offsets[index]]
+            if not replacement.startswith(unchanged, cursor):
+                return False
+            cursor += len(unchanged)
+            if not replacement.startswith(entry, cursor):
+                return False
+            cursor += len(entry)
+            start = offsets[index + 1] - 1
+        return len(replacement) - cursor == len(base) - start and replacement.startswith(base[start:], cursor)
+
+    def _index(self) -> bool:
+        """Locate complete peer JSON values once, rejecting noncanonical shapes and duplicate identities."""
+        if self.positions is not None:
+            return True
+        if self.unindexed:
+            return False
+        self.unindexed = True
+        data = self.plaintext
+        if not data.startswith(_PEER_PREFIX) or not data.endswith(_PEER_SUFFIX) or not data.isascii():
+            return False
+        # The JSON decoder locates each object's exact end even with escaped quotes or nested arrays
+        source = data.decode("ascii")
+        decode = json.JSONDecoder(object_hook=_decode_json_object).raw_decode
+        start = len(_PEER_PREFIX)
+        stop = len(data) - len(_PEER_SUFFIX)
+        positions: dict[_PeerKey, int] = {}
+        offsets = array("Q", [start])
+        while start < stop:
+            try:
+                value, end = decode(source, start)
+                if type(value) is not dict or value.keys() != _PEER_FIELDS:
+                    return False
+                peer = _peer_cache_entry_from_mapping(value)
+            except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
+                return False
+            key = peer.kind, peer.id
+            if key in positions or (
+                peer.kind in ("user", "self") and ("self" if peer.kind == "user" else "user", peer.id) in positions
+            ):
+                return False
+            positions[key] = len(positions)
+            offsets.append(end + 1)
+            if end == stop:
+                break
+            if end >= stop - 1 or source[end] != ",":
+                return False
+            start = end + 1
+        self.positions = positions
+        self.offsets = offsets
+        self.unindexed = False
+        return True
+
+    def select(self, keys: Set[_PeerKey]) -> list[dict[str, Any]] | None:
+        """Decode only matching entries in canonical order, falling back for irregular records.
+
+        Args:
+            keys: Exact identities requested by a private reader or mutation.
+        """
+        if not self._index():
+            return None
+        positions = self.positions
+        assert positions is not None
+        ordered = sorted(positions[key] for key in keys if key in positions)
+        return [json.loads(self._entry(index), object_hook=_decode_json_object) for index in ordered]
+
+    def replace(self, keys: Set[_PeerKey], replacement: bytes, *, allow_overlay: bool) -> _PeerDomain:
+        """Splice canonical peer edits into an independent snapshot without mutating the old index.
+
+        Args:
+            keys: Identities the callback may replace, insert or remove.
+            replacement: Serialized domain containing only the callback's chosen peers.
+            allow_overlay: Permit bounded replacements without rebuilding the array in canonical memory storage.
+        """
+        positions = self.positions
+        offsets = self.offsets
+        assert positions is not None and offsets is not None
+        edited = _PeerDomain(replacement)
+        if not edited._index():
+            return self._replace_extended(keys, replacement)
+        assert edited.positions is not None and edited.offsets is not None
+        if not edited.positions.keys() <= keys:
+            raise ValueError("peer mutation returned an unrequested identity")
+        removed = {key for key in keys if key in positions and key not in edited.positions}
+        changes: dict[int, bytes | None] = {positions[key]: None for key in removed}
+        appended: dict[_PeerKey, bytes] = {}
+        for key, index in edited.positions.items():
+            value = replacement[edited.offsets[index] : edited.offsets[index + 1] - 1]
+            previous = positions.get(key)
+            if previous is None:
+                appended[key] = value
+            elif self._entry(previous) != value:
+                changes[previous] = value
+        if not changes and not appended:
+            return self
+        if (
+            allow_overlay
+            and not removed
+            and not appended
+            and len(positions) >= _MIN_OVERLAY_PEERS
+            and len(changes) <= _MAX_OVERLAY_PEERS
+        ):
+            edits = self.edits.copy() if self.edits else {}
+            for index, value in changes.items():
+                assert value is not None
+                if value == self.plaintext[offsets[index] : offsets[index + 1] - 1]:
+                    edits.pop(index, None)
+                else:
+                    edits[index] = value
+            # Count both the replacement and the superseded bytes retained in the base
+            if (
+                len(edits) <= _MAX_OVERLAY_PEERS
+                and sum(len(value) + offsets[index + 1] - offsets[index] - 1 for index, value in edits.items())
+                <= _MAX_OVERLAY_BYTES
+            ):
+                return _PeerDomain(self.plaintext, positions, offsets, edits=edits or None)
+        if self.edits:
+            # Fold prior replacements and this transaction's changes into the same contiguous rebuild
+            changes = {**self.edits, **changes}
+        if removed:
+            updated_positions = {key: i for i, key in enumerate(key for key in positions if key not in removed)}
+        else:
+            updated_positions = positions.copy() if appended else positions
+        for key in appended:
+            updated_positions[key] = len(updated_positions)
+        # Copy unchanged runs as views, adjusting offsets only after a variable-length edit
+        data = memoryview(self.plaintext)
+        chunks: list[bytes | memoryview] = [_PEER_PREFIX]
+        new_offsets = array("Q", [len(_PEER_PREFIX)])
+        first = 0
+        for index in [*sorted(changes), len(positions)]:
+            if first < index:
+                if len(new_offsets) > 1:
+                    chunks.append(b",")
+                chunks.append(data[offsets[first] : offsets[index] - 1])
+                shift = new_offsets[-1] - offsets[first]
+                run = offsets[first + 1 : index + 1]
+                new_offsets.extend((offset + shift for offset in run) if shift else run)
+            value = changes.get(index)
+            if value is not None:
+                if len(new_offsets) > 1:
+                    chunks.append(b",")
+                chunks.append(value)
+                new_offsets.append(new_offsets[-1] + len(value) + 1)
+            first = index + 1
+        for value in appended.values():
+            if len(new_offsets) > 1:
+                chunks.append(b",")
+            chunks.append(value)
+            new_offsets.append(new_offsets[-1] + len(value) + 1)
+        chunks.append(_PEER_SUFFIX)
+        return _PeerDomain(b"".join(chunks), updated_positions, new_offsets)
+
+    def _replace_extended(self, keys: Set[_PeerKey], replacement: bytes) -> _PeerDomain:
+        """Preserve the extended escaping format when a changed peer introduces a literal type marker.
+
+        Args:
+            keys: Exact identities available to the callback.
+            replacement: Serialized replacement peer collection.
+        """
+        changes = deserialize_session_data(replacement)["peers"]
+        edited = {(item["kind"], item["id"]): item for item in changes}
+        if len(edited) != len(changes) or not edited.keys() <= keys:
+            raise ValueError("peer mutation returned an unrequested or duplicate identity")
+        all_peers = self.decode()["peers"]
+        current = {(item["kind"], item["id"]): item for item in all_peers}
+        for key in keys:
+            if key not in edited:
+                current.pop(key, None)
+        current.update(edited)
+        return _PeerDomain(serialize_session_data({"peers": list(current.values())}))
+
+
+@dataclass(slots=True, repr=False)
+class _PeerProjection:
+    """Transaction-local peer selection published to the cache only after commit.
+
+    Attributes:
+        previous: Last authenticated client snapshot, if any.
+        prior_fields: Non-peer fields known by the client before this transaction.
+        external_auth: Whether a competing writer changed the login or route.
+        keys: Exact identities to edit, or None to retain the full peer domain untouched.
+        committed: Peer domain that accompanies the callback's non-peer result.
+        external: Whether the transaction discovered an edit made outside this cache.
+        envelope: Authenticated ciphertext observed before the transform, published only after commit.
+        metadata: Freshly serialized metadata for lazy client reads after a partial commit.
+    """
+
+    previous: _PeerDomain | None
+    keys: Set[_PeerKey] | None
+    prior_fields: Mapping[str, Any] | None = None
+    external_auth: bool = False
+    committed: _PeerDomain | None = None
+    external: bool = False
+    envelope: bytes | None = None
+    metadata: bytes | None = None
+
+
+def _matches_peer_envelope(connection: sqlite3.Connection, expected: bytes) -> bool:
+    """Compare every byte of the peer BLOB against the authenticated envelope under the write lock.
+
+    Args:
+        connection: SQLite handle holding an immediate transaction.
+        expected: Previously authenticated bytes for this database key and peer row.
+    """
+    try:
+        # A nonstandard schema can shadow SQLite's rowid, which blobopen requires
+        rows = connection.execute(
+            """SELECT rowid, typeof(envelope) FROM session_domains
+            WHERE domain COLLATE BINARY = 'peers'
+              AND NOT EXISTS (SELECT 1 FROM pragma_table_xinfo('session_domains') WHERE name COLLATE NOCASE = 'rowid')"""
+        ).fetchmany(2)
+        if len(rows) != 1 or rows[0][1] != "blob":
+            return False
+        with connection.blobopen("session_domains", "envelope", rows[0][0], readonly=True) as blob:
+            if len(blob) != len(expected):
+                return False
+            size = _PEER_BLOB_CHUNK
+            return all(blob.read(size) == expected[offset : offset + size] for offset in range(0, len(expected), size))
+    except sqlite3.OperationalError:
+        # Nonstandard schemas without a rowid still work through the normal authenticated read
+        return False
+
+
+def _snapshot(domains: dict[str, bytes], *, defer_peers: bool, overlay: _PeerDomain | None = None) -> _Snapshot:
+    """Split off the peer domain only for a complete, authenticated record.
+
+    Args:
+        domains: Canonical plaintexts from a single transaction.
+        defer_peers: Keep the peer domain serialized for a private client read.
+        overlay: Committed in-memory replacements relative to the stored peer bytes.
+    """
+    if not domains:
+        return None, None
+    if (defer_peers or overlay is not None) and domains.keys() == _RECORD_DOMAIN_FIELDS.keys():
+        fields = _merge_plaintexts({key: value for key, value in domains.items() if key != "peers"})
+        if defer_peers:
+            return fields, overlay or _PeerDomain(domains["peers"])
+        assert overlay is not None
+        fields.update(overlay.decode())
+        return fields, None
+    return _merge_plaintexts(domains), None
+
+
 def _merge_plaintexts(domains: Mapping[str, bytes]) -> dict[str, Any]:
     """Combine serialized domains into a fresh session mapping.
 
@@ -707,6 +1195,79 @@ def _merge_plaintexts(domains: Mapping[str, bytes]) -> dict[str, Any]:
     for plaintext in domains.values():
         result.update(deserialize_session_data(plaintext))
     return result
+
+
+def _transform_domains(
+    domains: dict[str, bytes],
+    transform: Callable[[Mapping[str, Any] | None], SessionPayload | None],
+    *,
+    preserve_peers: bool,
+    projection: _PeerProjection | None = None,
+    overlay: _PeerDomain | None = None,
+    allow_overlay: bool = False,
+) -> tuple[dict[str, bytes], dict[str, Any] | None]:
+    """Keep the peer domain opaque in cursor-only transactions on a complete split record
+
+    The private cursor path omits peers from both the transform input and its result. Public mutations, opaque mappings and legacy migrations always use the full snapshot.
+
+    Args:
+        domains: Session domains loaded for this transaction.
+        transform: Synchronous mutation of the current isolated storage payload.
+        preserve_peers: Skip rewriting the peer domain when the mutation changes only the update cursor.
+        projection: Optional private peer selection and reconciliation state for this transaction.
+        overlay: Prior committed memory edits visible to this transaction.
+        allow_overlay: Whether this backend supports retaining bounded sparse replacements.
+    """
+    split = domains.keys() == _RECORD_DOMAIN_FIELDS.keys()
+    selected = None
+    peers = None
+    if projection is not None and not split:
+        projection.external = projection.previous is not None
+    if split and projection is not None:
+        peers = projection.previous
+        if overlay is not None:
+            projection.external = peers is not None and peers is not overlay
+            peers = overlay
+        elif peers is None or peers.edits or peers.plaintext != domains["peers"]:
+            projection.external = peers is not None
+            if peers is None and projection.prior_fields is not None and "peers" in projection.prior_fields:
+                # A public full mutation may have left only a decoded peer list in the wrapper
+                projection.external = projection.prior_fields["peers"] != deserialize_session_data(
+                    domains["peers"]
+                ).get("peers")
+            peers = _PeerDomain(domains["peers"])
+        if projection.keys is not None and not projection.external:
+            selected = peers.select(projection.keys)
+    partial = split and (preserve_peers or selected is not None)
+    payload, _ = _snapshot(domains, defer_peers=partial, overlay=overlay)
+    if projection is not None and projection.prior_fields is not None:
+        previous = projection.prior_fields
+        projection.external_auth = payload is None or any(
+            previous.get(key) != payload.get(key) for key in _RECORD_DOMAIN_FIELDS["auth"]
+        )
+    if selected is not None:
+        assert payload is not None
+        payload["peers"] = selected
+    transformed = _apply_sync_transform(transform, payload)
+    if partial and (not isinstance(transformed, SessionRecord) or (preserve_peers and transformed.peers)):
+        raise ValueError("partial mutation cannot clear the session or replace preserved peers")
+    replacement = _canonical_session_domains(transformed, record_layout=split)
+    if partial:
+        changed_peers = replacement.pop("peers")
+        if projection is not None:
+            assert peers is not None
+            if selected is not None:
+                assert projection.keys is not None
+                peers = peers.replace(projection.keys, changed_peers, allow_overlay=allow_overlay)
+            projection.committed = peers
+        replacement["peers"] = domains["peers"] if peers is None else peers.plaintext
+    if partial and projection is not None:
+        # The next cursor transform will read metadata inside its own transaction
+        projection.metadata = replacement["metadata"]
+        result = _merge_plaintexts({key: replacement[key] for key in ("auth", "update_state")})
+    else:
+        result, _ = _snapshot(replacement, defer_peers=partial)
+    return replacement, result
 
 
 def _validate_sibling_name(name: str) -> None:
@@ -743,7 +1304,12 @@ def deserialize_session_data(payload: bytes) -> dict[str, Any]:
         SessionEnvelopeError: If JSON encoding or storage version is invalid, or the decoded payload is not a mapping.
     """
     try:
-        document = json.loads(payload.decode(), object_hook=_decode_json_object)
+        # Metadata containing only plain JSON can bypass per-dictionary Python callbacks
+        document = (
+            json.loads(payload.decode())
+            if b"__miniproto_type__" not in payload and b"\\u" not in payload
+            else json.loads(payload.decode(), object_hook=_decode_json_object)
+        )
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise SessionEnvelopeError("session payload is not valid JSON") from exc
     except (ValueError, TypeError) as exc:
@@ -803,7 +1369,9 @@ def _new_domain_revisions() -> dict[str, int]:
     return dict.fromkeys(_KNOWN_SESSION_DOMAINS, 0)
 
 
-def _canonical_session_domains(data: SessionPayload | None, *, record_layout: bool = False) -> dict[str, bytes]:
+def _canonical_session_domains(
+    data: SessionPayload | _PreparedRecord | None, *, record_layout: bool = False
+) -> dict[str, bytes]:
     """Serialize every logical domain, treating ``None`` as no stored domains.
 
     Args:
@@ -812,13 +1380,59 @@ def _canonical_session_domains(data: SessionPayload | None, *, record_layout: bo
     """
     if data is None:
         return {}
+    if isinstance(data, _PreparedRecord):
+        return data.domains
+    if isinstance(data, SessionRecord):
+        return _record_domains(data)
     mapping = _normalize_session_payload(data)
-    if isinstance(data, SessionRecord) or (record_layout and mapping.keys() == _SESSION_RECORD_KEYS):
+    if record_layout and mapping.keys() == _SESSION_RECORD_KEYS:
         return {
             domain: serialize_session_data(payload)
             for domain, payload in _split_session_record_mapping_domains(mapping).items()
         }
     return {"payload": serialize_session_data(mapping)}
+
+
+def _record_domains(record: SessionRecord, *, validate: bool = False) -> dict[str, bytes]:
+    """Serialize a typed record in bounded batches while preserving the original canonical domain format.
+
+    Args:
+        record: Session to encode.
+        validate: Reapply model conversions before caching a typed save.
+    """
+    fields = _record_fields(record)
+    if validate:
+        fields = _record_fields(session_record_from_mapping(fields))
+    domains = _split_session_record_mapping_domains(fields)
+    return {
+        "auth": serialize_session_data(domains["auth"]),
+        "peers": _serialize_peers(record.peers, validate=validate),
+        "update_state": serialize_session_data(domains["update_state"]),
+        "metadata": serialize_session_data(domains["metadata"]),
+    }
+
+
+def _serialize_peers(peers: tuple[PeerCacheEntry, ...], *, validate: bool) -> bytes:
+    """Encode an ordered array without materializing every peer mapping and JSON marker at once.
+
+    Args:
+        peers: Durable peer records in canonical order.
+        validate: Apply the same model conversions as a cached record round trip.
+    """
+    if not peers:
+        return _PEER_PREFIX + _PEER_SUFFIX
+    document: dict[str, Any] = {"storage_version": _SERIALIZATION_VERSION}
+    chunks = [_PEER_PREFIX]
+    for batch in batched(peers, 256, strict=False):
+        entries = [_peer_cache_entry_to_mapping(peer) for peer in batch]
+        if validate:
+            entries = [_peer_cache_entry_to_mapping(_peer_cache_entry_from_mapping(entry)) for entry in entries]
+        encoded = _encode_json_value(entries, document=document)
+        if len(chunks) > 1:
+            chunks.append(b",")
+        chunks.append(json.dumps(encoded, sort_keys=True, separators=(",", ":"), allow_nan=False)[1:-1].encode())
+    chunks.append(_PEER_SUFFIX if document["storage_version"] == _SERIALIZATION_VERSION else b']},"storage_version":2}')
+    return b"".join(chunks)
 
 
 def _changed_domain_plaintexts(old_domains: Mapping[str, bytes], new_domains: Mapping[str, bytes]) -> set[str]:
@@ -884,7 +1498,19 @@ def _encode_json_value(value: object, *, document: dict[str, Any]) -> object:
     if value is None or type(value) in (str, int, float, bool):
         return value
     if type(value) is dict and _JSON_TYPE_KEY not in value:
-        return {str(key): _encode_json_value(item, document=document) for key, item in value.items()}
+        return {
+            str(key): item
+            if item is None or type(item) in (str, int, float, bool)
+            else _encode_json_value(item, document=document)
+            for key, item in value.items()
+        }
+    if type(value) is list or type(value) is tuple:
+        return [
+            item
+            if item is None or type(item) in (str, int, float, bool)
+            else _encode_json_value(item, document=document)
+            for item in value
+        ]
     if isinstance(value, bytes | bytearray | memoryview):
         return {_JSON_TYPE_KEY: "bytes", "value": _b64encode(bytes(value))}
     if isinstance(value, datetime):

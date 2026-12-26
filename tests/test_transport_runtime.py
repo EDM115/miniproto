@@ -2,27 +2,31 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import gc
 import gzip
 import ipaddress
 import logging
 import socket
 import ssl
+import sys
+import threading
 import time
+import weakref
 from collections import OrderedDict
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import suppress
-from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from dataclasses import replace
 from typing import Any, cast
 
 import pytest
 from tools.bench.fake_mtproto import FakeMTProtoServer
 
+import miniproto.auth.key_exchange as key_exchange
 import miniproto.connection.sender as sender_module
 import miniproto.connection.transport as transport_module
 import miniproto.mtproto.state as state_module
 from miniproto import InMemoryMetrics, event_loop, set_metrics_sink
-from miniproto.config import TransportConfig, TransportMode
+from miniproto.config import TransportConfig, TransportMode, TransportProtocol
 from miniproto.connection.sender import MTProtoSender, PendingRequest
 from miniproto.connection.tcp_abridged import TcpAbridgedTransport
 from miniproto.connection.tcp_intermediate import TcpIntermediateTransport, TcpPaddedIntermediateTransport
@@ -34,17 +38,29 @@ from miniproto.connection.transport import (
     default_stream_connector,
     open_transport,
 )
-from miniproto.errors import AmbiguousRpcResult, PendingRpcLimitExceeded, ProtocolValidationError, TransportFlood
+from miniproto.errors import (
+    AmbiguousRpcResult,
+    PendingRpcLimitExceeded,
+    ProtocolValidationError,
+    RpcError,
+    TransportFlood,
+)
 from miniproto.mtproto.codec import (
     BadMsgNotification,
     BadServerSalt,
     DecodedEncryptedMessage,
+    DestroyAuthKey,
+    DestroyAuthKeyResult,
+    DestroySession,
     DestroySessionResult,
     FutureSalt,
     FutureSalts,
+    GetFutureSalts,
     GzipPacked,
+    HttpWait,
     MessageContainer,
     MessageContainerItem,
+    MessageCopy,
     MsgDetailedInfo,
     MsgResendReq,
     MsgsAck,
@@ -53,22 +69,235 @@ from miniproto.mtproto.codec import (
     MsgsStateReq,
     NewSessionCreated,
     Pong,
+    RpcAnswerDropped,
+    RpcAnswerDroppedRunning,
+    RpcAnswerUnknown,
+    RpcDropAnswer,
+    RpcErrorBody,
     RpcResult,
     decode_encrypted_message,
     decode_message_body,
     decode_unencrypted_message,
     encode_encrypted_message,
     encode_message_body,
+    encode_ping,
     encode_ping_delay_disconnect,
     encode_unencrypted_message,
     gzip_pack,
 )
 from miniproto.mtproto.state import MTProtoState
 from miniproto.raw import functions, types
+from miniproto.tl.codec import encode_bool
 
 AUTH_KEY = bytes(range(256))
 SERVER_SALT = 0x1111222233334444
 SESSION_ID = 0x2222333344445555
+
+
+@pytest.mark.parametrize("restart_session", [False, True])
+def test_temporary_binding_rebuilds_its_proof_with_the_actual_request_and_session_ids(
+    monkeypatch: pytest.MonkeyPatch, restart_session: bool
+) -> None:
+    async def run() -> None:
+        state = MTProtoState(AUTH_KEY, SERVER_SALT, SESSION_ID)
+        temporary = key_exchange.AuthKeyExchangeResult(
+            AUTH_KEY, state.auth_key_id, SERVER_SALT, 0, 2, int(time.time()) + 600
+        )
+        permanent = AUTH_KEY[::-1]
+        proofs = []
+        requests = []
+        build = key_exchange.build_bind_temp_auth_key
+
+        def capture(**kwargs):
+            proof = build(**kwargs)
+            proofs.append((kwargs["session_id"], kwargs["msg_id"], proof.serialize()))
+            return proof
+
+        def handle(message):
+            requests.append((message.session_id, message.msg_id, bytes(message.body)))
+            if len(requests) == 1:
+                if restart_session:
+                    return BadMsgNotification(message.msg_id, message.seq_no, 32)
+                return BadServerSalt(message.msg_id, message.seq_no, 48, SERVER_SALT + 1)
+            return RpcResult(message.msg_id, encode_bool(True))
+
+        monkeypatch.setattr(key_exchange, "build_bind_temp_auth_key", capture)
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, state)
+            sender.prepare_request = lambda body: b"init" + cast(bytes, body)
+            try:
+                await sender.bind_temp_auth_key(permanent, temporary, request_timeout=1)
+                assert len(proofs) == 2 and requests == proofs
+                assert proofs[0][1] != proofs[1][1]
+                assert (proofs[0][0] != proofs[1][0]) == restart_session
+                assert not sender.connection_initialized
+                assert await sender.request(b"next", request_timeout=1) == encode_bool(True)
+                assert requests[-1][2] == b"initnext"
+                assert sender.connection_initialized
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("denied", [False, True])
+def test_invalid_or_unconfirmed_temp_key_binding_blocks_regular_requests(denied: bool) -> None:
+    async def run() -> None:
+        state = MTProtoState(AUTH_KEY)
+        temporary = key_exchange.AuthKeyExchangeResult(
+            AUTH_KEY, state.auth_key_id, SERVER_SALT, 0, 2, int(time.time()) + 600
+        )
+        sent = asyncio.Event()
+        release = asyncio.Event()
+
+        async def handle(message):
+            sent.set()
+            await release.wait()
+            return RpcResult(
+                message.msg_id, RpcErrorBody(400, "ENCRYPTED_MESSAGE_INVALID") if denied else encode_bool(False)
+            )
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            wrong = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY[::-1]))
+            with pytest.raises(ValueError, match="does not match"):
+                await wrong.bind_temp_auth_key(AUTH_KEY, temporary, request_timeout=1)
+            assert server.connections_accepted == 0
+            sender = MTProtoSender(server.endpoint, config, state)
+            binding = asyncio.create_task(sender.bind_temp_auth_key(AUTH_KEY[::-1], temporary, request_timeout=1))
+            try:
+                await asyncio.wait_for(sent.wait(), 1)
+                with pytest.raises(RuntimeError, match="not bound"):
+                    await sender.request(b"next", request_timeout=1)
+                release.set()
+                with pytest.raises(
+                    RpcError if denied else ProtocolValidationError,
+                    match="ENCRYPTED_MESSAGE_INVALID" if denied else "binding_unconfirmed",
+                ):
+                    await binding
+                with pytest.raises(RuntimeError, match="not bound"):
+                    await sender.request(b"next", request_timeout=1)
+                assert not sender.connection_initialized
+                assert not sender._pending
+                assert not server.errors
+            finally:
+                release.set()
+                await sender.disconnect()
+                await asyncio.gather(binding, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("quick_ack", [False, True])
+def test_large_media_envelopes_offload_typed_requests_and_responses(monkeypatch, quick_ack: bool) -> None:
+    async def scenario() -> None:
+        primary = threading.get_ident()
+        threads: list[int] = []
+        key = "mtproto_encode_message_with_ack" if quick_ack else "encode_encrypted_message"
+        encode = getattr(sender_module, key)
+        decode = sender_module.decode_encrypted_message
+
+        def pack(*args, **kwargs):
+            threads.append(threading.get_ident())
+            return encode(*args, **kwargs)
+
+        def unpack(*args, **kwargs):
+            threads.append(threading.get_ident())
+            return decode(*args, **kwargs)
+
+        monkeypatch.setattr(sender_module, key, pack)
+        monkeypatch.setattr(sender_module, "decode_encrypted_message", unpack)
+        request = functions.UploadSaveBigFilePart(file_id=1, file_part=0, file_total_parts=42, bytes=b"p" * 131072)
+        reply = types.UploadFile(type=types.StorageFileUnknown(), mtime=1, bytes=b"r" * 131072).serialize()
+        calls = []
+
+        def handle(message):
+            calls.append((message.seq_no, bytes(message.body)))
+            return RpcResult(message.msg_id, reply)
+
+        config = TransportConfig(mode="tcp_intermediate")
+        async with FakeMTProtoServer(AUTH_KEY, config, handle, quick_ack_enabled=True) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(auth_key=AUTH_KEY, server_salt=SERVER_SALT))
+            sender._envelope_workers = sender_module._EnvelopeWorkers(2)
+            receipts = []
+            try:
+                for _ in range(2):
+                    assert (
+                        await sender.request(
+                            request, request_timeout=2, quick_ack_callback=receipts.append if quick_ack else None
+                        )
+                        == reply
+                    )
+                assert calls == [(1, request.serialize()), (3, request.serialize())]
+                assert len(receipts) == (2 if quick_ack else 0)
+                assert len(threads) == 4 and primary not in threads
+                assert server.acks_received
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    event_loop.run(scenario())
+
+
+@pytest.mark.parametrize("outcome", ["cancel", "disconnect", "salt"])
+def test_busy_envelope_worker_never_publishes_stale_packets(monkeypatch, outcome: str) -> None:
+    async def scenario() -> None:
+        loop = asyncio.get_running_loop()
+        entered = asyncio.Event()
+        release = threading.Event()
+        delivered = []
+        encode = sender_module.encode_encrypted_message
+
+        def blocked(*args, **kwargs):
+            loop.call_soon_threadsafe(entered.set)
+            assert release.wait(5)
+            return encode(*args, **kwargs)
+
+        def handle(message):
+            delivered.append((message.seq_no, message.server_salt))
+            return RpcResult(message.msg_id, b"done")
+
+        monkeypatch.setattr(sender_module, "encode_encrypted_message", blocked)
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            state = MTProtoState(auth_key=AUTH_KEY, server_salt=SERVER_SALT)
+            sender = MTProtoSender(server.endpoint, config, state)
+            workers = sender_module._EnvelopeWorkers(1)
+            sender._envelope_workers = workers
+            state.queue_ack(123)
+            task = asyncio.create_task(sender.request(b"data" * 32768, request_timeout=2))
+            try:
+                await asyncio.wait_for(entered.wait(), 2)
+                if outcome == "cancel":
+                    task.cancel()
+                    with pytest.raises(asyncio.CancelledError):
+                        await task
+                    assert workers._slots.locked()
+                elif outcome == "disconnect":
+                    await sender.disconnect()
+                else:
+                    state.apply_server_salt(SERVER_SALT + 1)
+                release.set()
+                if outcome == "disconnect":
+                    with pytest.raises(TransportClosed):
+                        await task
+                elif outcome == "salt":
+                    assert await task == b"done"
+                if outcome != "salt":
+                    assert not delivered
+                    assert state.pending_ack_count == 1
+                    assert await sender.request(b"next", request_timeout=2) == b"done"
+                assert delivered == [(1, SERVER_SALT + int(outcome == "salt"))]
+                assert server.acks_received == [123]
+                assert not server.errors
+            finally:
+                release.set()
+                await sender.disconnect()
+                await asyncio.gather(task, return_exceptions=True)
+
+    event_loop.run(scenario())
 
 
 class _OpenWriter:
@@ -155,7 +384,9 @@ def test_sender_bounds_ack_history_and_ignores_unknown_server_ids() -> None:
         assert sender.acked(known)
         assert not sender.acked(9_999_999)
         assert len(sender._sent_message_ids) <= 4096
-        assert len(sender._acks_received) <= 4096
+        for msg_id in range(5000, 9096):
+            sender._remember_sent_message_id(msg_id)
+        assert not sender.acked(known)
 
     event_loop.run(scenario())
 
@@ -391,6 +622,7 @@ def test_intermediate_bounded_read_rejects_oversized_frame() -> None:
         ("tcp_abridged", b"\xef", b"\x7f\x01\x01\x00"),
         ("tcp_intermediate", b"\xee" * 4, (1025).to_bytes(4, "little")),
         ("tcp_padded_intermediate", b"\xdd" * 4, (1040).to_bytes(4, "little")),
+        ("tcp_full", b"", (1040).to_bytes(4, "little")),
     ],
 )
 def test_sender_fails_malformed_frame_headers_without_reconnecting(mode: TransportMode, handshake: bytes, header: bytes) -> None:  # fmt: skip
@@ -608,6 +840,36 @@ def test_mtproto_state_reports_received_acknowledged_and_unknown_message_statuse
     assert len(state._seen_msg_ids) == 3
 
 
+def test_mtproto_status_bounds_follow_numeric_eviction_and_session_reset() -> None:
+    state = MTProtoState(auth_key=AUTH_KEY, duplicate_window=3)
+    for msg_id in (101, 501, 201, 301):
+        state.commit_incoming(msg_id, content_related=False)
+    assert state.message_statuses((101, 201, 401, 501, 601)) == bytes((1, 20, 2, 20, 3))
+    restored = replace(state)
+    assert restored.message_statuses((101, 401, 501, 601)) == bytes((1, 2, 20, 3))
+    state.reset_session()
+    assert state.message_statuses((101, 601)) == bytes((1, 1))
+    state.commit_incoming(51)
+    assert state.message_statuses((1, 51, 101)) == bytes((1, 4, 3))
+
+
+def test_ack_batches_keep_fifo_order_and_do_not_refresh_the_first_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    state = MTProtoState(auth_key=AUTH_KEY)
+    monkeypatch.setattr(state_module.time, "monotonic", lambda: 10.0)
+    state.commit_incoming(201)
+    monkeypatch.setattr(state_module.time, "monotonic", lambda: 19.0)
+    state.commit_incoming(201)
+    state.queue_ack(101)
+    state.queue_ack(301)
+    assert state.oldest_pending_ack_age() == 9.0
+    assert state.pop_pending_acks(limit=0) == ()
+    assert state.pop_pending_acks(limit=1) == (201,)
+    state.requeue_acks((101, 201))
+    assert state.pop_pending_acks(limit=3) == (101, 301, 201)
+    assert not state.pending_ack_count
+    assert state.pop_pending_acks() == ()
+
+
 def test_sender_prevalidates_container_before_committing_any_child() -> None:
     async def run() -> None:
         state = MTProtoState(auth_key=AUTH_KEY, server_salt=SERVER_SALT, session_id=SESSION_ID)
@@ -667,7 +929,7 @@ def test_sender_rejects_a_container_child_not_older_than_its_parent_without_muta
     event_loop.run(run())
 
 
-@pytest.mark.parametrize("mode", ["tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate"])
+@pytest.mark.parametrize("mode", ["tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate", "tcp_full"])
 def test_sender_accepts_retransmitted_result_with_a_fresh_container_sibling(mode: TransportMode) -> None:
     async def run() -> None:
         base_id = int(time.time()) << 32
@@ -972,7 +1234,7 @@ def test_sender_ping_works_against_fake_server_for_each_transport_mode() -> None
             await sender.disconnect()
             assert sender.sender_state.receive_task_done
 
-    modes: tuple[TransportMode, ...] = ("tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate")
+    modes: tuple[TransportMode, ...] = ("tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate", "tcp_full")
     for mode in modes:
         event_loop.run(run(mode))
 
@@ -1521,6 +1783,68 @@ def test_sender_piggybacks_acks_in_container_with_next_request() -> None:
     event_loop.run(run())
 
 
+@pytest.mark.parametrize(("size", "ack_count"), [(72, 3), (80, 2), (88, 1), (92, 0), (148, 0)])
+def test_sender_piggybacks_only_acks_that_fit_and_serializes_the_request_once(size: int, ack_count: int) -> None:
+    async def run() -> None:
+        payload = b"data" * (size // 4)
+        serializations = 0
+
+        class Query:
+            def serialize(self) -> bytes:
+                nonlocal serializations
+                serializations += 1
+                return payload
+
+        def handle(message):
+            assert message.body == payload and message.seq_no == 1
+            return RpcResult(message.msg_id, b"done")
+
+        # A 216-byte encrypted packet has 148 bytes for a boxed body after the headers and minimum padding
+        config = TransportConfig(mode="tcp_intermediate", max_payload_size=216)
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            state = MTProtoState(AUTH_KEY, server.server_salt, server.session_id)
+            sender = MTProtoSender(server.endpoint, config, state)
+            ids = (101, 105, 109)
+            for msg_id in ids:
+                state.queue_ack(msg_id)
+            try:
+                assert await sender.request(Query(), request_timeout=1) == b"done"
+                assert serializations == 1
+                assert tuple(server.acks_received) == ids[:ack_count]
+                remaining = state.pop_pending_acks()
+                assert remaining[:-1] == ids[ack_count:]
+                assert state.has_received(remaining[-1])
+                assert not server.errors and not sender._pending
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_invalid_request_preserves_ack_queue_order_and_deadlines() -> None:
+    async def run() -> None:
+        state = MTProtoState(AUTH_KEY)
+        sender = MTProtoSender(ConnectionEndpoint("localhost", 443), TransportConfig(max_payload_size=216), state)
+        transport = _RecordingSendTransport()
+        sender._transport = transport
+        sender._receive_task = asyncio.create_task(_wait_forever())
+        try:
+            for msg_id in range(101, 201, 4):
+                state.queue_ack(msg_id)
+            queued = tuple(state._pending_acks.items())
+            with pytest.raises(TransportError, match="payload exceeds"):
+                await sender.request(b"data" * 38)
+            with pytest.raises(TypeError, match="cannot encode"):
+                await sender.request(object())
+            assert tuple(state._pending_acks.items()) == queued
+            assert state.next_seq_no(content_related=False) == 0
+            assert not transport.msg_ids and not sender.sender_state.pending_count
+        finally:
+            await sender.disconnect()
+
+    asyncio.run(run())
+
+
 def test_sender_registers_piggyback_container_message_id_as_pending_alias() -> None:
     async def run() -> None:
         state = MTProtoState(auth_key=AUTH_KEY, server_salt=SERVER_SALT, session_id=SESSION_ID)
@@ -1536,7 +1860,7 @@ def test_sender_registers_piggyback_container_message_id_as_pending_alias() -> N
         container_msg_id = next(alias for alias in pending.aliases if alias != request_msg_id)
         assert transport.msg_ids == [container_msg_id]
         sender._validate_bad_message_correlation(
-            BadServerSalt(bad_msg_id=container_msg_id, bad_msg_seq_no=0, error_code=48, new_server_salt=SERVER_SALT + 1)
+            BadServerSalt(bad_msg_id=container_msg_id, bad_msg_seq_no=2, error_code=48, new_server_salt=SERVER_SALT + 1)
         )
 
         sender._remove_pending(pending)
@@ -1660,17 +1984,18 @@ def test_sender_dispatches_prevalidated_gzip_without_decoding_it_twice(monkeypat
             body=encode_message_body(gzip_pack(RpcResult(req_msg_id=99, result=b"okay"))),
             padding=b"",
         )
-        original_decode = sender_module.decode_message_body
+        original_decode = sender_module._decode_message_body
         decode_calls = 0
 
-        def count_decode(data: bytes | memoryview) -> object:
+        def count_decode(data: bytes | memoryview, constructor_id: int) -> object:
             nonlocal decode_calls
             decode_calls += 1
-            return original_decode(data)
+            return original_decode(data, constructor_id)
 
-        monkeypatch.setattr(sender_module, "decode_message_body", count_decode)
+        monkeypatch.setattr(sender_module, "_decode_message_body", count_decode)
         dispatch = await sender._prevalidate_and_commit_incoming(message)
         prevalidation_calls = decode_calls
+        assert prevalidation_calls == 2
         for candidate, body in dispatch:
             await sender._handle_incoming(candidate, committed=True, decoded_body=body)
 
@@ -1689,7 +2014,49 @@ def test_sender_rejects_gzip_payload_that_expands_past_transport_bound() -> None
     event_loop.run(run())
 
 
-@pytest.mark.parametrize("mode", ["tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate"])
+@pytest.mark.skipif(sys.implementation.name != "cpython", reason="requires reference-counted buffer release")
+@pytest.mark.parametrize("container", [False, True])
+def test_idle_sender_releases_decrypted_reply_views_without_cyclic_gc(
+    monkeypatch: pytest.MonkeyPatch, container: bool
+) -> None:
+    async def run() -> None:
+        references: list[weakref.ReferenceType[memoryview]] = []
+        decode = sender_module.decode_encrypted_message
+        payload = b"data" * 32768
+
+        def observe(*args, **kwargs):
+            message = decode(*args, **kwargs)
+            assert isinstance(message.body, memoryview)
+            references.append(weakref.ref(message.body))
+            return message
+
+        def handle(message):
+            reply = RpcResult(message.msg_id, payload)
+            if container:
+                return MessageContainer((MessageContainerItem((int(time.time()) << 32) + 1, 1, reply),))
+            return reply
+
+        monkeypatch.setattr(sender_module, "decode_encrypted_message", observe)
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            state = MTProtoState(AUTH_KEY, server.server_salt, server.session_id)
+            sender = MTProtoSender(server.endpoint, config, state)
+            enabled = gc.isenabled()
+            try:
+                gc.disable()
+                assert await sender.request(b"data", request_timeout=2) == payload
+                await asyncio.sleep(0)
+                assert sender.is_connected and not server.errors and len(references) == 1
+                assert references[0]() is None
+            finally:
+                if enabled:
+                    gc.enable()
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("mode", ["tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate", "tcp_full"])
 @pytest.mark.parametrize(("size", "fails"), [(1024, False), (1028, True)])
 def test_sender_bounds_gzip_inside_rpc_result(mode: TransportMode, size: int, fails: bool) -> None:
     async def run() -> None:
@@ -1840,6 +2207,8 @@ def test_sender_bounds_incoming_queue_with_drop_oldest() -> None:
             MTProtoState(auth_key=AUTH_KEY, server_salt=SERVER_SALT, session_id=SESSION_ID),
             incoming_queue_size=4,
         )
+        evictions = []
+        sender.on_incoming_dropped = lambda: evictions.append(True)
         for index in range(10):
             sender._put_incoming(
                 DecodedEncryptedMessage(
@@ -1853,6 +2222,7 @@ def test_sender_bounds_incoming_queue_with_drop_oldest() -> None:
                 )
             )
         assert sender._incoming.qsize() == 4
+        assert len(evictions) == 6
         first = await sender.recv_message()
         assert first.msg_id == 6
 
@@ -2847,60 +3217,6 @@ def test_proxy_scheme_selects_tls_before_connect(
     event_loop.run(run())
 
 
-@pytest.fixture
-def proxy_tls_contexts(tmp_path: Path, request: pytest.FixtureRequest) -> tuple[ssl.SSLContext, ssl.SSLContext]:
-    pytest.importorskip("cryptography")
-    from cryptography import x509
-    from cryptography.hazmat.primitives import hashes, serialization
-    from cryptography.hazmat.primitives.asymmetric import ec
-    from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
-
-    now = datetime.now(UTC)
-    ca_key = ec.generate_private_key(ec.SECP256R1())
-    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "test proxy CA")])
-    ca_cert = (
-        x509.CertificateBuilder()
-        .subject_name(ca_name)
-        .issuer_name(ca_name)
-        .public_key(ca_key.public_key())
-        .serial_number(x509.random_serial_number())
-        .not_valid_before(now - timedelta(days=1))
-        .not_valid_after(now + timedelta(days=1))
-        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
-        .add_extension(x509.KeyUsage(True, False, False, False, False, True, True, False, False), critical=True)
-        .add_extension(x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()), critical=False)
-        .sign(ca_key, hashes.SHA256())
-    )
-    server_key = ec.generate_private_key(ec.SECP256R1())
-    server_ip = ipaddress.ip_address("192.0.2.1" if getattr(request, "param", None) == "mismatch" else "127.0.0.1")
-    server_cert = (
-        x509.CertificateBuilder()
-        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "localhost")]))
-        .issuer_name(ca_name)
-        .public_key(server_key.public_key())
-        .serial_number(x509.random_serial_number())
-        .not_valid_before(now - timedelta(days=1))
-        .not_valid_after(now + timedelta(days=1))
-        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
-        .add_extension(x509.KeyUsage(True, False, False, False, False, False, False, False, False), critical=True)
-        .add_extension(x509.SubjectAlternativeName([x509.IPAddress(server_ip)]), critical=False)
-        .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
-        .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False)
-        .sign(ca_key, hashes.SHA256())
-    )
-    cert_path, key_path = tmp_path / "proxy.pem", tmp_path / "proxy-key.pem"
-    cert_path.write_bytes(server_cert.public_bytes(serialization.Encoding.PEM))
-    key_path.write_bytes(
-        server_key.private_bytes(
-            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
-        )
-    )
-    server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    server_context.load_cert_chain(cert_path, key_path)
-    client_context = ssl.create_default_context(cadata=ca_cert.public_bytes(serialization.Encoding.PEM).decode("ascii"))
-    return server_context, client_context
-
-
 @pytest.mark.parametrize(
     "loop_factory", [asyncio.new_event_loop, event_loop.new_event_loop], ids=["stdlib", "optimized"]
 )
@@ -3115,7 +3431,7 @@ def _replay_envelope(
     sender: MTProtoSender, body: object, *, offset: int = 501, session_id: int = REPLAY_SESSION_ID
 ) -> DecodedEncryptedMessage:
     return DecodedEncryptedMessage(
-        sender.state.auth_key_id, 0, session_id, REPLAY_MSG_ID_BASE + offset, 0, encode_message_body(body), b""
+        sender.state.auth_key_id, 0, session_id, REPLAY_MSG_ID_BASE + offset, 2, encode_message_body(body), b""
     )
 
 
@@ -3127,6 +3443,36 @@ def _replay_state_snapshot(state: MTProtoState) -> tuple[object, ...]:
         state.time_offset,
         state.server_salt,
     )
+
+
+@pytest.mark.usefixtures("_fixed_replay_time")
+def test_small_results_and_pushed_updates_do_not_retain_their_large_container() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        bulk, small = (asyncio.get_running_loop().create_future() for _ in range(2))
+        sender._pending[4] = PendingRequest(b"file", True, bulk, aliases={4}, latest_msg_id=4)
+        sender._pending[8] = PendingRequest(b"next", True, small, aliases={8}, latest_msg_id=8)
+        payload = b"data" * 131072
+        container = MessageContainer(
+            (
+                MessageContainerItem(REPLAY_MSG_ID_BASE + 101, 1, RpcResult(4, payload)),
+                MessageContainerItem(REPLAY_MSG_ID_BASE + 201, 3, RpcResult(8, b"done")),
+                MessageContainerItem(REPLAY_MSG_ID_BASE + 301, 5, b"push"),
+            )
+        )
+        envelope = replace(_replay_envelope(sender, container), seq_no=6)
+        await sender._dispatch_incoming(await sender._prevalidate_and_commit_incoming(envelope))
+        large_result = bulk.result()
+        assert isinstance(large_result, memoryview) and large_result == payload
+        assert large_result.obj is envelope.body
+        update = await asyncio.wait_for(sender.recv_message(), 1)
+        for value, expected in ((small.result(), b"done"), (update.body, b"push")):
+            assert isinstance(value, memoryview) and value == expected
+            assert memoryview(value.obj).nbytes == len(expected)
+        assert not sender._pending
+        assert sender.state.pop_pending_acks() == tuple(REPLAY_MSG_ID_BASE + offset for offset in (101, 201, 301))
+
+    asyncio.run(run())
 
 
 @pytest.mark.usefixtures("_fixed_replay_time")
@@ -3172,7 +3518,7 @@ def test_retained_duplicate_still_counts_as_a_staged_id_for_the_replay_threshold
 
 
 @pytest.mark.usefixtures("_fixed_replay_time")
-def test_suppressed_descendant_lowers_the_floor_without_committing_or_dispatching() -> None:
+def test_repeated_id_does_not_hide_an_illegal_nested_container() -> None:
     async def run() -> None:
         sender = _replay_sender(4, (401,))
         body = MessageContainer(
@@ -3181,11 +3527,10 @@ def test_suppressed_descendant_lowers_the_floor_without_committing_or_dispatchin
                 MessageContainerItem(REPLAY_MSG_ID_BASE + 201, 1, MsgsAck(())),
             )
         )
-        dispatch = await sender._prevalidate_and_commit_incoming(_replay_envelope(sender, body))
-
-        assert tuple(message.msg_id - REPLAY_MSG_ID_BASE for message, _body in dispatch) == (201,)
-        assert tuple(msg_id - REPLAY_MSG_ID_BASE for msg_id in sender.state._seen_msg_ids) == (401, 501, 201)
-        assert tuple(msg_id - REPLAY_MSG_ID_BASE for msg_id in sender.state.pop_pending_acks()) == (201, 401)
+        before = _replay_state_snapshot(sender.state)
+        with pytest.raises(ProtocolValidationError, match="nested_message_container"):
+            await sender._prevalidate_and_commit_incoming(_replay_envelope(sender, body))
+        assert _replay_state_snapshot(sender.state) == before
 
     asyncio.run(run())
 
@@ -3277,7 +3622,7 @@ def test_record_and_batch_share_the_numeric_replay_floor() -> None:
 
 
 class _CountedHistory(OrderedDict[int, int]):
-    def __init__(self, values: OrderedDict[int, int]) -> None:
+    def __init__(self, values: Mapping[int, int]) -> None:
         super().__init__(values)
         self.visits = 0
         self.passes = 0
@@ -3608,7 +3953,7 @@ def test_transport_flood_fails_pending_requests_without_immediate_reconnect(safe
 
 
 @pytest.mark.parametrize(
-    "request_bytes", [b"\x04\xbd\x21\xb9\x01\x00\x00\x00", b"\x26\x12\x51\xe7" + (123).to_bytes(8, "little")]
+    "request_bytes", [b"\x04\xbd\x21\xb9\x01\x00\x00\x00", b"\x26\x21\x51\xe7" + (123).to_bytes(8, "little")]
 )
 def test_sender_resolves_direct_service_results(request_bytes: bytes) -> None:
     async def run() -> None:
@@ -3697,5 +4042,1814 @@ def test_sender_recovers_older_pending_request_on_new_session_notification() -> 
                 assert bodies == [b"old!", b"new!", b"old!"]
             finally:
                 await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_sender_prefetches_future_salts_and_rotates_inside_the_advertised_windows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def run() -> None:
+        now = 1_800_000_000.0
+        monkeypatch.setattr(MTProtoState, "_wall_time", lambda _self: now)
+        changed = asyncio.Event()
+        salts = []
+        sent = asyncio.Queue()
+        refreshes = []
+
+        def changed_salt(salt):
+            salts.append(salt)
+            changed.set()
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, GetFutureSalts):
+                refreshes.append(body.num)
+                assert message.seq_no % 2 == 0
+                t = int(now)
+                return FutureSalts(
+                    message.msg_id,
+                    t,
+                    (
+                        FutureSalt(t + 20, t + 2000, 33),
+                        FutureSalt(t - 20, t - 10, 99),
+                        FutureSalt(t - 10, t + 15, 11),
+                        FutureSalt(t + 10, t + 25, 22),
+                    ),
+                )
+            if body == b"held":
+                return MsgsAck((message.msg_id,))
+            sent.put_nowait(message.server_salt)
+            return None
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(
+                server.endpoint, config, MTProtoState(AUTH_KEY), max_pending_rpcs=1, on_salt_change=changed_salt
+            )
+            sender._keepalive_tick = 0.01
+            sender._salt_refresh_at = 0
+            held = asyncio.create_task(sender.request(b"held"))
+            try:
+                await asyncio.wait_for(changed.wait(), 1)
+                assert sender.sender_state.pending_count == 1
+                assert salts == [11]
+                for shift, expected in ((9, 11), (1, 22), (9, 22), (1, 33)):
+                    now += shift
+                    await sender.send(b"next")
+                    assert await asyncio.wait_for(sent.get(), 1) == expected
+                assert salts == [11, 22, 33]
+                assert len(refreshes) == 1 and 4 <= refreshes[0] <= 64
+                assert sender._salt_refresh_at > time.monotonic() + 1000
+                assert not server.errors
+            finally:
+                held.cancel()
+                await asyncio.gather(held, return_exceptions=True)
+                await sender.disconnect()
+            assert not sender._pending
+            assert sender._salt_task is None
+
+    asyncio.run(run())
+
+
+def test_unanswered_salt_request_does_not_block_keepalive_acks_or_shutdown() -> None:
+    async def run() -> None:
+        salts_requested = asyncio.Event()
+        pinged = asyncio.Event()
+        refreshes = []
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, GetFutureSalts):
+                refreshes.append(body)
+                salts_requested.set()
+            elif isinstance(body, tuple):
+                pinged.set()
+                return Pong(message.msg_id, body[1])
+            elif body == b"init":
+                return RpcResult(message.msg_id, b"done")
+            return None
+
+        config = TransportConfig(read_timeout=10)
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY), ping_interval=0.1)
+            sender._keepalive_tick = 0.01
+            sender._salt_refresh_at = 0
+            try:
+                assert await sender.request(b"init", request_timeout=1) == b"done"
+                await asyncio.wait_for(salts_requested.wait(), 1)
+                await asyncio.wait_for(pinged.wait(), 1)
+                assert server.acks_received
+                assert len(refreshes) == 1
+                assert sender._salt_task is not None and not sender._salt_task.done()
+                assert sender.sender_state.pending_count == 0
+            finally:
+                await asyncio.wait_for(sender.disconnect(), 1)
+            assert sender._salt_task is sender._ping_task is sender._keepalive_task is None
+            assert not sender._pending
+            assert not server.errors
+
+    asyncio.run(run())
+
+
+def test_future_salts_require_the_correct_request_count_and_current_salt_generation() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        sender.state.commit_incoming(REPLAY_MSG_ID_BASE + 1)
+        future = asyncio.get_running_loop().create_future()
+        pending = PendingRequest(GetFutureSalts(1), False, future, aliases={4}, latest_msg_id=4)
+        sender._pending[4] = pending
+        reply = FutureSalts(4, 1000, (FutureSalt(950, 1500, 333),))
+        for response in (replace(reply, req_msg_id=8), replace(reply, salts=reply.salts * 2), RpcResult(4, b"fake")):
+            await sender._handle_incoming(_replay_envelope(sender, response))
+            assert not future.done()
+            assert not sender._future_salts
+        sender._replace_server_salt(444)
+        await sender._handle_incoming(_replay_envelope(sender, reply))
+        assert await future == reply
+        assert sender.state.server_salt == 444
+        assert not sender._future_salts
+
+    asyncio.run(run())
+
+
+def test_sender_validates_salt_changes_and_accepts_prior_salt_only_during_overlap() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        sender.state.apply_server_salt(11)
+        sender._replace_server_salt(22)
+        old = replace(_replay_envelope(sender, b"data", offset=101), server_salt=11)
+        assert len(await sender._prevalidate_and_commit_incoming(old)) == 1
+        sender._previous_salts[11] = time.monotonic() - 1
+        before = _replay_state_snapshot(sender.state)
+        for salt in (11, 33):
+            with pytest.raises(ProtocolValidationError, match="server_salt"):
+                await sender._prevalidate_and_commit_incoming(replace(old, server_salt=salt, msg_id=old.msg_id + 4))
+        assert _replay_state_snapshot(sender.state) == before
+        sender._remember_sent_message_id(4, seq_no=1)
+        corrected = replace(_replay_envelope(sender, BadServerSalt(4, 1, 48, 33)), server_salt=33)
+        await sender._dispatch_incoming(await sender._prevalidate_and_commit_incoming(corrected))
+        assert sender.state.server_salt == 33
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("old_message", [False, True])
+def test_bad_message_requires_a_recent_matching_sequence_before_clock_or_salt_changes(old_message: bool) -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        sender._remember_sent_message_id(4, seq_no=1)
+        if old_message:
+            sender._sent_message_ids[4].sent_at -= 301
+        before = _replay_state_snapshot(sender.state)
+        correction = BadServerSalt(4, 1 if old_message else 3, 48, 333)
+        with pytest.raises(ProtocolValidationError, match="stale_bad_msg_id" if old_message else "bad_msg_seq_no"):
+            await sender._prevalidate_and_commit_incoming(_replay_envelope(sender, correction))
+        assert _replay_state_snapshot(sender.state) == before
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("invalid", [False, True])
+def test_clock_correction_in_a_container_validates_the_whole_batch_before_commit(invalid: bool) -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        sender.state.commit_incoming(REPLAY_MSG_ID_BASE + 1, content_related=False)
+        sender._remember_sent_message_id(4, seq_no=1)
+        before = _replay_state_snapshot(sender.state)
+        new_time = 2000 << 32
+        body = MessageContainer(
+            (
+                MessageContainerItem(new_time + 1, 0, BadMsgNotification(4, 1, 16)),
+                MessageContainerItem(new_time + (6 if invalid else 5), 1, b"data"),
+            )
+        )
+        message = replace(_replay_envelope(sender, body), msg_id=new_time + 9)
+        if invalid:
+            with pytest.raises(ProtocolValidationError, match="parity"):
+                await sender._prevalidate_and_commit_incoming(message)
+            assert _replay_state_snapshot(sender.state) == before
+        else:
+            await sender._dispatch_incoming(await sender._prevalidate_and_commit_incoming(message))
+            assert sender.state._wall_time() + sender.state.time_offset == pytest.approx(2000, abs=1)
+            assert (await sender.recv_message()).body == b"data"
+
+    asyncio.run(run())
+
+
+def test_backward_clock_correction_uses_a_fresh_session_before_reissuing_lower_ids() -> None:
+    async def run() -> None:
+        attempts = []
+
+        def handle(message):
+            attempts.append((message.session_id, message.msg_id))
+            if len(attempts) == 1:
+                return BadMsgNotification(message.msg_id, message.seq_no, 17)
+            return RpcResult(message.msg_id, b"done")
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY, time_offset=3600))
+            try:
+                assert await sender.request(b"init", request_timeout=1) == b"done"
+                assert len(attempts) == 2
+                assert attempts[0][0] != attempts[1][0]
+                assert attempts[0][1] > attempts[1][1]
+                assert attempts[1][1] >> 32 == pytest.approx(time.time(), abs=2)
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("as_copy", [False, True])
+def test_container_child_sequence_cannot_exceed_its_parent_and_commits_nothing(as_copy: bool) -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        child = MessageContainerItem(REPLAY_MSG_ID_BASE + 101, 3, b"data")
+        body = MessageCopy(child) if as_copy else MessageContainer((child,))
+        before = _replay_state_snapshot(sender.state)
+        with pytest.raises(ProtocolValidationError, match="container_child_seq_no_greater"):
+            await sender._prevalidate_and_commit_incoming(_replay_envelope(sender, body))
+        assert _replay_state_snapshot(sender.state) == before
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("in_container", [False, True])
+def test_message_copy_accepts_an_old_original_once_and_acknowledges_duplicate_wrapper_and_original(
+    in_container: bool,
+) -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        old_id = (500 << 32) + 1
+        copied = MessageCopy(MessageContainerItem(old_id, 1, b"push"))
+
+        def packet(offset: int):
+            if in_container:
+                body = MessageContainer((MessageContainerItem(REPLAY_MSG_ID_BASE + offset, 2, copied),))
+                return _replay_envelope(sender, body, offset=offset + 4)
+            return _replay_envelope(sender, copied, offset=offset)
+
+        await sender._dispatch_incoming(await sender._prevalidate_and_commit_incoming(packet(101)))
+        received = await sender.recv_message()
+        assert received.msg_id == old_id and received.body == b"push"
+        assert sender.state.pop_pending_acks() == (old_id,)
+        await sender._dispatch_incoming(await sender._prevalidate_and_commit_incoming(packet(201)))
+        assert sender._incoming.empty()
+        assert set(sender.state.pop_pending_acks()) == {REPLAY_MSG_ID_BASE + 201, old_id}
+
+    asyncio.run(run())
+
+
+def test_outgoing_wrappers_and_acknowledgements_have_even_sequences_and_never_nest_simple_containers() -> None:
+    async def run() -> None:
+        received = asyncio.Queue()
+
+        def handle(message):
+            received.put_nowait((message.seq_no, decode_message_body(message.body)))
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            state = MTProtoState(AUTH_KEY)
+            sender = MTProtoSender(server.endpoint, config, state)
+            original = MessageContainerItem(state.next_msg_id(), state.next_seq_no(content_related=True), b"body")
+            copied = MessageCopy(original)
+            try:
+                for body in (copied, MsgsAck((101,)), gzip_pack(b"data")):
+                    await sender.send(encode_message_body(body))
+                    seq_no, response = await asyncio.wait_for(received.get(), 1)
+                    assert seq_no == 2 and response == body
+                outer = MessageContainer((replace(original, body=MessageContainer((original,))),))
+                with pytest.raises(ValueError, match="nested"):
+                    await sender.send(outer)
+                with pytest.raises(ValueError, match="duplicate"):
+                    await sender.send(MessageContainer((original, original)))
+                with pytest.raises(ValueError, match="sequence"):
+                    await sender.send(MessageCopy(replace(original, seq_no=5)))
+                with pytest.raises(ValueError, match="content bit"):
+                    await sender.send(MessageContainer((replace(original, body=MsgsAck((101,))),)))
+                assert state.next_seq_no(content_related=False) == 2
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+class _HttpPeer:
+    """Exercise the encrypted sender through the independent request and poll channels."""
+
+    def __init__(self) -> None:
+        self.is_connected = True
+        self.writes: asyncio.Queue[DecodedEncryptedMessage] = asyncio.Queue()
+        self.waits: asyncio.Queue[DecodedEncryptedMessage] = asyncio.Queue()
+        self.incoming: asyncio.Queue[bytes | Exception] = asyncio.Queue()
+        self.releases: asyncio.Queue[bytes | Exception] = asyncio.Queue()
+        self.state = MTProtoState(AUTH_KEY)
+        self.active = 0
+        self.aborted = 0
+        self.maximum_active = 0
+
+    async def connect(self) -> None:
+        self.is_connected = True
+
+    async def close(self) -> None:
+        self.is_connected = False
+        self.incoming.put_nowait(TransportClosed("closed"))
+
+    async def send(self, payload: bytes, *, quick_ack: bool = False) -> None:
+        assert not quick_ack
+        self.writes.put_nowait(decode_encrypted_message(AUTH_KEY, payload, client_to_server=True))
+
+    async def send_http_wait(self, payload: bytes) -> None:
+        self.active += 1
+        self.maximum_active = max(self.maximum_active, self.active)
+        try:
+            self.waits.put_nowait(decode_encrypted_message(AUTH_KEY, payload, client_to_server=True))
+            result = await self.releases.get()
+            self.incoming.put_nowait(result)
+            if isinstance(result, Exception):
+                raise result
+            # The actual HTTP exchange publishes a response before the task awaiting it necessarily resumes
+            await asyncio.sleep(0)
+        except asyncio.CancelledError:
+            self.aborted += 1
+            raise
+        finally:
+            self.active -= 1
+
+    async def recv(self) -> bytes:
+        result = await self.incoming.get()
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    def reply(self, request: DecodedEncryptedMessage, body: object, *, poll: bool = False) -> int:
+        msg_id = self.state.next_msg_id() | 1
+        packet = encode_encrypted_message(
+            AUTH_KEY,
+            request.server_salt,
+            request.session_id,
+            msg_id,
+            self.state.next_seq_no(content_related=isinstance(body, (RpcResult, bytes))),
+            body,
+            client_to_server=False,
+        )
+        (self.releases if poll else self.incoming).put_nowait(packet)
+        return msg_id
+
+
+def _http_sender(monkeypatch: pytest.MonkeyPatch, config: TransportConfig, *peers: _HttpPeer) -> MTProtoSender:
+    servers = iter(peers)
+
+    async def open_peer(*args, **kwargs):
+        return next(servers)
+
+    monkeypatch.setattr(sender_module, "open_transport", open_peer)
+    return MTProtoSender(
+        ConnectionEndpoint("localhost", 443),
+        config,
+        MTProtoState(AUTH_KEY, SERVER_SALT, SESSION_ID),
+        reconnect_cooldown=0,
+        reconnect_attempts=1,
+        ping_interval=0.05,
+    )
+
+
+def _http_leaves(envelope: DecodedEncryptedMessage) -> list[tuple[int, int, object]]:
+    body = decode_message_body(envelope.body)
+    if not isinstance(body, MessageContainer):
+        return [(envelope.msg_id, envelope.seq_no, body)]
+    assert all(item.msg_id < envelope.msg_id and item.seq_no <= envelope.seq_no for item in body.messages)
+    return [
+        (item.msg_id, item.seq_no, decode_message_body(cast(bytes | memoryview, item.body))) for item in body.messages
+    ]
+
+
+@pytest.mark.parametrize("protocol", ["http", "https"])
+def test_encrypted_http_sender_polls_a_separate_socket_and_reuses_it_for_receipts(
+    monkeypatch: pytest.MonkeyPatch,
+    protocol: TransportProtocol,
+    proxy_tls_contexts: tuple[ssl.SSLContext, ssl.SSLContext],
+) -> None:
+    pytest.importorskip("h11")
+    from miniproto.connection import _web
+
+    async def run() -> None:
+        tls_server, tls_client = proxy_tls_contexts
+        monkeypatch.setattr(_web, "_tls_context", lambda: tls_client)
+        server_state = MTProtoState(AUTH_KEY, SERVER_SALT, SESSION_ID)
+        first_request: asyncio.Future[int] = asyncio.get_running_loop().create_future()
+        first_response_id = 0
+        wait_for_close = asyncio.Event()
+        clients_closed = asyncio.Event()
+        errors = []
+        calls = []
+        polls = []
+        active: set[asyncio.StreamWriter] = set()
+
+        async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+            nonlocal first_response_id
+            active.add(writer)
+            try:
+                while True:
+                    headers = await reader.readuntil(b"\r\n\r\n")
+                    assert headers.startswith(b"POST /api HTTP/1.1\r\n")
+                    length = next(
+                        int(line.split(b":", 1)[1])
+                        for line in headers.splitlines()
+                        if line.lower().startswith(b"content-length:")
+                    )
+                    request = decode_encrypted_message(
+                        AUTH_KEY, await reader.readexactly(length), client_to_server=True
+                    )
+                    assert request.session_id == SESSION_ID and request.server_salt == SERVER_SALT
+                    leaves = _http_leaves(request)
+                    msg_id, seq_no, body = leaves[-1]
+                    if isinstance(body, HttpWait):
+                        polls.append(writer)
+                        assert seq_no == 2 and body.max_wait == 1800
+                        if len(polls) == 1:
+                            response = RpcResult(await first_request, b"done")
+                        else:
+                            assert len(polls) == 2 and len(leaves) == 2
+                            assert leaves[0][2] == MsgsAck((first_response_id,))
+                            wait_for_close.set()
+                            assert not await reader.read(1)
+                            return
+                    else:
+                        calls.append(writer)
+                        if body == b"first!!!":
+                            assert seq_no == 1
+                            response = MsgsAck((msg_id,))
+                            first_request.set_result(msg_id)
+                        else:
+                            assert body == b"next" and seq_no == 3 and wait_for_close.is_set()
+                            response = RpcResult(msg_id, b"more")
+                    response_id = server_state.next_msg_id() | 1
+                    if isinstance(body, HttpWait):
+                        first_response_id = response_id
+                    packet = encode_encrypted_message(
+                        AUTH_KEY,
+                        SERVER_SALT,
+                        SESSION_ID,
+                        response_id,
+                        server_state.next_seq_no(content_related=isinstance(response, RpcResult)),
+                        response,
+                        client_to_server=False,
+                    )
+                    writer.write(f"HTTP/1.1 200 OK\r\nContent-Length: {len(packet)}\r\n\r\n".encode() + packet)
+                    await writer.drain()
+            except (asyncio.IncompleteReadError, ConnectionError):
+                pass
+            except Exception as exc:
+                errors.append(exc)
+            finally:
+                active.discard(writer)
+                writer.close()
+                with suppress(ConnectionError):
+                    await writer.wait_closed()
+                if not active:
+                    clients_closed.set()
+
+        async with (
+            asyncio.timeout(5),
+            await asyncio.start_server(
+                handle, "127.0.0.1", 0, ssl=tls_server if protocol == "https" else None
+            ) as server,
+        ):
+            endpoint = ConnectionEndpoint("127.0.0.1", server.sockets[0].getsockname()[1])
+            sender = MTProtoSender(
+                endpoint,
+                TransportConfig(protocol=protocol, read_timeout=2),
+                MTProtoState(AUTH_KEY, SERVER_SALT, SESSION_ID),
+                reconnect_attempts=0,
+            )
+            try:
+                assert await sender.request(b"first!!!", request_timeout=2) == b"done"
+                await wait_for_close.wait()
+                assert await sender.request(b"next", request_timeout=2) == b"more"
+                assert len(calls) == len(polls) == 2
+                assert polls[0] is polls[1] and set(polls).isdisjoint(calls)
+            finally:
+                await sender.disconnect()
+            await clients_closed.wait()
+            assert not errors and not active and not sender._pending and sender._http_wait_task is None
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(("protocol", "timeout", "max_wait"), [("http", 30.0, 25000), ("https", 1.0, 900)])
+def test_http_wait_receives_a_delayed_first_result_without_blocking_ordinary_requests(
+    monkeypatch: pytest.MonkeyPatch, protocol: TransportProtocol, timeout: float, max_wait: int
+) -> None:
+    async def run() -> None:
+        peer = _HttpPeer()
+        sender = _http_sender(monkeypatch, TransportConfig(protocol=protocol, read_timeout=timeout), peer)
+        sender.prepare_request = lambda query: b"init" + cast(bytes, query)
+        calls = []
+        try:
+            async with asyncio.timeout(3):
+                await sender.connect()
+                await asyncio.sleep(0.11)
+                assert peer.writes.empty() and peer.waits.empty()
+                calls.append(asyncio.create_task(sender.request(b"api!")))
+                first = await peer.writes.get()
+                wait = await peer.waits.get()
+                assert first.body == b"initapi!" and first.seq_no == 1
+                assert wait.session_id == first.session_id and wait.msg_id > first.msg_id
+                assert _http_leaves(wait) == [(wait.msg_id, 2, HttpWait(0, 0, max_wait))]
+                assert sender.sender_state.pending_count == 1 and len(sender._pending) == 1
+                peer.reply(first, MsgsAck((first.msg_id,)))
+                await asyncio.sleep(0)
+                assert sender.acked(first.msg_id) and not sender.connection_initialized and not calls[0].done()
+                result_id = peer.reply(wait, RpcResult(first.msg_id, b"done"), poll=True)
+                assert await calls[0] == b"done" and sender.connection_initialized
+                second_wait = await peer.waits.get()
+                ack, poll = _http_leaves(second_wait)
+                assert ack[0] < poll[0] < second_wait.msg_id
+                assert ack[1:] == (2, MsgsAck((result_id,)))
+                assert poll[1:] == (2, HttpWait(0, 0, max_wait))
+                assert peer.active == 1 and sender.sender_state.pending_count == 0
+                calls.append(asyncio.create_task(sender.request(b"next")))
+                second = await peer.writes.get()
+                assert second.seq_no == 3 and second.body == b"next"
+                assert peer.waits.empty() and peer.active == 1
+                peer.reply(second, RpcResult(second.msg_id, b"more"))
+                assert await calls[1] == b"more"
+                peer.reply(second_wait, MessageContainer(()), poll=True)
+                third_wait = await peer.waits.get()
+                assert third_wait.seq_no == 4 and third_wait.msg_id > second.msg_id
+                assert sender.state.message_statuses((result_id,)) == bytes((12,))
+                peer.reply(third_wait, b"push", poll=True)
+                assert (await sender.recv_message()).body == b"push"
+                await peer.waits.get()
+                assert peer.maximum_active == 1 and sender._incoming.empty()
+        finally:
+            await sender.disconnect()
+            await asyncio.gather(*calls, return_exceptions=True)
+        assert not peer.is_connected and not peer.active and peer.aborted == 1
+        assert sender._http_wait_task is None and not sender._pending
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("outcome", ["bound", "denied", "cancelled"])
+def test_http_binding_poll_is_scoped_to_the_unresolved_bind_and_cannot_initialize_the_api(
+    monkeypatch: pytest.MonkeyPatch, outcome: str
+) -> None:
+    async def run() -> None:
+        peer = _HttpPeer()
+        sender = _http_sender(monkeypatch, TransportConfig(protocol="https"), peer)
+        sender.prepare_request = lambda query: b"init" + cast(bytes, query)
+        temporary = key_exchange.AuthKeyExchangeResult(
+            AUTH_KEY, sender.state.auth_key_id, SERVER_SALT, 0, 2, int(time.time()) + 600
+        )
+        calls = [asyncio.create_task(sender.bind_temp_auth_key(AUTH_KEY[::-1], temporary))]
+        try:
+            async with asyncio.timeout(3):
+                first = await peer.writes.get()
+                wait = await peer.waits.get()
+                assert first.seq_no == 1 and wait.seq_no == 2 and wait.msg_id > first.msg_id
+                assert isinstance(decode_message_body(wait.body), HttpWait)
+                peer.reply(first, MsgsAck((first.msg_id,)))
+                with pytest.raises(RuntimeError, match="not bound"):
+                    await sender.request(b"data")
+                query = functions.UpdatesGetState()
+                for wrapper in (gzip_pack(query), MessageContainer((MessageContainerItem(4, 1, query),))):
+                    for outgoing in (wrapper, encode_message_body(wrapper)):
+                        with pytest.raises(RuntimeError, match="not bound"):
+                            await sender.send(outgoing, content_related=False)
+                if outcome == "bound":
+                    peer.reply(first, MsgResendReq((first.msg_id,)))
+                    retransmission = await peer.writes.get()
+                    assert _http_leaves(retransmission) == [(first.msg_id, first.seq_no, first.body)]
+                if outcome == "cancelled":
+                    calls[0].cancel()
+                    with pytest.raises(asyncio.CancelledError):
+                        await calls[0]
+                    assert peer.aborted == 1
+                else:
+                    peer.reply(wait, RpcResult(first.msg_id, encode_bool(outcome == "bound")), poll=True)
+                    if outcome == "bound":
+                        await calls[0]
+                    else:
+                        with pytest.raises(ProtocolValidationError, match="binding_unconfirmed"):
+                            await calls[0]
+                assert not sender.connection_initialized and not peer.active and sender._http_wait_task is None
+                if outcome != "bound":
+                    with pytest.raises(RuntimeError, match="not bound"):
+                        await sender.request(b"next")
+                    assert peer.writes.empty()
+                    return
+                calls.append(asyncio.create_task(sender.request(b"next")))
+                request = await peer.writes.get()
+                request_id, seq_no, query = _http_leaves(request)[-1]
+                assert seq_no == 3 and query == b"initnext"
+                await peer.waits.get()
+                peer.reply(request, RpcResult(request_id, b"done"))
+                assert await calls[1] == b"done" and sender.connection_initialized
+        finally:
+            await sender.disconnect()
+            await asyncio.gather(*calls, return_exceptions=True)
+        assert peer.maximum_active == 1 and not peer.active
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("reject_outer", [False, True])
+def test_http_poll_rejection_restores_receipts_even_when_handled_before_post_returns(
+    monkeypatch: pytest.MonkeyPatch, reject_outer: bool
+) -> None:
+    async def run() -> None:
+        peer = _HttpPeer()
+        sender = _http_sender(monkeypatch, TransportConfig(protocol="https"), peer)
+        call = asyncio.create_task(sender.request(b"data"))
+        try:
+            async with asyncio.timeout(3):
+                initial = await peer.writes.get()
+                first_wait = await peer.waits.get()
+                result_id = peer.reply(first_wait, RpcResult(initial.msg_id, b"done"), poll=True)
+                assert await call == b"done"
+                carrying_acks = await peer.waits.get()
+                ack, wait = _http_leaves(carrying_acks)
+                assert ack[2] == MsgsAck((result_id,)) and isinstance(wait[2], HttpWait)
+                bad_id = carrying_acks.msg_id if reject_outer else ack[0]
+                peer.reply(carrying_acks, BadServerSalt(bad_id, ack[1], 48, SERVER_SALT + 1), poll=True)
+                retry = await peer.waits.get()
+                assert retry.server_salt == SERVER_SALT + 1
+                assert _http_leaves(retry)[0][2] == MsgsAck((result_id,))
+                assert sender.state.message_statuses((result_id,)) == bytes((4,))
+                peer.reply(retry, MessageContainer(()), poll=True)
+                await peer.waits.get()
+                assert sender.state.message_statuses((result_id,)) == bytes((12,))
+        finally:
+            await sender.disconnect()
+            await asyncio.gather(call, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+def test_local_http_wait_encoding_failure_settles_pending_calls_and_closes_the_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def run() -> None:
+        peer = _HttpPeer()
+        sender = _http_sender(monkeypatch, TransportConfig(protocol="http"), peer)
+        encode = sender_module.encode_encrypted_message
+
+        def fail_poll(*args, **kwargs):
+            if isinstance(decode_message_body(args[5]), HttpWait):
+                raise ValueError("poll failed locally")
+            return encode(*args, **kwargs)
+
+        monkeypatch.setattr(sender_module, "encode_encrypted_message", fail_poll)
+        try:
+            with pytest.raises(ValueError, match="poll failed locally"):
+                await sender.request(b"data", request_timeout=1)
+            assert sender.has_fatal_error and not peer.is_connected and not sender._pending
+            assert peer.waits.empty() and sender._http_wait_task is None
+        finally:
+            await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("retry_safe", [False, True])
+def test_http_poll_server_error_stops_polling_until_a_new_call(
+    monkeypatch: pytest.MonkeyPatch, retry_safe: bool
+) -> None:
+    async def run() -> None:
+        original, fresh = _HttpPeer(), _HttpPeer()
+        sender = _http_sender(monkeypatch, TransportConfig(protocol="http"), original, fresh)
+        call = asyncio.create_task(sender.request(b"data", retry_safe=retry_safe))
+        try:
+            async with asyncio.timeout(3):
+                await original.waits.get()
+                error = TransportError("key not found", code=404)
+                original.releases.put_nowait(error)
+                with pytest.raises(TransportError if retry_safe else AmbiguousRpcResult) as caught:
+                    await call
+                assert (caught.value if retry_safe else caught.value.__cause__) is error
+                receiver = sender._receive_task
+                assert receiver is not None
+                await receiver
+                assert not original.is_connected and not sender.is_connected
+                assert sender._http_wait_task is None and not sender._pending
+                await sender.connect()
+                await asyncio.sleep(0)
+                assert fresh.waits.empty() and fresh.writes.empty()
+                call = asyncio.create_task(sender.request(b"next"))
+                request = await fresh.writes.get()
+                wait = await fresh.waits.get()
+                fresh.reply(wait, RpcResult(request.msg_id, b"done"), poll=True)
+                assert await call == b"done"
+        finally:
+            await sender.disconnect()
+            await asyncio.gather(call, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("outstanding", [False, True])
+def test_http_poll_failure_recovers_pending_calls_or_idle_updates_once(
+    monkeypatch: pytest.MonkeyPatch, outstanding: bool
+) -> None:
+    async def run() -> None:
+        original, replacement = _HttpPeer(), _HttpPeer()
+        sender = _http_sender(monkeypatch, TransportConfig(protocol="http"), original, replacement)
+        call = asyncio.create_task(sender.request(b"data", retry_safe=True))
+        try:
+            async with asyncio.timeout(3):
+                first = await original.writes.get()
+                poll = await original.waits.get()
+                if not outstanding:
+                    result_id = original.reply(poll, RpcResult(first.msg_id, b"done"), poll=True)
+                    assert await call == b"done"
+                    poll = await original.waits.get()
+                    assert _http_leaves(poll)[0][2] == MsgsAck((result_id,))
+                original.releases.put_nowait(TransportClosed("poll socket closed"))
+                fresh_poll = await replacement.waits.get()
+                assert not original.is_connected and not original.active
+                assert fresh_poll.session_id == first.session_id and fresh_poll.msg_id > poll.msg_id
+                if outstanding:
+                    retried = await replacement.writes.get()
+                    assert retried.body == b"data" and retried.msg_id != first.msg_id
+                    replacement.reply(fresh_poll, RpcResult(retried.msg_id, b"done"), poll=True)
+                    assert await call == b"done"
+                else:
+                    assert replacement.writes.empty()
+                    assert _http_leaves(fresh_poll)[0][2] == MsgsAck((result_id,))
+                    replacement.reply(fresh_poll, b"push", poll=True)
+                    assert (await sender.recv_message()).body == b"push"
+                assert replacement.maximum_active == 1 and not sender._pending
+        finally:
+            await sender.disconnect()
+            await asyncio.gather(call, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+def test_http_sequence_restart_retires_the_old_poll_and_reissues_only_the_rejected_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def run() -> None:
+        peer = _HttpPeer()
+        sender = _http_sender(monkeypatch, TransportConfig(protocol="http"), peer)
+        call = asyncio.create_task(sender.request(b"data"))
+        try:
+            async with asyncio.timeout(3):
+                first = await peer.writes.get()
+                old_poll = await peer.waits.get()
+                peer.reply(first, BadMsgNotification(first.msg_id, first.seq_no, 32))
+                retry = await peer.writes.get()
+                poll = await peer.waits.get()
+                assert retry.session_id == poll.session_id != old_poll.session_id
+                assert retry.seq_no == 1 and poll.seq_no == 2
+                assert peer.aborted == 1 and peer.maximum_active == 1 and peer.writes.empty()
+                peer.reply(poll, BadServerSalt(poll.msg_id, poll.seq_no, 48, SERVER_SALT + 1), poll=True)
+                corrected = await peer.waits.get()
+                assert corrected.server_salt == SERVER_SALT + 1 and corrected.seq_no == 2
+                peer.reply(corrected, RpcResult(retry.msg_id, b"done"), poll=True)
+                assert await call == b"done" and peer.writes.empty()
+        finally:
+            await sender.disconnect()
+            await asyncio.gather(call, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("protocol", ["http", "https", "ws", "wss"])
+def test_manual_waits_and_unframed_quick_acks_are_rejected_before_connection(
+    protocol: TransportProtocol, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def run() -> None:
+        sender = _http_sender(monkeypatch, TransportConfig(protocol=protocol))
+        for wait in (HttpWait(0, 0, 5000), encode_message_body(HttpWait(0, 0, 5000))):
+            with pytest.raises(ValueError, match="http_wait"):
+                await sender.request(wait)
+            with pytest.raises(ValueError, match="http_wait"):
+                await sender.send(wait)
+        if protocol in ("http", "https"):
+            with pytest.raises(ValueError, match=r"HTTP.*quick ACK"):
+                await sender.request(b"data", quick_ack=True)
+            with pytest.raises(ValueError, match=r"HTTP.*quick ACK"):
+                await sender.request(b"data", quick_ack_callback=lambda _receipt: None)
+        assert not sender.is_connected and sender.state._last_msg_id == 0 and not sender._pending
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("encoded", [True, False])
+def test_sender_rejects_http_wait_and_destruction_of_the_active_session_before_connect(encoded: bool) -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        for body in (HttpWait(0, 0, 5000), DestroySession(sender.state.session_id)):
+            outgoing = encode_message_body(body) if encoded else body
+            with pytest.raises(ValueError, match=r"HTTP transport|active MTProto session"):
+                await sender.send(outgoing)
+            with pytest.raises(ValueError, match=r"HTTP transport|active MTProto session"):
+                await sender.request(outgoing)
+        with pytest.raises(ValueError, match="content-related"):
+            request = functions.HelpGetConfig()
+            await sender.request(request.serialize() if encoded else request, content_related=False)
+        assert not sender.is_connected
+        assert sender.state._last_msg_id == 0
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("status", ["ok", "none", "fail"])
+def test_sender_resolves_only_matching_auth_key_destruction_requests(status: str) -> None:
+    async def run() -> None:
+        result = DestroyAuthKeyResult(cast(Any, status))
+
+        def handle(message):
+            assert decode_message_body(message.body) == DestroyAuthKey()
+            return result
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            sender.prepare_request = lambda _body: pytest.fail("service request must not initialize the API")
+            try:
+                assert await sender.request(DestroyAuthKey(), request_timeout=1) == result
+                assert not sender.connection_initialized
+                assert not sender._pending
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("result", [RpcAnswerUnknown(), RpcAnswerDroppedRunning(), RpcAnswerDropped(101, 1, 42)])
+def test_explicit_drop_answer_cancels_only_confirmed_answer_delivery(result: object) -> None:
+    async def run() -> None:
+        sent = asyncio.Queue()
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, RpcDropAnswer):
+                return RpcResult(message.msg_id, result)
+            sent.put_nowait(message.msg_id)
+            return None
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            original = asyncio.create_task(sender.request(b"body"))
+            try:
+                msg_id = await asyncio.wait_for(sent.get(), 1)
+                assert await sender.request(RpcDropAnswer(msg_id), request_timeout=1) == result
+                if isinstance(result, RpcAnswerUnknown):
+                    assert not original.done()
+                    assert not sender.acked(msg_id)
+                else:
+                    with pytest.raises(asyncio.CancelledError):
+                        await original
+                    assert sender.acked(msg_id)
+                assert sender.state.pending_ack_count == 1
+                assert not server.errors
+            finally:
+                original.cancel()
+                await asyncio.gather(original, return_exceptions=True)
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("delayed", [False, True])
+def test_sender_answers_server_ping_with_the_message_and_ping_ids(delayed: bool) -> None:
+    async def run() -> None:
+        pongs = asyncio.Queue()
+        client_id = 0
+
+        def handle(message):
+            nonlocal client_id
+            body = decode_message_body(message.body)
+            if body == b"init":
+                client_id = message.msg_id
+                ping = encode_ping_delay_disconnect(-123, 75) if delayed else encode_ping(-123)
+                return MessageContainer((MessageContainerItem(client_id + 1, 0, ping),))
+            pongs.put_nowait((message.seq_no, body))
+            return RpcResult(client_id, b"done")
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            try:
+                assert await sender.request(b"init", request_timeout=1) == b"done"
+                assert pongs.get_nowait() == (2, Pong(client_id + 1, -123))
+                assert sender._incoming.empty()
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("status", [2, 3, 4, 12, 20, 36, 68, 132])
+def test_state_query_correlates_receipts_and_reissues_only_confirmed_missing_messages(status: int) -> None:
+    async def run() -> None:
+        sent = asyncio.Queue()
+        bodies = []
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, MsgsStateReq):
+                return MsgsStateInfo(message.msg_id, bytes((status,)))
+            bodies.append(message.msg_id)
+            if len(bodies) == 1:
+                sent.put_nowait(message.msg_id)
+                return None
+            return RpcResult(message.msg_id, b"done")
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            original = asyncio.create_task(sender.request(b"body", request_timeout=2))
+            try:
+                msg_id = await asyncio.wait_for(sent.get(), 1)
+                response = await sender.request(MsgsStateReq((msg_id,)), content_related=False, request_timeout=1)
+                assert isinstance(response, MsgsStateInfo) and response.info == bytes((status,))
+                assert sender.acked(response.req_msg_id)
+                if status < 4:
+                    assert await original == b"done"
+                    assert len(bodies) == 2 and bodies[1] > bodies[0]
+                    assert sender.acked(bodies[1]) and not sender.acked(bodies[0])
+                else:
+                    assert not original.done()
+                    assert sender.acked(msg_id)
+                    assert bodies == [msg_id]
+                assert not server.errors
+            finally:
+                original.cancel()
+                await asyncio.gather(original, return_exceptions=True)
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_state_reply_length_is_checked_against_the_query_before_any_batch_side_effect() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        future = asyncio.get_running_loop().create_future()
+        pending = PendingRequest(MsgsStateReq((4, 8)), False, future, aliases={12}, latest_msg_id=12)
+        sender._pending[12] = pending
+        reply = MessageContainer(
+            (
+                MessageContainerItem(REPLAY_MSG_ID_BASE + 1, 1, b"push"),
+                MessageContainerItem(REPLAY_MSG_ID_BASE + 5, 2, MsgsStateInfo(12, b"\x04")),
+            )
+        )
+        with pytest.raises(ProtocolValidationError, match="state_info_length"):
+            await sender._prevalidate_and_commit_incoming(_replay_envelope(sender, reply))
+        assert not sender.state._seen_msg_ids and not sender.state.pending_ack_count
+        assert not future.done()
+        future.cancel()
+
+    asyncio.run(run())
+
+
+def test_extended_status_notices_group_only_missing_answers_and_reack_delivered_content() -> None:
+    async def run() -> None:
+        msg_id = 0
+        requested = []
+
+        def handle(message):
+            nonlocal msg_id
+            if msg_id:
+                requested.append(decode_message_body(message.body))
+                return RpcResult(msg_id, b"done")
+            msg_id = message.msg_id
+            notices = (
+                MsgDetailedInfo(msg_id + 1, 4, 0, msg_id),
+                MsgDetailedInfo(msg_id + 1, 4, 0),
+                MsgDetailedInfo(msg_id + 5, 4, 0),
+                MsgDetailedInfo(msg_id + 9, 4, 0),
+                MsgDetailedInfo(msg_id + 13, 4, 0, 44),
+            )
+            return MessageContainer(
+                (
+                    MessageContainerItem(msg_id + 9, 1, b"push"),
+                    *(MessageContainerItem(msg_id + 17 + index * 4, 2, body) for index, body in enumerate(notices)),
+                )
+            )
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            try:
+                assert await sender.request(b"body", request_timeout=1) == b"done"
+                assert requested == [MsgResendReq((msg_id + 1, msg_id + 5))]
+                assert (await sender.recv_message()).body == b"push"
+                assert msg_id + 9 in sender.state.pop_pending_acks()
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("timeout", [False, True])
+def test_cancelled_and_timed_out_rpc_answers_are_dropped_without_reopening_the_connection(timeout: bool) -> None:
+    async def run() -> None:
+        requested = asyncio.Queue()
+        dropped = asyncio.Queue()
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, RpcDropAnswer):
+                dropped.put_nowait((body.req_msg_id, message.seq_no))
+                return MessageContainer(
+                    (
+                        MessageContainerItem(
+                            message.msg_id + 1, 1, RpcResult(message.msg_id, RpcAnswerDroppedRunning())
+                        ),
+                        MessageContainerItem(message.msg_id + 5, 2, b"done"),
+                    )
+                )
+            requested.put_nowait(message.msg_id)
+            return None
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            original = asyncio.create_task(sender.request(b"body", request_timeout=0.1 if timeout else None))
+            try:
+                request_id = await asyncio.wait_for(requested.get(), 1)
+                if not timeout:
+                    original.cancel()
+                with pytest.raises(TimeoutError if timeout else asyncio.CancelledError):
+                    await original
+                assert await asyncio.wait_for(dropped.get(), 1) == (request_id, 2)
+                assert (await asyncio.wait_for(sender.recv_message(), 1)).body == b"done"
+                assert sender.acked(request_id)
+                assert server.connections_accepted == 1
+                assert not sender._pending
+                assert not sender._abandoned
+                assert sender.sender_state.pending_count == 0
+                assert sender.state.pending_ack_count == 1
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+            assert sender._drop_task is None
+
+    asyncio.run(run())
+
+
+def test_overlapping_cancellations_are_grouped_without_exceeding_the_transport_payload() -> None:
+    async def run() -> None:
+        requests = []
+        dropped = []
+        requested = asyncio.Event()
+        cancelled = asyncio.Event()
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, RpcDropAnswer):
+                dropped.append(body.req_msg_id)
+                if len(dropped) == 10:
+                    cancelled.set()
+            else:
+                requests.append(message.msg_id)
+                if len(requests) == 10:
+                    requested.set()
+
+        config = TransportConfig(max_payload_size=192)
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            tasks = [asyncio.create_task(sender.request(b"body")) for _ in range(10)]
+            try:
+                await asyncio.wait_for(requested.wait(), 1)
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+                await asyncio.wait_for(cancelled.wait(), 1)
+                assert sorted(requests) == sorted(dropped)
+                assert server.containered_bodies >= 8
+                assert not sender._pending
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_small_payload_ack_batches_and_large_queries_can_share_one_transport() -> None:
+    async def run() -> None:
+        standalone = []
+        calls = []
+        complete = asyncio.Event()
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, MsgsAck):
+                standalone.extend(body.msg_ids)
+                if len(standalone) >= len(ids) + 1:
+                    complete.set()
+                return None
+            calls.append(message.seq_no)
+            return RpcResult(message.msg_id, b"done")
+
+        config = TransportConfig(max_payload_size=256)
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            state = MTProtoState(AUTH_KEY)
+            sender = MTProtoSender(server.endpoint, config, state, ack_flush_threshold=8192)
+            ids = tuple(range(1, 200, 4))
+            for msg_id in ids:
+                state.queue_ack(msg_id)
+            try:
+                with pytest.raises(TransportError, match="payload exceeds"):
+                    await sender.request(b"data" * 50, request_timeout=1)
+                assert state.pending_ack_count == len(ids)
+                assert await sender.request(b"data" * 40, request_timeout=1) == b"done"
+                assert calls == [1]
+                while state.pending_ack_count:
+                    await sender.flush_acks()
+                await asyncio.wait_for(complete.wait(), 1)
+                assert sorted(standalone)[:-1] == list(ids)
+                assert not server.acks_received
+                assert server.connections_accepted == 1
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("code", [403, 404, 444])
+@pytest.mark.parametrize("safe", [False, True])
+def test_explicit_transport_code_stops_reconnect_and_preserves_cause(code: int, safe: bool) -> None:
+    async def run() -> None:
+        class RejectedTransport(_SentThenExplodingTransport):
+            async def recv(self) -> bytes:
+                await self.sent.wait()
+                raise TransportError("rejected by server", code=code)
+
+        async def unexpected_open(*args, **kwargs):
+            pytest.fail("explicit transport errors must not reopen the socket")
+
+        transport = RejectedTransport()
+        sender = MTProtoSender(
+            ConnectionEndpoint("localhost", 443), TransportConfig(), MTProtoState(AUTH_KEY), connector=unexpected_open
+        )
+        sender._transport = cast(Any, transport)
+        sender._receive_task = asyncio.create_task(sender._receive_loop())
+        try:
+            with pytest.raises(TransportError if safe else AmbiguousRpcResult) as caught:
+                await sender.request(b"body", retry_safe=safe, request_timeout=1)
+            error = caught.value if safe else caught.value.__cause__
+            assert isinstance(error, TransportError) and error.code == code
+            assert not sender._pending and transport.closed
+            assert not sender.has_fatal_error
+        finally:
+            await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_shutdown_interrupts_a_reconnect_holding_the_connect_lock_and_wakes_receivers() -> None:
+    async def run() -> None:
+        started = asyncio.Event()
+
+        async def blocked(*args, **kwargs):
+            started.set()
+            await asyncio.Future()
+            raise AssertionError("unreachable")
+
+        sender = MTProtoSender(
+            ConnectionEndpoint("localhost", 443),
+            TransportConfig(),
+            MTProtoState(AUTH_KEY),
+            connector=blocked,
+            reconnect_cooldown=0,
+        )
+        sender._transport = _ReceiveClosedTransport()
+        reader = asyncio.create_task(sender.recv_message())
+        receiver = asyncio.create_task(sender._receive_loop())
+        sender._receive_task = receiver
+        await asyncio.wait_for(started.wait(), 1)
+        await asyncio.wait_for(sender.disconnect(), 1)
+        with pytest.raises(TransportClosed):
+            await reader
+        assert receiver.done()
+        assert sender._transport is None
+        assert not sender.is_connected
+
+    asyncio.run(run())
+
+
+def test_zero_reconnect_budget_does_not_leave_a_spinning_receiver_or_unresolved_request() -> None:
+    async def run() -> None:
+        class Disconnected(_SentThenExplodingTransport):
+            async def recv(self) -> bytes:
+                await self.sent.wait()
+                raise TransportClosed("dropped")
+
+        sender = MTProtoSender(
+            ConnectionEndpoint("localhost", 443),
+            TransportConfig(),
+            MTProtoState(AUTH_KEY),
+            reconnect_attempts=0,
+            reconnect_cooldown=0,
+        )
+        sender._transport = Disconnected()
+        receiver = asyncio.create_task(sender._receive_loop())
+        sender._receive_task = receiver
+        try:
+            with pytest.raises(TransportClosed, match="retries disabled"):
+                await sender.request(b"body", retry_safe=True, request_timeout=1)
+            await asyncio.wait_for(receiver, 1)
+            assert not sender._pending and sender._transport is None
+        finally:
+            await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_one_way_write_recovery_preserves_original_id_inside_a_new_envelope(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def run() -> None:
+        packets = []
+
+        class PacketTransport(_RecordingSendTransport):
+            async def send(self, payload: bytes, *, quick_ack: bool = False) -> None:
+                packets.append(decode_encrypted_message(AUTH_KEY, payload, client_to_server=True))
+                await super().send(payload, quick_ack=quick_ack)
+
+        sender = MTProtoSender(ConnectionEndpoint("localhost", 443), TransportConfig(), MTProtoState(AUTH_KEY))
+        first = PacketTransport(fail=True)
+        second = PacketTransport()
+        sender._transport = first
+        sender._receive_task = asyncio.create_task(_wait_forever())
+
+        async def reconnect(*, failed_transport):
+            assert failed_transport is first
+            sender._transport = second
+
+        monkeypatch.setattr(sender, "_reconnect", reconnect)
+        try:
+            msg_id = await sender.send(b"body")
+            assert len(packets) == 2
+            assert packets[0].msg_id == msg_id < packets[1].msg_id
+            assert packets[0].seq_no == 1 and packets[1].seq_no == 2
+            assert decode_message_body(packets[1].body) == MessageContainer((MessageContainerItem(msg_id, 1, b"body"),))
+        finally:
+            await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_queued_reconnect_resend_skips_a_request_already_recovered_by_the_writer() -> None:
+    async def run() -> None:
+        first = _RecordingSendTransport()
+        second = _RecordingSendTransport()
+        sender = MTProtoSender(ConnectionEndpoint("localhost", 443), TransportConfig(), MTProtoState(AUTH_KEY))
+        sender._transport = second
+        pending = PendingRequest(
+            b"data",
+            True,
+            asyncio.get_running_loop().create_future(),
+            retry_safe=True,
+            attempts=1,
+            aliases={4},
+            transport=first,
+        )
+        sender._pending[4] = pending
+        async with sender._send_lock:
+            recovery = asyncio.create_task(sender._resend_pending())
+            await asyncio.sleep(0)
+            assert not recovery.done()
+            pending.transport = second
+        await recovery
+        assert not second.msg_ids and pending.attempts == 1
+        pending.future.cancel()
+        await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_initialization_requires_a_successful_reply_to_the_logical_rpc() -> None:
+    async def run() -> None:
+        sent = []
+
+        def handle(message):
+            sent.append(bytes(message.body))
+            if len(sent) == 1:
+                return RpcResult(message.msg_id, RpcErrorBody(400, "CONNECTION_LAYER_INVALID"))
+            return RpcResult(message.msg_id, b"done")
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            sender.prepare_request = lambda body: b"init" + cast(bytes, body)
+            try:
+                await sender.request(b"one!", request_timeout=1)
+                assert not sender.connection_initialized
+                assert await sender.request(b"two!", request_timeout=1) == b"done"
+                assert sender.connection_initialized
+                assert await sender.request(b"next", request_timeout=1) == b"done"
+                assert sent == [b"initone!", b"inittwo!", b"next"]
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_container_alias_can_receive_a_rejection_but_cannot_resolve_a_query() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        sender._transport = _RecordingSendTransport()
+        pending = PendingRequest(b"body", True, asyncio.get_running_loop().create_future())
+        sender.state.queue_ack(101)
+        logical = await sender._send_pending(pending)
+        outer = pending.latest_envelope_id
+        assert logical != outer
+        await sender._handle_incoming(_replay_envelope(sender, RpcResult(outer, b"fake")))
+        assert not pending.future.done()
+        await sender._handle_incoming(_replay_envelope(sender, RpcResult(logical, b"done")))
+        assert await pending.future == b"done"
+        assert not sender._pending
+
+    asyncio.run(run())
+
+
+def test_recent_rpc_can_authorize_an_envelope_salt_rotation_but_only_after_full_validation() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        sender.state.apply_server_salt(11)
+        sender._transport = _RecordingSendTransport()
+        changed = []
+        sender.on_salt_change = changed.append
+        pending = PendingRequest(b"body", True, asyncio.get_running_loop().create_future())
+        request_id = await sender._send_pending(pending)
+        first = MessageContainerItem(REPLAY_MSG_ID_BASE + 1, 1, RpcResult(request_id, b"done"))
+        invalid = MessageContainer((first, MessageContainerItem(REPLAY_MSG_ID_BASE + 2, 1, b"data")))
+        with pytest.raises(ProtocolValidationError, match="parity"):
+            await sender._prevalidate_and_commit_incoming(replace(_replay_envelope(sender, invalid), server_salt=22))
+        assert not changed and sender.state.server_salt == 11
+        valid = replace(_replay_envelope(sender, MessageContainer((first,))), server_salt=22)
+        await sender._dispatch_incoming(await sender._prevalidate_and_commit_incoming(valid))
+        assert changed == [22] and sender.state.server_salt == 22
+        assert await pending.future == b"done"
+        stale = replace(_replay_envelope(sender, RpcResult(request_id, b"late"), offset=701), server_salt=33)
+        with pytest.raises(ProtocolValidationError, match="server_salt"):
+            await sender._prevalidate_and_commit_incoming(stale)
+        assert changed == [22]
+
+    asyncio.run(run())
+
+
+def test_overlong_future_salt_reply_fails_before_batch_commit() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        sender._transport = _RecordingSendTransport()
+        pending = PendingRequest(GetFutureSalts(1), False, asyncio.get_running_loop().create_future())
+        request_id = await sender._send_pending(pending)
+        before = _replay_state_snapshot(sender.state)
+        invalid = FutureSalts(request_id, 1000, (FutureSalt(900, 1100, 123), FutureSalt(1100, 1200, 456)))
+        with pytest.raises(ProtocolValidationError, match="future_salts_count"):
+            await sender._prevalidate_and_commit_incoming(_replay_envelope(sender, invalid))
+        assert _replay_state_snapshot(sender.state) == before
+        assert not pending.future.done() and not sender._future_salts
+        pending.future.cancel()
+
+    asyncio.run(run())
+
+
+def test_a_mixed_resend_request_replays_known_messages_once_and_answers_every_status() -> None:
+    async def run() -> None:
+        attempts = []
+        replies = asyncio.Queue()
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, MsgsStateInfo):
+                replies.put_nowait(body)
+                return None
+            attempts.append((message.msg_id, message.seq_no))
+            if len(attempts) == 1:
+                return MsgResendReq((message.msg_id, 4, message.msg_id, 1))
+            return RpcResult(message.msg_id, b"done")
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            try:
+                assert await sender.request(b"body", request_timeout=1) == b"done"
+                state = await asyncio.wait_for(replies.get(), 1)
+                assert len(attempts) == 2 and attempts[0] == attempts[1]
+                assert len(state.info) == 4 and state.info[0] == state.info[2]
+                assert server.containered_bodies == 1
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_unsolicited_missing_status_preserves_ids_and_ignores_already_acknowledged_requests() -> None:
+    async def run() -> None:
+        attempts = []
+        seen = asyncio.Queue()
+
+        def handle(message):
+            attempts.append(message.msg_id)
+            if len(attempts) == 1:
+                return MsgsAllInfo((message.msg_id,), bytes((2,)))
+            if len(attempts) == 2:
+                return MessageContainer(
+                    (
+                        MessageContainerItem(message.msg_id + 1, 0, MsgsAck((message.msg_id,))),
+                        MessageContainerItem(message.msg_id + 5, 0, MsgsAllInfo((message.msg_id,), bytes((3,)))),
+                        MessageContainerItem(message.msg_id + 9, 1, b"push"),
+                    )
+                )
+            seen.put_nowait(message.msg_id)
+            return None
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            task = asyncio.create_task(sender.request(b"body"))
+            try:
+                assert (await asyncio.wait_for(sender.recv_message(), 1)).body == b"push"
+                assert not task.done()
+                assert len(attempts) == 2 and attempts[0] == attempts[1]
+                assert sender.acked(attempts[0])
+                assert server.containered_bodies == 1
+                assert seen.empty()
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+                await asyncio.gather(task, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+def test_repeated_rejection_does_not_repeat_an_unsafe_query_under_a_third_message_id() -> None:
+    async def run() -> None:
+        attempts = []
+
+        def handle(message):
+            attempts.append(message.msg_id)
+            if len(attempts) == 1:
+                return BadServerSalt(message.msg_id, message.seq_no, 48, 123)
+            if len(attempts) == 2:
+                return MessageContainer(
+                    (
+                        MessageContainerItem(message.msg_id + 1, 0, BadServerSalt(attempts[0], 1, 48, 456)),
+                        MessageContainerItem(message.msg_id + 5, 3, RpcResult(message.msg_id, b"done")),
+                    )
+                )
+            raise AssertionError("this retry was not requested")
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            try:
+                assert await sender.request(b"body", request_timeout=1) == b"done"
+                assert len(attempts) == 2 and len(sender._sent_message_ids) == 2
+                assert sender.state.server_salt == 123
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_session_notification_is_acknowledged_once_per_message_and_notified_once_per_session() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        salts = []
+        sender.on_new_session = lambda: salts.append(sender.state.server_salt)
+        sender._remember_sent_message_id(4, seq_no=1)
+        for offset, unique, salt in ((101, 1, 11), (201, 2, 22), (301, 1, 11)):
+            packet = replace(
+                _replay_envelope(sender, NewSessionCreated(4, unique, salt), offset=offset),
+                server_salt=sender.state.server_salt,
+            )
+            await sender._dispatch_incoming(await sender._prevalidate_and_commit_incoming(packet))
+        assert salts == [11, 22]
+        assert sender.state.server_salt == 22
+        assert sender.state.pop_pending_acks() == tuple(REPLAY_MSG_ID_BASE + offset for offset in (101, 201, 301))
+
+    asyncio.run(run())
+
+
+def test_new_session_notification_preserves_an_older_unsafe_result_returned_in_the_same_container() -> None:
+    async def run() -> None:
+        older = asyncio.Queue()
+        request_id = 0
+
+        def handle(message):
+            nonlocal request_id
+            if bytes(message.body) == b"old!":
+                request_id = message.msg_id
+                older.put_nowait(request_id)
+                return None
+            return MessageContainer(
+                (
+                    MessageContainerItem(message.msg_id + 1, 1, NewSessionCreated(message.msg_id, 8, 11)),
+                    MessageContainerItem(message.msg_id + 5, 3, RpcResult(request_id, b"done")),
+                )
+            )
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            original = asyncio.create_task(sender.request(b"old!", request_timeout=1))
+            try:
+                await asyncio.wait_for(older.get(), 1)
+                await sender.send(b"next")
+                assert await original == b"done"
+                assert sender.state.server_salt == 11
+            finally:
+                await sender.disconnect()
+                await asyncio.gather(original, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+def test_cancelling_a_sequence_restart_releases_pending_calls_without_published_aliases() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        transport = _BlockingSendTransport()
+        sender._transport = transport
+        pending = []
+        for msg_id in (4, 8, 12):
+            item = PendingRequest(
+                b"body", True, asyncio.get_running_loop().create_future(), retry_safe=True, aliases={msg_id}
+            )
+            pending.append(item)
+            sender._pending[msg_id] = item
+        restart = asyncio.create_task(sender._restart_sequence(4))
+        await asyncio.wait_for(transport.started.wait(), 1)
+        restart.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await restart
+        assert not sender._pending
+        assert all(item.future.done() for item in pending)
+        results = await asyncio.gather(*(item.future for item in pending), return_exceptions=True)
+        assert all(isinstance(exc, TransportClosed) for exc in results[1:])
+
+    asyncio.run(run())
+
+
+def test_salt_rejection_reissues_an_internal_resend_query_without_replaying_the_original_rpc() -> None:
+    async def run() -> None:
+        original = []
+        resends = []
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, MsgResendReq):
+                assert body.msg_ids == (original[0] + 1,)
+                resends.append((message.msg_id, message.server_salt))
+                if len(resends) == 1:
+                    return BadServerSalt(message.msg_id, message.seq_no, 48, 123)
+                return RpcResult(original[0], b"done")
+            original.append(message.msg_id)
+            return MsgDetailedInfo(message.msg_id + 1, 4, 0, message.msg_id)
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            try:
+                assert await sender.request(b"body", request_timeout=1) == b"done"
+                assert len(original) == 1 and len(resends) == 2
+                assert resends[1][0] > resends[0][0]
+                assert [salt for _, salt in resends] == [0, 123]
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_one_way_state_query_still_processes_the_correlated_status_reply() -> None:
+    async def run() -> None:
+        started = asyncio.Event()
+        attempts = []
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, MsgsStateReq):
+                return MsgsStateInfo(message.msg_id, bytes((2,)))
+            attempts.append(message.msg_id)
+            if len(attempts) == 1:
+                started.set()
+                return None
+            return RpcResult(message.msg_id, b"done")
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            original = asyncio.create_task(sender.request(b"body", request_timeout=1))
+            try:
+                await asyncio.wait_for(started.wait(), 1)
+                query_id = await sender.send(MsgsStateReq((attempts[0],)), content_related=False)
+                assert await original == b"done"
+                assert sender.acked(query_id)
+                assert len(attempts) == 2 and attempts[1] > query_id > attempts[0]
+                assert query_id not in sender._service_queries
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+                await asyncio.gather(original, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_sender_packs_eligible_api_queries_once_with_initializer_acks_and_consecutive_content_ids(
+    enabled: bool,
+) -> None:
+    async def run() -> None:
+        seen = []
+        query = functions.MessagesSendMessage(peer=types.InputPeerSelf(), message="tea 🍵 " * 240, random_id=1234)
+        first = functions.InvokeWithoutUpdates(query=query)
+        manual = gzip_pack(functions.HelpGetConfig())
+        small = functions.MessagesSendMessage(peer=types.InputPeerSelf(), message="hi", random_id=1235)
+        upload = functions.UploadSaveFilePart(file_id=12, file_part=0, bytes=b"a" * 4096)
+        login = functions.AuthSendCode(phone_number="0", api_id=1, api_hash="x" * 500, settings=types.CodeSettings())
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, MsgsAck):
+                return None
+            seen.append((message.seq_no, body))
+            return RpcResult(message.msg_id, b"done")
+
+        config = TransportConfig(compress_requests=enabled)
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            state = MTProtoState(AUTH_KEY, server.server_salt, server.session_id)
+            sender = MTProtoSender(server.endpoint, config, state)
+            sender.prepare_request = lambda request: functions.InvokeWithoutUpdates(query=request)
+            state.queue_ack(101)
+            try:
+                for request in (query, small, upload, login, manual, encode_message_body(manual)):
+                    assert await sender.request(request, request_timeout=2) == b"done"
+                assert [seq for seq, _ in seen] == [1, 3, 5, 7, 9, 11]
+                assert 101 in server.acks_received
+                first_wire = seen[0][1]
+                if enabled:
+                    assert isinstance(first_wire, GzipPacked)
+                    assert first_wire.unpack() == first.serialize()
+                    assert len(encode_message_body(first_wire)) < len(first.serialize())
+                else:
+                    assert first_wire == first.serialize()
+                assert [body for _, body in seen[1:]] == [
+                    small.serialize(),
+                    upload.serialize(),
+                    login.serialize(),
+                    manual,
+                    manual,
+                ]
+                assert not server.errors and sender.sender_state.pending_count == 0
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_large_gzip_request_drops_a_cancelled_result_before_consuming_acknowledgements(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    started = threading.Event()
+    release = threading.Event()
+    original = sender_module._compressed_query
+
+    def blocked(encoded: bytes) -> bytes | None:
+        started.set()
+        assert release.wait(5)
+        return original(encoded)
+
+    monkeypatch.setattr(sender_module, "_compressed_query", blocked)
+
+    async def run() -> None:
+        received = []
+
+        def handle(message):
+            body = decode_message_body(message.body)
+            if isinstance(body, MsgsAck):
+                return None
+            received.append((message.seq_no, body))
+            return RpcResult(message.msg_id, b"done")
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            state = MTProtoState(AUTH_KEY, server.server_salt, server.session_id)
+            state.queue_ack(101)
+            sender = MTProtoSender(server.endpoint, config, state)
+            query = functions.MessagesGetMessages(id=tuple(types.InputMessageID(id=i) for i in range(1, 9001)))
+            try:
+                attempt = asyncio.create_task(sender.request(query, request_timeout=2))
+                assert await asyncio.to_thread(started.wait, 2)
+                attempt.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await attempt
+                assert state.pending_ack_count == 1
+                assert sender.sender_state.pending_count == 0
+                release.set()
+                assert await sender.request(query, request_timeout=2) == b"done"
+                [(seq, packed)] = received
+                assert seq == 1 and isinstance(packed, GzipPacked)
+                assert packed.unpack() == query.serialize()
+                assert 101 in server.acks_received and not server.errors
+            finally:
+                release.set()
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_gzip_selection_skips_incompressible_bytes_and_preserves_wire_size_limits() -> None:
+    import hashlib
+
+    for size in (512, 16 * 1024, 128 * 1024):
+        assert sender_module._compressed_query(hashlib.shake_256(b"fixture").digest(size)) is None
+
+    async def run() -> None:
+        config = TransportConfig(max_payload_size=512)
+        query = functions.MessagesSendMessage(peer=types.InputPeerSelf(), message="x" * 1024, random_id=12)
+        async with FakeMTProtoServer(
+            AUTH_KEY, config, lambda _: pytest.fail("oversized request reached the wire")
+        ) as server:
+            sender = MTProtoSender(server.endpoint, config, MTProtoState(AUTH_KEY))
+            try:
+                with pytest.raises(TransportError, match="maximum"):
+                    await sender.request(query, request_timeout=1)
+                assert sender.sender_state.pending_count == 0 and not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_sender_rejects_hidden_service_containers_before_writing_gzip() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        body = gzip_pack(MessageContainer((MessageContainerItem(4, 1, b"data"),)))
+        for outgoing in (body, encode_message_body(body)):
+            with pytest.raises(ValueError, match="cannot enclose"):
+                await sender.send(outgoing)
+        assert not sender.is_connected
+        assert not sender.state._last_msg_id
+
+    asyncio.run(run())
+
+
+def test_sender_bounds_acknowledgements_at_the_telegram_limit_and_keeps_remaining_ids() -> None:
+    async def run() -> None:
+        received = asyncio.Queue()
+
+        def handle(message):
+            received.put_nowait(decode_message_body(message.body))
+
+        config = TransportConfig()
+        async with FakeMTProtoServer(AUTH_KEY, config, handle) as server:
+            state = MTProtoState(AUTH_KEY)
+            sender = MTProtoSender(server.endpoint, config, state)
+            ids = tuple(range(1, 2 * 8193, 2))
+            for msg_id in ids:
+                state.queue_ack(msg_id)
+            try:
+                await sender.flush_acks()
+                assert await asyncio.wait_for(received.get(), 1) == MsgsAck(ids[:-1])
+                assert state.pending_ack_count == 1
+                await sender.flush_acks()
+                assert await asyncio.wait_for(received.get(), 1) == MsgsAck(ids[-1:])
+                assert not state.pending_ack_count
+                assert not server.errors
+            finally:
+                await sender.disconnect()
+
+    asyncio.run(run())
+
+
+def test_only_recently_requested_old_answers_can_use_a_simple_containers_timestamp() -> None:
+    async def run() -> None:
+        sender = _replay_sender(16)
+        sender.state.commit_incoming(REPLAY_MSG_ID_BASE + 1, content_related=False)
+        old_id = (500 << 32) + 1
+        old = MessageContainerItem(old_id, 1, b"data")
+        packet = _replay_envelope(sender, MessageContainer((old,)))
+        with pytest.raises(ProtocolValidationError, match="msg_id_past"):
+            await sender._prevalidate_and_commit_incoming(packet)
+        sender._remember_requested_answers(MsgResendReq((old_id,)))
+        with pytest.raises(ProtocolValidationError, match="msg_id_past"):
+            await sender._prevalidate_and_commit_incoming(replace(packet, msg_id=old_id, body=b"data"))
+        dispatch = await sender._prevalidate_and_commit_incoming(packet)
+        assert len(dispatch) == 1 and dispatch[0][0].msg_id == old_id
+        assert old_id not in sender._requested_answers
+        sender._remember_requested_answers(MsgResendReq((old_id + 4,)))
+        sender._requested_answers[old_id + 4] = time.monotonic() - 1
+        with pytest.raises(ProtocolValidationError, match="msg_id_past"):
+            await sender._prevalidate_and_commit_incoming(
+                _replay_envelope(sender, MessageContainer((replace(old, msg_id=old_id + 4),)), offset=601)
+            )
 
     asyncio.run(run())

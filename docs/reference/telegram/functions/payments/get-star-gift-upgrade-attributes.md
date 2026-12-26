@@ -1,6 +1,6 @@
 ---
 title: "payments.getStarGiftUpgradeAttributes"
-description: "Telegram function payments.getStarGiftUpgradeAttributes returning payments.StarGiftUpgradeAttributes."
+description: "Telegram function payments.getStarGiftUpgradeAttributes() returning payments.StarGiftUpgradeAttributes."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "payments.getStarGiftUpgradeAttributes"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6d038b58"
 ---

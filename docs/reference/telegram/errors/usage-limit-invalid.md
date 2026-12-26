@@ -9,7 +9,7 @@ qualified_name: "400:USAGE_LIMIT_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified usage limit is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.editExportedChatInvite`](/reference/telegram/functions/messages/edit-exported-chat-invite/), [`messages.exportChatInvite`](/reference/telegram/functions/messages/export-chat-invite/)
+- mapped methods: [`messages.editExportedChatInvite()`](/reference/telegram/functions/messages/edit-exported-chat-invite/), [`messages.exportChatInvite()`](/reference/telegram/functions/messages/export-chat-invite/)
 
 ## Python error class
 

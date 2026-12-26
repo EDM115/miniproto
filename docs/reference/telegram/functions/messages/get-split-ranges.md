@@ -1,6 +1,6 @@
 ---
 title: "messages.getSplitRanges"
-description: "Telegram function messages.getSplitRanges returning Vector<MessageRange>."
+description: "Telegram function messages.getSplitRanges() returning Vector<MessageRange>."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getSplitRanges"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x1cff7e08"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`messageRange`](/reference/telegram/types/base/mes
 
 ## Related methods
 
-[`invokeWithMessagesRange`](/reference/telegram/functions/base/invoke-with-messages-range/)
+[`invokeWithMessagesRange()`](/reference/telegram/functions/base/invoke-with-messages-range/)
 
 ## Availability evidence
 

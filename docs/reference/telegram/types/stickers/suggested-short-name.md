@@ -9,7 +9,7 @@ qualified_name: "stickers.suggestedShortName"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stickers"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x85fea03f"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.StickersSuggestedShortName`.
 ## Relationships
 
 - Result family: [`stickers.SuggestedShortName`](/reference/telegram/types/results/stickers-suggested-short-name/)
-- Returned by: [`stickers.suggestShortName`](/reference/telegram/functions/stickers/suggest-short-name/)
+- Returned by: [`stickers.suggestShortName()`](/reference/telegram/functions/stickers/suggest-short-name/)
 
 [Schema sources](/reference/telegram/#provenance)

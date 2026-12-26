@@ -1,0 +1,14 @@
+{
+  "name": "local-telegram-bench",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@mtcute/core": "0.32.9",
+    "@mtcute/node": "0.32.9",
+    "@mtcute/tl-runtime": "0.32.9",
+    "@mtkruto/node": "0.224.1",
+    "teleproto": "1.237.1",
+    "long": "5.3.2",
+    "big-integer": "1.6.52"
+  }
+}

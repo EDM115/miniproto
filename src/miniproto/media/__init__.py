@@ -19,6 +19,7 @@ from miniproto.media.download import (
     iter_download_media,
     media_from_raw,
 )
+from miniproto.media.scheduler import MediaBudget
 from miniproto.media.upload import (
     BIG_FILE_THRESHOLD,
     DEFAULT_CHUNK_SIZE,
@@ -43,6 +44,7 @@ __all__ = [
     "Destination",
     "DownloadRangeCache",
     "FileSource",
+    "MediaBudget",
     "MediaDownloadError",
     "MediaDownloadResult",
     "MediaIntegrityError",

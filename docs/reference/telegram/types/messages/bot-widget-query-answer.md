@@ -9,7 +9,7 @@ qualified_name: "messages.botWidgetQueryAnswer"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x95b73023"
 ---
@@ -52,6 +52,6 @@ Public access: `miniproto.raw.types.MessagesBotWidgetQueryAnswer`.
 ## Relationships
 
 - Result family: [`messages.BotWidgetQueryAnswer`](/reference/telegram/types/results/messages-bot-widget-query-answer/)
-- Returned by: [`messages.getBotWidgetQueryAnswer`](/reference/telegram/functions/messages/get-bot-widget-query-answer/)
+- Returned by: [`bots.getProfileWidgetQueryAnswer()`](/reference/telegram/functions/bots/get-profile-widget-query-answer/), [`messages.getBotWidgetQueryAnswer()`](/reference/telegram/functions/messages/get-bot-widget-query-answer/)
 
 [Schema sources](/reference/telegram/#provenance)

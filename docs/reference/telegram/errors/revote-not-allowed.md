@@ -9,7 +9,7 @@ qualified_name: "400:REVOTE_NOT_ALLOWED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You cannot change your vote.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.sendVote`](/reference/telegram/functions/messages/send-vote/)
+- mapped methods: [`messages.sendVote()`](/reference/telegram/functions/messages/send-vote/)
 
 ## Python error class
 

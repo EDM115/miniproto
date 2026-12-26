@@ -12,7 +12,7 @@ aliases: ["miniproto.import_session_string","miniproto.session.import_session_st
 module: "miniproto.session.strings"
 ---
 
-## `miniproto.session.strings.import_session_string`
+## `miniproto.session.strings.import_session_string()`
 
 ```python
 import_session_string(value: str, *, format: SessionStringFormat = 'auto', passphrase: str | bytes | None = None) -> SessionRecord

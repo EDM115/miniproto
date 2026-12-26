@@ -9,7 +9,7 @@ qualified_name: "businessChatLink"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb4ae666f"
 ---
@@ -58,6 +58,6 @@ Public access: `miniproto.raw.types.BusinessChatLink`.
 
 - Result family: [`BusinessChatLink`](/reference/telegram/types/results/business-chat-link/)
 - Accepted by: [`account.businessChatLinks`](/reference/telegram/types/account/business-chat-links/)
-- Returned by: [`account.createBusinessChatLink`](/reference/telegram/functions/account/create-business-chat-link/), [`account.editBusinessChatLink`](/reference/telegram/functions/account/edit-business-chat-link/)
+- Returned by: [`account.createBusinessChatLink()`](/reference/telegram/functions/account/create-business-chat-link/), [`account.editBusinessChatLink()`](/reference/telegram/functions/account/edit-business-chat-link/)
 
 [Schema sources](/reference/telegram/#provenance)

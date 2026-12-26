@@ -9,7 +9,7 @@ qualified_name: "chatlists.chatlistInvite"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "chatlists"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf10ece2f"
 ---
@@ -59,6 +59,6 @@ Public access: `miniproto.raw.types.ChatlistsChatlistInvite`.
 
 - Result family: [`chatlists.ChatlistInvite`](/reference/telegram/types/results/chatlists-chatlist-invite/)
 - Related constructors: [`chatlists.chatlistInviteAlready`](/reference/telegram/types/chatlists/chatlist-invite-already/)
-- Returned by: [`chatlists.checkChatlistInvite`](/reference/telegram/functions/chatlists/check-chatlist-invite/)
+- Returned by: [`chatlists.checkChatlistInvite()`](/reference/telegram/functions/chatlists/check-chatlist-invite/)
 
 [Schema sources](/reference/telegram/#provenance)

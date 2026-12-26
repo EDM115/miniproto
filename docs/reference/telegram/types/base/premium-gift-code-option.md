@@ -9,7 +9,7 @@ qualified_name: "premiumGiftCodeOption"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x257e962b"
 ---
@@ -59,6 +59,6 @@ Public access: `miniproto.raw.types.PremiumGiftCodeOption`.
 
 - Result family: [`PremiumGiftCodeOption`](/reference/telegram/types/results/premium-gift-code-option/)
 - Accepted by: [`inputInvoicePremiumGiftCode`](/reference/telegram/types/base/input-invoice-premium-gift-code/)
-- Returned by: [`payments.getPremiumGiftCodeOptions`](/reference/telegram/functions/payments/get-premium-gift-code-options/)
+- Returned by: [`payments.getPremiumGiftCodeOptions()`](/reference/telegram/functions/payments/get-premium-gift-code-options/)
 
 [Schema sources](/reference/telegram/#provenance)

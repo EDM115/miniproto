@@ -9,7 +9,7 @@ qualified_name: "400:CHATLINK_SLUG_EMPTY"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified slug is empty.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.deleteBusinessChatLink`](/reference/telegram/functions/account/delete-business-chat-link/), [`account.editBusinessChatLink`](/reference/telegram/functions/account/edit-business-chat-link/), [`account.resolveBusinessChatLink`](/reference/telegram/functions/account/resolve-business-chat-link/)
+- mapped methods: [`account.deleteBusinessChatLink()`](/reference/telegram/functions/account/delete-business-chat-link/), [`account.editBusinessChatLink()`](/reference/telegram/functions/account/edit-business-chat-link/), [`account.resolveBusinessChatLink()`](/reference/telegram/functions/account/resolve-business-chat-link/)
 
 ## Python error class
 

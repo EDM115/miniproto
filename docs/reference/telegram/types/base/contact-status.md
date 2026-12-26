@@ -9,7 +9,7 @@ qualified_name: "contactStatus"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x16d9703b"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ContactStatus`.
 ## Relationships
 
 - Result family: [`ContactStatus`](/reference/telegram/types/results/contact-status/)
-- Returned by: [`contacts.getStatuses`](/reference/telegram/functions/contacts/get-statuses/)
+- Returned by: [`contacts.getStatuses()`](/reference/telegram/functions/contacts/get-statuses/)
 
 [Schema sources](/reference/telegram/#provenance)

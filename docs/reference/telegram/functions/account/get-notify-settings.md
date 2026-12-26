@@ -1,6 +1,6 @@
 ---
 title: "account.getNotifySettings"
-description: "Telegram function account.getNotifySettings returning PeerNotifySettings."
+description: "Telegram function account.getNotifySettings() returning PeerNotifySettings."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getNotifySettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x12b3ad31"
 ---
@@ -64,7 +64,7 @@ Known selected constructors: [`peerNotifySettings`](/reference/telegram/types/ba
 
 ## Related methods
 
-[`account.getNotifyExceptions`](/reference/telegram/functions/account/get-notify-exceptions/), [`account.updateNotifySettings`](/reference/telegram/functions/account/update-notify-settings/)
+[`account.getNotifyExceptions()`](/reference/telegram/functions/account/get-notify-exceptions/), [`account.updateNotifySettings()`](/reference/telegram/functions/account/update-notify-settings/)
 
 ## Availability evidence
 

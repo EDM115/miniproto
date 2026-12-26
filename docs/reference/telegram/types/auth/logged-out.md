@@ -9,7 +9,7 @@ qualified_name: "auth.loggedOut"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc3a2835f"
 ---
@@ -52,6 +52,6 @@ Public access: `miniproto.raw.types.AuthLoggedOut`.
 ## Relationships
 
 - Result family: [`auth.LoggedOut`](/reference/telegram/types/results/auth-logged-out/)
-- Returned by: [`auth.logOut`](/reference/telegram/functions/auth/log-out/)
+- Returned by: [`auth.logOut()`](/reference/telegram/functions/auth/log-out/)
 
 [Schema sources](/reference/telegram/#provenance)

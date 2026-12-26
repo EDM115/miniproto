@@ -9,7 +9,7 @@ qualified_name: "auth.passwordRecovery"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x137948a5"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.AuthPasswordRecovery`.
 ## Relationships
 
 - Result family: [`auth.PasswordRecovery`](/reference/telegram/types/results/auth-password-recovery/)
-- Returned by: [`auth.requestPasswordRecovery`](/reference/telegram/functions/auth/request-password-recovery/)
+- Returned by: [`auth.requestPasswordRecovery()`](/reference/telegram/functions/auth/request-password-recovery/)
 
 [Schema sources](/reference/telegram/#provenance)

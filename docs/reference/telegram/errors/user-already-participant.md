@@ -9,7 +9,7 @@ qualified_name: "400:USER_ALREADY_PARTICIPANT"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The user is already in the group.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`channels.joinChannel`](/reference/telegram/functions/channels/join-channel/), [`messages.addChatUser`](/reference/telegram/functions/messages/add-chat-user/), [`messages.hideChatJoinRequest`](/reference/telegram/functions/messages/hide-chat-join-request/), [`messages.importChatInvite`](/reference/telegram/functions/messages/import-chat-invite/)
+- mapped methods: [`channels.joinChannel()`](/reference/telegram/functions/channels/join-channel/), [`messages.addChatUser()`](/reference/telegram/functions/messages/add-chat-user/), [`messages.hideChatJoinRequest()`](/reference/telegram/functions/messages/hide-chat-join-request/), [`messages.importChatInvite()`](/reference/telegram/functions/messages/import-chat-invite/)
 
 ## Python error class
 

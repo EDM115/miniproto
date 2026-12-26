@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.security.redaction.redact_mapping"
 source_path: "src/miniproto/security/redaction.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L93"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/security/redaction.py#L109"
 aliases: ["miniproto.security.redact_mapping"]
 module: "miniproto.security.redaction"
 ---
 
-## `miniproto.security.redaction.redact_mapping`
+## `miniproto.security.redaction.redact_mapping()`
 
 ```python
 redact_mapping(data: Mapping[Any, Any]) -> dict[str, Any]

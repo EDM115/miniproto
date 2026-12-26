@@ -9,7 +9,7 @@ qualified_name: "400:FILE_EMTPY"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ An empty file was provided.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.sendEncryptedFile`](/reference/telegram/functions/messages/send-encrypted-file/)
+- mapped methods: [`messages.sendEncryptedFile()`](/reference/telegram/functions/messages/send-encrypted-file/)
 
 ## Python error class
 

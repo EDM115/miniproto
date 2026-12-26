@@ -9,7 +9,7 @@ qualified_name: "bots.popularAppBots"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "bots"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x1991b13b"
 ---
@@ -53,6 +53,6 @@ Public access: `miniproto.raw.types.BotsPopularAppBots`.
 ## Relationships
 
 - Result family: [`bots.PopularAppBots`](/reference/telegram/types/results/bots-popular-app-bots/)
-- Returned by: [`bots.getPopularAppBots`](/reference/telegram/functions/bots/get-popular-app-bots/)
+- Returned by: [`bots.getPopularAppBots()`](/reference/telegram/functions/bots/get-popular-app-bots/)
 
 [Schema sources](/reference/telegram/#provenance)

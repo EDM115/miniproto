@@ -9,7 +9,7 @@ qualified_name: "stats.megagroupStats"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stats"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xef7ff916"
 ---
@@ -61,6 +61,6 @@ Public access: `miniproto.raw.types.StatsMegagroupStats`.
 ## Relationships
 
 - Result family: [`stats.MegagroupStats`](/reference/telegram/types/results/stats-megagroup-stats/)
-- Returned by: [`stats.getMegagroupStats`](/reference/telegram/functions/stats/get-megagroup-stats/)
+- Returned by: [`stats.getMegagroupStats()`](/reference/telegram/functions/stats/get-megagroup-stats/)
 
 [Schema sources](/reference/telegram/#provenance)

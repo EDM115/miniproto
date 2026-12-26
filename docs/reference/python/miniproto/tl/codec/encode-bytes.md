@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.encode_bytes"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L201"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L309"
 aliases: ["miniproto.tl.encode_bytes"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.encode_bytes`
+## `miniproto.tl.codec.encode_bytes()`
 
 ```python
 encode_bytes(value: bytes | bytearray | memoryview) -> bytes

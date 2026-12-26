@@ -9,7 +9,7 @@ qualified_name: "payments.starsRevenueAdsAccountUrl"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x394e7f21"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.PaymentsStarsRevenueAdsAccountUrl`.
 ## Relationships
 
 - Result family: [`payments.StarsRevenueAdsAccountUrl`](/reference/telegram/types/results/payments-stars-revenue-ads-account-url/)
-- Returned by: [`payments.getStarsRevenueAdsAccountUrl`](/reference/telegram/functions/payments/get-stars-revenue-ads-account-url/)
+- Returned by: [`payments.getStarsRevenueAdsAccountUrl()`](/reference/telegram/functions/payments/get-stars-revenue-ads-account-url/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "inputWalletCardSticker"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x57df45a7"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.InputWalletCardSticker`.
 ## Relationships
 
 - Result family: [`InputWalletCardSticker`](/reference/telegram/types/results/input-wallet-card-sticker/)
-- Accepted by: [`wallet.setCardStickers`](/reference/telegram/functions/wallet/set-card-stickers/)
+- Accepted by: [`wallet.setCardStickers()`](/reference/telegram/functions/wallet/set-card-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

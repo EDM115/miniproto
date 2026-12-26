@@ -9,7 +9,7 @@ qualified_name: "cdnConfig"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5725e40a"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.CdnConfig`.
 ## Relationships
 
 - Result family: [`CdnConfig`](/reference/telegram/types/results/cdn-config/)
-- Returned by: [`help.getCdnConfig`](/reference/telegram/functions/help/get-cdn-config/)
+- Returned by: [`help.getCdnConfig()`](/reference/telegram/functions/help/get-cdn-config/)
 
 [Schema sources](/reference/telegram/#provenance)

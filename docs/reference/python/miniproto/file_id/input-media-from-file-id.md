@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.file_id.input_media_from_file_id"
 source_path: "src/miniproto/file_id.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/file_id.py#L238"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/file_id.py#L261"
 aliases: ["miniproto.input_media_from_file_id"]
 module: "miniproto.file_id"
 ---
 
-## `miniproto.file_id.input_media_from_file_id`
+## `miniproto.file_id.input_media_from_file_id()`
 
 ```python
 input_media_from_file_id(file_id: str, *, spoiler: bool = False, ttl_seconds: int | None = None, video_cover: object | None = None, video_timestamp: int | None = None) -> object

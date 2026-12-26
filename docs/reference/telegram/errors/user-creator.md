@@ -9,7 +9,7 @@ qualified_name: "400:USER_CREATOR"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ For channels.editAdmin: you've tried to edit the admin rights of the owner, but 
 
 - code: 400
 - parameterized: no
-- mapped methods: [`channels.editAdmin`](/reference/telegram/functions/channels/edit-admin/), [`channels.leaveChannel`](/reference/telegram/functions/channels/leave-channel/)
+- mapped methods: [`channels.editAdmin()`](/reference/telegram/functions/channels/edit-admin/), [`channels.leaveChannel()`](/reference/telegram/functions/channels/leave-channel/)
 
 ## Python error class
 

@@ -9,7 +9,7 @@ qualified_name: "400:BUSINESS_PEER_USAGE_MISSING"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You cannot send a message to a user through a [business connection](https://core
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.sendMedia`](/reference/telegram/functions/messages/send-media/), [`messages.sendMessage`](/reference/telegram/functions/messages/send-message/), [`messages.setTyping`](/reference/telegram/functions/messages/set-typing/)
+- mapped methods: [`messages.sendMedia()`](/reference/telegram/functions/messages/send-media/), [`messages.sendMessage()`](/reference/telegram/functions/messages/send-message/), [`messages.setTyping()`](/reference/telegram/functions/messages/set-typing/)
 
 ## Python error class
 

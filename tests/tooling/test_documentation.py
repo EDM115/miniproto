@@ -34,6 +34,14 @@ def test_readme_python_examples_are_syntactically_valid() -> None:
         )
 
 
+def test_public_guide_python_examples_compile() -> None:
+    """Check that the Python in each authored lesson or guide parses in an async-capable context"""
+    root = REPOSITORY_ROOT / "docs"
+    for page in sorted(root.glob("*/*.md")):
+        for block in re.finditer(r"^```python[^\n]*\n(.*?)^```", page.read_text(encoding="utf-8"), flags=re.M | re.S):
+            compile(block[1], str(page), "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT, dont_inherit=True)
+
+
 def test_telegram_reference_extraction_is_static_complete_and_deterministic(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -210,6 +218,11 @@ def test_telegram_reference_extraction_is_static_complete_and_deterministic(
     links = {target.split("#", 1)[0] for page in first for target in re.findall(r"\]\((/reference/[^)]*)\)", page.body)}
     assert links <= routes
     assert error.route in function.body and function.route in error.body
+    families = pages["telegram/types/results/index.md"]
+    assert families.route in pages["telegram/types/index.md"].body
+    for family in first:
+        if family.qualified_name.startswith("telegram.types.result."):
+            assert family.route in families.body
 
     surface = surface_generator(
         schema_path=schema_path,

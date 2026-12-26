@@ -9,7 +9,7 @@ qualified_name: "starGiftCollection"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9d6b13b0"
 ---
@@ -57,6 +57,6 @@ Public access: `miniproto.raw.types.StarGiftCollection`.
 
 - Result family: [`StarGiftCollection`](/reference/telegram/types/results/star-gift-collection/)
 - Accepted by: [`payments.starGiftCollections`](/reference/telegram/types/payments/star-gift-collections/)
-- Returned by: [`payments.createStarGiftCollection`](/reference/telegram/functions/payments/create-star-gift-collection/), [`payments.updateStarGiftCollection`](/reference/telegram/functions/payments/update-star-gift-collection/)
+- Returned by: [`payments.createStarGiftCollection()`](/reference/telegram/functions/payments/create-star-gift-collection/), [`payments.updateStarGiftCollection()`](/reference/telegram/functions/payments/update-star-gift-collection/)
 
 [Schema sources](/reference/telegram/#provenance)

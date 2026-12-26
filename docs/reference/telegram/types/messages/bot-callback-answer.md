@@ -9,7 +9,7 @@ qualified_name: "messages.botCallbackAnswer"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x36585ea4"
 ---
@@ -61,6 +61,6 @@ Public access: `miniproto.raw.types.MessagesBotCallbackAnswer`.
 ## Relationships
 
 - Result family: [`messages.BotCallbackAnswer`](/reference/telegram/types/results/messages-bot-callback-answer/)
-- Returned by: [`ephemeral.getCallbackAnswer`](/reference/telegram/functions/ephemeral/get-callback-answer/), [`messages.getBotCallbackAnswer`](/reference/telegram/functions/messages/get-bot-callback-answer/)
+- Returned by: [`ephemeral.getCallbackAnswer()`](/reference/telegram/functions/ephemeral/get-callback-answer/), [`messages.getBotCallbackAnswer()`](/reference/telegram/functions/messages/get-bot-callback-answer/)
 
 [Schema sources](/reference/telegram/#provenance)

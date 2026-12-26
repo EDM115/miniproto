@@ -18,6 +18,17 @@ _MILLER_RABIN_ROUNDS = 40
 _SMALL_PRIMES = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47)
 
 
+def decode_dh_prime(value: bytes) -> int:
+    """Reject oversized or truncated wire encodings before converting a DH or SRP modulus.
+
+    Args:
+        value: Big-endian modulus from Telegram's DH or SRP configuration.
+    """
+    if len(value) != 256:
+        raise ValueError("Telegram DH prime must use a 2048-bit encoding")
+    return int.from_bytes(value, "big")
+
+
 def validate_safe_prime_and_generator(p: int, g: int) -> None:
     """Reject a DH modulus or generator that violates Telegram's security rules.
 
@@ -39,7 +50,7 @@ def _validate_safe_prime_and_generator_cached(p: int, g: int) -> None:
         p: Candidate 2048-bit DH modulus.
         g: Candidate Telegram DH generator.
     """
-    if p.bit_length() != 2048:
+    if p <= 0 or p.bit_length() != 2048:
         raise ValueError("Telegram DH prime must be exactly 2048-bit")
     if g not in {2, 3, 4, 5, 6, 7}:
         raise ValueError("unsupported Telegram DH generator")

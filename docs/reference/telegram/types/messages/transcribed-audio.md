@@ -9,7 +9,7 @@ qualified_name: "messages.transcribedAudio"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xcfb9d957"
 ---
@@ -58,6 +58,6 @@ Public access: `miniproto.raw.types.MessagesTranscribedAudio`.
 ## Relationships
 
 - Result family: [`messages.TranscribedAudio`](/reference/telegram/types/results/messages-transcribed-audio/)
-- Returned by: [`messages.transcribeAudio`](/reference/telegram/functions/messages/transcribe-audio/), [`messages.transcribeAudioFile`](/reference/telegram/functions/messages/transcribe-audio-file/)
+- Returned by: [`messages.transcribeAudio()`](/reference/telegram/functions/messages/transcribe-audio/), [`messages.transcribeAudioFile()`](/reference/telegram/functions/messages/transcribe-audio-file/)
 
 [Schema sources](/reference/telegram/#provenance)

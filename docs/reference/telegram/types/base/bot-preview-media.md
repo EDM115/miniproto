@@ -9,7 +9,7 @@ qualified_name: "botPreviewMedia"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x23e91ba3"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.BotPreviewMedia`.
 
 - Result family: [`BotPreviewMedia`](/reference/telegram/types/results/bot-preview-media/)
 - Accepted by: [`bots.previewInfo`](/reference/telegram/types/bots/preview-info/)
-- Returned by: [`bots.addPreviewMedia`](/reference/telegram/functions/bots/add-preview-media/), [`bots.editPreviewMedia`](/reference/telegram/functions/bots/edit-preview-media/), [`bots.getPreviewMedias`](/reference/telegram/functions/bots/get-preview-medias/)
+- Returned by: [`bots.addPreviewMedia()`](/reference/telegram/functions/bots/add-preview-media/), [`bots.editPreviewMedia()`](/reference/telegram/functions/bots/edit-preview-media/), [`bots.getPreviewMedias()`](/reference/telegram/functions/bots/get-preview-medias/)
 
 [Schema sources](/reference/telegram/#provenance)

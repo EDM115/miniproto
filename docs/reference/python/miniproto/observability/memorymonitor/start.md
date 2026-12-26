@@ -12,7 +12,7 @@ aliases: ["miniproto.MemoryMonitor.start"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.MemoryMonitor.start`
+## `miniproto.observability.MemoryMonitor.start()`
 
 ```python
 start() -> ResourceSnapshot

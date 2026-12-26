@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.scheduler.MediaTransfer.close"
 source_path: "src/miniproto/media/scheduler.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L652"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L805"
 module: "miniproto.media.scheduler"
 ---
 
-## `miniproto.media.scheduler.MediaTransfer.close`
+## `miniproto.media.scheduler.MediaTransfer.close()`
 
 ```python
 close() -> None

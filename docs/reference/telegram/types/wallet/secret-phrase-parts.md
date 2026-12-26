@@ -9,7 +9,7 @@ qualified_name: "wallet.secretPhraseParts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe6d0ef01"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.WalletSecretPhraseParts`.
 ## Relationships
 
 - Result family: [`wallet.SecretPhraseParts`](/reference/telegram/types/results/wallet-secret-phrase-parts/)
-- Returned by: [`wallet.exportSecretPhrase`](/reference/telegram/functions/wallet/export-secret-phrase/)
+- Returned by: [`wallet.exportSecretPhrase()`](/reference/telegram/functions/wallet/export-secret-phrase/)
 
 [Schema sources](/reference/telegram/#provenance)

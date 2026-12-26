@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.sender.MTProtoSender.connect"
 source_path: "src/miniproto/connection/sender.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L292"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/sender.py#L539"
 aliases: ["miniproto.connection.MTProtoSender.connect"]
 module: "miniproto.connection.sender"
 ---
 
-## `miniproto.connection.sender.MTProtoSender.connect`
+## `miniproto.connection.sender.MTProtoSender.connect()`
 
 ```python
 connect() -> None

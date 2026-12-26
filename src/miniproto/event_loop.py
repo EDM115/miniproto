@@ -21,7 +21,7 @@ _INSTALLED = False
 _STDLIB_DEBUG_FALLBACK_THROUGH = {
     # Bound the debug async-generator finalization workaround to these backend versions
     # https://github.com/MagicStack/uvloop/issues/715
-    "uvloop": (0, 23, 0),
+    "uvloop": (0, 24, 0),
     "winloop": (0, 8, 0),
 }
 

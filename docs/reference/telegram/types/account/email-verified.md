@@ -9,7 +9,7 @@ qualified_name: "account.emailVerified"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2b96cd1b"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.AccountEmailVerified`.
 
 - Result family: [`account.EmailVerified`](/reference/telegram/types/results/account-email-verified/)
 - Related constructors: [`account.emailVerifiedLogin`](/reference/telegram/types/account/email-verified-login/)
-- Returned by: [`account.verifyEmail`](/reference/telegram/functions/account/verify-email/)
+- Returned by: [`account.verifyEmail()`](/reference/telegram/functions/account/verify-email/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -1,6 +1,6 @@
 ---
 title: "help.getPeerProfileColors"
-description: "Telegram function help.getPeerProfileColors returning help.PeerColors."
+description: "Telegram function help.getPeerProfileColors() returning help.PeerColors."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "help.getPeerProfileColors"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xabcfa9fd"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`help.peerColors`](/reference/telegram/types/help/
 
 ## Related methods
 
-[`help.getPeerColors`](/reference/telegram/functions/help/get-peer-colors/)
+[`help.getPeerColors()`](/reference/telegram/functions/help/get-peer-colors/)
 
 ## Availability evidence
 

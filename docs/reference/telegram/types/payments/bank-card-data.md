@@ -9,7 +9,7 @@ qualified_name: "payments.bankCardData"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3e24e573"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.PaymentsBankCardData`.
 ## Relationships
 
 - Result family: [`payments.BankCardData`](/reference/telegram/types/results/payments-bank-card-data/)
-- Returned by: [`payments.getBankCardData`](/reference/telegram/functions/payments/get-bank-card-data/)
+- Returned by: [`payments.getBankCardData()`](/reference/telegram/functions/payments/get-bank-card-data/)
 
 [Schema sources](/reference/telegram/#provenance)

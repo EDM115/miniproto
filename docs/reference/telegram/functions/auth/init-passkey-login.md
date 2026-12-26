@@ -1,6 +1,6 @@
 ---
 title: "auth.initPasskeyLogin"
-description: "Telegram function auth.initPasskeyLogin returning auth.PasskeyLoginOptions."
+description: "Telegram function auth.initPasskeyLogin() returning auth.PasskeyLoginOptions."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "auth.initPasskeyLogin"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x518ad0b7"
 ---

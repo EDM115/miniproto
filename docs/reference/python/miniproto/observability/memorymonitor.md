@@ -29,3 +29,9 @@ Initialize a monitor.
 **Parameters:**
 
 - **trace_allocations** (<code>bool</code>) – Start tracemalloc on :meth:`start` only when it is not already active.
+
+## Public members
+
+- [`start()`](/reference/python/miniproto/observability/memorymonitor/start/) — Start a monitoring interval and return its initial resource snapshot.
+- [`sample()`](/reference/python/miniproto/observability/memorymonitor/sample/) — Capture and retain an additional snapshot.
+- [`finish()`](/reference/python/miniproto/observability/memorymonitor/finish/) — Capture the final snapshot and summarize the monitored interval.

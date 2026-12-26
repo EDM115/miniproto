@@ -9,7 +9,7 @@ qualified_name: "reactionsNotifySettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x71e4ea58"
 ---
@@ -58,7 +58,7 @@ Public access: `miniproto.raw.types.ReactionsNotifySettings`.
 ## Relationships
 
 - Result family: [`ReactionsNotifySettings`](/reference/telegram/types/results/reactions-notify-settings/)
-- Accepted by: [`account.setReactionsNotifySettings`](/reference/telegram/functions/account/set-reactions-notify-settings/)
-- Returned by: [`account.getReactionsNotifySettings`](/reference/telegram/functions/account/get-reactions-notify-settings/), [`account.setReactionsNotifySettings`](/reference/telegram/functions/account/set-reactions-notify-settings/)
+- Accepted by: [`account.setReactionsNotifySettings()`](/reference/telegram/functions/account/set-reactions-notify-settings/)
+- Returned by: [`account.getReactionsNotifySettings()`](/reference/telegram/functions/account/get-reactions-notify-settings/), [`account.setReactionsNotifySettings()`](/reference/telegram/functions/account/set-reactions-notify-settings/)
 
 [Schema sources](/reference/telegram/#provenance)

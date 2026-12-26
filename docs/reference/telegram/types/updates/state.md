@@ -9,7 +9,7 @@ qualified_name: "updates.state"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "updates"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa56c2a3e"
 ---
@@ -50,6 +50,6 @@ Public access: `miniproto.raw.types.UpdatesState`.
 
 - Result family: [`updates.State`](/reference/telegram/types/results/updates-state/)
 - Accepted by: [`messages.peerDialogs`](/reference/telegram/types/messages/peer-dialogs/), [`updates.difference`](/reference/telegram/types/updates/difference/), [`updates.differenceSlice`](/reference/telegram/types/updates/difference-slice/)
-- Returned by: [`updates.getState`](/reference/telegram/functions/updates/get-state/)
+- Returned by: [`updates.getState()`](/reference/telegram/functions/updates/get-state/)
 
 [Schema sources](/reference/telegram/#provenance)

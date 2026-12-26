@@ -9,7 +9,7 @@ qualified_name: "account.businessChatLinks"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xec43a2d1"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.AccountBusinessChatLinks`.
 ## Relationships
 
 - Result family: [`account.BusinessChatLinks`](/reference/telegram/types/results/account-business-chat-links/)
-- Returned by: [`account.getBusinessChatLinks`](/reference/telegram/functions/account/get-business-chat-links/)
+- Returned by: [`account.getBusinessChatLinks()`](/reference/telegram/functions/account/get-business-chat-links/)
 
 [Schema sources](/reference/telegram/#provenance)

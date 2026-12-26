@@ -41,9 +41,9 @@ def _full_observation_revision(peer: PeerCacheEntry) -> int:
 
 
 def merge_peer_entry(current: PeerCacheEntry, incoming: PeerCacheEntry) -> PeerCacheEntry:
-    """Apply incoming peer metadata while preserving a missing access hash.
+    """Apply incoming peer metadata without downgrading an access hash.
 
-    A full entry marked ``_miniproto_complete`` replaces raw metadata and may clear username or phone values. Partial entries retain existing values where incoming aliases are empty, including their original alias observation times. An internal full-observation revision advances on full merges and survives partial merges, preserving knowledge of absent aliases.
+    A full entry replaces raw metadata. Telegram's minimal users can only change the names and phone of another minimal user, whereas minimal channels authoritatively replace the title and usernames. Individual updates can explicitly replace names or phone without affecting the other fields. A full-observation revision survives partial merges, preserving knowledge of absent aliases.
 
     Args:
         current: Existing canonical peer cache entry.
@@ -51,23 +51,69 @@ def merge_peer_entry(current: PeerCacheEntry, incoming: PeerCacheEntry) -> PeerC
     """
     if incoming.updated_at < current.updated_at:
         return current if current.kind == incoming.kind else replace(current, kind=incoming.kind)
+    previous_raw = current.raw or {}
     incoming_raw = dict(incoming.raw or {})
     complete = incoming_raw.get("_miniproto_complete") is True
-    raw = {} if complete else dict(current.raw or {})
-    raw.update(incoming_raw)
-    revision = _full_observation_revision(current) + int(complete)
+    minimal = incoming_raw.get("_miniproto_min") is True
+    revision = _full_observation_revision(current)
+    if complete and not minimal:
+        # A complete entity replaces the profile, keep the already detached incoming mapping
+        raw = incoming_raw
+        replace_names = replace_phone = True
+        protect_user = False
+    else:
+        previous_full = bool(revision) or (bool(current.access_hash) and not previous_raw.get("_miniproto_min"))
+        protect_user = minimal and previous_full and incoming.kind in {"user", "self"}
+        replace_names = incoming_raw.get("_miniproto_replace_names") or complete or (minimal and not protect_user)
+        replace_phone = (
+            incoming_raw.get("_miniproto_replace_phone")
+            or complete
+            or (minimal and not protect_user and incoming.kind in {"user", "self"})
+        )
+        raw = {} if complete else dict(previous_raw)
+        if protect_user:
+            for field in ("first_name", "last_name", "title", "usernames"):
+                incoming_raw.pop(field, None)
+        elif replace_names:
+            for field in ("first_name", "last_name", "title", "usernames"):
+                raw.pop(field, None)
+        if minimal and previous_full:
+            incoming_raw.pop("_miniproto_min", None)
+        if minimal and incoming.kind == "channel":
+            raw.pop("linked_monoforum_id", None)
+        if not complete and previous_raw.get("_miniproto_complete") is True:
+            incoming_raw.pop("_miniproto_complete", None)
+        raw.update(incoming_raw)
+    raw.pop("_miniproto_replace_names", None)
+    raw.pop("_miniproto_replace_phone", None)
+    if incoming_raw.get("_miniproto_community"):
+        # A minimal community can seed an address, a forbidden observation can withdraw it
+        access_hash = (current.access_hash or incoming.access_hash) if minimal else incoming.access_hash
+    else:
+        access_hash = incoming.access_hash or current.access_hash or None
+    for field in ("_miniproto_min_access_hash", "_miniproto_from_message"):
+        if access_hash:
+            raw.pop(field, None)
+        elif field in previous_raw and field not in raw:
+            raw[field] = previous_raw[field]
+    revision += int(complete)
     raw.pop(_FULL_OBSERVATION_REVISION_KEY, None)
     if revision:
         raw[_FULL_OBSERVATION_REVISION_KEY] = revision
-    observed = {} if complete else dict(current.username_observed_at or {})
-    for alias, timestamp in (incoming.username_observed_at or {}).items():
-        observed[alias] = max(timestamp, (current.username_observed_at or {}).get(alias, timestamp))
+    observed = {} if replace_names else dict(current.username_observed_at or {})
+    if not protect_user and incoming.username_observed_at:
+        previous_times = current.username_observed_at or {}
+        for alias, timestamp in incoming.username_observed_at.items():
+            previous = previous_times.get(alias)
+            observed[alias] = previous if previous is not None and previous > timestamp else timestamp
+    username = current.username if protect_user else incoming.username
+    phone = current.phone if protect_user else incoming.phone
     return PeerCacheEntry(
         id=incoming.id,
         kind=incoming.kind,
-        access_hash=incoming.access_hash if incoming.access_hash is not None else current.access_hash,
-        username=incoming.username if complete else incoming.username or current.username,
-        phone=incoming.phone if complete else incoming.phone or current.phone,
+        access_hash=access_hash,
+        username=username if replace_names else username or current.username,
+        phone=phone if replace_phone else phone or current.phone,
         updated_at=max(current.updated_at, incoming.updated_at),
         raw=raw or None,
         username_observed_at=observed,
@@ -118,7 +164,6 @@ def merge_peer_entry_map_with_metadata(
         key = (entry.kind, entry.id)
         affected_by_event.setdefault(key, None)
 
-    affected_set = set(affected_by_event)
     merged: dict[PeerKey, PeerCacheEntry] = {}
     canonical_affected: dict[PeerKey, None] = {}
     for entry in existing:
@@ -134,7 +179,7 @@ def merge_peer_entry_map_with_metadata(
                 canonical_affected.setdefault(("self", entry.id), None)
         key = (entry.kind, entry.id)
         merged[key] = entry
-        if key in affected_set:
+        if key in affected_by_event:
             canonical_affected.setdefault(key, None)
 
     appended: dict[PeerKey, None] = {}

@@ -9,7 +9,7 @@ qualified_name: "chatlists.chatlistUpdates"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "chatlists"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x93bd878d"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.ChatlistsChatlistUpdates`.
 ## Relationships
 
 - Result family: [`chatlists.ChatlistUpdates`](/reference/telegram/types/results/chatlists-chatlist-updates/)
-- Returned by: [`chatlists.getChatlistUpdates`](/reference/telegram/functions/chatlists/get-chatlist-updates/)
+- Returned by: [`chatlists.getChatlistUpdates()`](/reference/telegram/functions/chatlists/get-chatlist-updates/)
 
 [Schema sources](/reference/telegram/#provenance)

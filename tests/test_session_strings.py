@@ -352,7 +352,9 @@ def test_client_imported_foreign_session_bootstraps_update_state_on_connect() ->
 
     async def scenario() -> None:
         storage = InMemorySessionStorage()
-        client = Client(ClientConfig(api_id=12345, api_hash="hash", session_storage=storage))
+        client = Client(
+            ClientConfig(api_id=12345, api_hash="hash", session_storage=storage, auto_refresh_dc_options=False)
+        )
         telethon = FIXTURES["telethon"]["cases"]["ipv4"]["value"]
         await client.import_session_string(telethon, format="telethon")
         sender = StateSender()

@@ -15,7 +15,7 @@ module: "miniproto.media.upload"
 
 Upload sources as concurrent Telegram file parts with bounded read-ahead.
 
-## Public objects
+## Types and constants
 
 - [`DEFAULT_CHUNK_SIZE`](./default-chunk-size/) — Public attribute `miniproto.media.upload.DEFAULT_CHUNK_SIZE`.
 - [`BIG_FILE_THRESHOLD`](./big-file-threshold/) — Public attribute `miniproto.media.upload.BIG_FILE_THRESHOLD`.
@@ -24,7 +24,13 @@ Upload sources as concurrent Telegram file parts with bounded read-ahead.
 - [`DEFAULT_UPLOAD_CONCURRENCY`](./default-upload-concurrency/) — Public attribute `miniproto.media.upload.DEFAULT_UPLOAD_CONCURRENCY`.
 - [`ProgressCallback`](./progresscallback/) — Public type alias `miniproto.media.upload.ProgressCallback`.
 - [`FileSource`](./filesource/) — Public type alias `miniproto.media.upload.FileSource`.
-- [`MediaUploadError`](./mediauploaderror/) — Raised for part-cap, source-length or exhausted non-true save failures.
 - [`RawInvoker`](./rawinvoker/) — Public type alias `miniproto.media.upload.RawInvoker`.
+
+## Classes
+
+- [`MediaUploadError`](./mediauploaderror/) — Raised for invalid part counts, incomplete sources or spools, and exhausted save failures.
 - [`MediaUploadResult`](./mediauploadresult/) — Upload metadata and the MTProto input-file reference to reuse.
-- [`upload_file`](./upload-file/) — Upload a source as MTProto file parts and return its input-file handle.
+
+## Functions
+
+- [`upload_file()`](./upload-file/) — Upload a source as MTProto file parts and return its input-file handle.

@@ -1,10 +1,10 @@
 [build-system]
-requires = ["maturin~=1.16.0"]
+requires = ["maturin~=1.17.1"]
 build-backend = "maturin"
 
 [project]
 name = "miniproto"
-version = "0.2.0"
+version = "0.3.0"
 description = "Async-first MTProto client core for Python with bundled Rust acceleration"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -24,12 +24,14 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  # Remove the Windows ARM64 exclusion after https://github.com/pyca/cryptography/pull/15350 ships in a release with regular and free-threaded wheels on PyPI
   # Intel macOS uses bundled Rust crypto because cryptography dropped upstream support in 49.0
-  "cryptography~=50.0.2; (sys_platform != 'win32' or (platform_machine != 'ARM64' and platform_machine != 'arm64' and platform_machine != 'aarch64')) and (sys_platform != 'darwin' or platform_machine != 'x86_64')",
-  "uvloop~=0.23.0; sys_platform == 'linux' or sys_platform == 'darwin'",
+  "cryptography~=51.0.1; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+  "uvloop~=0.24.0; sys_platform == 'linux' or sys_platform == 'darwin'",
   "winloop~=0.8.4; sys_platform == 'win32' or sys_platform == 'cygwin' or sys_platform == 'cli'",
 ]
+
+[project.optional-dependencies]
+web = ["h11~=0.16.0", "wsproto~=1.3.2"]
 
 [project.urls]
 Homepage = "https://miniproto.edm115.dev/"
@@ -42,28 +44,34 @@ Security = "https://github.com/EDM115/miniproto/security/policy"
 
 [dependency-groups]
 dev = [
-  "maturin~=1.16.0",
+  "h11~=0.16.0",
+  "maturin~=1.17.1",
   "poethepoet~=0.49.0",
   "pytest~=9.2.0",
-  "PyYAML~=6.0.4",
-  "ruff~=0.17.6",
-  "ty~=0.0.114",
+  "PyYAML~=6.0.5",
+  "ruff~=0.17.8",
+  "ty~=1.5.0",
+  "wsproto~=1.3.2",
 ]
 docs = [
-  "griffe~=2.4.1",
-  "griffe2md~=1.5.1",
+  "griffe~=2.5.0",
+  "griffe2md~=1.5.2",
 ]
 
 [tool.poe.tasks]
 bench-acceptance = "python -m tools.bench.benchmark_acceptance"
+bench-clients = "python examples/benchmarks/run.py"
+bench-delivery = "python -m tools.bench.benchmark_delivery"
 bench-imports = "python -m tools.bench.benchmark_imports"
 bench-live-media = "python -m tools.bench.benchmark_live_media_limit"
+bench-media-envelopes = "python -m tools.bench.benchmark_media_envelopes"
 bench-matrix = "python -m tools.bench.benchmark_matrix"
 bench-media-scheduler = "python -m tools.bench.benchmark_media_scheduler"
 bench-multi-session-download = "python -m tools.bench.benchmark_multi_session_download"
 bench-native-fallback-crypto = "python -m tools.bench.benchmark_native_fallback_crypto"
 bench-runtime-paths = "python -m tools.bench.benchmark_runtime_paths"
 bench-session-crypto = "python -m tools.bench.benchmark_session_crypto_backends"
+bench-session-storage = "python -m tools.bench.benchmark_session_storage"
 bench-tl-fast-paths = "python -m tools.bench.benchmark_tl_fast_paths"
 bench-transport-framing = "python -m tools.bench.benchmark_transport_framing"
 docs = "python -m tools.docs"
@@ -81,6 +89,7 @@ python-source = "src"
 manifest-path = "rust/miniproto/Cargo.toml"
 features = ["pyo3/extension-module"]
 include = [
+  { path = "examples/*.py", format = "sdist" },
   { path = "tools/*.py", format = "sdist" },
   { path = "tools/**/*.py", format = "sdist" },
   { path = "tools/**/*.json", format = "sdist" },
@@ -124,6 +133,13 @@ python-version = "3.13"
 
 [tool.ty.src]
 exclude = [".venv", ".tmp"]
+
+# The comparison adapters run in isolated environments, including two incompatible pyrogram installations
+[[tool.ty.overrides]]
+include = ["examples/benchmarks/**"]
+
+[tool.ty.overrides.rules]
+import-not-found = "ignore"
 
 [tool.uv]
 compile-bytecode = true

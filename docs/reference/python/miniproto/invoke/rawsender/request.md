@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.RawSender.request"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L104"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L107"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.RawSender.request`
+## `miniproto.invoke.RawSender.request()`
 
 ```python
 request(body: bytes | object, *, content_related: bool = True, retry_safe: bool, request_timeout: float | None = None) -> object

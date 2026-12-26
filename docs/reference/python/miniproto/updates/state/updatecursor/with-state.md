@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.state.UpdateCursor.with_state"
 source_path: "src/miniproto/updates/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/state.py#L163"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/state.py#L170"
 aliases: ["miniproto.updates.UpdateCursor.with_state"]
 module: "miniproto.updates.state"
 ---
 
-## `miniproto.updates.state.UpdateCursor.with_state`
+## `miniproto.updates.state.UpdateCursor.with_state()`
 
 ```python
 with_state(*, pts: int | None = None, qts: int | None = None, seq: int | None = None, date: datetime | int | float | str | None = None) -> UpdateCursor
@@ -25,6 +25,6 @@ Return a cursor with selected global state fields replaced.
 **Parameters:**
 
 - **pts** (<code>int | None</code>) – Optional replacement global persistent timestamp.
-- **qts** (<code>int | None</code>) – Optional replacement secret-chat timestamp.
+- **qts** (<code>int | None</code>) – Optional replacement secondary event counter.
 - **seq** (<code>int | None</code>) – Optional replacement global sequence number.
 - **date** (<code>datetime | int | float | str | None</code>) – Optional datetime/string/Unix timestamp; aware values retain their timezone.

@@ -9,7 +9,7 @@ qualified_name: "inputStarsTransaction"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x206ae6d1"
 ---
@@ -53,6 +53,6 @@ Public access: `miniproto.raw.types.InputStarsTransaction`.
 ## Relationships
 
 - Result family: [`InputStarsTransaction`](/reference/telegram/types/results/input-stars-transaction/)
-- Accepted by: [`payments.getStarsTransactionsByID`](/reference/telegram/functions/payments/get-stars-transactions-by-id/)
+- Accepted by: [`payments.getStarsTransactionsByID()`](/reference/telegram/functions/payments/get-stars-transactions-by-id/)
 
 [Schema sources](/reference/telegram/#provenance)

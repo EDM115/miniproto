@@ -1,6 +1,6 @@
 ---
 title: "account.getPasskeys"
-description: "Telegram function account.getPasskeys returning account.Passkeys."
+description: "Telegram function account.getPasskeys() returning account.Passkeys."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getPasskeys"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xea1f0c52"
 ---

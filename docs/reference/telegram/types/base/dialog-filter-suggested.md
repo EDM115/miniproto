@@ -9,7 +9,7 @@ qualified_name: "dialogFilterSuggested"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x77744d4a"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.DialogFilterSuggested`.
 ## Relationships
 
 - Result family: [`DialogFilterSuggested`](/reference/telegram/types/results/dialog-filter-suggested/)
-- Returned by: [`messages.getSuggestedDialogFilters`](/reference/telegram/functions/messages/get-suggested-dialog-filters/)
+- Returned by: [`messages.getSuggestedDialogFilters()`](/reference/telegram/functions/messages/get-suggested-dialog-filters/)
 
 [Schema sources](/reference/telegram/#provenance)

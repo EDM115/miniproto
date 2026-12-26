@@ -9,7 +9,7 @@ qualified_name: "channels.sendAsPeers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "channels"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf496b0c6"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.ChannelsSendAsPeers`.
 ## Relationships
 
 - Result family: [`channels.SendAsPeers`](/reference/telegram/types/results/channels-send-as-peers/)
-- Returned by: [`channels.getSendAs`](/reference/telegram/functions/channels/get-send-as/)
+- Returned by: [`channels.getSendAs()`](/reference/telegram/functions/channels/get-send-as/)
 
 [Schema sources](/reference/telegram/#provenance)

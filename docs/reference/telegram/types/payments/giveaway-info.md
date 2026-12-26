@@ -9,7 +9,7 @@ qualified_name: "payments.giveawayInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4367daa0"
 ---
@@ -62,6 +62,6 @@ Public access: `miniproto.raw.types.PaymentsGiveawayInfo`.
 
 - Result family: [`payments.GiveawayInfo`](/reference/telegram/types/results/payments-giveaway-info/)
 - Related constructors: [`payments.giveawayInfoResults`](/reference/telegram/types/payments/giveaway-info-results/)
-- Returned by: [`payments.getGiveawayInfo`](/reference/telegram/functions/payments/get-giveaway-info/)
+- Returned by: [`payments.getGiveawayInfo()`](/reference/telegram/functions/payments/get-giveaway-info/)
 
 [Schema sources](/reference/telegram/#provenance)

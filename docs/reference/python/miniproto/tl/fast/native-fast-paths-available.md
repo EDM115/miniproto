@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.fast.native_fast_paths_available"
 source_path: "src/miniproto/tl/fast.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/fast.py#L87"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/fast.py#L161"
 module: "miniproto.tl.fast"
 ---
 
-## `miniproto.tl.fast.native_fast_paths_available`
+## `miniproto.tl.fast.native_fast_paths_available()`
 
 ```python
 native_fast_paths_available() -> bool

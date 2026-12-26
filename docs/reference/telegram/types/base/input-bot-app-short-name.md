@@ -9,7 +9,7 @@ qualified_name: "inputBotAppShortName"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x908c0407"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.InputBotAppShortName`.
 
 - Result family: [`InputBotApp`](/reference/telegram/types/results/input-bot-app/)
 - Related constructors: [`inputBotAppID`](/reference/telegram/types/base/input-bot-app-id/)
-- Accepted by: [`messages.getBotApp`](/reference/telegram/functions/messages/get-bot-app/), [`messages.requestAppWebView`](/reference/telegram/functions/messages/request-app-web-view/)
+- Accepted by: [`messages.getBotApp()`](/reference/telegram/functions/messages/get-bot-app/), [`messages.requestAppWebView()`](/reference/telegram/functions/messages/request-app-web-view/)
 
 [Schema sources](/reference/telegram/#provenance)

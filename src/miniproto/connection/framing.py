@@ -6,8 +6,10 @@ fragments and every complete frame is drained before another read is needed.
 
 from __future__ import annotations
 
+import io
 import os
-import secrets
+import struct
+import zlib
 from dataclasses import dataclass
 from importlib import import_module
 from typing import Protocol, cast
@@ -20,7 +22,7 @@ _ABRIDGED_LONG_MARKER = 0x7F
 _QUICK_ACK_MASK = 0x80000000
 _PADDED_QUICK_ACK_MARKER = b"\xff\xff\xff\xff"
 _MAX_TRANSPORT_PADDING = 15
-_COMPACT_AFTER_BYTES = 1024 * 1024
+_FULL_OVERHEAD = 12
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,14 +91,13 @@ class TransportFrameCodec(Protocol):
 class PythonFrameCodec:
     """Pure-Python incremental encoder/decoder for Telegram TCP transports."""
 
-    __slots__ = ("_buffer", "_max_payload_size", "_mode", "_offset", "_server_side")
+    __slots__ = ("_buffer", "_max_payload_size", "_mode", "_recv_seq_no", "_required", "_send_seq_no", "_server_side")
 
     def __init__(self, mode: TransportMode | str, *, max_payload_size: int, server_side: bool = False) -> None:
         """Create an incremental codec for a TCP transport mode.
 
         Args:
-            mode: ``tcp_abridged``, ``tcp_intermediate``, or
-                ``tcp_padded_intermediate``.
+            mode: ``tcp_abridged``, ``tcp_intermediate``, ``tcp_padded_intermediate`` or ``tcp_full``.
             max_payload_size: Maximum unframed MTProto payload size in bytes.
             server_side: Decode a peer quick-ACK request as a payload flag
                 rather than treating an incoming quick-ACK marker as a receipt.
@@ -105,15 +106,17 @@ class PythonFrameCodec:
             ValueError: If the mode is unsupported or the size bound is not
                 positive.
         """
-        if mode not in {"tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate"}:
+        if mode not in {"tcp_abridged", "tcp_intermediate", "tcp_padded_intermediate", "tcp_full"}:
             raise ValueError(f"unsupported transport mode: {mode!r}")
         if max_payload_size <= 0:
             raise ValueError("max_payload_size must be positive")
         self._mode = mode
         self._max_payload_size = max_payload_size
-        self._buffer = bytearray()
-        self._offset = 0
+        self._buffer: io.BytesIO | None = None
+        self._required = 0
         self._server_side = server_side
+        self._send_seq_no = 0
+        self._recv_seq_no = 0
 
     def encode_packet(self, payload: bytes, *, quick_ack: bool = False) -> bytes:
         """Return one complete framed packet.
@@ -125,22 +128,57 @@ class PythonFrameCodec:
                 transport mode permits it.
 
         Returns:
-            Wire-ready framing bytes. Padded intermediate frames include zero to
-            fifteen random transport-padding bytes.
+            Wire-ready framing bytes. Padded intermediate frames include zero to fifteen random transport-padding bytes. Each full frame consumes the next outbound TCP sequence number.
 
         Raises:
             TransportError: If the payload is oversized or violates the mode's
                 alignment or encoding limits.
         """
+        return b"".join(self._encode_parts(payload, quick_ack))
+
+    def _encode_parts(self, payload: bytes, quick_ack: bool) -> tuple[bytes, ...]:
+        """Build a wire frame while preserving the original immutable packet for vectored writes
+
+        Args:
+            payload: Unframed MTProto packet to validate and transmit.
+            quick_ack: Whether to set a supported transport quick-ACK request flag.
+        """
         payload = bytes(payload)
-        payload_length = len(payload)
-        if payload_length > self._max_payload_size:
+        length = len(payload)
+        if length > self._max_payload_size:
             raise TransportError("transport payload exceeds configured maximum")
+        if not length or length % 4:
+            raise TransportError("transport payload length must be positive and divisible by 4")
         if self._mode == "tcp_abridged":
-            return self._encode_abridged(payload, quick_ack=quick_ack)
-        if self._mode == "tcp_intermediate":
-            return self._encode_intermediate(payload, quick_ack=quick_ack)
-        return self._encode_padded_intermediate(payload, quick_ack=quick_ack)
+            words = length // 4
+            if words > 0xFFFFFF:
+                raise TransportError("tcp abridged payload is too large")
+            flag = 0x80 if quick_ack else 0
+            if words < _ABRIDGED_LONG_MARKER:
+                return (words | flag).to_bytes(1, "little"), payload
+            header = (words << 8) | _ABRIDGED_LONG_MARKER | flag
+            return header.to_bytes(4, "little"), payload
+        if self._mode == "tcp_full":
+            if quick_ack:
+                raise TransportError("tcp_full does not support quick ACKs")
+            length += _FULL_OVERHEAD
+            if length > 0xFFFFFFFF:
+                raise TransportError("tcp full payload is too large")
+            prefix = struct.pack("<II", length, self._send_seq_no)
+            checksum = zlib.crc32(payload, zlib.crc32(prefix))
+            parts = (prefix, payload, checksum.to_bytes(4, "little"))
+            self._send_seq_no = (self._send_seq_no + 1) & 0xFFFFFFFF
+            return parts
+        padding = b""
+        if self._mode == "tcp_padded_intermediate":
+            # The low four bits select a uniform length independently of the following padding bytes
+            random = os.urandom(_MAX_TRANSPORT_PADDING + 1)
+            padding = random[1 : 1 + (random[0] & _MAX_TRANSPORT_PADDING)]
+            length += len(padding)
+        if length > 0x7FFFFFFF:
+            raise TransportError("tcp intermediate payload is too large")
+        prefix = (length | (_QUICK_ACK_MASK if quick_ack else 0)).to_bytes(4, "little")
+        return (prefix, payload, padding) if padding else (prefix, payload)
 
     def feed_data(self, data: bytes | bytearray | memoryview) -> tuple[FrameEvent, ...]:
         """Consume an arbitrary transport fragment and drain complete events.
@@ -158,166 +196,190 @@ class PythonFrameCodec:
         Raises:
             ProtocolValidationError: If an inbound header or frame is malformed or exceeds the configured size bound.
         """
-        if data:
-            self._buffer.extend(data)
-        events: list[FrameEvent] = []
-        while True:
-            parsed = self._parse_one()
-            if parsed is None:
-                break
-            event, consumed = parsed
-            self._offset += consumed
-            events.append(event)
-        self._compact()
+        return cast("tuple[FrameEvent, ...]", self._feed(data, raw=False))
+
+    def feed_transport_data(
+        self, data: bytes | bytearray | memoryview
+    ) -> tuple[bytes | QuickAckFrame | TransportErrorFrame, ...]:
+        """Decode client events without allocating a wrapper around every payload
+
+        Args:
+            data: Incoming wire bytes, possibly ending mid-frame.
+        """
+        return cast("tuple[bytes | QuickAckFrame | TransportErrorFrame, ...]", self._feed(data, raw=True))
+
+    def _feed(self, data: bytes | bytearray | memoryview, *, raw: bool) -> tuple[bytes | FrameEvent, ...]:
+        """Decode complete frames in place and save only an unfinished frame for the next call
+
+        Args:
+            data: Wire bytes to consume, in order.
+            raw: Return payload bytes directly for client transports that discard request flags.
+        """
+        if not data:
+            return ()
+        if type(data) is not bytes:
+            data = bytes(data)
+        events: list[bytes | FrameEvent] = []
+        offset = 0
+        buffer = self._buffer
+        while offset < len(data):
+            if buffer is not None:
+                # Read up to the next header or body boundary, leaving subsequent frames in the original input
+                take = min(self._required - buffer.tell(), len(data) - offset)
+                if take == len(data):
+                    buffer.write(data)
+                else:
+                    buffer.write(memoryview(data)[offset : offset + take])
+                offset += take
+                if buffer.tell() < self._required:
+                    break
+                source = buffer.getvalue()
+                start = 0
+            else:
+                source = data
+                start = offset
+            if self._mode == "tcp_abridged":
+                event, length = self._parse_abridged(source, start, raw)
+            elif self._mode == "tcp_full":
+                event, length = self._parse_full(source, start, raw)
+            else:
+                event, length = self._parse_intermediate(source, start, raw)
+            if event is None:
+                self._required = length
+                if buffer is None:
+                    self._buffer = io.BytesIO()
+                    self._buffer.write(data if offset == 0 else memoryview(data)[offset:])
+                    break
+            else:
+                events.append(event)
+                if buffer is not None:
+                    buffer = self._buffer = None
+                else:
+                    offset += length
         return tuple(events)
 
-    def _encode_abridged(self, payload: bytes, *, quick_ack: bool) -> bytes:
-        """Encode an abridged frame, enforcing its four-byte payload alignment.
+    def _parse_abridged(self, data: bytes, start: int, raw: bool) -> tuple[bytes | FrameEvent | None, int]:
+        """Decode an abridged frame or report the total bytes required for the next field
 
         Args:
-            payload: Already-bounded payload whose length must be divisible by four.
-            quick_ack: Whether to set abridged's quick-ACK request indication.
+            data: Received bytes containing the beginning of a frame.
+            start: Offset of the first frame header byte.
+            raw: Return complete payloads as bytes without their quick-ACK request flag.
         """
-        if len(payload) % 4:
-            raise TransportError("tcp abridged payload length must be divisible by 4")
-        length_words = len(payload) // 4
-        if length_words > 0xFFFFFF:
-            raise TransportError("tcp abridged payload is too large")
-        header_length = 1 if length_words < _ABRIDGED_LONG_MARKER else 4
-        output = bytearray(header_length + len(payload))
-        if header_length == 1:
-            output[0] = length_words | (0x80 if quick_ack else 0)
-        else:
-            output[0] = 0xFF if quick_ack else _ABRIDGED_LONG_MARKER
-            output[1:4] = length_words.to_bytes(3, "little")
-        output[header_length:] = payload
-        return bytes(output)
-
-    def _encode_intermediate(self, payload: bytes, *, quick_ack: bool) -> bytes:
-        """Encode an intermediate frame with its little-endian length word.
-
-        Args:
-            payload: Already-bounded MTProto packet bytes.
-            quick_ack: Whether to set the high quick-ACK request bit.
-        """
-        if len(payload) > 0x7FFFFFFF:
-            raise TransportError("tcp intermediate payload is too large")
-        encoded_length = len(payload) | (_QUICK_ACK_MASK if quick_ack else 0)
-        output = bytearray(4 + len(payload))
-        output[:4] = encoded_length.to_bytes(4, "little")
-        output[4:] = payload
-        return bytes(output)
-
-    def _encode_padded_intermediate(self, payload: bytes, *, quick_ack: bool) -> bytes:
-        """Encode an intermediate frame with random zero-to-fifteen-byte padding.
-
-        Args:
-            payload: Already-bounded MTProto packet bytes before wire padding.
-            quick_ack: Whether to set the mode's quick-ACK request bit.
-        """
-        padding_length = secrets.randbelow(_MAX_TRANSPORT_PADDING + 1)
-        frame_length = len(payload) + padding_length
-        if frame_length > 0x7FFFFFFF:
-            raise TransportError("tcp padded intermediate payload is too large")
-        encoded_length = frame_length | (_QUICK_ACK_MASK if quick_ack else 0)
-        output = bytearray(4 + frame_length)
-        output[:4] = encoded_length.to_bytes(4, "little")
-        output[4 : 4 + len(payload)] = payload
-        if padding_length:
-            output[-padding_length:] = os.urandom(padding_length)
-        return bytes(output)
-
-    def _parse_one(self) -> tuple[FrameEvent, int] | None:
-        """Parse one buffered frame or return ``None`` while more bytes are needed."""
-        if self._mode == "tcp_abridged":
-            return self._parse_abridged()
-        return self._parse_intermediate(padded=self._mode == "tcp_padded_intermediate")
-
-    def _parse_abridged(self) -> tuple[FrameEvent, int] | None:
-        """Parse one buffered abridged frame without consuming shared state."""
-        available = len(self._buffer) - self._offset
-        if available < 1:
-            return None
-        first = self._buffer[self._offset]
-        if first & 0x80:
+        available = len(data) - start
+        first = data[start]
+        quick_ack_requested = bool(first & 0x80)
+        if quick_ack_requested:
             if not self._server_side:
                 if available < 4:
-                    return None
-                token = int.from_bytes(self._buffer[self._offset : self._offset + 4], "big")
-                return QuickAckFrame(token), 4
-            quick_ack_requested = True
+                    return None, 4
+                return QuickAckFrame(struct.unpack_from(">I", data, start)[0]), 4
             first &= 0x7F
-        else:
-            quick_ack_requested = False
         if first < _ABRIDGED_LONG_MARKER:
             header_length = 1
             payload_length = first * 4
         else:
             if available < 4:
-                return None
+                return None, 4
             header_length = 4
-            length_words = int.from_bytes(self._buffer[self._offset + 1 : self._offset + 4], "little")
+            length_words = struct.unpack_from("<I", data, start)[0] >> 8
+            if length_words < _ABRIDGED_LONG_MARKER:
+                raise ProtocolValidationError(
+                    "transport_framing", context={"detail": "noncanonical tcp abridged length"}
+                )
             payload_length = length_words * 4
         self._validate_frame_length(payload_length, padded=False)
         frame_length = header_length + payload_length
         if available < frame_length:
-            return None
-        start = self._offset + header_length
-        payload = bytes(self._buffer[start : start + payload_length])
-        return self._payload_event(payload, padded=False, quick_ack_requested=quick_ack_requested), frame_length
+            return None, frame_length
+        return self._payload_event(
+            data, start + header_length, start + frame_length, raw, quick_ack_requested
+        ), frame_length
 
-    def _parse_intermediate(self, *, padded: bool) -> tuple[FrameEvent, int] | None:
-        """Parse one buffered intermediate frame, optionally recovering padding.
+    def _parse_intermediate(self, data: bytes, start: int, raw: bool) -> tuple[bytes | FrameEvent | None, int]:
+        """Decode an intermediate frame or report how many bytes are needed to proceed
 
         Args:
-            padded: Whether this is padded-intermediate framing, which permits
-                transport padding and its special quick-ACK/error encodings.
+            data: Received bytes containing the beginning of a frame.
+            start: Offset of the intermediate length word.
+            raw: Return complete payloads as bytes without their quick-ACK request flag.
         """
-        available = len(self._buffer) - self._offset
+        available = len(data) - start
         if available < 4:
-            return None
-        raw_length = int.from_bytes(self._buffer[self._offset : self._offset + 4], "little")
-        if raw_length & _QUICK_ACK_MASK:
+            return None, 4
+        padded = self._mode == "tcp_padded_intermediate"
+        payload_length = struct.unpack_from("<I", data, start)[0]
+        quick_ack_requested = bool(payload_length & _QUICK_ACK_MASK)
+        if quick_ack_requested:
             if not self._server_side:
                 if padded:
                     raise ProtocolValidationError("transport_framing", context={"detail": "tcp padded intermediate server frame has the quick-ACK request bit set"})  # fmt: skip
-                return QuickAckFrame(raw_length), 4
-            quick_ack_requested = True
-            payload_length = raw_length & ~_QUICK_ACK_MASK
-        else:
-            quick_ack_requested = False
-            payload_length = raw_length
+                return QuickAckFrame(payload_length), 4
+            payload_length &= ~_QUICK_ACK_MASK
         self._validate_frame_length(payload_length, padded=padded)
         frame_length = 4 + payload_length
         if available < frame_length:
-            return None
-        start = self._offset + 4
-        payload = bytes(self._buffer[start : start + payload_length])
-        return self._payload_event(payload, padded=padded, quick_ack_requested=quick_ack_requested), frame_length
+            return None, frame_length
+        return self._payload_event(data, start + 4, start + frame_length, raw, quick_ack_requested), frame_length
 
-    def _payload_event(self, payload: bytes, *, padded: bool, quick_ack_requested: bool = False) -> FrameEvent:
-        """Classify a complete payload-sized frame as data, ACK or error.
+    def _parse_full(self, data: bytes, start: int, raw: bool) -> tuple[bytes | FrameEvent | None, int]:
+        """Check length and sequence as soon as available, then CRC32 before delivering the full payload
 
         Args:
-            payload: Frame bytes after the transport length header.
-            padded: Whether padded-intermediate special payload classification
-                and padding removal apply.
-            quick_ack_requested: Server-side request flag carried through to a
-                regular payload event.
+            data: Received bytes containing the beginning of a frame.
+            start: Offset of the full frame's length word.
+            raw: Return complete payloads as bytes without a payload wrapper.
         """
-        if padded:
-            if 8 <= len(payload) <= 16 and payload.startswith(_PADDED_QUICK_ACK_MARKER):
-                return QuickAckFrame(int.from_bytes(payload[4:8], "little"))
-            if 4 <= len(payload) <= 4 + _MAX_TRANSPORT_PADDING:
-                code = int.from_bytes(payload[:4], "little", signed=True)
+        available = len(data) - start
+        if available < 4:
+            return None, 4
+        length = struct.unpack_from("<I", data, start)[0]
+        self._validate_frame_length(length - _FULL_OVERHEAD, padded=False)
+        if available < 8:
+            return None, 8
+        if struct.unpack_from("<I", data, start + 4)[0] != self._recv_seq_no:
+            raise ProtocolValidationError("transport_framing", context={"detail": "invalid tcp full sequence number"})
+        if available < length:
+            return None, length
+        crc_offset = start + length - 4
+        checksum = struct.unpack_from("<I", data, crc_offset)[0]
+        if zlib.crc32(memoryview(data)[start:crc_offset]) != checksum:
+            raise ProtocolValidationError("transport_framing", context={"detail": "invalid tcp full CRC32"})
+        event = self._payload_event(data, start + 8, crc_offset, raw, False)
+        self._recv_seq_no = (self._recv_seq_no + 1) & 0xFFFFFFFF
+        return event, length
+
+    def _payload_event(
+        self, data: bytes, start: int, end: int, raw: bool, quick_ack_requested: bool
+    ) -> bytes | FrameEvent:
+        """Classify a complete frame before copying just the application payload
+
+        Args:
+            data: Received bytes containing the complete frame.
+            start: First payload byte after the transport header.
+            end: Exclusive end of the body including any transport padding.
+            raw: Return application bytes directly when the client needs no request metadata.
+            quick_ack_requested: Server-side request flag carried through to the payload event.
+        """
+        length = end - start
+        if self._mode == "tcp_padded_intermediate":
+            if 4 <= length <= 4 + _MAX_TRANSPORT_PADDING:
+                if data.startswith(_PADDED_QUICK_ACK_MARKER, start, end):
+                    if self._server_side or not 8 <= length <= 16 or not data[start + 7] & 0x80:
+                        raise ProtocolValidationError(
+                            "transport_framing", context={"detail": "invalid padded intermediate quick ACK"}
+                        )
+                    return QuickAckFrame(struct.unpack_from("<I", data, start + 4)[0])
+                code = struct.unpack_from("<i", data, start)[0]
                 if code < 0:
                     return TransportErrorFrame(code)
-            payload = _strip_padded_intermediate_padding(payload, self._max_payload_size)
-        elif len(payload) == 4:
-            code = int.from_bytes(payload, "little", signed=True)
+            end = _padded_packet_end(data, start, end, self._max_payload_size)
+        elif length == 4:
+            code = struct.unpack_from("<i", data, start)[0]
             if code < 0:
                 return TransportErrorFrame(code)
-        return PayloadFrame(payload, quick_ack_requested=quick_ack_requested)
+        payload = data[start:end]
+        return payload if raw else PayloadFrame(payload, quick_ack_requested)
 
     def _validate_frame_length(self, payload_length: int, *, padded: bool) -> None:
         """Reject a declared wire payload length above the configured allowance.
@@ -329,21 +391,8 @@ class PythonFrameCodec:
         maximum = self._max_payload_size + (_MAX_TRANSPORT_PADDING if padded else 0)
         if payload_length > maximum:
             raise ProtocolValidationError("transport_framing", context={"detail": "transport frame length exceeds configured maximum"})  # fmt: skip
-
-    def _compact(self) -> None:
-        """Release consumed input storage while retaining an incomplete suffix."""
-        if self._offset == 0:
-            return
-        if self._offset == len(self._buffer):
-            if self._buffer.__sizeof__() > _COMPACT_AFTER_BYTES:
-                self._buffer = bytearray()
-            else:
-                self._buffer.clear()
-            self._offset = 0
-            return
-        if self._offset >= _COMPACT_AFTER_BYTES or self._offset * 2 >= len(self._buffer):
-            del self._buffer[: self._offset]
-            self._offset = 0
+        if payload_length < 4 or (not padded and payload_length % 4):
+            raise ProtocolValidationError("transport_framing", context={"detail": "invalid transport frame length"})
 
 
 def _strip_padded_intermediate_padding(payload: bytes, max_payload_size: int) -> bytes:
@@ -353,21 +402,32 @@ def _strip_padded_intermediate_padding(payload: bytes, max_payload_size: int) ->
         payload: Full length-prefixed frame body including random transport pad.
         max_payload_size: Maximum permitted packet size after padding removal.
     """
-    if len(payload) >= 20 and payload[:8] == b"\x00" * 8:
-        body_length = int.from_bytes(payload[16:20], "little", signed=True)
+    return payload[: _padded_packet_end(payload, 0, len(payload), max_payload_size)]
+
+
+def _padded_packet_end(data: bytes, start: int, end: int, max_payload_size: int) -> int:
+    """Locate the MTProto boundary within a complete padded frame without copying its payload
+
+    Args:
+        data: Wire bytes containing the complete frame.
+        start: First byte of its wrapped MTProto packet.
+        end: Exclusive end including random transport padding.
+        max_payload_size: Upper bound on the unpadded packet size.
+    """
+    length = end - start
+    if length >= 20 and data.startswith(b"\x00" * 8, start, end):
+        body_length = struct.unpack_from("<i", data, start + 16)[0]
         packet_length = 20 + body_length
-        if body_length < 0 or body_length % 4 or packet_length > len(payload):
+        if body_length < 0 or body_length % 4 or packet_length > length:
             raise ProtocolValidationError("transport_framing", context={"detail": "invalid unencrypted MTProto payload in padded intermediate frame"})  # fmt: skip
     else:
-        packet_length = len(payload) - ((len(payload) - 8) % 16)
+        packet_length = length - ((length - 8) % 16)
         if packet_length < 40:
             raise ProtocolValidationError("transport_framing", context={"detail": "invalid encrypted MTProto payload in padded intermediate frame"})  # fmt: skip
-    padding_length = len(payload) - packet_length
-    if padding_length > _MAX_TRANSPORT_PADDING:
-        raise ProtocolValidationError("transport_framing", context={"detail": "padded intermediate frame has too much transport padding"})  # fmt: skip
+    # Plain handshake replies can include more filler before the transport suffix, use their declared body end
     if packet_length > max_payload_size:
         raise ProtocolValidationError("transport_framing", context={"detail": "transport payload exceeds configured maximum"})  # fmt: skip
-    return payload[:packet_length]
+    return start + packet_length
 
 
 class _NativeTransportCodec(Protocol):
@@ -436,9 +496,25 @@ class NativeFrameCodec:
                 validity rules as the Python codec.
         """
         try:
-            return bytes(self._codec.encode_packet(payload, quick_ack))
+            return self._codec.encode_packet(payload, quick_ack)
         except ValueError as exc:
             raise TransportError(str(exc)) from exc
+
+    def _encode_parts(self, payload: bytes, quick_ack: bool) -> tuple[bytes, ...]:
+        """Build native framing bytes around an immutable packet without copying its body
+
+        Args:
+            payload: Unframed MTProto packet to send as the middle part.
+            quick_ack: Whether to request an early transport acknowledgement.
+        """
+        encode_envelope = getattr(self._codec, "encode_envelope", None)
+        if encode_envelope is None:
+            return (self.encode_packet(payload, quick_ack=quick_ack),)
+        try:
+            prefix, trailer = encode_envelope(payload, quick_ack)
+        except ValueError as exc:
+            raise TransportError(str(exc)) from exc
+        return (prefix, payload, trailer) if trailer else (prefix, payload)
 
     def feed_data(self, data: bytes | bytearray | memoryview) -> tuple[FrameEvent, ...]:
         """Decode native frame-pump events into the portable event types.
@@ -453,12 +529,12 @@ class NativeFrameCodec:
         """
         events: list[FrameEvent] = []
         try:
-            native_events = self._codec.feed_data(data)
+            native_events = self._codec.feed_data(data if isinstance(data, bytes) else bytes(data))
         except ValueError as exc:
             raise ProtocolValidationError("transport_framing", context={"detail": str(exc)}) from exc
         for kind, payload, value, quick_ack_requested in native_events:
             if kind == 0:
-                events.append(PayloadFrame(bytes(payload), quick_ack_requested=quick_ack_requested))
+                events.append(PayloadFrame(payload, quick_ack_requested))
             elif kind == 1:
                 events.append(QuickAckFrame(value))
             elif kind == 2:
@@ -481,7 +557,7 @@ class NativeFrameCodec:
                 same rules as the Python codec.
         """
         try:
-            native_events = self._codec.feed_transport_data(data)
+            native_events = self._codec.feed_transport_data(data if isinstance(data, bytes) else bytes(data))
         except ValueError as exc:
             raise ProtocolValidationError("transport_framing", context={"detail": str(exc)}) from exc
         events: list[bytes | QuickAckFrame | TransportErrorFrame] = []

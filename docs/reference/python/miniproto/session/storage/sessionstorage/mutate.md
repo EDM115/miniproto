@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.storage.SessionStorage.mutate"
 source_path: "src/miniproto/session/storage.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L90"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L118"
 aliases: ["miniproto.SessionStorage.mutate","miniproto.session.SessionStorage.mutate"]
 module: "miniproto.session.storage"
 ---
 
-## `miniproto.session.storage.SessionStorage.mutate`
+## `miniproto.session.storage.SessionStorage.mutate()`
 
 ```python
 mutate(transform: Callable[[Mapping[str, Any] | None], SessionPayload | None]) -> Mapping[str, Any] | None

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.dc.dc_options_from_raw"
 source_path: "src/miniproto/auth/dc.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/dc.py#L79"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/dc.py#L82"
 aliases: ["miniproto.auth.dc_options_from_raw"]
 module: "miniproto.auth.dc"
 ---
 
-## `miniproto.auth.dc.dc_options_from_raw`
+## `miniproto.auth.dc.dc_options_from_raw()`
 
 ```python
 dc_options_from_raw(raw_options: Iterable[RawDCOption]) -> tuple[DCOption, ...]

@@ -9,7 +9,7 @@ qualified_name: "paymentRequestedInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x909c3f94"
 ---
@@ -58,6 +58,6 @@ Public access: `miniproto.raw.types.PaymentRequestedInfo`.
 ## Relationships
 
 - Result family: [`PaymentRequestedInfo`](/reference/telegram/types/results/payment-requested-info/)
-- Accepted by: [`payments.validateRequestedInfo`](/reference/telegram/functions/payments/validate-requested-info/), [`messageActionPaymentSentMe`](/reference/telegram/types/base/message-action-payment-sent-me/), [`payments.paymentForm`](/reference/telegram/types/payments/payment-form/), [`payments.paymentReceipt`](/reference/telegram/types/payments/payment-receipt/), [`payments.savedInfo`](/reference/telegram/types/payments/saved-info/), [`updateBotPrecheckoutQuery`](/reference/telegram/types/base/update-bot-precheckout-query/)
+- Accepted by: [`payments.validateRequestedInfo()`](/reference/telegram/functions/payments/validate-requested-info/), [`messageActionPaymentSentMe`](/reference/telegram/types/base/message-action-payment-sent-me/), [`payments.paymentForm`](/reference/telegram/types/payments/payment-form/), [`payments.paymentReceipt`](/reference/telegram/types/payments/payment-receipt/), [`payments.savedInfo`](/reference/telegram/types/payments/saved-info/), [`updateBotPrecheckoutQuery`](/reference/telegram/types/base/update-bot-precheckout-query/)
 
 [Schema sources](/reference/telegram/#provenance)

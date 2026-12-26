@@ -9,7 +9,7 @@ qualified_name: "stats.publicForwards"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stats"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x93037e20"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.StatsPublicForwards`.
 ## Relationships
 
 - Result family: [`stats.PublicForwards`](/reference/telegram/types/results/stats-public-forwards/)
-- Returned by: [`stats.getMessagePublicForwards`](/reference/telegram/functions/stats/get-message-public-forwards/), [`stats.getStoryPublicForwards`](/reference/telegram/functions/stats/get-story-public-forwards/)
+- Returned by: [`stats.getMessagePublicForwards()`](/reference/telegram/functions/stats/get-message-public-forwards/), [`stats.getStoryPublicForwards()`](/reference/telegram/functions/stats/get-story-public-forwards/)
 
 [Schema sources](/reference/telegram/#provenance)

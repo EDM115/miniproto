@@ -9,7 +9,7 @@ qualified_name: "payments.resaleStarGifts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x947a12df"
 ---
@@ -62,6 +62,6 @@ Public access: `miniproto.raw.types.PaymentsResaleStarGifts`.
 ## Relationships
 
 - Result family: [`payments.ResaleStarGifts`](/reference/telegram/types/results/payments-resale-star-gifts/)
-- Returned by: [`payments.getResaleStarGifts`](/reference/telegram/functions/payments/get-resale-star-gifts/)
+- Returned by: [`payments.getResaleStarGifts()`](/reference/telegram/functions/payments/get-resale-star-gifts/), [`payments.getResaleStarGiftsMerged()`](/reference/telegram/functions/payments/get-resale-star-gifts-merged/)
 
 [Schema sources](/reference/telegram/#provenance)

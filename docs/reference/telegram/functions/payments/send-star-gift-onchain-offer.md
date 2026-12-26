@@ -1,6 +1,6 @@
 ---
 title: "payments.sendStarGiftOnchainOffer"
-description: "Telegram function payments.sendStarGiftOnchainOffer returning payments.StarGiftOnchainOfferTx."
+description: "Telegram function payments.sendStarGiftOnchainOffer() returning payments.StarGiftOnchainOfferTx."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "payments.sendStarGiftOnchainOffer"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb57d903e"
 ---
@@ -61,6 +61,6 @@ Known selected constructors: [`payments.starGiftOnchainOfferTx`](/reference/tele
 
 ## Related methods
 
-[`payments.acceptStarGiftOnchainOffer`](/reference/telegram/functions/payments/accept-star-gift-onchain-offer/), [`payments.cancelStarGiftOnchainOffer`](/reference/telegram/functions/payments/cancel-star-gift-onchain-offer/)
+[`payments.acceptStarGiftOnchainOffer()`](/reference/telegram/functions/payments/accept-star-gift-onchain-offer/), [`payments.cancelStarGiftOnchainOffer()`](/reference/telegram/functions/payments/cancel-star-gift-onchain-offer/)
 
 [Schema sources](/reference/telegram/#provenance)

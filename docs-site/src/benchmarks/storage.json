@@ -1,0 +1,62 @@
+{
+  "login_read_cold": {
+    "memory_100": 78.542,
+    "sqlite_100": 14546.709,
+    "memory_10000": 147.334,
+    "sqlite_10000": 16386.959
+  },
+  "login_read_warm": {
+    "memory_100": 6.375,
+    "sqlite_100": 6.5,
+    "memory_10000": 6.375,
+    "sqlite_10000": 6.416
+  },
+  "cursor_commit_cold": {
+    "memory_100": 110.375,
+    "sqlite_100": 15278.958,
+    "memory_10000": 189.125,
+    "sqlite_10000": 16977.375
+  },
+  "cursor_commit_warm": {
+    "memory_100": 94.167,
+    "sqlite_100": 595.792,
+    "memory_10000": 100.584,
+    "sqlite_10000": 1242.083
+  },
+  "sparse_peer_read_cold": {
+    "memory_100": 465.916,
+    "sqlite_100": 14923.417,
+    "memory_10000": 36918.875,
+    "sqlite_10000": 53920.042
+  },
+  "sparse_peer_read_warm": {
+    "memory_100": 11.125,
+    "sqlite_100": 11.0,
+    "memory_10000": 11.958,
+    "sqlite_10000": 11.125
+  },
+  "sparse_peer_commit_cold": {
+    "memory_100": 513.041,
+    "sqlite_100": 15333.083,
+    "memory_10000": 38758.125,
+    "sqlite_10000": 59575.0
+  },
+  "sparse_peer_commit_warm": {
+    "memory_100": 138.541,
+    "sqlite_100": 619.208,
+    "memory_10000": 159.292,
+    "sqlite_10000": 5587.709
+  },
+  "full_snapshot_cold": {
+    "memory_100": 274.667,
+    "sqlite_100": 14680.083,
+    "memory_10000": 24464.792,
+    "sqlite_10000": 40436.209
+  },
+  "full_snapshot_warm": {
+    "memory_100": 59.917,
+    "sqlite_100": 60.75,
+    "memory_10000": 6969.458,
+    "sqlite_10000": 7443.75
+  }
+}

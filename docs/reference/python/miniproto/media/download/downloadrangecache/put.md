@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.download.DownloadRangeCache.put"
 source_path: "src/miniproto/media/download.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L264"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L284"
 aliases: ["miniproto.media.DownloadRangeCache.put"]
 module: "miniproto.media.download"
 ---
 
-## `miniproto.media.download.DownloadRangeCache.put`
+## `miniproto.media.download.DownloadRangeCache.put()`
 
 ```python
 put(key: str, offset: int, limit: int, payload: bytes) -> None

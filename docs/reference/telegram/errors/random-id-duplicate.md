@@ -9,7 +9,7 @@ qualified_name: "400:RANDOM_ID_DUPLICATE"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You provided a random ID that was already used.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.requestEncryption`](/reference/telegram/functions/messages/request-encryption/)
+- mapped methods: [`messages.requestEncryption()`](/reference/telegram/functions/messages/request-encryption/)
 
 ## Python error class
 

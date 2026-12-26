@@ -9,15 +9,20 @@ import hashlib
 import math
 import os
 import struct
+from functools import lru_cache
 from hmac import compare_digest
 
 _AES_BLOCK_SIZE = 16
+_AES_BLOCK = struct.Struct("16s")
 _MT_PROTO_AUTH_KEY_SIZE = 256
 _MT_PROTO_MSG_KEY_SIZE = 16
-_MT_PROTO_ENVELOPE_HEADER_SIZE = 32
+_MT_PROTO_ENVELOPE_HEADER = struct.Struct("<QQqii")
 _MT_PROTO_MIN_PADDING = 12
 _MT_PROTO_MAX_PADDING = 1024
 _TL_VECTOR_CONSTRUCTOR_ID = 0x1CB5C415
+_TL_VECTOR_HEADER = struct.Struct("<Ii")
+_TL_BARE_VECTOR_HEADER = struct.Struct("<i")
+_TL_PADDING = (b"", b"\0", b"\0\0", b"\0\0\0")
 _SCRYPT_MAX_MEMORY_BYTES = 256 * 1024 * 1024
 _SCRYPT_MAX_WORK_BYTES = 1024 * 1024 * 1024
 _PQ_FACTOR_ATTEMPTS = 16
@@ -57,7 +62,9 @@ def mtproto_auth_key_id(auth_key: bytes) -> bytes:
     return sha1_digest(auth_key)[-8:]
 
 
-def mtproto_message_key(auth_key: bytes, plaintext_with_padding: bytes, client_to_server: bool) -> bytes:
+def mtproto_message_key(
+    auth_key: bytes, plaintext_with_padding: bytes | bytearray | memoryview, client_to_server: bool
+) -> bytes:
     """Derive a direction-dependent MTProto 2.0 message key.
 
     Args:
@@ -67,8 +74,11 @@ def mtproto_message_key(auth_key: bytes, plaintext_with_padding: bytes, client_t
     """
     _validate_auth_key(auth_key)
     x = _direction_offset(client_to_server)
-    msg_key_large = sha256_digest(auth_key[88 + x : 120 + x] + plaintext_with_padding)
-    return msg_key_large[8:24]
+    digest = hashlib.sha256(auth_key[88 + x : 120 + x])
+    if not isinstance(plaintext_with_padding, bytes):
+        plaintext_with_padding = bytes(plaintext_with_padding)
+    digest.update(plaintext_with_padding)
+    return digest.digest()[8:24]
 
 
 def quick_ack_token(auth_key: bytes, encrypted_packet: bytes) -> int:
@@ -83,9 +93,10 @@ def quick_ack_token(auth_key: bytes, encrypted_packet: bytes) -> int:
         raise ValueError("MTProto packet must contain an encrypted portion")
     if not compare_digest(encrypted_packet[:8], mtproto_auth_key_id(auth_key)):
         raise ValueError("encrypted MTProto auth_key_id does not match auth_key")
-    plaintext = mtproto_decrypt_payload(auth_key, encrypted_packet[8:24], encrypted_packet[24:], True)
-    digest = sha256_digest(auth_key[88:120] + plaintext)
-    return int.from_bytes(digest[:4], "little") | 0x80000000
+    plaintext = mtproto_decrypt_payload(auth_key, encrypted_packet[8:24], memoryview(encrypted_packet)[24:], True)
+    digest = hashlib.sha256(auth_key[88:120])
+    digest.update(plaintext)
+    return int.from_bytes(digest.digest()[:4], "little") | 0x80000000
 
 
 def mtproto_derive_aes_key_iv(auth_key: bytes, msg_key: bytes, client_to_server: bool) -> tuple[bytes, bytes]:
@@ -123,7 +134,9 @@ def mtproto_encrypt_payload(
     return (mtproto_auth_key_id(auth_key), msg_key, aes_256_ige_encrypt(plaintext_with_padding, aes_key, aes_iv))
 
 
-def mtproto_decrypt_payload(auth_key: bytes, msg_key: bytes, ciphertext: bytes, client_to_server: bool) -> bytes:
+def mtproto_decrypt_payload(
+    auth_key: bytes, msg_key: bytes, ciphertext: bytes | memoryview, client_to_server: bool
+) -> bytes:
     """Decrypt MTProto ciphertext and reject a mismatched message key.
 
     Args:
@@ -194,31 +207,31 @@ def mtproto_encode_message_with_ack(
     """
     _validate_auth_key(auth_key)
     body = bytes(body)
+    if seq_no < 0:
+        raise ValueError("MTProto sequence number cannot be negative")
     if len(body) > 0x7FFFFFFF:
         raise ValueError("MTProto message body is too large")
     if len(body) % 4:
         raise ValueError("MTProto message body length must be divisible by 4")
-    plaintext = bytearray()
-    plaintext.extend(int(server_salt).to_bytes(8, "little", signed=False))
-    plaintext.extend(int(session_id).to_bytes(8, "little", signed=False))
-    plaintext.extend(int(msg_id).to_bytes(8, "little", signed=True))
-    plaintext.extend(int(seq_no).to_bytes(4, "little", signed=True))
-    plaintext.extend(len(body).to_bytes(4, "little", signed=True))
-    plaintext.extend(body)
+    try:
+        header = _MT_PROTO_ENVELOPE_HEADER.pack(int(server_salt), int(session_id), int(msg_id), int(seq_no), len(body))
+    except struct.error as exc:
+        raise OverflowError("MTProto envelope field is outside its integer range") from exc
+    plaintext_len = len(header) + len(body)
     if padding is None:
-        padding = os.urandom(_mtproto_padding_length(len(plaintext)))
-    _validate_mtproto_padding(len(plaintext), padding)
-    plaintext.extend(padding)
+        padding = os.urandom(_mtproto_padding_length(plaintext_len))
+    _validate_mtproto_padding(plaintext_len, padding)
+    plaintext = b"".join((header, body, padding))
     x = _direction_offset(client_to_server)
     digest = hashlib.sha256(auth_key[88 + x : 120 + x])
     digest.update(plaintext)
     msg_key_large = digest.digest()
     msg_key = msg_key_large[8:24]
     key, iv = mtproto_derive_aes_key_iv(auth_key, msg_key, client_to_server)
-    ciphertext = aes_256_ige_encrypt(bytes(plaintext), key, iv)
-    return mtproto_auth_key_id(auth_key) + msg_key + ciphertext, int.from_bytes(
-        msg_key_large[:4], "little"
-    ) | 0x80000000
+    packet = bytearray(mtproto_auth_key_id(auth_key) + msg_key)
+    _aes_ige_into(packet, plaintext, key, iv, decrypt=False)
+    del plaintext
+    return bytes(packet), int.from_bytes(msg_key_large[:4], "little") | 0x80000000
 
 
 def mtproto_decode_message(
@@ -231,40 +244,49 @@ def mtproto_decode_message(
         packet: Auth-key ID, message key and encrypted packet bytes.
         client_to_server: Whether to derive for client-to-server traffic.
     """
+    key_id, salt, session, msg_id, seq_no, plaintext, end = mtproto_decode_message_view(
+        auth_key, packet, client_to_server
+    )
+    return key_id, salt, session, msg_id, seq_no, plaintext[_MT_PROTO_ENVELOPE_HEADER.size : end], plaintext[end:]
+
+
+def mtproto_decode_message_view(
+    auth_key: bytes, packet: bytes, client_to_server: bool = False
+) -> tuple[bytes, int, int, int, int, bytes, int]:
+    """Return verified fields, the immutable plaintext and its validated padding offset.
+
+    Args:
+        auth_key: Required 256-byte MTProto authorization key.
+        packet: Auth-key ID, message key and encrypted packet bytes.
+        client_to_server: Whether to derive for client-to-server traffic.
+    """
     packet = bytes(packet)
-    if len(packet) < 72:
-        raise ValueError("encrypted MTProto packet is too short")
+    _validate_auth_key(auth_key)
+    if len(packet) < 24 + _AES_BLOCK_SIZE or (len(packet) - 24) % _AES_BLOCK_SIZE:
+        raise ValueError("MTProto msg_key verification failed")
     auth_key_id = packet[:8]
-    if not compare_digest(auth_key_id, mtproto_auth_key_id(auth_key)):
-        raise ValueError("encrypted MTProto auth_key_id does not match auth_key")
+    key_id_matches = compare_digest(auth_key_id, mtproto_auth_key_id(auth_key))
     msg_key = packet[8:24]
-    ciphertext = packet[24:]
+    ciphertext = memoryview(packet)[24:]
     plaintext = mtproto_decrypt_payload(auth_key, msg_key, ciphertext, client_to_server)
-    if len(plaintext) < _MT_PROTO_ENVELOPE_HEADER_SIZE:
+    # Authenticate every decryptable packet before reporting either integrity failure
+    if not key_id_matches:
+        raise ValueError("MTProto msg_key verification failed")
+    if len(plaintext) < _MT_PROTO_ENVELOPE_HEADER.size:
         raise ValueError("encrypted MTProto plaintext is too short")
-    server_salt = int.from_bytes(plaintext[0:8], "little", signed=False)
-    session_id = int.from_bytes(plaintext[8:16], "little", signed=False)
-    msg_id = int.from_bytes(plaintext[16:24], "little", signed=True)
-    seq_no = int.from_bytes(plaintext[24:28], "little", signed=True)
-    body_len = int.from_bytes(plaintext[28:32], "little", signed=True)
+    server_salt, session_id, msg_id, seq_no, body_len = _MT_PROTO_ENVELOPE_HEADER.unpack_from(plaintext)
+    if seq_no < 0:
+        raise ValueError("MTProto sequence number cannot be negative")
     if body_len < 0:
         raise ValueError("encrypted MTProto body length is invalid")
     if body_len % 4:
         raise ValueError("encrypted MTProto body length must be divisible by 4")
-    body_offset = _MT_PROTO_ENVELOPE_HEADER_SIZE
+    body_offset = _MT_PROTO_ENVELOPE_HEADER.size
     padding_offset = body_offset + body_len
     if padding_offset > len(plaintext):
         raise ValueError("encrypted MTProto body length is invalid")
-    _validate_mtproto_padding(padding_offset, plaintext[padding_offset:])
-    return (
-        auth_key_id,
-        server_salt,
-        session_id,
-        msg_id,
-        seq_no,
-        plaintext[body_offset:padding_offset],
-        plaintext[padding_offset:],
-    )
+    _validate_mtproto_padding(padding_offset, memoryview(plaintext)[padding_offset:])
+    return auth_key_id, server_salt, session_id, msg_id, seq_no, plaintext, padding_offset
 
 
 def xor_bytes(left: bytes, right: bytes) -> bytes:
@@ -290,20 +312,12 @@ def aes_256_ige_encrypt(plaintext: bytes, key: bytes, iv: bytes) -> bytes:
     _validate_aes_key(key)
     _validate_ige_iv(iv)
     _validate_block_multiple(plaintext)
-    encrypt_block = _aes_ecb_block_cipher(key).encryptor().update
-    previous_cipher = iv[:_AES_BLOCK_SIZE]
-    previous_plain = iv[_AES_BLOCK_SIZE:]
     output = bytearray()
-    for block in _blocks(plaintext):
-        encrypted = encrypt_block(xor_bytes(block, previous_cipher))
-        cipher_block = xor_bytes(encrypted, previous_plain)
-        output.extend(cipher_block)
-        previous_cipher = cipher_block
-        previous_plain = block
+    _aes_ige_into(output, plaintext, key, iv, decrypt=False)
     return bytes(output)
 
 
-def aes_256_ige_decrypt(ciphertext: bytes, key: bytes, iv: bytes) -> bytes:
+def aes_256_ige_decrypt(ciphertext: bytes | memoryview, key: bytes, iv: bytes) -> bytes:
     """Decrypt a block-aligned AES-256-IGE payload.
 
     Args:
@@ -314,16 +328,8 @@ def aes_256_ige_decrypt(ciphertext: bytes, key: bytes, iv: bytes) -> bytes:
     _validate_aes_key(key)
     _validate_ige_iv(iv)
     _validate_block_multiple(ciphertext)
-    decrypt_block = _aes_ecb_block_cipher(key).decryptor().update
-    previous_cipher = iv[:_AES_BLOCK_SIZE]
-    previous_plain = iv[_AES_BLOCK_SIZE:]
     output = bytearray()
-    for block in _blocks(ciphertext):
-        decrypted = decrypt_block(xor_bytes(block, previous_plain))
-        plain_block = xor_bytes(decrypted, previous_cipher)
-        output.extend(plain_block)
-        previous_cipher = block
-        previous_plain = plain_block
+    _aes_ige_into(output, ciphertext, key, iv, decrypt=True)
     return bytes(output)
 
 
@@ -573,29 +579,39 @@ def tl_encode_bytes(value: bytes | bytearray | memoryview) -> bytes:
     Args:
         value: Payload bytes to frame and four-byte align, limited by the caller to ``2**24 - 1`` bytes.
     """
-    if isinstance(value, memoryview):
-        value = value.tobytes()
-    length = len(value)
+    return _tl_encode_bytes_after(b"", value)
+
+
+def _tl_encode_bytes_after(prefix: bytes | bytearray, value: bytes | bytearray | memoryview) -> bytes:
+    """Join a prefix and one TL field directly into the immutable wire buffer.
+
+    Args:
+        prefix: Encoded fields before the byte string.
+        value: Raw payload in logical byte order.
+    """
+    if type(value) is bytes:
+        length = len(value)
+    else:
+        if not isinstance(value, memoryview):
+            value = memoryview(value)
+        length = value.nbytes
     if length >= 1 << 24:
         raise ValueError("TL bytes payload exceeds 24-bit length")
-    if length <= 253:
-        encoded = bytearray([length])
-    else:
-        encoded = bytearray([254])
-        encoded.extend(length.to_bytes(4, "little")[:3])
-    encoded.extend(value)
-    while len(encoded) % 4:
-        encoded.append(0)
-    return bytes(encoded)
+    if isinstance(value, memoryview) and (not length or not value.c_contiguous):
+        value = value.tobytes()
+    header = bytes((length,)) if length <= 253 else b"\xfe" + length.to_bytes(3, "little")
+    return b"".join((prefix, header, value, _TL_PADDING[(-length - len(header)) & 3]))
 
 
-def tl_decode_bytes(data: bytes, offset: int) -> tuple[bytes, int]:
-    """Decode a padded TL byte string and validate its bounds.
+def tl_decode_bytes(data: bytes | bytearray | memoryview, offset: int) -> tuple[bytes, int]:
+    """Decode a TL byte string and check its canonical length, bounds and zero padding.
 
     Args:
         data: Encoded TL byte buffer.
         offset: Byte position of the TL length header.
     """
+    if isinstance(data, memoryview) and (data.ndim != 1 or data.format != "B"):
+        data = data.cast("B") if data.c_contiguous else data.tobytes()
     if offset < 0 or offset >= len(data):
         raise ValueError("TL data ended before bytes length")
     first = data[offset]
@@ -603,16 +619,25 @@ def tl_decode_bytes(data: bytes, offset: int) -> tuple[bytes, int]:
         raise ValueError("invalid TL bytes length prefix")
     if first == 254:
         length = int.from_bytes(_read(data, offset + 1, 3), "little")
+        if length < 254:
+            raise ValueError("noncanonical TL bytes length prefix")
         payload_offset = offset + 4
     else:
         length = first
         payload_offset = offset + 1
-    payload = _read(data, payload_offset, length)
-    next_offset = payload_offset + length
-    next_offset += (offset - next_offset) % 4
+    payload_end = payload_offset + length
+    next_offset = payload_end + (offset - payload_end) % 4
+    if payload_end > len(data):
+        raise ValueError("TL data ended before the requested value could be decoded")
     if next_offset > len(data):
         raise ValueError("TL data ended before bytes padding")
-    return payload, next_offset
+    if payload_end != next_offset and any(data[payload_end:next_offset]):
+        raise ValueError("TL bytes padding must be zero")
+    if type(data) is bytes:
+        return data[payload_offset:payload_end], next_offset
+    if not isinstance(data, memoryview):
+        data = memoryview(data)
+    return data[payload_offset:payload_end].tobytes(), next_offset
 
 
 def tl_encode_string(value: str) -> bytes:
@@ -635,43 +660,85 @@ def tl_decode_string(data: bytes, offset: int) -> tuple[str, int]:
     return payload.decode("utf-8"), next_offset
 
 
+@lru_cache(maxsize=128)
+def _tl_vector_struct(count: int, code: str) -> struct.Struct:
+    """Compile a bounded set of fixed-width vector layouts without evicting unrelated struct formats.
+
+    Args:
+        count: Validated number of elements.
+        code: Internal little-endian struct code for one element.
+    """
+    return struct.Struct(f"<{count}{code}")
+
+
+def _tl_encode_fixed_vector(values: tuple[int | float, ...], code: str, boxed: bool) -> bytes:
+    """Batch primitive fields without expanding a separate argument list for their header.
+
+    Args:
+        values: Materialized vector values in wire order.
+        code: Internal struct code for one element.
+        boxed: Whether to include the constructor identifier.
+    """
+    count = len(values)
+    if count > 2**31 - 1:
+        raise ValueError("vector count exceeds i32 limit")
+    header = _TL_VECTOR_HEADER.pack(_TL_VECTOR_CONSTRUCTOR_ID, count) if boxed else _TL_BARE_VECTOR_HEADER.pack(count)
+    return header + _tl_vector_struct(count, code).pack(*values)
+
+
+def _tl_decode_signed_vector(
+    data: bytes | bytearray | memoryview, offset: int, code: str, width: int
+) -> tuple[tuple[int, ...], int]:
+    """Validate a boxed integer vector before allocating its immutable result.
+
+    Args:
+        data: Encoded TL byte buffer.
+        offset: Byte position of the Vector constructor identifier.
+        code: Internal struct code for one element.
+        width: Size of each encoded element in bytes.
+    """
+    strided = False
+    if isinstance(data, memoryview):
+        if data.ndim != 1 or data.itemsize != 1:
+            data = data.cast("B") if data.c_contiguous else data.tobytes()
+        else:
+            strided = not data.c_contiguous
+    _checked_offset(data, offset, 8)
+    if strided:
+        constructor_id, count = _TL_VECTOR_HEADER.unpack(bytes(data[offset : offset + 8]))
+    else:
+        constructor_id, count = _TL_VECTOR_HEADER.unpack_from(data, offset)
+    if constructor_id != _TL_VECTOR_CONSTRUCTOR_ID:
+        raise ValueError(f"expected Vector constructor, got 0x{constructor_id:08x}")
+    if count < 0:
+        raise ValueError("TL vector count cannot be negative")
+    offset += 8
+    if count > (len(data) - offset) // width:
+        raise ValueError("vector count exceeds remaining payload")
+    end = offset + count * width
+    layout = _tl_vector_struct(count, code)
+    if strided:
+        return layout.unpack(bytes(data[offset:end])), end
+    return layout.unpack_from(data, offset), end
+
+
 def tl_encode_int_vector(values: tuple[int, ...]) -> bytes:
     """Encode signed 32-bit values in a TL Vector constructor.
 
     Args:
         values: Signed 32-bit values to place in the vector.
     """
-    count = len(values)
-    if count > 2**31 - 1:
-        raise ValueError("vector count exceeds i32 limit")
-    encoded = bytearray(tl_encode_uint(_TL_VECTOR_CONSTRUCTOR_ID))
-    encoded.extend(tl_encode_int(count))
-    for value in values:
-        encoded.extend(tl_encode_int(value))
-    return bytes(encoded)
+    return _tl_encode_fixed_vector(values, "i", True)
 
 
-def tl_decode_int_vector(data: bytes, offset: int) -> tuple[tuple[int, ...], int]:
+def tl_decode_int_vector(data: bytes | bytearray | memoryview, offset: int) -> tuple[tuple[int, ...], int]:
     """Decode a TL Vector of signed 32-bit values with bounded count.
 
     Args:
         data: Encoded TL byte buffer.
         offset: Byte position of the Vector constructor identifier.
     """
-    _checked_offset(data, offset, 8)
-    constructor_id, offset = tl_decode_uint(data, offset)
-    if constructor_id != _TL_VECTOR_CONSTRUCTOR_ID:
-        raise ValueError(f"expected Vector constructor, got 0x{constructor_id:08x}")
-    count, offset = tl_decode_int(data, offset)
-    if count < 0:
-        raise ValueError("TL vector count cannot be negative")
-    if count > (len(data) - offset) // 4:
-        raise ValueError("vector count exceeds remaining payload")
-    values: list[int] = []
-    for _ in range(count):
-        value, offset = tl_decode_int(data, offset)
-        values.append(value)
-    return tuple(values), offset
+    return _tl_decode_signed_vector(data, offset, "i", 4)
 
 
 def tl_encode_long_vector(values: tuple[int, ...]) -> bytes:
@@ -680,37 +747,17 @@ def tl_encode_long_vector(values: tuple[int, ...]) -> bytes:
     Args:
         values: Signed 64-bit values to place in the vector.
     """
-    count = len(values)
-    if count > 2**31 - 1:
-        raise ValueError("vector count exceeds i32 limit")
-    encoded = bytearray(tl_encode_uint(_TL_VECTOR_CONSTRUCTOR_ID))
-    encoded.extend(tl_encode_int(count))
-    for value in values:
-        encoded.extend(tl_encode_long(value))
-    return bytes(encoded)
+    return _tl_encode_fixed_vector(values, "q", True)
 
 
-def tl_decode_long_vector(data: bytes, offset: int) -> tuple[tuple[int, ...], int]:
+def tl_decode_long_vector(data: bytes | bytearray | memoryview, offset: int) -> tuple[tuple[int, ...], int]:
     """Decode a TL Vector of signed 64-bit values with bounded count.
 
     Args:
         data: Encoded TL byte buffer.
         offset: Byte position of the Vector constructor identifier.
     """
-    _checked_offset(data, offset, 8)
-    constructor_id, offset = tl_decode_uint(data, offset)
-    if constructor_id != _TL_VECTOR_CONSTRUCTOR_ID:
-        raise ValueError(f"expected Vector constructor, got 0x{constructor_id:08x}")
-    count, offset = tl_decode_int(data, offset)
-    if count < 0:
-        raise ValueError("TL vector count cannot be negative")
-    if count > (len(data) - offset) // 8:
-        raise ValueError("vector count exceeds remaining payload")
-    values: list[int] = []
-    for _ in range(count):
-        value, offset = tl_decode_long(data, offset)
-        values.append(value)
-    return tuple(values), offset
+    return _tl_decode_signed_vector(data, offset, "q", 8)
 
 
 def _validate_auth_key(auth_key: bytes) -> None:
@@ -754,7 +801,7 @@ def _mtproto_padding_length(plaintext_length: int) -> int:
     )
 
 
-def _validate_mtproto_padding(plaintext_length: int, padding: bytes) -> None:
+def _validate_mtproto_padding(plaintext_length: int, padding: bytes | memoryview) -> None:
     """Reject padding outside MTProto 2.0 size and alignment constraints.
 
     Args:
@@ -809,7 +856,7 @@ def _validate_cbc_ctr_iv(iv: bytes) -> None:
         raise ValueError("AES IV must be 16 bytes")
 
 
-def _validate_block_multiple(data: bytes) -> None:
+def _validate_block_multiple(data: bytes | memoryview) -> None:
     """Reject block-mode input whose length is not divisible by 16.
 
     Args:
@@ -830,13 +877,31 @@ def _aes_ecb_block_cipher(key: bytes):
     return Cipher(algorithms.AES(key), modes.ECB())  # noqa: S305 - AES-IGE requires the AES block primitive.
 
 
-def _blocks(data: bytes) -> tuple[bytes, ...]:
-    """Materialize a block-aligned buffer as 16-byte slices.
+def _aes_ige_into(output: bytearray, data: bytes | memoryview, key: bytes, iv: bytes, *, decrypt: bool) -> None:
+    """Append AES-IGE output one block at a time, keeping both chaining values as integers.
 
     Args:
-        data: Block-aligned input bytes to partition.
+        output: Destination, optionally starting with a packet header.
+        data: Validated block-aligned input bytes.
+        key: Validated AES-256 key.
+        iv: Validated IGE chaining IV, previous ciphertext then previous plaintext.
+        decrypt: Use inverse AES and reverse the roles of the IV halves.
     """
-    return tuple(data[index : index + _AES_BLOCK_SIZE] for index in range(0, len(data), _AES_BLOCK_SIZE))
+    if isinstance(data, memoryview) and not data.c_contiguous:
+        data = bytes(data)
+    cipher = _aes_ecb_block_cipher(key)
+    update = (cipher.decryptor() if decrypt else cipher.encryptor()).update
+    from_bytes = int.from_bytes
+    previous_output = from_bytes(iv[:16], "little")
+    previous_input = from_bytes(iv[16:], "little")
+    if decrypt:
+        previous_output, previous_input = previous_input, previous_output
+    for (block,) in _AES_BLOCK.iter_unpack(data):
+        current_input = from_bytes(block, "little")
+        transformed = update((current_input ^ previous_output).to_bytes(16, "little"))
+        previous_output = from_bytes(transformed, "little") ^ previous_input
+        output.extend(previous_output.to_bytes(16, "little"))
+        previous_input = current_input
 
 
 def _is_prime(value: int) -> bool:

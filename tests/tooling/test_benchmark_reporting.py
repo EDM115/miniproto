@@ -11,7 +11,7 @@ from typing import Any, TextIO
 
 import pytest
 import tools.bench.reporting as reporting
-from tools.bench import benchmark_imports
+from tools.bench import benchmark_delivery, benchmark_imports, benchmark_session_storage
 from tools.bench import benchmark_live_media_limit as benchmark
 from tools.bench import benchmark_matrix as matrix
 from tools.bench.reporting import (
@@ -46,6 +46,87 @@ def test_import_summary_reports_median_time_and_memory_across_fresh_processes() 
     assert result["median_retained_bytes"] == 20
     assert result["median_peak_bytes"] == 60
     assert result["raw_modules"] == ["a", "b"]
+
+
+def test_storage_report_separates_cold_warm_and_additional_traced_allocations(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report_path = tmp_path / "session-storage.json"
+    assert (
+        benchmark_session_storage.main(["--mode", "smoke", "--peers", "3", "--runs", "1", "--json", str(report_path)])
+        == 0
+    )
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert json.loads(capsys.readouterr().out) == report
+    assert report["schema"] == BENCHMARK_SCHEMA
+    assert report["configuration"]["peers"] == 3
+    assert report["sample_unit"] == "ms_per_operation"
+    cases = {(row["backend"], row["cache_state"], row["name"]) for row in report["results"]}
+    assert cases == {
+        (backend, state, operation)
+        for backend in ("memory", "sqlite")
+        for state in ("cold", "warm")
+        for operation in ("login_read", "cursor_commit", "sparse_peer_read", "sparse_peer_commit", "full_snapshot")
+    }
+    for row in report["results"]:
+        assert row["statistics_ms"]["median"] == row["samples_ms"][0] >= 0
+        trace = row["tracemalloc"]
+        assert trace["peak_bytes"] >= trace["after_bytes"]
+        assert trace["peak_bytes"] - trace["before_bytes"] == trace["additional_peak_bytes"] >= 0
+    summary = benchmark_smoke_summary(tmp_path, label="local", outcome="success")
+    for row in report["results"]:
+        if row["name"] == "cursor_commit":
+            context = f"{row['backend']} · {row['cache_state']} · 3 peers"
+            assert f"({context}) | median {row['samples_ms'][0]:,.4f} ms/op" in summary
+
+
+@pytest.mark.parametrize("flag", ["--peers", "--runs"])
+def test_storage_benchmark_rejects_empty_workloads(flag: str) -> None:
+    with pytest.raises(SystemExit):
+        benchmark_session_storage.parse_args([flag, "0"], {})
+
+
+def test_delivery_report_counts_public_messages_and_separates_loopback_latency_from_allocations(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report_path = tmp_path / "delivery.json"
+    args = ["--mode", "smoke", "--peers", "5", "--widths", "1", "3", "--pages", "4", "--runs", "2"]
+    assert benchmark_delivery.main([*args, "--json", str(report_path)]) == 0
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert json.loads(capsys.readouterr().out) == report
+    assert report["schema"] == BENCHMARK_SCHEMA
+    assert report["sample_unit"] == "ms_per_operation"
+    assert report["failures"] == []
+    rows = {(row["name"], row["messages_per_operation"]): row for row in report["results"]}
+    assert set(rows) == {("new_message", 1), ("new_message", 3), ("get_history", 4)}
+    operations = report["warmup"] + 2 + 1
+    summary = benchmark_smoke_summary(tmp_path, label="local", outcome="success")
+    for (name, width), row in rows.items():
+        assert row["peers"] == 5
+        assert row["verified_messages"] == operations * width
+        assert len(row["samples_ms"]) == 2
+        assert row["statistics_ms"] == sample_statistics(row["samples_ms"])
+        label = f"`{name}` (peers=5 · messages/op={width})"
+        assert f"{label} | median {row['statistics_ms']['median']:,.4f} ms/op" in summary
+        assert row["tracemalloc"]["peak_bytes"] >= row["tracemalloc"]["retained_bytes"] >= 0
+        if name == "new_message":
+            assert row["history_requests"] == 0
+            assert row["saved_pts"] == 1 + width * operations
+            assert row["saved_seq"] == 1 + operations
+            for first, last in zip(row["first_handler_samples_ms"], row["samples_ms"], strict=True):
+                assert 0 <= first <= last
+                if width == 1:
+                    assert first == last
+        else:
+            assert row["history_requests"] == operations
+            assert row["saved_pts"] == row["saved_seq"] == 1
+            assert row["first_handler_samples_ms"] is None
+
+
+@pytest.mark.parametrize(("flag", "value"), [("--peers", "0"), ("--runs", "0"), ("--widths", "-1"), ("--pages", "0")])
+def test_delivery_benchmark_rejects_invalid_workloads(flag: str, value: str) -> None:
+    with pytest.raises(SystemExit):
+        benchmark_delivery.parse_args([flag, value], {})
 
 
 def test_sample_statistics_reports_hand_checked_percentiles() -> None:

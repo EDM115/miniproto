@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 import pytest
 
+from miniproto import _native_fallback
 from miniproto.crypto import (
     aes_256_cbc_decrypt,
     aes_256_cbc_encrypt,
@@ -88,6 +89,49 @@ def test_aes_ige_roundtrip_vector() -> None:
         == "42e66e1a756cccf5b27acc47523ad074ee39bf54e3db37bbdf415df6b400fca977f708327c9e9341cc3dc8efd31e76463daa65b1f0d0252f790d77f1824a662c"
     )
     assert aes_256_ige_decrypt(ciphertext, key, iv) == plaintext
+    assert _native_fallback.aes_256_ige_encrypt(plaintext, key, iv) == ciphertext
+    assert _native_fallback.aes_256_ige_decrypt(ciphertext, key, iv) == plaintext
+
+
+@pytest.mark.parametrize("size", [0, 1, 16, 127, 128, 129, 16383, 16384, 16385, 524288])
+def test_media_ctr_matches_cryptography_for_partial_blocks_and_views(size: int) -> None:
+    key = bytes(range(32))
+    iv = bytes(range(16))
+    data = (bytes(range(256)) * (size // 256 + 1))[:size]
+    expected = _native_fallback.aes_256_ctr_crypt(data, key, iv)
+    interleaved = bytearray(size * 2)
+    interleaved[::2] = data
+    for source in (data, memoryview(data), memoryview(interleaved)[::2], bytearray(data)):
+        encrypted = aes_256_ctr_crypt(source, key, iv)
+        assert isinstance(encrypted, bytes) and encrypted == expected
+        assert aes_256_ctr_crypt(encrypted, key, iv) == data
+        assert source == data
+
+
+@pytest.mark.parametrize("size", [0, 16, 112, 128, 144, 16368, 16384, 16400, 524288])
+def test_media_cbc_preserves_block_order_across_batches_and_dispatch_sizes(size: int) -> None:
+    key, iv = bytes(range(32)), bytes(range(16))
+    plaintext = (bytes(range(256)) * (size // 256 + 1))[:size]
+    ciphertext = aes_256_cbc_encrypt(plaintext, key, iv)
+    assert isinstance(ciphertext, bytes) and ciphertext == _native_fallback.aes_256_cbc_encrypt(plaintext, key, iv)
+    interleaved = bytearray(size * 2)
+    interleaved[::2] = ciphertext
+    for source in (ciphertext, memoryview(ciphertext), memoryview(interleaved)[::2], bytearray(ciphertext)):
+        result = aes_256_cbc_decrypt(source, key, iv)
+        assert isinstance(result, bytes) and result == plaintext
+        assert source == ciphertext
+
+
+@pytest.mark.parametrize("size", [16, 16400])
+def test_media_crypto_rejects_bad_keys_ivs_and_misaligned_cbc(size: int) -> None:
+    for operation in (aes_256_cbc_encrypt, aes_256_cbc_decrypt, aes_256_ctr_crypt):
+        with pytest.raises(ValueError, match="key"):
+            operation(bytes(size), bytes(31), bytes(16))
+        with pytest.raises(ValueError, match="IV"):
+            operation(bytes(size), bytes(32), bytes(15))
+    for operation in (aes_256_cbc_encrypt, aes_256_cbc_decrypt):
+        with pytest.raises(ValueError, match="multiple of 16"):
+            operation(bytes(size - 1), bytes(32), bytes(16))
 
 
 def test_aes_ctr_and_cbc_roundtrip_vectors() -> None:

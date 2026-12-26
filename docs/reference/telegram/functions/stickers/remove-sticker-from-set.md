@@ -1,6 +1,6 @@
 ---
 title: "stickers.removeStickerFromSet"
-description: "Telegram function stickers.removeStickerFromSet returning messages.StickerSet."
+description: "Telegram function stickers.removeStickerFromSet() returning messages.StickerSet."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "stickers.removeStickerFromSet"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stickers"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xf7760f51"
 ---
@@ -62,6 +62,6 @@ Known selected constructors: [`messages.stickerSet`](/reference/telegram/types/m
 
 ## Related methods
 
-[`account.createTheme`](/reference/telegram/functions/account/create-theme/), [`account.saveMusic`](/reference/telegram/functions/account/save-music/), [`account.saveRingtone`](/reference/telegram/functions/account/save-ringtone/), [`account.updateTheme`](/reference/telegram/functions/account/update-theme/), [`messages.faveSticker`](/reference/telegram/functions/messages/fave-sticker/), [`messages.getStickerSet`](/reference/telegram/functions/messages/get-sticker-set/), [`messages.reportMusicListen`](/reference/telegram/functions/messages/report-music-listen/), [`messages.saveGif`](/reference/telegram/functions/messages/save-gif/), [`messages.saveRecentSticker`](/reference/telegram/functions/messages/save-recent-sticker/), [`stickers.addStickerToSet`](/reference/telegram/functions/stickers/add-sticker-to-set/), [`stickers.changeSticker`](/reference/telegram/functions/stickers/change-sticker/), [`stickers.changeStickerPosition`](/reference/telegram/functions/stickers/change-sticker-position/), [`stickers.createStickerSet`](/reference/telegram/functions/stickers/create-sticker-set/), [`stickers.renameStickerSet`](/reference/telegram/functions/stickers/rename-sticker-set/), [`stickers.replaceSticker`](/reference/telegram/functions/stickers/replace-sticker/), [`stickers.setStickerSetThumb`](/reference/telegram/functions/stickers/set-sticker-set-thumb/), [`stories.editStory`](/reference/telegram/functions/stories/edit-story/), [`stories.sendStory`](/reference/telegram/functions/stories/send-story/), [`users.getSavedMusicByID`](/reference/telegram/functions/users/get-saved-music-by-id/)
+[`account.createTheme()`](/reference/telegram/functions/account/create-theme/), [`account.saveMusic()`](/reference/telegram/functions/account/save-music/), [`account.saveRingtone()`](/reference/telegram/functions/account/save-ringtone/), [`account.updateTheme()`](/reference/telegram/functions/account/update-theme/), [`messages.faveSticker()`](/reference/telegram/functions/messages/fave-sticker/), [`messages.getStickerSet()`](/reference/telegram/functions/messages/get-sticker-set/), [`messages.reportMusicListen()`](/reference/telegram/functions/messages/report-music-listen/), [`messages.saveGif()`](/reference/telegram/functions/messages/save-gif/), [`messages.saveRecentSticker()`](/reference/telegram/functions/messages/save-recent-sticker/), [`stickers.addStickerToSet()`](/reference/telegram/functions/stickers/add-sticker-to-set/), [`stickers.changeSticker()`](/reference/telegram/functions/stickers/change-sticker/), [`stickers.changeStickerPosition()`](/reference/telegram/functions/stickers/change-sticker-position/), [`stickers.createStickerSet()`](/reference/telegram/functions/stickers/create-sticker-set/), [`stickers.renameStickerSet()`](/reference/telegram/functions/stickers/rename-sticker-set/), [`stickers.replaceSticker()`](/reference/telegram/functions/stickers/replace-sticker/), [`stickers.setStickerSetThumb()`](/reference/telegram/functions/stickers/set-sticker-set-thumb/), [`stories.editStory()`](/reference/telegram/functions/stories/edit-story/), [`stories.sendStory()`](/reference/telegram/functions/stories/send-story/), [`users.getSavedMusicByID()`](/reference/telegram/functions/users/get-saved-music-by-id/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -53,7 +53,7 @@ def _release_workflow_bash() -> str:
 
 
 def _package_metadata(version: str) -> str:
-    return f"Metadata-Version: 2.4\nName: miniproto\nVersion: {version}\nRequires-Dist: cryptography\nRequires-Dist: uvloop; sys_platform == 'linux'\nRequires-Dist: winloop; sys_platform == 'win32'\n\n"
+    return f"Metadata-Version: 2.4\nName: miniproto\nVersion: {version}\nRequires-Dist: cryptography\nRequires-Dist: uvloop; sys_platform == 'linux'\nRequires-Dist: winloop; sys_platform == 'win32'\nProvides-Extra: web\nRequires-Dist: h11; extra == 'web'\nRequires-Dist: wsproto; extra == 'web'\n\n"
 
 
 def _write_wheel(path: Path, version: str) -> None:

@@ -9,7 +9,7 @@ qualified_name: "emojiKeywordsDifference"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5cc761bd"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.EmojiKeywordsDifference`.
 ## Relationships
 
 - Result family: [`EmojiKeywordsDifference`](/reference/telegram/types/results/emoji-keywords-difference/)
-- Returned by: [`messages.getEmojiKeywords`](/reference/telegram/functions/messages/get-emoji-keywords/), [`messages.getEmojiKeywordsDifference`](/reference/telegram/functions/messages/get-emoji-keywords-difference/)
+- Returned by: [`messages.getEmojiKeywords()`](/reference/telegram/functions/messages/get-emoji-keywords/), [`messages.getEmojiKeywordsDifference()`](/reference/telegram/functions/messages/get-emoji-keywords-difference/)
 
 [Schema sources](/reference/telegram/#provenance)

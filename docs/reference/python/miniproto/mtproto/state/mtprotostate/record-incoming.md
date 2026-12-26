@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.mtproto.state.MTProtoState.record_incoming"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L262"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L285"
 aliases: ["miniproto.mtproto.MTProtoState.record_incoming"]
 module: "miniproto.mtproto.state"
 ---
 
-## `miniproto.mtproto.state.MTProtoState.record_incoming`
+## `miniproto.mtproto.state.MTProtoState.record_incoming()`
 
 ```python
 record_incoming(msg_id: int, *, content_related: bool = True) -> bool

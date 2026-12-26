@@ -9,7 +9,7 @@ qualified_name: "account.passwordSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9a5c33e5"
 ---
@@ -54,6 +54,6 @@ Public access: `miniproto.raw.types.AccountPasswordSettings`.
 ## Relationships
 
 - Result family: [`account.PasswordSettings`](/reference/telegram/types/results/account-password-settings/)
-- Returned by: [`account.getPasswordSettings`](/reference/telegram/functions/account/get-password-settings/)
+- Returned by: [`account.getPasswordSettings()`](/reference/telegram/functions/account/get-password-settings/)
 
 [Schema sources](/reference/telegram/#provenance)

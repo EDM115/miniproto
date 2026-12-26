@@ -9,7 +9,7 @@ qualified_name: "messages.chatInviteJoinResultWebView"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x61ca29d3"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.MessagesChatInviteJoinResultWebView`.
 
 - Result family: [`messages.ChatInviteJoinResult`](/reference/telegram/types/results/messages-chat-invite-join-result/)
 - Related constructors: [`messages.chatInviteJoinResultOk`](/reference/telegram/types/messages/chat-invite-join-result-ok/)
-- Returned by: [`channels.joinChannel`](/reference/telegram/functions/channels/join-channel/), [`messages.importChatInvite`](/reference/telegram/functions/messages/import-chat-invite/)
+- Returned by: [`channels.joinChannel()`](/reference/telegram/functions/channels/join-channel/), [`messages.importChatInvite()`](/reference/telegram/functions/messages/import-chat-invite/)
 
 [Schema sources](/reference/telegram/#provenance)

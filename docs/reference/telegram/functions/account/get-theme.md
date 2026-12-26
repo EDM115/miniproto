@@ -1,6 +1,6 @@
 ---
 title: "account.getTheme"
-description: "Telegram function account.getTheme returning Theme."
+description: "Telegram function account.getTheme() returning Theme."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getTheme"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3a5869ec"
 ---
@@ -65,7 +65,7 @@ Known selected constructors: [`theme`](/reference/telegram/types/base/theme/)
 
 ## Related methods
 
-[`account.createTheme`](/reference/telegram/functions/account/create-theme/), [`account.installTheme`](/reference/telegram/functions/account/install-theme/), [`account.saveTheme`](/reference/telegram/functions/account/save-theme/), [`account.updateTheme`](/reference/telegram/functions/account/update-theme/)
+[`account.createTheme()`](/reference/telegram/functions/account/create-theme/), [`account.installTheme()`](/reference/telegram/functions/account/install-theme/), [`account.saveTheme()`](/reference/telegram/functions/account/save-theme/), [`account.updateTheme()`](/reference/telegram/functions/account/update-theme/)
 
 ## Availability evidence
 

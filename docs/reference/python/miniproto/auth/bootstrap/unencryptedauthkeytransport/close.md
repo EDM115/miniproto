@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.bootstrap.UnencryptedAuthKeyTransport.close"
 source_path: "src/miniproto/auth/bootstrap.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/bootstrap.py#L83"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/bootstrap.py#L93"
 module: "miniproto.auth.bootstrap"
 ---
 
-## `miniproto.auth.bootstrap.UnencryptedAuthKeyTransport.close`
+## `miniproto.auth.bootstrap.UnencryptedAuthKeyTransport.close()`
 
 ```python
 close() -> None

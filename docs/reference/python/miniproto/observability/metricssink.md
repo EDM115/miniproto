@@ -17,3 +17,7 @@ module: "miniproto.observability"
 Bases: <code>Protocol</code>
 
 Protocol implemented by destinations that accept metric events.
+
+## Public members
+
+- [`record_metric()`](/reference/python/miniproto/observability/metricssink/record-metric/) — Accept one metric measurement from miniproto.

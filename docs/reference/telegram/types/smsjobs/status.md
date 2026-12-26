@@ -9,7 +9,7 @@ qualified_name: "smsjobs.status"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "smsjobs"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x2aee9191"
 ---
@@ -60,6 +60,6 @@ Public access: `miniproto.raw.types.SmsjobsStatus`.
 ## Relationships
 
 - Result family: [`smsjobs.Status`](/reference/telegram/types/results/smsjobs-status/)
-- Returned by: [`smsjobs.getStatus`](/reference/telegram/functions/smsjobs/get-status/)
+- Returned by: [`smsjobs.getStatus()`](/reference/telegram/functions/smsjobs/get-status/)
 
 [Schema sources](/reference/telegram/#provenance)

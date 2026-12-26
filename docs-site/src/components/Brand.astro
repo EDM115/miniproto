@@ -1,0 +1,15 @@
+---
+import mark from '../assets/brand/mark.svg';
+import dark from '../assets/brand/logo-dark.svg';
+---
+<a class="mp-brand" href={import.meta.env.BASE_URL} aria-label="miniproto home">
+  <img class="light" src={mark.src} width="42" height="42" alt="" />
+  <img class="dark" src={dark.src} width="42" height="42" alt="" />
+  <span translate="no">miniproto</span>
+</a>
+<style>
+  a { display:inline-flex; align-items:center; gap:.48rem; color:var(--sl-color-white); text-decoration:none; font-size:1.5rem; font-weight:735; line-height:1; letter-spacing:-.055em; }
+  img { width:1.7em; margin-left:-.18em; height:auto; }
+  :global([data-theme="dark"]) .light, :global([data-theme="light"]) .dark { display:none; }
+  @media(max-width:32rem){ a {font-size:1.32rem;} }
+</style>

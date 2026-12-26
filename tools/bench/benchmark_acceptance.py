@@ -38,7 +38,7 @@ from tools.bench.benchmark_runtime_paths import (
     _bench_upload,
     _benchmark_sender,
 )
-from tools.bench.fake_mtproto import FakeMTProtoServer
+from tools.bench.fake_mtproto import FakeMTProtoServer, benchmark_service_reply
 from tools.bench.reporting import (
     LoopLagProbe,
     build_benchmark_report,
@@ -550,7 +550,7 @@ async def _reconnect_transfer_cancel_cycle(cycle: int, part_size: int) -> dict[s
             message: Decrypted client request envelope from the fake server.
         """
         if message.seq_no % 2 == 0:
-            return None
+            return benchmark_service_reply(message)
         request = _decode_innermost_request(message)
         if isinstance(request, functions.HelpGetNearestDc):
             return RpcResult(req_msg_id=message.msg_id, result=types.NearestDc(country="CH", this_dc=2, nearest_dc=2))

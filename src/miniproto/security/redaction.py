@@ -11,12 +11,28 @@ from miniproto.raw.base import TLObject
 
 REDACTED = "[redacted]"
 
-# Bare code fields are credentials only for these Telegram constructors and requests
+# These fields contain private values only on particular Telegram constructors and requests
 _SENSITIVE_TL_FIELDS = {
     "auth.recoverPassword": frozenset({"code"}),
     "auth.checkRecoveryPassword": frozenset({"code"}),
     "account.confirmPasswordEmail": frozenset({"code"}),
     "emailVerificationCode": frozenset({"code"}),
+    "phone.groupCallStreamRtmpUrl": frozenset({"key", "url"}),
+    "messages.getWebPage": frozenset({"url"}),
+    "channels.getAdminLog": frozenset({"channel", "q", "admins", "max_id", "min_id"}),
+    "messages.getExtendedMedia": frozenset({"peer", "id"}),
+    "payments.getStarsTransactionsByID": frozenset({"peer", "id"}),
+    "inputStarsTransaction": frozenset({"id"}),
+    "inputPaymentCredentials": frozenset({"data"}),
+    "inputPaymentCredentialsSaved": frozenset({"id"}),
+    "inputPaymentCredentialsApplePay": frozenset({"payment_data"}),
+    "inputPaymentCredentialsGooglePay": frozenset({"payment_token"}),
+    "payments.paymentForm": frozenset({"url", "native_params", "saved_credentials", "saved_info"}),
+    "payments.paymentVerificationNeeded": frozenset({"url"}),
+    "payments.starsRevenueWithdrawalUrl": frozenset({"url"}),
+    "payments.starGiftWithdrawalUrl": frozenset({"url"}),
+    "webViewResultUrl": frozenset({"url"}),
+    "webAuthorization": frozenset({"hash", "ip"}),
 }
 _SENSITIVE_KEY_TOKENS = frozenset(
     {

@@ -9,7 +9,7 @@ qualified_name: "updates.difference"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "updates"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb78fca40"
 ---
@@ -59,6 +59,6 @@ Public access: `miniproto.raw.types.UpdatesDifference`.
 
 - Result family: [`updates.Difference`](/reference/telegram/types/results/updates-difference/)
 - Related constructors: [`updates.differenceEmpty`](/reference/telegram/types/updates/difference-empty/), [`updates.differenceSlice`](/reference/telegram/types/updates/difference-slice/), [`updates.differenceTooLong`](/reference/telegram/types/updates/difference-too-long/)
-- Returned by: [`updates.getDifference`](/reference/telegram/functions/updates/get-difference/)
+- Returned by: [`updates.getDifference()`](/reference/telegram/functions/updates/get-difference/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "payments.paymentFormStars"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x7bf6b15c"
 ---
@@ -59,6 +59,6 @@ Public access: `miniproto.raw.types.PaymentsPaymentFormStars`.
 
 - Result family: [`payments.PaymentForm`](/reference/telegram/types/results/payments-payment-form/)
 - Related constructors: [`payments.paymentForm`](/reference/telegram/types/payments/payment-form/), [`payments.paymentFormStarGift`](/reference/telegram/types/payments/payment-form-star-gift/)
-- Returned by: [`payments.getPaymentForm`](/reference/telegram/functions/payments/get-payment-form/)
+- Returned by: [`payments.getPaymentForm()`](/reference/telegram/functions/payments/get-payment-form/)
 
 [Schema sources](/reference/telegram/#provenance)

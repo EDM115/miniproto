@@ -1,38 +1,42 @@
 ---
-title: Architecture and data flow
-description: How application work moves through the client, state, raw invocation, transport and Telegram.
+title: "Architecture and data flow"
+description: "Follow an RPC from your application through generated Python objects, encryption, framing, transport and update dispatch."
 slug: /concepts/architecture/
 generated: false
 ---
+An application can use `client.send_message()` or pass a generated request to `client.invoke()`. The high-level method resolves a peer, prepares the text and constructs a raw request. From that point the two paths share the same invocation machinery.
 
 ## The request path
-
-`Client` is the application-facing coordinator. It owns configuration, session storage, peer and update coordination, sender lifecycle, media pools and per-data-centre schedulers. A connected client accepts either a small set of convenience calls or a generated raw request through `Client.invoke()`.
-
 ```text
-application
-  -> Client helper or Client.invoke(raw request)
-  -> peer/update/media coordination and session state
-  -> MTProtoSender: message IDs, pending RPCs, acknowledgements, reconnect policy
-  -> TCP transport and frame codec
-  -> MTProto encryption/TL serialization
-  -> Telegram data centre
+Application
+   ↓
+Client helper or Client.invoke
+   ↓
+Route selection and retry policy
+   ↓
+TL serialization and first-request initialization
+   ↓
+MTProto sender, message ID, sequence and pending RPC
+   ↓
+Encrypted envelope, with optional ACKs
+   ↓
+Framed TCP or WebSocket stream, or HTTP body
+   ↓
+Telegram data center
 ```
-
-The response travels back through the sender's single receive loop. It is validated and matched to a pending request, delivered as an unsolicited message or passed to the update dispatcher. A quick acknowledgement is only an early transport receipt; it is not a completed RPC result.
+The sender reads replies, validates them and matches each `rpc_result` to its original request. A single packet can contain several results alongside service messages and unsolicited updates. The receive loop stays separate from your handler work. A quick acknowledgement can precede the RPC result.
 
 ## State beside the request path
+Session storage persists authorization, DC options, account identity, observed peers, update cursors, salts and metadata. Encrypted SQLite is the default. Explicit in-memory storage suits tests and disposable runs. Updates, peer changes and authorization state share an atomic mutation interface so concurrent writes can preserve unrelated changes. [Inside the peer cache](../blog/peer-cache.md) shows why the amount of work depends on the state a caller requests.  
+A media transfer uses independent sender lanes. Each upload or download registers with a scheduler for its DC and direction. An optional [shared byte budget](../guides/media.md#scheduling-and-fairness) can also cover several clients. A transfer to another DC has its own authorization lifecycle and does not move ordinary requests with it.
 
-Session storage persists authorization, DC options, user identity, peer data, update cursor state, salts and metadata. The default client backend is encrypted SQLite; an explicit in-memory backend is available for tests and throwaway work. Updates and peer/cache changes use atomic storage mutation rather than an unlocked load-edit-save sequence.
+## Who owns the lifecycle?
+| Component | Responsibility |
+| --- | --- |
+| Application | Event loop, durable application state, authorization policy and side effects |
+| `Client` | Session storage, senders, update recovery, media lanes, routes and disconnect |
+| Sender | Message IDs, outstanding RPCs, acknowledgements, service procedures and connection recovery |
+| Codec and transport | Binary encoding, encryption, integrity checks, stream framing and deadlines |
 
-Media work has a related but separate path. A `Client` creates scheduler registrations by data centre and direction, then media sender lanes perform raw upload/download requests. This keeps byte capacity and fairness accounting local to the relevant DC rather than treating every transfer as one global queue.
-
-## Lifecycle ownership
-
-`async with Client(...)` connects on entry and disconnects on exit. `connect()` starts update handling when enabled; raw sender construction is lazy when a request needs it. `disconnect()` stops updates, dispatch, media pools and schedulers, auxiliary clients and storage, then re-raises the first cleanup failure after attempting the remaining cleanup.
-
-Applications embedded in another async runtime retain their event-loop ownership. `miniproto.event_loop.run()` is for scripts that own the top-level coroutine; the deprecated global-policy installer is not the normal integration path.
-
-## What this diagram shows
-
-This diagram shows local control flow. Telegram can still reject a request, the network can fail, and update delivery does not guarantee exactly-once application effects. See [transport reliability](./transport-reliability.md) and [session and update state](../guides/updates.md) for those details.
+`async with Client(config)` connects on entry and disconnects on exit. Signed-in sessions can perform recovery during startup. The client creates senders as requests require them. Disconnect closes the supplied storage as well as network resources. Use a fresh client and open storage for a later run.  
+Use `event_loop.run()` for a script that owns its loop. In a notebook or service, await the coroutine in the existing loop. See [event-loop ownership](../guides/event-loop-ownership.md), [transport reliability](./transport-reliability.md) and [update recovery](../guides/updates.md).

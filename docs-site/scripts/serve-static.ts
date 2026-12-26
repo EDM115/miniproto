@@ -1,10 +1,12 @@
 import { createReadStream } from "node:fs";
 import type { Stats } from "node:fs";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { ServerResponse } from "node:http";
 import path from "node:path";
 import process from "node:process";
+
+import markdown from "./markdown.js";
 
 type CliArguments = {
   help: boolean;
@@ -18,13 +20,18 @@ const MIME_TYPES = new Map<string, string>([
   [".css", "text/css; charset=utf-8"],
   [".html", "text/html; charset=utf-8"],
   [".ico", "image/x-icon"],
+  [".md", "text/markdown; charset=utf-8"],
+  [".jpg", "image/jpeg"],
   [".js", "text/javascript; charset=utf-8"],
   [".json", "application/json; charset=utf-8"],
   [".png", "image/png"],
+  [".py", "text/plain; charset=utf-8"],
   [".svg", "image/svg+xml"],
+  [".txt", "text/plain; charset=utf-8"],
   [".wasm", "application/wasm"],
   [".woff2", "font/woff2"],
   [".xml", "application/xml; charset=utf-8"],
+  [".zip", "application/zip"],
 ]);
 
 const args = parseArgs(process.argv.slice(2));
@@ -57,6 +64,16 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    response.setHeader("Vary", "Accept");
+    const target = markdown.target(relativeUrl, request.headers.accept);
+    if (target && (await stat(path.join(root, target)).catch(() => undefined))?.isFile()) {
+      response.writeHead(307, {
+        Location: base + target.slice(1) + url.search,
+        "Cache-Control": "private, no-store",
+      });
+      response.end();
+      return;
+    }
     const requested = decodeURIComponent(relativeUrl);
     const relativePath = requested.endsWith("/") ? `${requested}index.html` : requested;
     const candidate = path.resolve(root, `.${relativePath}`);
@@ -83,6 +100,21 @@ const server = createServer(async (request, response) => {
       "Content-Type",
       MIME_TYPES.get(path.extname(filePath).toLowerCase()) ?? "application/octet-stream",
     );
+    // Mirror local preview URLs while preserving explicit canonical deploy targets
+    if (
+      !process.env.MINIPROTO_DOCS_SITE &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&
+      /\.(?:html|md|txt|xml)$/u.test(filePath)
+    ) {
+      const rendered = (await readFile(filePath, "utf8")).replaceAll(
+        "https://miniproto.edm115.dev/",
+        url.origin + "/",
+      );
+      response.setHeader("Content-Length", Buffer.byteLength(rendered));
+      response.setHeader("Cache-Control", "no-store");
+      response.end(request.method === "HEAD" ? undefined : rendered);
+      return;
+    }
     response.setHeader("Content-Length", fileStat.size);
     response.setHeader("Cache-Control", "no-store");
     if (request.method === "HEAD") {

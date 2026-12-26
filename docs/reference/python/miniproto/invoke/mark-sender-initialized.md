@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.mark_sender_initialized"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L230"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L247"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.mark_sender_initialized`
+## `miniproto.invoke.mark_sender_initialized()`
 
 ```python
 mark_sender_initialized(sender: object) -> None

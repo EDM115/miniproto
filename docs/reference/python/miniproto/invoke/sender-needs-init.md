@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.sender_needs_init"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L221"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L238"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.sender_needs_init`
+## `miniproto.invoke.sender_needs_init()`
 
 ```python
 sender_needs_init(sender: object) -> bool

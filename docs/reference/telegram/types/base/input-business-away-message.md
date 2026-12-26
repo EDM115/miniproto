@@ -9,7 +9,7 @@ qualified_name: "inputBusinessAwayMessage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x832175e0"
 ---
@@ -55,6 +55,6 @@ Public access: `miniproto.raw.types.InputBusinessAwayMessage`.
 ## Relationships
 
 - Result family: [`InputBusinessAwayMessage`](/reference/telegram/types/results/input-business-away-message/)
-- Accepted by: [`account.updateBusinessAwayMessage`](/reference/telegram/functions/account/update-business-away-message/)
+- Accepted by: [`account.updateBusinessAwayMessage()`](/reference/telegram/functions/account/update-business-away-message/)
 
 [Schema sources](/reference/telegram/#provenance)

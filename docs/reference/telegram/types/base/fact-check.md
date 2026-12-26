@@ -9,7 +9,7 @@ qualified_name: "factCheck"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb89bfccf"
 ---
@@ -58,6 +58,6 @@ Public access: `miniproto.raw.types.FactCheck`.
 
 - Result family: [`FactCheck`](/reference/telegram/types/results/fact-check/)
 - Accepted by: [`message`](/reference/telegram/types/base/message/)
-- Returned by: [`messages.getFactCheck`](/reference/telegram/functions/messages/get-fact-check/)
+- Returned by: [`messages.getFactCheck()`](/reference/telegram/functions/messages/get-fact-check/)
 
 [Schema sources](/reference/telegram/#provenance)

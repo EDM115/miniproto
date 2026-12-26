@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.is_retryable_request"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L327"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L350"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.is_retryable_request`
+## `miniproto.invoke.is_retryable_request()`
 
 ```python
 is_retryable_request(raw_request: object, override: bool | None = None) -> bool

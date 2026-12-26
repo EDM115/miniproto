@@ -9,7 +9,7 @@ qualified_name: "messages.messageEditData"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x26b5dde6"
 ---
@@ -52,6 +52,6 @@ Public access: `miniproto.raw.types.MessagesMessageEditData`.
 ## Relationships
 
 - Result family: [`messages.MessageEditData`](/reference/telegram/types/results/messages-message-edit-data/)
-- Returned by: [`messages.getMessageEditData`](/reference/telegram/functions/messages/get-message-edit-data/)
+- Returned by: [`messages.getMessageEditData()`](/reference/telegram/functions/messages/get-message-edit-data/)
 
 [Schema sources](/reference/telegram/#provenance)

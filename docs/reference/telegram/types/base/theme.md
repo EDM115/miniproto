@@ -9,7 +9,7 @@ qualified_name: "theme"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa00e67d6"
 ---
@@ -69,6 +69,6 @@ Public access: `miniproto.raw.types.Theme`.
 
 - Result family: [`Theme`](/reference/telegram/types/results/theme/)
 - Accepted by: [`account.themes`](/reference/telegram/types/account/themes/), [`updateTheme`](/reference/telegram/types/base/update-theme/)
-- Returned by: [`account.createTheme`](/reference/telegram/functions/account/create-theme/), [`account.getTheme`](/reference/telegram/functions/account/get-theme/), [`account.updateTheme`](/reference/telegram/functions/account/update-theme/)
+- Returned by: [`account.createTheme()`](/reference/telegram/functions/account/create-theme/), [`account.getTheme()`](/reference/telegram/functions/account/get-theme/), [`account.updateTheme()`](/reference/telegram/functions/account/update-theme/)
 
 [Schema sources](/reference/telegram/#provenance)

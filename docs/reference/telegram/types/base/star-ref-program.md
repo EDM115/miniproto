@@ -9,7 +9,7 @@ qualified_name: "starRefProgram"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xdd0c66f2"
 ---
@@ -59,6 +59,6 @@ Public access: `miniproto.raw.types.StarRefProgram`.
 
 - Result family: [`StarRefProgram`](/reference/telegram/types/results/star-ref-program/)
 - Accepted by: [`payments.suggestedStarRefBots`](/reference/telegram/types/payments/suggested-star-ref-bots/), [`userFull`](/reference/telegram/types/base/user-full/)
-- Returned by: [`bots.updateStarRefProgram`](/reference/telegram/functions/bots/update-star-ref-program/)
+- Returned by: [`bots.updateStarRefProgram()`](/reference/telegram/functions/bots/update-star-ref-program/)
 
 [Schema sources](/reference/telegram/#provenance)

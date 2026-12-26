@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.auth.key_exchange.ServerDHParamsOk.deserialize_from"
 source_path: "src/miniproto/auth/key_exchange.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L232"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/auth/key_exchange.py#L242"
 aliases: ["miniproto.auth.ServerDHParamsOk.deserialize_from"]
 module: "miniproto.auth.key_exchange"
 ---
 
-## `miniproto.auth.key_exchange.ServerDHParamsOk.deserialize_from`
+## `miniproto.auth.key_exchange.ServerDHParamsOk.deserialize_from()`
 
 ```python
 deserialize_from(data: bytes | memoryview, offset: int) -> Self

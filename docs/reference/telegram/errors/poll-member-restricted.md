@@ -9,7 +9,7 @@ qualified_name: "406:POLL_MEMBER_RESTRICTED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Only channel subscribers can vote in this poll.
 
 - code: 406
 - parameterized: no
-- mapped methods: [`messages.sendVote`](/reference/telegram/functions/messages/send-vote/)
+- mapped methods: [`messages.sendVote()`](/reference/telegram/functions/messages/send-vote/)
 
 ## Python error class
 

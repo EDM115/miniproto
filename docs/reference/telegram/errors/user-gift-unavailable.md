@@ -9,7 +9,7 @@ qualified_name: "400:USER_GIFT_UNAVAILABLE"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Gifts are not available in the current region ([stars_gifts_enabled](https://cor
 
 - code: 400
 - parameterized: no
-- mapped methods: `payments.canPurchasePremium` (unavailable in this API snapshot), [`payments.getStarsGiftOptions`](/reference/telegram/functions/payments/get-stars-gift-options/)
+- mapped methods: `payments.canPurchasePremium` (unavailable in this API snapshot), [`payments.getStarsGiftOptions()`](/reference/telegram/functions/payments/get-stars-gift-options/)
 
 ## Python error class
 

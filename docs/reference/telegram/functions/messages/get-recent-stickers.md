@@ -1,6 +1,6 @@
 ---
 title: "messages.getRecentStickers"
-description: "Telegram function messages.getRecentStickers returning messages.RecentStickers."
+description: "Telegram function messages.getRecentStickers() returning messages.RecentStickers."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getRecentStickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x9da9403b"
 ---

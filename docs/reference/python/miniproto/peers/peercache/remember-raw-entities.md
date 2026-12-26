@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.peers.PeerCache.remember_raw_entities"
 source_path: "src/miniproto/peers.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/peers.py#L175"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/peers.py#L310"
 module: "miniproto.peers"
 ---
 
-## `miniproto.peers.PeerCache.remember_raw_entities`
+## `miniproto.peers.PeerCache.remember_raw_entities()`
 
 ```python
 remember_raw_entities(raw: object) -> None

@@ -7,6 +7,8 @@ generated: false
 
 These recipes adapt the public SDK API for common tasks. They assume application credentials are protected and a client is managed with `async with` or equivalent explicit cleanup.
 
+- [Run the standalone Python examples](./examples.md)
+- [Build the private checklist bot](../tutorial/index.md)
 - [Authorize without logging secrets](../start/authentication.md)
 - [Invoke a raw Telegram function](../concepts/raw-api.md)
 - [Send text with result semantics](../start/high-level-operation.md)

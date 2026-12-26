@@ -20,17 +20,11 @@ def largest_photo_size(sizes: tuple[object, ...]) -> tuple[int | None, str]:
     """
     largest = None
     selected = ""
-    fallback = ""
     for item in sizes:
-        thumb = getattr(item, "type", None)
-        if not isinstance(thumb, str):
+        # Cached, stripped and vector previews already contain their payload and have no remote range
+        if not isinstance(item, types.PhotoSize | types.PhotoSizeProgressive) or not item.type:
             continue
-        fallback = thumb
-        length = (
-            max(item.sizes, default=None)
-            if isinstance(item, types.PhotoSizeProgressive)
-            else getattr(item, "size", None)
-        )
-        if isinstance(length, int) and (largest is None or length > largest):
-            largest, selected = length, thumb
-    return (largest, selected) if largest is not None else (None, fallback)
+        length = max(item.sizes, default=0) if isinstance(item, types.PhotoSizeProgressive) else item.size
+        if length > 0 and (largest is None or length > largest):
+            largest, selected = length, item.type
+    return largest, selected

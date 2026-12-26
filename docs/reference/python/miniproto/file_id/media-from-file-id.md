@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.file_id.media_from_file_id"
 source_path: "src/miniproto/file_id.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/file_id.py#L223"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/file_id.py#L246"
 aliases: ["miniproto.media_from_file_id"]
 module: "miniproto.file_id"
 ---
 
-## `miniproto.file_id.media_from_file_id`
+## `miniproto.file_id.media_from_file_id()`
 
 ```python
 media_from_file_id(file_id: str) -> Media

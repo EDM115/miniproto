@@ -12,7 +12,7 @@ aliases: ["miniproto.record_metric"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.record_metric`
+## `miniproto.observability.record_metric()`
 
 ```python
 record_metric(name: str, value: float, *, unit: str = 'count', attributes: Mapping[str, object] | None = None) -> None

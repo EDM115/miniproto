@@ -1,6 +1,6 @@
 ---
 title: "messages.getEmojiKeywordsDifference"
-description: "Telegram function messages.getEmojiKeywordsDifference returning EmojiKeywordsDifference."
+description: "Telegram function messages.getEmojiKeywordsDifference() returning EmojiKeywordsDifference."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getEmojiKeywordsDifference"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x1508b6af"
 ---
@@ -62,7 +62,7 @@ Known selected constructors: [`emojiKeywordsDifference`](/reference/telegram/typ
 
 ## Related methods
 
-[`messages.getEmojiKeywords`](/reference/telegram/functions/messages/get-emoji-keywords/)
+[`messages.getEmojiKeywords()`](/reference/telegram/functions/messages/get-emoji-keywords/)
 
 ## Availability evidence
 

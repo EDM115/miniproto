@@ -12,7 +12,7 @@ aliases: ["miniproto.to_jsonable"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.to_jsonable`
+## `miniproto.observability.to_jsonable()`
 
 ```python
 to_jsonable(value: object) -> object

@@ -9,7 +9,7 @@ qualified_name: "403:ACCESS_DENIED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The account was deactivated, or is a bot/service account.
 
 - code: 403
 - parameterized: no
-- mapped methods: [`account.initPasskeyRegistration`](/reference/telegram/functions/account/init-passkey-registration/)
+- mapped methods: [`account.initPasskeyRegistration()`](/reference/telegram/functions/account/init-passkey-registration/)
 
 ## Python error class
 

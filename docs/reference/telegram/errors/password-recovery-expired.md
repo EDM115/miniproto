@@ -9,7 +9,7 @@ qualified_name: "400:PASSWORD_RECOVERY_EXPIRED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The recovery code has expired.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`auth.checkRecoveryPassword`](/reference/telegram/functions/auth/check-recovery-password/)
+- mapped methods: [`auth.checkRecoveryPassword()`](/reference/telegram/functions/auth/check-recovery-password/)
 
 ## Python error class
 

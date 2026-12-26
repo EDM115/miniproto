@@ -9,7 +9,7 @@ qualified_name: "telegram.types.account"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -46,6 +46,7 @@ schema_source: "tdlib"
 - [`account.savedRingtones`](/reference/telegram/types/account/saved-ringtones/): `account.SavedRingtones`
 - [`account.savedRingtonesNotModified`](/reference/telegram/types/account/saved-ringtones-not-modified/): `account.SavedRingtones`
 - [`account.sentEmailCode`](/reference/telegram/types/account/sent-email-code/): `account.SentEmailCode`
+- [`account.simBindState`](/reference/telegram/types/account/sim-bind-state/): `account.SimBindState`
 - [`account.takeout`](/reference/telegram/types/account/takeout/): `account.Takeout`
 - [`account.themes`](/reference/telegram/types/account/themes/): `account.Themes`
 - [`account.themesNotModified`](/reference/telegram/types/account/themes-not-modified/): `account.Themes`

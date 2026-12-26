@@ -9,7 +9,7 @@ qualified_name: "400:RSA_DECRYPT_FAILED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Internal RSA decryption failed.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`upload.getCdnFileHashes`](/reference/telegram/functions/upload/get-cdn-file-hashes/), [`upload.reuploadCdnFile`](/reference/telegram/functions/upload/reupload-cdn-file/)
+- mapped methods: [`upload.getCdnFileHashes()`](/reference/telegram/functions/upload/get-cdn-file-hashes/), [`upload.reuploadCdnFile()`](/reference/telegram/functions/upload/reupload-cdn-file/)
 
 ## Python error class
 

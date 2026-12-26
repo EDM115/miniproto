@@ -7,7 +7,7 @@ language: "python"
 kind: "attribute"
 qualified_name: "miniproto.tl.codec.BOOL_FALSE_ID"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L13"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L15"
 aliases: ["miniproto.tl.BOOL_FALSE_ID"]
 module: "miniproto.tl.codec"
 ---

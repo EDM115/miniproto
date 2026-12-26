@@ -9,7 +9,7 @@ qualified_name: "500:PERSISTENT_TIMESTAMP_OUTDATED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Channel internal replication issues, try again later (treat this like an RPC_CAL
 
 - code: 500
 - parameterized: no
-- mapped methods: [`updates.getChannelDifference`](/reference/telegram/functions/updates/get-channel-difference/)
+- mapped methods: [`updates.getChannelDifference()`](/reference/telegram/functions/updates/get-channel-difference/)
 
 ## Python error class
 

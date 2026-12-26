@@ -12,7 +12,7 @@ aliases: ["miniproto.get_logger"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.get_logger`
+## `miniproto.observability.get_logger()`
 
 ```python
 get_logger(name: str | None = None) -> logging.Logger

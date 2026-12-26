@@ -9,7 +9,7 @@ qualified_name: "400:FILE_TOKEN_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The master DC did not accept the `file_token` (e.g., the token has expired). Con
 
 - code: 400
 - parameterized: no
-- mapped methods: [`upload.getCdnFile`](/reference/telegram/functions/upload/get-cdn-file/), [`upload.getCdnFileHashes`](/reference/telegram/functions/upload/get-cdn-file-hashes/), [`upload.reuploadCdnFile`](/reference/telegram/functions/upload/reupload-cdn-file/)
+- mapped methods: [`upload.getCdnFile()`](/reference/telegram/functions/upload/get-cdn-file/), [`upload.getCdnFileHashes()`](/reference/telegram/functions/upload/get-cdn-file-hashes/), [`upload.reuploadCdnFile()`](/reference/telegram/functions/upload/reupload-cdn-file/)
 
 ## Python error class
 

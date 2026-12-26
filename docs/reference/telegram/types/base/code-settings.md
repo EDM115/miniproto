@@ -9,7 +9,7 @@ qualified_name: "codeSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xad253d78"
 ---
@@ -68,6 +68,6 @@ Public access: `miniproto.raw.types.CodeSettings`.
 ## Relationships
 
 - Result family: [`CodeSettings`](/reference/telegram/types/results/code-settings/)
-- Accepted by: [`account.sendChangePhoneCode`](/reference/telegram/functions/account/send-change-phone-code/), [`account.sendConfirmPhoneCode`](/reference/telegram/functions/account/send-confirm-phone-code/), [`account.sendVerifyPhoneCode`](/reference/telegram/functions/account/send-verify-phone-code/), [`auth.sendCode`](/reference/telegram/functions/auth/send-code/)
+- Accepted by: [`account.sendChangePhoneCode()`](/reference/telegram/functions/account/send-change-phone-code/), [`account.sendConfirmPhoneCode()`](/reference/telegram/functions/account/send-confirm-phone-code/), [`account.sendVerifyPhoneCode()`](/reference/telegram/functions/account/send-verify-phone-code/), [`auth.sendCode()`](/reference/telegram/functions/auth/send-code/)
 
 [Schema sources](/reference/telegram/#provenance)

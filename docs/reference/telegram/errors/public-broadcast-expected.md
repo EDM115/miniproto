@@ -9,7 +9,7 @@ qualified_name: "400:PUBLIC_BROADCAST_EXPECTED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ schema_source: "tdlib"
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.updatePersonalChannel`](/reference/telegram/functions/account/update-personal-channel/)
+- mapped methods: [`account.updatePersonalChannel()`](/reference/telegram/functions/account/update-personal-channel/)
 
 ## Python error class
 

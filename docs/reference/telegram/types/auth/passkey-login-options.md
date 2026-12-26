@@ -9,7 +9,7 @@ qualified_name: "auth.passkeyLoginOptions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "auth"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe2037789"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.AuthPasskeyLoginOptions`.
 ## Relationships
 
 - Result family: [`auth.PasskeyLoginOptions`](/reference/telegram/types/results/auth-passkey-login-options/)
-- Returned by: [`auth.initPasskeyLogin`](/reference/telegram/functions/auth/init-passkey-login/)
+- Returned by: [`auth.initPasskeyLogin()`](/reference/telegram/functions/auth/init-passkey-login/)
 
 [Schema sources](/reference/telegram/#provenance)

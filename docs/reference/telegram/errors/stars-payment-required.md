@@ -9,7 +9,7 @@ qualified_name: "400:STARS_PAYMENT_REQUIRED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ To import this chat invite link, you must first [pay for the associated Telegram
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.importChatInvite`](/reference/telegram/functions/messages/import-chat-invite/)
+- mapped methods: [`messages.importChatInvite()`](/reference/telegram/functions/messages/import-chat-invite/)
 
 ## Python error class
 

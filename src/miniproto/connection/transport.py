@@ -12,20 +12,36 @@ import unicodedata
 from collections import deque
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Protocol
 from urllib.parse import unquote, urlsplit
 
 from miniproto.config import TransportConfig
-from miniproto.errors import TransportFlood
+from miniproto.errors import ProtocolValidationError, TransportFlood
 from miniproto.observability import emit_event, get_logger, get_metrics_sink, record_metric
 
 if TYPE_CHECKING:
     from miniproto.connection.framing import FrameEvent, QuickAckFrame, TransportFrameCodec
+    from miniproto.connection.obfuscation import ObfuscatedStream
+    from miniproto.session.models import DCOption
 
 
 class TransportError(ConnectionError):
-    """Raised when an MTProto transport cannot complete an operation."""
+    """Raised when an MTProto transport cannot complete an operation.
+
+    Attributes:
+        code: Absolute Telegram transport error code for a framed error, or ``None`` for a local failure.
+    """
+
+    def __init__(self, *args: object, code: int | None = None) -> None:
+        """Preserve the connection error arguments and any server-supplied code
+
+        Args:
+            *args: Connection error arguments forwarded to the base exception.
+            code: Positive Telegram transport status, or None for a local transport failure.
+        """
+        super().__init__(*args)
+        self.code = code
 
 
 class TransportClosed(TransportError):
@@ -43,6 +59,11 @@ class ConnectionEndpoint:
     Args:
         host: DNS name or IP address to connect to; it must not be empty.
         port: TCP port in the inclusive range 1 through 65535.
+        dc_id: Optional logical Telegram DC for MTProxy routing and TLS web host selection.
+        test_mode: Whether to address Telegram's isolated test environment.
+        media_only: Whether this is a dedicated media route rather than an ordinary or CDN endpoint.
+        this_port_only: Whether Telegram prohibits connecting to this address on another port.
+        secret: Per-route transport key material for obfuscated-only endpoints, omitted from diagnostics.
 
     Raises:
         ValueError: If either endpoint component is invalid.
@@ -50,6 +71,29 @@ class ConnectionEndpoint:
 
     host: str
     port: int
+    dc_id: int | None = None
+    test_mode: bool = False
+    media_only: bool = False
+    this_port_only: bool = False
+    secret: bytes | None = field(default=None, repr=False)
+
+    @classmethod
+    def from_dc(cls, option: DCOption, *, test_mode: bool) -> ConnectionEndpoint:
+        """Carry the selected address, port and Telegram routing constraints through key exchange and reconnects
+
+        Args:
+            option: Selected MTProto datacenter route.
+            test_mode: Whether to use Telegram test servers.
+        """
+        return cls(
+            option.ip_address,
+            option.port,
+            dc_id=option.id,
+            test_mode=test_mode,
+            media_only=option.media_only and not option.cdn,
+            this_port_only=option.this_port_only,
+            secret=option.secret if option.tcpo_only else None,
+        )
 
     def __post_init__(self) -> None:
         """Validate the frozen endpoint values after dataclass initialization."""
@@ -57,8 +101,12 @@ class ConnectionEndpoint:
             raise ValueError("endpoint host must not be empty")
         if any(char.isspace() or unicodedata.category(char) == "Cc" for char in self.host):
             raise ValueError("endpoint host contains whitespace or control characters")
-        if not 0 < self.port < 65536:
+        if isinstance(self.port, bool) or not isinstance(self.port, int) or not 0 < self.port < 65536:
             raise ValueError("endpoint port must be between 1 and 65535")
+        if self.dc_id is not None and (type(self.dc_id) is not int or self.dc_id <= 0):
+            raise ValueError("endpoint dc_id must be a positive integer")
+        if self.secret is not None:
+            object.__setattr__(self, "secret", bytes(self.secret))
 
 
 class Transport(Protocol):
@@ -107,6 +155,11 @@ _LOGGER = get_logger("connection.transport")
 _MIN_SOCKET_BUFFER_BYTES = 1024 * 1024
 # Small writes skip drain()/timeout allocation while buffered data stays below this threshold, retaining backpressure for 512 KiB upload parts
 _WRITE_DRAIN_THRESHOLD_BYTES = 256 * 1024
+# Use one vectored stream write for media packets, keeping small writes on the cheaper contiguous path
+_VECTORED_WRITE_MIN_BYTES = 64 * 1024
+# Bound the queue for bursts of tiny frames, then read larger chunks while filling a media packet
+_SOCKET_READ_SIZE = 64 * 1024
+_MEDIA_READ_SIZE = 256 * 1024
 
 
 async def default_stream_connector(endpoint: ConnectionEndpoint, config: TransportConfig) -> StreamPair:
@@ -235,7 +288,7 @@ def _parse_proxy_url(proxy_url: str) -> _ProxyConfig:
 async def _handshake_http_connect(
     reader: asyncio.StreamReader, writer: asyncio.StreamWriter, endpoint: ConnectionEndpoint, proxy: _ProxyConfig
 ) -> None:
-    """Issue HTTP CONNECT with optional Basic credentials and require a 200 response.
+    """Issue HTTP CONNECT with optional Basic credentials and require a successful final response.
 
     Args:
         reader: Connected proxy stream used to read the HTTP response headers.
@@ -254,12 +307,16 @@ async def _handshake_http_connect(
     request = ("\r\n".join(lines) + "\r\n\r\n").encode("ascii")
     writer.write(request)
     await writer.drain()
-    response = await reader.readuntil(b"\r\n\r\n")
-    status_line = response.split(b"\r\n", 1)[0]
-    parts = status_line.split(maxsplit=2)
-    if len(parts) < 2 or parts[1] != b"200":
-        rendered = status_line.decode("ascii", errors="replace")
-        raise TransportError(f"http proxy CONNECT failed: {rendered}")
+    while True:
+        response = await reader.readuntil(b"\r\n\r\n")
+        parts = response.partition(b"\r\n")[0].split(maxsplit=2)
+        if len(parts) < 2 or parts[0] not in {b"HTTP/1.0", b"HTTP/1.1"} or len(parts[1]) != 3 or not parts[1].isdigit():
+            raise TransportError("http proxy CONNECT failed: invalid HTTP status line")
+        status = int(parts[1])
+        if 200 <= status < 300:
+            return
+        if not 100 <= status < 200 or status == 101:
+            raise TransportError(f"http proxy CONNECT failed with status {status}")
 
 
 async def _handshake_socks5(
@@ -285,8 +342,8 @@ async def _handshake_socks5(
             raise TransportError("socks5 proxy unexpectedly requested username authentication")
         username = proxy.username.encode()
         password = (proxy.password or "").encode()
-        if len(username) > 255 or len(password) > 255:
-            raise TransportError("socks5 proxy credentials are too long")
+        if not 1 <= len(username) <= 255 or not 1 <= len(password) <= 255:
+            raise TransportError("socks5 proxy username and password must each be 1 to 255 bytes")
         writer.write(b"\x01" + bytes([len(username)]) + username + bytes([len(password)]) + password)
         await writer.drain()
         auth_version, status = await reader.readexactly(2)
@@ -298,7 +355,7 @@ async def _handshake_socks5(
     writer.write(b"\x05\x01\x00" + bytes([address_type]) + address + int(endpoint.port).to_bytes(2, "big"))
     await writer.drain()
     header = await reader.readexactly(4)
-    if header[0] != 5:
+    if header[0] != 5 or header[2] != 0:
         raise TransportError("socks5 proxy returned an invalid response")
     if header[1] != 0:
         raise TransportError(f"socks5 proxy CONNECT failed with status {header[1]}")
@@ -351,13 +408,26 @@ async def open_transport(
             defaults to :func:`default_stream_connector`.
 
     Returns:
-        A connected abridged, intermediate or padded-intermediate transport.
+        A connected TCP or WebSocket transport using the selected framing, or an HTTP transport using POST boundaries.
 
     Raises:
         ValueError: If ``config.mode`` is not a supported transport mode.
         TransportTimeout: If connection setup exceeds its configured deadline.
         TransportError: If opening the stream or proxy tunnel fails.
     """
+    if config.protocol in {"http", "https"}:
+        from miniproto.connection.http import HttpTransport
+
+        http = HttpTransport(endpoint, config, connector=connector)
+        await http.connect()
+        return http
+    secret = endpoint.secret
+    if config.proxy is not None and config.proxy.lower().startswith("mtproxy://"):
+        from miniproto.connection.obfuscation import mtproxy_address
+
+        _, secret = mtproxy_address(config.proxy)
+    if secret is not None and len(secret) == 17:
+        config = replace(config, mode="tcp_padded_intermediate")
     match config.mode:
         case "tcp_abridged":
             from miniproto.connection.tcp_abridged import TcpAbridgedTransport
@@ -371,6 +441,10 @@ async def open_transport(
             from miniproto.connection.tcp_intermediate import TcpPaddedIntermediateTransport
 
             transport = TcpPaddedIntermediateTransport(endpoint, config, connector=connector)
+        case "tcp_full":
+            from miniproto.connection.tcp_full import TcpFullTransport
+
+            transport = TcpFullTransport(endpoint, config, connector=connector)
         case _:
             raise ValueError(f"unsupported transport mode: {config.mode!r}")
     await transport.connect()
@@ -424,7 +498,9 @@ class StreamTransportBase:
         self._frame_events: deque[bytes | FrameEvent] = deque()
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
+        self._lifecycle_lock = asyncio.Lock()
         self._closed = True
+        self._obfuscation: ObfuscatedStream | None = None
         self._last_read_activity = 0.0
         self._reads_waiting = 0
         self._read_timed_out = False
@@ -442,35 +518,68 @@ class StreamTransportBase:
         any partial frame state and replaces the watchdog task.
 
         Raises:
-            TransportTimeout: If the connector's connect phase times out.
+            TransportTimeout: If the connector or initial framing handshake times out.
             TransportError: If stream or proxy setup fails.
         """
+        async with self._lifecycle_lock:
+            await self._connect()
+
+    async def _connect(self) -> None:
+        """Replace a closed stream and send the negotiated client tag while holding the lifecycle lock"""
         started = time.perf_counter()
         if self.is_connected:
             return
-        await self._stop_watchdog()
+        if self._writer is not None:
+            await self._close()
         self._reset_frame_codec()
-        self._reader, self._writer = await self._connector(self.endpoint, self.config)
-        _apply_socket_options(self._writer)
+        try:
+            async with asyncio.timeout(self.config.connect_timeout):
+                config = self.config
+                self._obfuscation = None
+                mtproxy = config.proxy is not None and config.proxy.lower().startswith("mtproxy://")
+                websocket = config.protocol in {"ws", "wss"}
+                if websocket:
+                    from miniproto.connection._web import open_web_stream
+
+                    self._reader, self._writer = await open_web_stream(self.endpoint, config, self._connector)
+                elif mtproxy and config.proxy is not None:
+                    from miniproto.connection.obfuscation import mtproxy_address
+
+                    if self.endpoint.dc_id is None:
+                        raise TransportError("MTProxy requires a logical Telegram datacenter ID")
+                    proxy, _ = mtproxy_address(config.proxy)
+                    self._reader, self._writer = await self._connector(proxy, replace(config, proxy=None))
+                else:
+                    self._reader, self._writer = await self._connector(self.endpoint, config)
+                _apply_socket_options(self._writer)
+                if not self._server_side and (
+                    config.obfuscated or websocket or mtproxy or self.endpoint.secret is not None
+                ):
+                    from miniproto.connection.obfuscation import ObfuscatedStream
+
+                    stream = ObfuscatedStream(self.endpoint, config, self.handshake_tag)
+                    await self._write_raw(stream.preamble)
+                    self._obfuscation = stream
+                elif self.handshake_tag and not self._server_side:
+                    await self._write_raw(self.handshake_tag)
+        except BaseException as exc:
+            writer = self._writer
+            self._reader = None
+            self._writer = None
+            if writer is not None and isinstance(exc, TimeoutError | asyncio.CancelledError):
+                writer.transport.abort()
+            elif writer is not None:
+                writer.close()
+                with suppress(Exception):
+                    await writer.wait_closed()
+            if isinstance(exc, TimeoutError) and not isinstance(exc, TransportTimeout):
+                raise TransportTimeout("transport connect timed out") from exc
+            raise
         self._closed = False
         self._read_timed_out = False
         self._reads_waiting = 0
         self._last_read_activity = time.monotonic()
         self._watchdog_task = asyncio.create_task(self._watchdog_loop())
-        try:
-            if self.handshake_tag:
-                await self._write_raw(self.handshake_tag)
-        except BaseException:
-            self._closed = True
-            await self._stop_watchdog()
-            writer = self._writer
-            self._reader = None
-            self._writer = None
-            if writer is not None:
-                writer.close()
-                with suppress(BaseException):
-                    await writer.wait_closed()
-            raise
         _emit_transport_event(
             "transport.open",
             started,
@@ -505,7 +614,16 @@ class StreamTransportBase:
                 "transport.send", started, outcome="error", error_type="TransportError", payload_bytes=len(payload)
             )
             raise TransportError("transport payload exceeds configured maximum")
-        await self._write_raw(self.encode_packet(payload, quick_ack=quick_ack))
+        if (
+            len(payload) >= _VECTORED_WRITE_MIN_BYTES
+            and type(payload) is bytes
+            and type(self).encode_packet is StreamTransportBase.encode_packet
+            and callable(getattr(self._writer, "writelines", None))
+            and (encode_parts := getattr(self._frame_codec, "_encode_parts", None)) is not None
+        ):
+            await self._write_raw(encode_parts(payload, quick_ack))
+        else:
+            await self._write_raw(self.encode_packet(payload, quick_ack=quick_ack))
         if get_metrics_sink() is not None or _LOGGER.isEnabledFor(logging.DEBUG):
             _emit_transport_event(
                 "transport.send", started, outcome="success", payload_bytes=len(payload), mode=self.config.mode
@@ -532,61 +650,36 @@ class StreamTransportBase:
             another ``recv``, ``read_event`` or ``read_packet`` on this stream;
             ``asyncio.StreamReader`` raises on concurrent reads.
         """
-        from miniproto.connection.framing import PayloadFrame, QuickAckFrame, TransportErrorFrame
-
         started = time.perf_counter()
-        if not self.is_connected or self._reader is None:
+        reader = self._reader
+        # A peer can send its last packet and close in the same read, drain the input even if writes have ended
+        if self._closed or reader is None or self._writer is None:
             _emit_transport_event(
                 "transport.recv", started, outcome="error", error_type="TransportClosed", level=logging.INFO
             )
             raise TransportClosed("transport is not connected")
-        # One watchdog per connection enforces read deadlines without allocating a timeout context for each packet
-        if self._reads_waiting == 0:
-            self._last_read_activity = time.monotonic()
-        self._reads_waiting += 1
-        try:
-            if type(self).read_packet is not StreamTransportBase.read_packet:
-                event = PayloadFrame(await self.read_packet(self._reader))
-            else:
-                event = await self.read_event(self._reader)
-        except asyncio.IncompleteReadError as exc:
-            self._closed = True
-            if self._read_timed_out:
-                _emit_transport_event(
-                    "transport.recv", started, outcome="error", error_type="TransportTimeout", level=logging.WARNING
-                )
-                raise TransportTimeout("transport read timed out") from exc
-            # The sender can recover a remote EOF, so record the close at INFO and leave terminal failure reporting to the caller
-            _emit_transport_event(
-                "transport.recv", started, outcome="error", error_type="TransportClosed", level=logging.INFO
-            )
-            raise TransportClosed("transport closed while reading") from exc
-        except OSError as exc:
-            self._closed = True
-            if self._read_timed_out:
-                _emit_transport_event(
-                    "transport.recv", started, outcome="error", error_type="TransportTimeout", level=logging.WARNING
-                )
-                raise TransportTimeout("transport read timed out") from exc
-            _emit_transport_event(
-                "transport.recv", started, outcome="error", error_type=type(exc).__name__, level=logging.INFO
-            )
-            raise TransportClosed(f"transport read failed: {exc}") from exc
-        finally:
-            self._reads_waiting -= 1
-            self._last_read_activity = time.monotonic()
-        if isinstance(event, TransportErrorFrame):
-            raise_transport_error_frame(event.code)
-        if isinstance(event, QuickAckFrame):
-            if get_metrics_sink() is not None:
-                record_metric("transport.quick_acks_received", 1, attributes={"mode": self.config.mode})
-            return event
+        if (
+            self._frame_events
+            and type(self).read_packet is StreamTransportBase.read_packet
+            and type(self).read_event is StreamTransportBase.read_event
+        ):
+            event = self._frame_events.popleft()
+        else:
+            event = await self._receive_event(reader, started)
         if isinstance(event, bytes):
             payload = event
-        elif isinstance(event, PayloadFrame):
-            payload = event.payload
         else:
-            raise TransportError(f"unexpected transport frame event: {type(event).__name__}")
+            from miniproto.connection.framing import PayloadFrame, QuickAckFrame, TransportErrorFrame
+
+            if isinstance(event, TransportErrorFrame):
+                raise_transport_error_frame(event.code)
+            if isinstance(event, QuickAckFrame):
+                if get_metrics_sink() is not None:
+                    record_metric("transport.quick_acks_received", 1, attributes={"mode": self.config.mode})
+                return event
+            if not isinstance(event, PayloadFrame):
+                raise TransportError(f"unexpected transport frame event: {type(event).__name__}")
+            payload = event.payload
         if len(payload) > self.config.max_payload_size:
             _emit_transport_event(
                 "transport.recv", started, outcome="error", error_type="TransportError", payload_bytes=len(payload)
@@ -598,44 +691,116 @@ class StreamTransportBase:
             )
         return payload
 
+    async def _receive_event(self, reader: asyncio.StreamReader, started: float) -> bytes | FrameEvent:
+        """Track an outstanding socket read and translate connection or framing failures
+
+        Args:
+            reader: Active stream, checked again after suspension to reject events from an old connection.
+            started: Monotonic time at the beginning of the receive operation for error telemetry.
+        """
+        # One watchdog per connection enforces read deadlines without allocating a timeout context for each packet
+        if self._reads_waiting == 0:
+            self._last_read_activity = time.monotonic()
+        self._reads_waiting += 1
+        try:
+            if type(self).read_packet is not StreamTransportBase.read_packet:
+                event = await self.read_packet(reader)
+            else:
+                event = await self.read_event(reader)
+        except ProtocolValidationError:
+            if reader is self._reader and self._writer is not None:
+                self._closed = True
+                self._writer.transport.abort()
+            raise
+        except (asyncio.IncompleteReadError, OSError) as exc:
+            if reader is not self._reader:
+                raise TransportClosed("transport closed while reading") from exc
+            self._closed = True
+            if self._read_timed_out:
+                _emit_transport_event(
+                    "transport.recv", started, outcome="error", error_type="TransportTimeout", level=logging.WARNING
+                )
+                raise TransportTimeout("transport read timed out") from exc
+            if isinstance(exc, asyncio.IncompleteReadError):
+                _emit_transport_event(
+                    "transport.recv", started, outcome="error", error_type="TransportClosed", level=logging.INFO
+                )
+                raise TransportClosed("transport closed while reading") from exc
+            if isinstance(exc, TransportError):
+                raise
+            _emit_transport_event(
+                "transport.recv", started, outcome="error", error_type=type(exc).__name__, level=logging.INFO
+            )
+            raise TransportClosed(f"transport read failed: {exc}") from exc
+        finally:
+            if reader is self._reader:
+                self._reads_waiting -= 1
+        if reader is not self._reader:
+            raise TransportClosed("transport closed while reading")
+        return event
+
     async def close(self) -> None:
         """Idempotently stop the watchdog, clear framing state and close the stream."""
+        async with self._lifecycle_lock:
+            await self._close()
+
+    async def _close(self) -> None:
+        """Close the current stream before another connection can replace it"""
         started = time.perf_counter()
+        reader = self._reader
         writer = self._writer
         self._closed = True
         self._reader = None
         self._writer = None
+        self._obfuscation = None
         self._frame_events.clear()
+        if reader is not None and self._reads_waiting:
+            reader.set_exception(TransportClosed("transport closed while reading"))
+        self._reads_waiting = 0
+        if writer is not None:
+            writer.close()
         await self._stop_watchdog()
         if writer is None:
             return
-        writer.close()
         try:
-            await writer.wait_closed()
+            async with asyncio.timeout(self.config.write_timeout):
+                await writer.wait_closed()
+        except TimeoutError:
+            writer.transport.abort()
         except (ConnectionError, RuntimeError):
             return
         _emit_transport_event("transport.close", started, outcome="success", mode=self.config.mode)
 
-    async def _write_raw(self, payload: bytes) -> None:
+    async def _write_raw(self, payload: bytes | tuple[bytes, ...]) -> None:
         """Write already-framed bytes and apply backpressure above the fast-path bound.
 
         Args:
-            payload: Complete framing bytes ready for the active stream writer.
+            payload: A complete wire frame or its ordered header, payload and optional trailer.
         """
         writer = self._writer
         if writer is None or writer.is_closing():
             raise TransportClosed("transport is not connected")
-        writer.write(payload)
-        buffered = _write_buffer_size(writer)
-        if buffered is not None and buffered <= _WRITE_DRAIN_THRESHOLD_BYTES:
-            return
         try:
+            if self._obfuscation is not None:
+                payload = self._obfuscation.encrypt(b"".join(payload) if isinstance(payload, tuple) else payload)
+            if isinstance(payload, tuple):
+                writer.writelines(payload)
+            else:
+                writer.write(payload)
+            buffered = _write_buffer_size(writer)
+            if buffered is not None and buffered <= _WRITE_DRAIN_THRESHOLD_BYTES:
+                return
             async with asyncio.timeout(self.config.write_timeout):
                 await writer.drain()
         except TimeoutError as exc:
+            if writer is self._writer:
+                self._closed = True
+            writer.transport.abort()
             raise TransportTimeout("transport write timed out") from exc
         except OSError as exc:
-            self._closed = True
+            if writer is self._writer:
+                self._closed = True
+            writer.close()
             raise TransportError(f"transport write failed: {exc}") from exc
 
     async def _watchdog_loop(self) -> None:
@@ -648,11 +813,14 @@ class StreamTransportBase:
             if self._reads_waiting > 0:
                 remaining = self._last_read_activity + timeout - time.monotonic()
                 if remaining <= 0:
+                    self._closed = True
                     self._read_timed_out = True
                     record_metric("transport.read_watchdog_timeouts", 1)
+                    if self._reader is not None:
+                        # A custom connector's reader may be independent of its writer
+                        self._reader.set_exception(TimeoutError("transport read timed out"))
                     writer = self._writer
                     if writer is not None:
-                        # Closing the connection wakes the blocked read with EOF/reset, which recv() converts to TransportTimeout
                         writer.transport.abort()
                     return
                 await asyncio.sleep(remaining)
@@ -689,16 +857,25 @@ class StreamTransportBase:
             another ``read_event``, ``read_packet`` or ``recv`` call; asyncio
             rejects concurrent reads before framing can serialize them.
         """
+        if self._frame_events:
+            return self._frame_events.popleft()
+        codec = self._frame_codec
+        feed = None if self._server_side else getattr(codec, "feed_transport_data", None)
+        if not callable(feed):
+            feed = codec.feed_data
+        read_size = _SOCKET_READ_SIZE
         while not self._frame_events:
-            data = await reader.read(64 * 1024)
+            data = await reader.read(read_size)
+            if codec is not self._frame_codec:
+                raise TransportClosed("transport was replaced while reading")
             if not data:
                 raise asyncio.IncompleteReadError(partial=b"", expected=None)
             self._last_read_activity = time.monotonic()
-            feed_transport_data = None if self._server_side else getattr(self._frame_codec, "feed_transport_data", None)
-            if callable(feed_transport_data):
-                self._frame_events.extend(feed_transport_data(data))
-            else:
-                self._frame_events.extend(self._frame_codec.feed_data(data))
+            if self._obfuscation is not None:
+                data = self._obfuscation.decrypt(data)
+            self._frame_events.extend(feed(data))
+            if len(data) >= _SOCKET_READ_SIZE:
+                read_size = _MEDIA_READ_SIZE
         return self._frame_events.popleft()
 
     async def read_packet(self, reader: asyncio.StreamReader) -> bytes:
@@ -760,13 +937,9 @@ def _write_buffer_size(writer: asyncio.StreamWriter) -> int | None:
     Args:
         writer: Stream writer whose underlying transport may expose the size.
     """
-    transport = writer.transport
-    get_size = getattr(transport, "get_write_buffer_size", None)
-    if get_size is None:
-        return None
     try:
-        return int(get_size())
-    except (OSError, RuntimeError):
+        return writer.transport.get_write_buffer_size()
+    except (AttributeError, OSError, RuntimeError, TypeError):
         return None
 
 
@@ -793,18 +966,19 @@ async def read_exactly_bounded(reader: asyncio.StreamReader, length: int, max_pa
 def raise_transport_error_frame(code: int) -> None:
     """Raise the domain exception corresponding to a negative transport code.
 
-    Code 429 becomes :class:`~miniproto.errors.TransportFlood`; all other codes
-    become :class:`TransportError` with their absolute protocol value.
+    Code 429 becomes :class:`~miniproto.errors.TransportFlood`. Other codes become :class:`TransportError` with the absolute protocol value in ``code``.
 
     Args:
         code: Signed integer carried by a decoded transport error frame.
     """
     rendered = abs(int(code))
     if rendered == 404:
-        raise TransportError("transport error code=404: auth key not found or invalid MTProto packet")
+        raise TransportError("transport error code=404: auth key not found or invalid MTProto packet", code=rendered)
     if rendered == 429:
         raise TransportFlood(0, message="transport flood", code=429)
-    raise TransportError(f"transport error code={rendered}")
+    if rendered == 444:
+        raise TransportError("transport error code=444: invalid DC ID", code=rendered)
+    raise TransportError(f"transport error code={rendered}", code=rendered)
 
 
 def _emit_transport_event(

@@ -8,8 +8,9 @@ from importlib import import_module
 import pytest
 from tools.bench.fake_mtproto import FakeMTProtoServer
 
+import miniproto.connection.sender as sender_module
 from miniproto import event_loop
-from miniproto.config import TransportConfig, TransportMode
+from miniproto.config import TransportConfig, TransportMode, TransportProtocol
 from miniproto.connection.framing import QuickAckFrame
 from miniproto.connection.sender import MTProtoSender, QuickAckReceipt
 from miniproto.connection.transport import ConnectionEndpoint
@@ -55,6 +56,28 @@ def test_native_and_python_quick_ack_tokens_match() -> None:
     assert native_helper(AUTH_KEY, ENCRYPTED_PACKET) == fallback.quick_ack_token(AUTH_KEY, ENCRYPTED_PACKET)
 
 
+@pytest.mark.parametrize("callback", [False, True])
+def test_full_transport_rejects_quick_ack_requests_before_sending(callback: bool) -> None:
+    async def run() -> None:
+        sender, transport, _ = await _sender_with_transport(mode="tcp_full")
+        receipts: list[QuickAckReceipt] = []
+        try:
+            with pytest.raises(ValueError, match=r"tcp_full.*quick ACK"):
+                await sender.request(
+                    b"request!",
+                    quick_ack=not callback,
+                    quick_ack_callback=receipts.append if callback else None,
+                    request_timeout=1,
+                )
+            assert transport.payloads == []
+            assert sender._quick_ack_waiter_count() == 0
+            assert not sender._pending
+        finally:
+            await sender.disconnect()
+
+    event_loop.run(run())
+
+
 class _RecordingQuickAckTransport:
     def __init__(self, *, fail: bool = False) -> None:
         self.fail = fail
@@ -84,10 +107,12 @@ class _RecordingQuickAckTransport:
         return None
 
 
-async def _sender_with_transport() -> tuple[MTProtoSender, _RecordingQuickAckTransport, asyncio.Task[None]]:
+async def _sender_with_transport(
+    *, mode: TransportMode = "tcp_abridged", protocol: TransportProtocol = "tcp"
+) -> tuple[MTProtoSender, _RecordingQuickAckTransport, asyncio.Task[None]]:
     sender = MTProtoSender(
         ConnectionEndpoint("127.0.0.1", 443),
-        TransportConfig(),
+        TransportConfig(mode=mode, protocol=protocol),
         MTProtoState(auth_key=AUTH_KEY, server_salt=1, session_id=2),
     )
     transport = _RecordingQuickAckTransport()
@@ -114,9 +139,10 @@ async def _complete_request(
     )
 
 
-def test_quick_ack_callback_fires_once_without_resolving_rpc() -> None:
+@pytest.mark.parametrize("protocol", ["tcp", "ws", "wss"])
+def test_quick_ack_callback_fires_once_without_resolving_rpc(protocol: TransportProtocol) -> None:
     async def run() -> None:
-        sender, transport, receive_task = await _sender_with_transport()
+        sender, transport, receive_task = await _sender_with_transport(protocol=protocol)
         receipts: list[QuickAckReceipt] = []
         request = asyncio.create_task(
             sender.request(b"request!", quick_ack=True, quick_ack_callback=receipts.append, request_timeout=2.0)
@@ -125,6 +151,7 @@ def test_quick_ack_callback_fires_once_without_resolving_rpc() -> None:
             await transport.sent.wait()
             token = quick_ack_token(AUTH_KEY, transport.payloads[-1])
             assert transport.quick_ack_flags == [True]
+            assert sender._http_wait_task is None
             sender._handle_quick_ack(token)
             sender._handle_quick_ack(token)
             assert len(receipts) == 1
@@ -177,6 +204,46 @@ def test_cancelled_quick_ack_request_removes_token_mapping() -> None:
         finally:
             receive_task.cancel()
             await asyncio.gather(receive_task, return_exceptions=True)
+
+    event_loop.run(run())
+
+
+def test_colliding_quick_acks_keep_fifo_order_across_cancellation_and_disconnect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def run() -> None:
+        sender, transport, _ = await _sender_with_transport()
+        token = 0x80000001
+        encode = sender_module.mtproto_encode_message_with_ack
+
+        def collide(*args, **kwargs):
+            payload, _ = encode(*args, **kwargs)
+            return payload, token
+
+        monkeypatch.setattr(sender_module, "mtproto_encode_message_with_ack", collide)
+        receipts: list[int] = []
+        requests = [
+            asyncio.create_task(sender.request(b"data", quick_ack_callback=lambda _receipt, i=i: receipts.append(i)))
+            for i in range(5)
+        ]
+        try:
+            await asyncio.wait_for(transport.sent.wait(), 1)
+            assert sender._quick_ack_waiter_count() == 5
+            requests[1].cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await requests[1]
+            sender._handle_quick_ack(token)
+            sender._handle_quick_ack(token)
+            assert receipts == [0, 2]
+            assert sender._quick_ack_waiter_count() == 2
+            assert all(not requests[i].done() for i in (0, 2, 3, 4))
+            await sender.disconnect()
+            sender._handle_quick_ack(token)
+            assert sender._quick_ack_waiter_count() == 0
+            assert receipts == [0, 2]
+        finally:
+            await sender.disconnect()
+            await asyncio.gather(*requests, return_exceptions=True)
 
     event_loop.run(run())
 

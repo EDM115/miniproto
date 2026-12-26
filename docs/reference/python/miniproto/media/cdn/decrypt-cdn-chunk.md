@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.cdn.decrypt_cdn_chunk"
 source_path: "src/miniproto/media/cdn.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/cdn.py#L275"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/cdn.py#L424"
 aliases: ["miniproto.media.decrypt_cdn_chunk"]
 module: "miniproto.media.cdn"
 ---
 
-## `miniproto.media.cdn.decrypt_cdn_chunk`
+## `miniproto.media.cdn.decrypt_cdn_chunk()`
 
 ```python
 decrypt_cdn_chunk(data: bytes, *, key: bytes, iv: bytes, offset: int = 0) -> bytes

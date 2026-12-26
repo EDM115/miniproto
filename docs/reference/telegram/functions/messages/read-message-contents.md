@@ -1,6 +1,6 @@
 ---
 title: "messages.readMessageContents"
-description: "Telegram function messages.readMessageContents returning messages.AffectedMessages."
+description: "Telegram function messages.readMessageContents() returning messages.AffectedMessages."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.readMessageContents"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x36a73f77"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`messages.affectedMessages`](/reference/telegram/t
 
 ## Related methods
 
-[`channels.deleteMessages`](/reference/telegram/functions/channels/delete-messages/), [`messages.deleteMessages`](/reference/telegram/functions/messages/delete-messages/), [`messages.readHistory`](/reference/telegram/functions/messages/read-history/)
+[`channels.deleteMessages()`](/reference/telegram/functions/channels/delete-messages/), [`messages.deleteMessages()`](/reference/telegram/functions/messages/delete-messages/), [`messages.readHistory()`](/reference/telegram/functions/messages/read-history/)
 
 ## Availability evidence
 

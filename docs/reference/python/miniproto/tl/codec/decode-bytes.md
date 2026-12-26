@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.decode_bytes"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L213"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L331"
 aliases: ["miniproto.tl.decode_bytes"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.decode_bytes`
+## `miniproto.tl.codec.decode_bytes()`
 
 ```python
 decode_bytes(data: bytes | memoryview, offset: int = 0) -> tuple[bytes, int]

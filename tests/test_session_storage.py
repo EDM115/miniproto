@@ -98,9 +98,9 @@ class PausingSQLiteStorage(EncryptedSQLiteSessionStorage):
         self._wait_if_paused("save")
         super()._save_sync(data)
 
-    def _mutate_sync(self, transform):
+    def _mutate_sync(self, transform, *, preserve_peers=False, projection=None):
         self._wait_if_paused("mutate")
-        return super()._mutate_sync(transform)
+        return super()._mutate_sync(transform, preserve_peers=preserve_peers, projection=projection)
 
     def _clear_sync(self) -> None:
         self._wait_if_paused("clear")
@@ -388,6 +388,60 @@ def test_encrypted_sqlite_mutate_rewrites_only_changed_domains(tmp_path) -> None
         assert after["update_state"] == before["update_state"]
         assert after["metadata"] == before["metadata"]
         assert storage.domain_revisions() == {**revisions_before, "peers": revisions_before["peers"] + 1}
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("backend", ["memory", "sqlite"])
+def test_cursor_commit_preserves_peer_corrections_and_snapshot_isolation(backend, tmp_path) -> None:
+    async def scenario() -> None:
+        path = tmp_path / "session.sqlite"
+        store = InMemorySessionStorage() if backend == "memory" else EncryptedSQLiteSessionStorage(path, key="a" * 32)
+        writer = store if backend == "memory" else EncryptedSQLiteSessionStorage(path, key="a" * 32)
+        cache = _CachedSessionStorage(store)
+        original = sample_record()
+        await cache.save(original)
+        newer = replace(original, peers=(PeerCacheEntry(id=42, kind="user", access_hash=333, username="new"),))
+        await writer.save(newer)
+        if backend == "sqlite":
+            with closing(sqlite3.connect(path)) as db:
+                before = dict(db.execute("SELECT domain, envelope FROM session_domains"))
+
+        def persist(payload):
+            return replace(session_record_from_mapping(payload), update_state=UpdateState(pts=11))
+
+        await cache._commit_update(persist, preserve_peers=True)
+        first = await cache.load()
+        assert first and first["peers"][0]["access_hash"] == 333
+        first["peers"][0]["access_hash"] = 444
+        for storage in (cache, writer):
+            record = session_record_from_mapping(await storage.load() or {})
+            assert record.update_state.pts == 11
+            assert record.peers == newer.peers
+            assert record.metadata == original.metadata
+            assert record.auth_key == original.auth_key
+        if backend == "sqlite":
+            with closing(sqlite3.connect(path)) as db:
+                after = dict(db.execute("SELECT domain, envelope FROM session_domains"))
+            assert {name for name in after if after[name] != before[name]} == {"update_state"}
+            await writer.close()
+        await cache.close()
+
+    run(scenario())
+
+
+def test_cursor_commit_rejects_an_unauthenticated_peer_domain(tmp_path) -> None:
+    async def scenario() -> None:
+        path = tmp_path / "session.sqlite"
+        cache = _CachedSessionStorage(EncryptedSQLiteSessionStorage(path, key="a" * 32))
+        original = sample_record()
+        await cache.save(original)
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("UPDATE session_domains SET envelope=? WHERE domain='peers'", (b"damaged",))
+        with pytest.raises(SessionEnvelopeError):
+            await cache._commit_update(lambda _: SessionRecord(update_state=UpdateState(pts=11)), preserve_peers=True)
+        assert session_record_from_mapping(await cache.load() or {}) == original
+        await cache.close()
 
     run(scenario())
 
@@ -965,3 +1019,592 @@ def test_sibling_ciphertext_requires_its_own_database_key(tmp_path):
         db.execute("UPDATE session_domains SET envelope = ?", (first,))
     with pytest.raises(SessionEnvelopeError, match="authentication"):
         run(sibling.load())
+
+
+@pytest.mark.parametrize("backend", ["memory", "sqlite"])
+def test_cached_partial_reads_and_sparse_edits_preserve_peer_order_and_isolation(backend, tmp_path):
+    async def scenario():
+        store = (
+            InMemorySessionStorage()
+            if backend == "memory"
+            else EncryptedSQLiteSessionStorage(tmp_path / "session.sqlite", key="a" * 32)
+        )
+        cache = _CachedSessionStorage(store)
+        initial = sample_record()
+        base = initial.peers[0]
+        peers = tuple(
+            replace(base, id=i, raw={"nested": [{"value": f'{{"access_hash":{i}}},[] \\" ✨', "bytes": bytes([i])}]})
+            for i in range(1, 8)
+        )
+        expected = replace(initial, peers=peers, metadata={"nested": [{"value": 1}]})
+        await store.save(expected)
+        login = await cache._load_without_peers()
+        assert login and "peers" not in login
+        login["metadata"]["nested"][0]["value"] = 2
+        login["auth_key"]["key"] = b"changed"
+        selected = await cache._load_with_peers({("user", 5), ("user", 2), ("user", 99)})
+        assert selected and [entry["id"] for entry in selected["peers"]] == [2, 5]
+        selected["peers"][0]["raw"]["nested"][0]["value"] = "changed"
+        assert session_record_from_mapping(await cache.load() or {}) == expected
+        before = dict(cache.domain_revisions())
+
+        def transform(payload):
+            record = session_record_from_mapping(payload)
+            assert [item.id for item in record.peers] == [1, 3, 5, 7]
+            first, _, fifth, last = record.peers
+            return replace(
+                record,
+                peers=(
+                    replace(first, access_hash=123456789012345),
+                    replace(fifth, raw={"short": True}),
+                    replace(last, kind="self"),
+                    replace(first, id=8),
+                ),
+                update_state=replace(record.update_state, pts=11),
+            )
+
+        keys = {("user", i) for i in (1, 3, 5, 7, 8)} | {("self", 7)}
+        assert await cache._commit_update(transform, preserve_peers=False, peer_keys=keys)
+        expected = replace(
+            expected,
+            peers=(
+                replace(peers[0], access_hash=123456789012345),
+                peers[1],
+                peers[3],
+                replace(peers[4], raw={"short": True}),
+                peers[5],
+                replace(peers[6], kind="self"),
+                replace(peers[0], id=8),
+            ),
+            update_state=replace(expected.update_state, pts=11),
+        )
+        assert cache.domain_revisions() == {
+            **before,
+            "peers": before["peers"] + 1,
+            "update_state": before["update_state"] + 1,
+        }
+        assert session_record_from_mapping(await cache.load() or {}) == expected
+        assert session_record_from_mapping(await store.load() or {}) == expected
+        for item in expected.peers:
+            read = await cache._load_with_peers({(item.kind, item.id)})
+            assert read and session_record_from_mapping(read).peers == (item,)
+
+        revisions = dict(cache.domain_revisions())
+        assert await cache._commit_update(
+            lambda payload: session_record_from_mapping(payload or {}),
+            preserve_peers=False,
+            peer_keys={("user", 1), ("self", 7)},
+        )
+        assert cache.domain_revisions() == revisions
+        assert await cache._commit_update(
+            lambda payload: replace(session_record_from_mapping(payload or {}), peers=()),
+            preserve_peers=False,
+            peer_keys={(item.kind, item.id) for item in expected.peers},
+        )
+        assert session_record_from_mapping(await store.load() or {}).peers == ()
+        assert await cache._commit_update(
+            lambda payload: replace(session_record_from_mapping(payload or {}), peers=(base,)),
+            preserve_peers=False,
+            peer_keys={(base.kind, base.id)},
+        )
+        assert session_record_from_mapping(await cache.load() or {}).peers == (base,)
+        assert session_record_from_mapping(await store.load() or {}).peers == (base,)
+        await cache.close()
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("backend", ["memory", "sqlite"])
+def test_sparse_transactions_reconcile_competing_writers_and_reject_unrequested_replacements(backend, tmp_path):
+    async def scenario():
+        path = tmp_path / "session.sqlite"
+        store = InMemorySessionStorage() if backend == "memory" else EncryptedSQLiteSessionStorage(path, key="a" * 32)
+        writer = store if backend == "memory" else EncryptedSQLiteSessionStorage(path, key="a" * 32)
+        cache = _CachedSessionStorage(store)
+        initial = sample_record()
+        await cache.save(initial)
+        before = cache._peer_revisions()
+        other = PeerCacheEntry(id=9, kind="channel", access_hash=77)
+        keys = {("user", 42)}
+        assert (await cache._load_with_peers(keys) or {})["peers"][0]["access_hash"] == 99
+
+        def inject_unrequested(payload):
+            record = session_record_from_mapping(payload)
+            return replace(record, peers=(other,))
+
+        with pytest.raises(ValueError, match="unrequested"):
+            await cache._commit_update(inject_unrequested, preserve_peers=False, peer_keys=keys)
+        with pytest.raises(ValueError, match="preserved"):
+            await cache._commit_update(inject_unrequested, preserve_peers=True)
+        assert cache._peer_revisions() == before
+        assert session_record_from_mapping(await store.load() or {}) == initial
+
+        competing = replace(initial, peers=(replace(initial.peers[0], access_hash=102), other), metadata={"new": True})
+        await writer.save(competing)
+
+        def merge(payload):
+            record = session_record_from_mapping(payload)
+            assert record == competing
+            return replace(record, peers=(replace(record.peers[0], username="updated"), *record.peers[1:]))
+
+        assert not await cache._commit_update(merge, preserve_peers=False, peer_keys=keys)
+        assert cache._peer_revisions()[1] > before[1] + 1
+        updated = session_record_from_mapping(await cache.load() or {})
+        assert updated.peers == (replace(competing.peers[0], username="updated"), other)
+        assert updated.metadata == competing.metadata
+        assert updated == session_record_from_mapping(await writer.load() or {})
+        await cache.close()
+        if backend == "sqlite":
+            await writer.close()
+
+    run(scenario())
+
+
+def test_cached_sparse_sqlite_transaction_rejects_modified_ciphertext_and_rolls_back(tmp_path, monkeypatch):
+    async def scenario():
+        path = tmp_path / "session.sqlite"
+        store = EncryptedSQLiteSessionStorage(path, key="a" * 32)
+        cache = _CachedSessionStorage(store)
+        initial = sample_record()
+        initial = replace(initial, peers=(replace(initial.peers[0], raw={"large": "a" * 300_000}),))
+        await cache.save(initial)
+        keys = {("user", 42)}
+        await cache._load_with_peers(keys)
+        before = cache.domain_revisions()
+        calls = 0
+
+        def update(payload):
+            nonlocal calls
+            calls += 1
+            record = session_record_from_mapping(payload)
+            return replace(record, peers=(replace(record.peers[0], access_hash=333),), metadata={"new": 1})
+
+        encrypt = store._encrypt
+
+        def fail_metadata(plaintext: bytes, *, domain: str) -> bytes:
+            if domain == "metadata":
+                raise RuntimeError("encryption failed")
+            return encrypt(plaintext, domain=domain)
+
+        monkeypatch.setattr(store, "_encrypt", fail_metadata)
+        with pytest.raises(RuntimeError, match="encryption failed"):
+            await cache._commit_update(update, preserve_peers=False, peer_keys=keys)
+        monkeypatch.setattr(store, "_encrypt", encrypt)
+        assert calls == 1
+        assert session_record_from_mapping(await cache.load() or {}) == initial
+        assert session_record_from_mapping(await store.load() or {}) == initial
+        assert cache.domain_revisions() == before
+        assert await cache._commit_update(update, preserve_peers=False, peer_keys=keys)
+        committed = await cache.load()
+        assert committed and committed["peers"][0]["access_hash"] == 333
+        with closing(sqlite3.connect(path)) as db, db:
+            envelope = bytearray(db.execute("SELECT envelope FROM session_domains WHERE domain='peers'").fetchone()[0])
+            envelope[len(envelope) // 2] ^= 1
+            db.execute("UPDATE session_domains SET envelope=? WHERE domain='peers'", (bytes(envelope),))
+        with pytest.raises(SessionEnvelopeError, match="authentication"):
+            await cache._commit_update(update, preserve_peers=False, peer_keys=keys)
+        assert calls == 2
+        assert await cache.load() == committed
+        await cache.close()
+
+    run(scenario())
+
+
+def test_cached_sparse_edits_preserve_literal_markers_and_downgrade_duplicate_aliases_to_full_reads():
+    async def scenario():
+        record = sample_record()
+        peer = record.peers[0]
+        other = PeerCacheEntry(id=13, kind="channel", access_hash=33)
+        store = InMemorySessionStorage(replace(record, peers=(other, peer)))
+        cache = _CachedSessionStorage(store)
+        marker = {"__miniproto_type__": "bytes", "value": "literal application data"}
+
+        def add_literal(payload):
+            record = session_record_from_mapping(payload)
+            assert record.peers == (peer,)
+            return replace(record, peers=(replace(peer, raw=marker),))
+
+        keys = {("user", 42), ("self", 42)}
+        assert await cache._commit_update(add_literal, preserve_peers=False, peer_keys=keys)
+        expected = (other, replace(peer, raw=marker))
+        assert session_record_from_mapping(await store.load() or {}).peers == expected
+        assert session_record_from_mapping(await cache.load() or {}).peers == expected
+        assert not await cache._commit_update(
+            lambda payload: session_record_from_mapping(payload or {}), preserve_peers=False, peer_keys=keys
+        )
+        assert session_record_from_mapping(await cache.load() or {}).peers == expected
+
+        old = replace(record, peers=(peer, other, replace(peer, kind="self")))
+        await cache.save(old)
+        assert session_record_from_mapping(await cache._load_with_peers({("channel", 13)}) or {}) == old
+        assert not await cache._commit_update(
+            lambda payload: session_record_from_mapping(payload or {}),
+            preserve_peers=False,
+            peer_keys={("channel", 13)},
+        )
+        assert session_record_from_mapping(await store.load() or {}) == old
+        await cache.close()
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("backend", ["memory", "sqlite"])
+def test_cached_typed_save_preserves_canonical_bytes_across_batches(backend, tmp_path):
+    async def scenario():
+        store = (
+            InMemorySessionStorage()
+            if backend == "memory"
+            else EncryptedSQLiteSessionStorage(tmp_path / "session.sqlite", key="a" * 32)
+        )
+        cache = _CachedSessionStorage(store)
+        initial = sample_record()
+        peer = initial.peers[0]
+        literal = {"__miniproto_type__": "datetime", "value": "literal", "outer": [1, {"nested": bytearray(b"copied")}]}
+        expected = replace(
+            initial,
+            peers=tuple(
+                replace(peer, id=i, raw=literal if i == 258 else {"payload": "😊", "nested": [i]})
+                for i in range(1, 516)
+            ),
+        )
+        canonical = deserialize_session_data(serialize_session_data(expected))
+        await cache.save(expected)
+        literal["value"] = "modified after save"
+        assert await store.load() == canonical
+        assert await cache.load() == canonical
+        cached_record = await cache._load_peer_record(2)
+        assert cached_record.peers[257].raw
+        cached_record.peers[257].raw["outer"][1]["nested"] = "modified in index"
+        assert await cache.load() == canonical
+        revisions = store.domain_revisions()
+        await store.save(canonical)
+        assert store.domain_revisions() == revisions
+        invalid = replace(initial, peers=(replace(peer, kind=cast(Any, "invalid")),))
+        with pytest.raises(ValueError, match="peer kind"):
+            await cache.save(invalid)
+        assert await cache.load() == canonical
+        assert await store.load() == canonical
+        await cache.close()
+
+    run(scenario())
+
+
+def test_sqlite_projected_cursor_observes_login_changes_and_reconciles_despite_cancellation(tmp_path):
+    async def scenario():
+        path = tmp_path / "session.sqlite"
+        store = EncryptedSQLiteSessionStorage(path, key="a" * 32)
+        cache = _CachedSessionStorage(store)
+        writer = EncryptedSQLiteSessionStorage(path, key="a" * 32)
+        initial = sample_record()
+        await cache.save(initial)
+        before = cache._peer_revisions()
+        newer = replace(initial, user=UserIdentity(id=62, username="new"), metadata={"nested": ["from writer"]})
+        await writer.save(newer)
+        started = threading.Event()
+        release = threading.Event()
+
+        def advance(payload):
+            record = session_record_from_mapping(payload)
+            assert not record.peers and record.user == newer.user
+            started.set()
+            assert release.wait(timeout=2)
+            return replace(
+                record, update_state=replace(record.update_state, pts=15), metadata={**record.metadata, "count": 1}
+            )
+
+        task = asyncio.create_task(cache._commit_update(advance, preserve_peers=True))
+        assert await asyncio.to_thread(started.wait, 2)
+        task.cancel("cancelled while committing")
+        follower = asyncio.create_task(cache._load_without_peers())
+        try:
+            await asyncio.sleep(0)
+            assert not task.done() and not follower.done()
+        finally:
+            release.set()
+        with pytest.raises(asyncio.CancelledError, match="cancelled while committing"):
+            await task
+        after = await follower
+        assert after and after["metadata"] == {"nested": ["from writer"], "count": 1}
+        assert after["user"]["id"] == 62 and after["update_state"]["pts"] == 15
+        assert cache._peer_revisions() == (before[0] + 1, before[1])
+        after["metadata"]["nested"][0] = "changed"
+        assert await cache.load() == await writer.load()
+        assert session_record_from_mapping(await cache.load() or {}).peers == initial.peers
+        await cache.close()
+        await writer.close()
+
+    run(scenario())
+
+
+def test_cached_opaque_mapping_and_custom_backend_keep_full_transform_inputs():
+    class ThirdPartyStorage(InMemorySessionStorage):
+        pass
+
+    async def scenario():
+        original = sample_record()
+        mapping = deserialize_session_data(serialize_session_data(original))
+        for store in (InMemorySessionStorage(mapping), ThirdPartyStorage(original)):
+            cache = _CachedSessionStorage(store)
+            assert await cache._load_with_peers({("user", -1)}) == mapping
+
+            def merge(payload):
+                record = session_record_from_mapping(payload)
+                assert record == original
+                return replace(record, metadata={"changed": True})
+
+            assert not await cache._commit_update(merge, peer_keys={("user", 25)}, preserve_peers=False)
+            assert session_record_from_mapping(await cache.load() or {}) == replace(
+                original, metadata={"changed": True}
+            )
+            await cache.close()
+
+    run(scenario())
+
+
+def large_peer_record() -> SessionRecord:
+    initial = sample_record()
+    peers = tuple(
+        PeerCacheEntry(
+            id=i, kind="user", access_hash=i + 100, updated_at=initial.update_state.date, raw={"names": [str(i)]}
+        )
+        for i in range(1, 161)
+    )
+    return replace(initial, peers=peers)
+
+
+@pytest.mark.parametrize("backend", ["memory", "sqlite"])
+def test_large_sparse_peer_edits_revert_compact_and_preserve_full_snapshots(backend, tmp_path):
+    async def scenario():
+        record = large_peer_record()
+        store = (
+            InMemorySessionStorage()
+            if backend == "memory"
+            else EncryptedSQLiteSessionStorage(tmp_path / "session.sqlite", key="a" * 32)
+        )
+        cache = _CachedSessionStorage(store)
+        await cache.save(record)
+        original = await cache.load()
+        expected = list(record.peers)
+
+        async def edit(peer):
+            before = cache._peer_revisions()
+            previous = expected[peer.id - 1]
+
+            def persist(payload):
+                current = session_record_from_mapping(payload)
+                assert current.peers == (previous,)
+                return replace(current, peers=(peer,))
+
+            assert await cache._commit_update(persist, preserve_peers=False, peer_keys={("user", peer.id)})
+            expected[peer.id - 1] = peer
+            assert cache._peer_revisions() == (before[0], before[1] + int(peer != previous))
+            selection = await cache._load_with_peers({("user", peer.id)})
+            assert selection and session_record_from_mapping(selection).peers == (peer,)
+
+        async def verify():
+            snapshot = replace(record, peers=tuple(expected))
+            assert session_record_from_mapping(await store.load() or {}) == snapshot
+            assert session_record_from_mapping(await cache.load() or {}) == snapshot
+            assert await cache._load_peer_record(2) == snapshot
+
+        changed = replace(expected[0], raw={"names": ["a much longer name", "✨"], "bytes": b"detached"})
+        await edit(changed)
+        await edit(changed)
+        await verify()
+        if type(store) is InMemorySessionStorage:
+            assert store._peer_overlay is not None
+        await edit(record.peers[0])
+        assert await cache.load() == original
+        if type(store) is InMemorySessionStorage:
+            assert store._peer_overlay is None
+
+        for peer in record.peers[:64]:
+            await edit(replace(peer, access_hash=peer.id + 300))
+        await verify()
+        if type(store) is InMemorySessionStorage:
+            assert store._peer_overlay is not None and len(store._peer_overlay.edits or {}) == 64
+        await edit(replace(expected[64], raw={"names": ["new"]}))
+        await verify()
+        if type(store) is InMemorySessionStorage:
+            assert store._peer_overlay is None
+        await edit(replace(expected[66], raw={"names": ["new"]}))
+        await edit(replace(expected[67], raw={"names": ["a" * 65536]}))
+        await verify()
+        if type(store) is InMemorySessionStorage:
+            assert store._peer_overlay is None
+        await edit(record.peers[67])
+        await verify()
+        if type(store) is InMemorySessionStorage:
+            assert store._peer_overlay is None
+        await edit(replace(expected[-1], raw={"names": ["replacement"]}))
+        result = await cache.load()
+        assert result
+        result["peers"][-1]["raw"]["names"].append("caller edit")
+        await verify()
+        before = store.domain_revisions()
+        await store.save(replace(record, peers=tuple(expected)))
+        assert store.domain_revisions() == before
+        await verify()
+        await cache.close()
+
+    run(scenario())
+
+
+def test_large_sparse_updates_reconcile_other_writers_and_full_mutation_boundaries():
+    async def scenario():
+        initial = large_peer_record()
+        backend = InMemorySessionStorage(initial)
+        first = _CachedSessionStorage(backend)
+        second = _CachedSessionStorage(backend)
+        for wrapper in (first, second):
+            assert await wrapper._load_with_peers({("user", 1)})
+
+        def update_first(payload):
+            session = session_record_from_mapping(payload)
+            return replace(session, peers=tuple(replace(p, access_hash=991) if p.id == 1 else p for p in session.peers))
+
+        def update_second(payload):
+            session = session_record_from_mapping(payload)
+            assert session.peers[0].access_hash == 991
+            return replace(session, peers=tuple(replace(p, access_hash=992) if p.id == 2 else p for p in session.peers))
+
+        assert await first._commit_update(update_first, preserve_peers=False, peer_keys={("user", 1)})
+        assert not await second._commit_update(update_second, preserve_peers=False, peer_keys={("user", 2)})
+        assert backend.domain_revisions()["peers"] == 2
+        await first._commit_update(
+            lambda payload: replace(session_record_from_mapping(payload or {}), metadata={"after_writer": True}),
+            preserve_peers=True,
+        )
+        current = session_record_from_mapping(await first.load() or {})
+        assert [peer.access_hash for peer in current.peers[:2]] == [991, 992]
+        assert current.metadata == {"after_writer": True}
+
+        def edit_last(payload):
+            session = session_record_from_mapping(payload)
+            return replace(session, peers=(replace(session.peers[0], raw={"nested": ["pending"]}),))
+
+        assert await first._commit_update(edit_last, preserve_peers=False, peer_keys={("user", 160)})
+        before = backend.domain_revisions()
+        snapshot = await backend.load()
+        assert snapshot and snapshot["peers"][-1]["raw"]["nested"] == ["pending"]
+
+        def abort(payload):
+            payload["peers"][-1]["raw"]["nested"].clear()
+            raise RuntimeError("abort full mutation")
+
+        with pytest.raises(RuntimeError, match="abort full mutation"):
+            await backend.mutate(abort)
+        assert await backend.load() == snapshot
+        assert await backend.mutate(lambda current: current) == snapshot
+        assert backend.domain_revisions() == before
+        await backend.save(initial)
+        assert backend.domain_revisions()["peers"] == before["peers"] + 1
+        assert session_record_from_mapping(await backend.load() or {}) == initial
+        await first.close()
+
+    run(scenario())
+
+
+def test_pending_peer_edits_survive_promotion_marker_escape_and_sibling_reopen():
+    async def scenario():
+        initial = large_peer_record()
+        root = InMemorySessionStorage()
+        store = root.sibling("aux")
+        cache = _CachedSessionStorage(store)
+        await cache.save(initial)
+
+        async def rename(peer_id, name):
+            def transform(payload):
+                current = session_record_from_mapping(payload)
+                return replace(current, peers=(replace(current.peers[0], username=name),))
+
+            assert await cache._commit_update(transform, preserve_peers=False, peer_keys={("user", peer_id)})
+
+        await rename(10, "new_name")
+        await rename(12, "second")
+        await store._mutate(
+            lambda payload: replace(session_record_from_mapping(payload or {}), update_state=UpdateState(pts=20)),
+            preserve_peers=True,
+        )
+        assert (await store.load() or {})["peers"][9]["username"] == "new_name"
+
+        def promote_and_insert(payload):
+            current = session_record_from_mapping(payload)
+            assert current.peers[0].username == "new_name"
+            return replace(
+                current, peers=(replace(current.peers[0], kind="self"), PeerCacheEntry(id=201, kind="channel"))
+            )
+
+        assert await cache._commit_update(
+            promote_and_insert, preserve_peers=False, peer_keys={("user", 10), ("self", 10), ("channel", 201)}
+        )
+        current = session_record_from_mapping(await store.load() or {})
+        assert current.update_state.pts == 20
+        assert [(p.kind, p.id) for p in current.peers[-2:]] == [("self", 10), ("channel", 201)]
+        assert current.peers[10].username == "second" and current.peers[-2].username == "new_name"
+
+        await rename(2, "third")
+        await cache.close()
+        reopened = root.sibling("aux")
+        assert (await reopened.load() or {})["peers"][1]["username"] == "third"
+        cache = _CachedSessionStorage(reopened)
+        marker = {"__miniproto_type__": "bytes", "value": "literal"}
+
+        def add_literal(payload):
+            current = session_record_from_mapping(payload)
+            return replace(current, peers=(replace(current.peers[0], raw=marker),))
+
+        assert await cache._commit_update(add_literal, preserve_peers=False, peer_keys={("user", 3)})
+        result = session_record_from_mapping(await reopened.load() or {})
+        assert result.peers[1].username == "third"
+        assert result.peers[2].raw == marker
+        assert result.peers[-2:] == current.peers[-2:]
+        await cache.save(initial)
+        await rename(3, "pending_clear")
+        await cache.clear()
+        assert await cache.load() is None and await reopened.load() is None
+        await cache.close()
+        await root.close()
+
+    run(scenario())
+
+
+def test_cancelled_sparse_memory_write_publishes_only_committed_peer_edits(monkeypatch):
+    async def scenario():
+        initial = large_peer_record()
+        store = InMemorySessionStorage(initial)
+        cache = _CachedSessionStorage(store)
+        await cache.load()
+        committed, release = asyncio.Event(), asyncio.Event()
+        original = store._mutate
+
+        async def pause(*args, **kwargs):
+            result = await original(*args, **kwargs)
+            committed.set()
+            await release.wait()
+            return result
+
+        monkeypatch.setattr(store, "_mutate", pause)
+
+        def update(payload):
+            record = session_record_from_mapping(payload)
+            return replace(record, peers=(replace(record.peers[0], username="committed"),))
+
+        task = asyncio.create_task(cache._commit_update(update, preserve_peers=False, peer_keys={("user", 7)}))
+        await asyncio.wait_for(committed.wait(), 2)
+        task.cancel("cancelled after commit")
+        follower = asyncio.create_task(cache.load())
+        try:
+            await asyncio.sleep(0)
+            assert not follower.done()
+        finally:
+            release.set()
+        with pytest.raises(asyncio.CancelledError, match="cancelled after commit"):
+            await task
+        snapshot = await follower
+        assert snapshot and snapshot["peers"][6]["username"] == "committed"
+        assert snapshot == await store.load()
+        assert cache.domain_revisions() == store.domain_revisions()
+        await cache.close()
+
+    run(scenario())

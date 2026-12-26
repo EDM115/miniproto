@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.decode_result_payload"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L272"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L289"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.decode_result_payload`
+## `miniproto.invoke.decode_result_payload()`
 
 ```python
 decode_result_payload(raw_result: object, expected_type: str | None = None, *, max_output_size: int = DEFAULT_GZIP_MAX_OUTPUT_SIZE) -> object

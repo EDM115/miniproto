@@ -9,7 +9,7 @@ qualified_name: "400:SMSJOB_ID_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified job ID is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`smsjobs.finishJob`](/reference/telegram/functions/smsjobs/finish-job/), [`smsjobs.getSmsJob`](/reference/telegram/functions/smsjobs/get-sms-job/)
+- mapped methods: [`smsjobs.finishJob()`](/reference/telegram/functions/smsjobs/finish-job/), [`smsjobs.getSmsJob()`](/reference/telegram/functions/smsjobs/get-sms-job/)
 
 ## Python error class
 

@@ -9,7 +9,7 @@ qualified_name: "420:PREMIUM_SUB_ACTIVE_UNTIL_%d"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You already have a premium subscription active until unixtime %d .
 
 - code: 420
 - parameterized: yes
-- mapped methods: [`payments.applyGiftCode`](/reference/telegram/functions/payments/apply-gift-code/)
+- mapped methods: [`payments.applyGiftCode()`](/reference/telegram/functions/payments/apply-gift-code/)
 
 ## Python error class
 

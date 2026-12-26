@@ -9,7 +9,7 @@ qualified_name: "help.premiumPromo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x5334759c"
 ---
@@ -50,6 +50,6 @@ Public access: `miniproto.raw.types.HelpPremiumPromo`.
 ## Relationships
 
 - Result family: [`help.PremiumPromo`](/reference/telegram/types/results/help-premium-promo/)
-- Returned by: [`help.getPremiumPromo`](/reference/telegram/functions/help/get-premium-promo/)
+- Returned by: [`help.getPremiumPromo()`](/reference/telegram/functions/help/get-premium-promo/)
 
 [Schema sources](/reference/telegram/#provenance)

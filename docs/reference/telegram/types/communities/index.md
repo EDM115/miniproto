@@ -9,7 +9,7 @@ qualified_name: "telegram.types.communities"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "communities"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 

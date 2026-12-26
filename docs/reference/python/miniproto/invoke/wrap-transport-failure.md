@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.wrap_transport_failure"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L675"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L761"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.wrap_transport_failure`
+## `miniproto.invoke.wrap_transport_failure()`
 
 ```python
 wrap_transport_failure(exc: BaseException, raw_request: object, *, connected: bool) -> RpcError

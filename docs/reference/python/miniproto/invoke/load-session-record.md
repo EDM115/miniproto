@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.invoke.load_session_record"
 source_path: "src/miniproto/invoke.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L527"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/invoke.py#L560"
 module: "miniproto.invoke"
 ---
 
-## `miniproto.invoke.load_session_record`
+## `miniproto.invoke.load_session_record()`
 
 ```python
 load_session_record(payload: Mapping[str, Any] | None, default_dc_id: int) -> SessionRecord

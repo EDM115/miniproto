@@ -9,7 +9,7 @@ qualified_name: "suggestedPost"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x0e8e37e5"
 ---
@@ -58,6 +58,6 @@ Public access: `miniproto.raw.types.SuggestedPost`.
 ## Relationships
 
 - Result family: [`SuggestedPost`](/reference/telegram/types/results/suggested-post/)
-- Accepted by: [`messages.forwardMessages`](/reference/telegram/functions/messages/forward-messages/), [`messages.saveDraft`](/reference/telegram/functions/messages/save-draft/), [`messages.sendMedia`](/reference/telegram/functions/messages/send-media/), [`messages.sendMessage`](/reference/telegram/functions/messages/send-message/), [`draftMessage`](/reference/telegram/types/base/draft-message/), [`message`](/reference/telegram/types/base/message/)
+- Accepted by: [`messages.forwardMessages()`](/reference/telegram/functions/messages/forward-messages/), [`messages.saveDraft()`](/reference/telegram/functions/messages/save-draft/), [`messages.sendMedia()`](/reference/telegram/functions/messages/send-media/), [`messages.sendMessage()`](/reference/telegram/functions/messages/send-message/), [`draftMessage`](/reference/telegram/types/base/draft-message/), [`message`](/reference/telegram/types/base/message/)
 
 [Schema sources](/reference/telegram/#provenance)

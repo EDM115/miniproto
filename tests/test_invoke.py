@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import gzip
+import time
 from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -25,7 +26,7 @@ from miniproto import (
     event_loop,
 )
 from miniproto.auth.bootstrap import ensure_auth_key
-from miniproto.auth.dc import select_dc_option
+from miniproto.auth.dc import PRODUCTION_DC_OPTIONS, select_dc_option
 from miniproto.auth.key_exchange import AuthKeyExchangeResult
 from miniproto.auth.service import AuthService
 from miniproto.client import _CachedSessionStorage, _MediaInvokeContext
@@ -65,6 +66,7 @@ from miniproto.observability import InMemoryMetrics, get_metrics_sink, set_metri
 from miniproto.raw import functions, types
 from miniproto.session.models import PeerCacheEntry, UpdateState, session_record_from_mapping
 from miniproto.session.storage import EncryptedSQLiteSessionStorage, SessionPayload, SessionStorage
+from miniproto.tl import TLCodecError
 
 AUTH_KEY = b"k" * 256
 
@@ -352,6 +354,39 @@ async def connected_client(
     return client
 
 
+@pytest.mark.parametrize("suppress_updates", [False, True])
+@pytest.mark.parametrize("multiple", [False, True])
+def test_dependencies_stay_outside_layer_and_update_wrappers(suppress_updates: bool, multiple: bool) -> None:
+    request = functions.HelpGetNearestDc()
+    ordered = (
+        functions.InvokeAfterMsgs(msg_ids=(41, 45), query=request)
+        if multiple
+        else functions.InvokeAfterMsg(msg_id=41, query=request)
+    )
+    config = ClientConfig(api_id=1, api_hash="hash")
+    wrapped = wrap_raw_request(ordered, config, without_updates=suppress_updates)
+    assert isinstance(wrapped, type(ordered))
+    inner = wrapped.query
+    if suppress_updates:
+        assert isinstance(inner, functions.InvokeWithoutUpdates)
+        inner = inner.query
+    assert isinstance(inner, functions.InvokeWithLayer) and isinstance(inner.query, functions.InitConnection)
+    assert inner.query.query == request
+    assert wrap_raw_request(wrapped, config, without_updates=suppress_updates) == wrapped
+
+
+def test_rpc_result_validation_rejects_methods_and_mixed_vectors() -> None:
+    for result in (functions.HelpGetConfig(), functions.HelpGetConfig().serialize()):
+        with pytest.raises(ResultTypeMismatch):
+            invoke_module.decode_rpc_response(result, functions.HelpGetConfig())
+    with pytest.raises(ResultTypeMismatch):
+        invoke_module.decode_rpc_response(
+            (types.UserEmpty(id=4), types.ChatEmpty(id=2)), functions.UsersGetUsers(id=())
+        )
+    with pytest.raises(ResultTypeMismatch):
+        invoke_module.validate_result_type(functions.HelpGetNearestDc(), "X", object())
+
+
 def test_invoke_wraps_request_with_layer_and_init_connection_then_decodes_result() -> None:
     async def scenario() -> None:
         request = functions.HelpGetNearestDc()
@@ -609,9 +644,142 @@ def test_origin_media_and_cdn_choose_only_compatible_endpoints() -> None:
     options = (obfuscated, cdn, media, origin)
     assert select_dc_option(options, 2) == origin
     assert select_dc_option(options, 2, allow_media_only=True) == media
+    assert select_dc_option((origin, media), 2, allow_media_only=True) == media
+    assert select_dc_option((origin, replace(media, ipv6=True)), 2, allow_media_only=True).media_only
+    assert select_dc_option((origin, media), 2) == origin
+    assert select_dc_option((replace(origin, ipv6=True), media), 2, prefer_ipv6=True, allow_media_only=True) == media
+    assert select_dc_option((origin, replace(origin, ipv6=True)), 2, prefer_ipv6=True).ipv6
     assert select_dc_option(options, 2, require_cdn=True) == cdn
     with pytest.raises(ValueError, match="DC option"):
         select_dc_option((obfuscated, cdn, media), 2)
+
+
+def route_config(*options: types.DcOption, expiry: int = 3600, test_mode: bool = False) -> types.Config:
+    return types.Config(
+        date=1_780_000_000,
+        expires=1_780_000_000 + expiry,
+        test_mode=test_mode,
+        this_dc=4,
+        dc_options=options,
+        dc_txt_domain_name="example.test",
+        chat_size_max=200,
+        megagroup_size_max=200_000,
+        forwarded_count_max=100,
+        online_update_period_ms=1,
+        offline_blur_timeout_ms=1,
+        offline_idle_timeout_ms=1,
+        online_cloud_timeout_ms=1,
+        notify_cloud_delay_ms=1,
+        notify_default_delay_ms=1,
+        push_chat_period_ms=1,
+        push_chat_limit=1,
+        edit_time_limit=1,
+        revoke_time_limit=1,
+        revoke_pm_time_limit=1,
+        rating_e_decay=1,
+        stickers_recent_limit=1,
+        channels_read_media_period=1,
+        call_receive_timeout_ms=1,
+        call_ring_timeout_ms=1,
+        call_connect_timeout_ms=1,
+        call_packet_timeout_ms=1,
+        me_url_prefix="https://t.me/",
+        caption_length_max=1024,
+        message_length_max=4096,
+        webfile_dc_id=4,
+    )
+
+
+def test_telegram_bootstrap_persists_routes_and_uses_media_endpoint_without_moving_account() -> None:
+    async def scenario() -> None:
+        primary = types.DcOption(id=2, ip_address="127.0.0.2", port=443)
+        media = types.DcOption(id=2, ip_address="127.0.0.3", port=444, media_only=True)
+        cdn = types.DcOption(id=6, ip_address="127.0.0.6", port=445, cdn=True)
+        storage = InMemorySessionStorage(
+            SessionRecord(
+                dc_id=2,
+                auth_key=AuthKey(dc_id=2, key=AUTH_KEY),
+                dc_options=PRODUCTION_DC_OPTIONS,
+                metadata={"server_salt": 93},
+            )
+        )
+        sender = FakeSender([route_config(primary, media, cdn).serialize()])
+        client = await connected_client(sender, storage)
+        assert [method_name_for_request(item) for item in sender.requests] == ["help.getConfig"]
+        record = load_session_record(await storage.load(), 2)
+        assert record.dc_id == 2 and record.auth_key and record.auth_key.key == AUTH_KEY
+        assert record.metadata["server_salt"] == 93
+        assert time.time() + 3500 < record.metadata["dc_options_expires_at"] <= time.time() + 3600
+        assert (await client._routes.option(record, 6, media=True, cdn=True)).ip_address == "127.0.0.6"
+        lane = await client._build_media_sender(2)
+        assert isinstance(lane, MTProtoSender) and lane.endpoint.host == media.ip_address
+        await lane.disconnect()
+        await client.disconnect()
+        assert client._routes._timer is None
+
+        reopened = await connected_client(FakeSender([]), InMemorySessionStorage(record))
+        assert reopened._routes._timer is not None
+        await reopened.disconnect()
+
+    run(scenario())
+
+
+def test_route_misses_coalesce_and_update_config_refreshes_both_settings() -> None:
+    async def scenario() -> None:
+        origin = types.DcOption(id=2, ip_address="127.0.0.2", port=443)
+        edge = types.DcOption(id=6, ip_address="127.0.0.6", port=445, cdn=True)
+        updated = types.DcOption(id=2, ip_address="127.0.0.9", port=445)
+        sender = FakeSender(
+            [
+                route_config(origin),
+                route_config(origin, edge),
+                route_config(updated),
+                types.HelpAppConfigNotModified(),
+                route_config(origin, edge),
+            ]
+        )
+        storage = storage_with_auth()
+        config = ClientConfig(api_id=1, api_hash="hash", session_storage=storage, auto_refresh_dc_options=True)
+        client = await connected_client(sender, config=config)
+        record = load_session_record(await storage.load(), 2)
+        obtained = await asyncio.gather(*(client._routes.option(record, 6, media=True, cdn=True) for _ in range(10)))
+        assert all(item.ip_address == edge.ip_address for item in obtained)
+        with pytest.raises(ValueError, match="no DC option"):
+            await client._routes.option(record, 99)
+        assert len(sender.requests) == 2
+        await client._handle_raw_update(types.UpdateConfig())
+        await asyncio.wait_for(client.refresh_dc_options(), 2)
+        assert load_session_record(await storage.load(), 2).dc_options[0].ip_address == updated.ip_address
+        await client._handle_raw_update(types.UpdateDcOptions(dc_options=(origin, edge)))
+        await asyncio.wait_for(client.refresh_dc_options(), 2)
+        assert load_session_record(await storage.load(), 2).dc_options[1].cdn
+        assert [method_name_for_request(item) for item in sender.requests] == ["help.getConfig"] * 3 + [
+            "help.getAppConfig",
+            "help.getConfig",
+        ]
+        await client.disconnect()
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("invalid", ["empty", "no_primary", "wrong_environment"])
+def test_invalid_route_config_never_replaces_working_routes(invalid: str) -> None:
+    async def scenario() -> None:
+        options = (
+            ()
+            if invalid == "empty"
+            else (types.DcOption(id=4 if invalid == "no_primary" else 2, ip_address="127.0.0.4", port=443),)
+        )
+        storage = storage_with_auth()
+        before = await storage.load()
+        sender = FakeSender([route_config(*options, test_mode=invalid == "wrong_environment")])
+        client = await connected_client(sender, storage)
+        with pytest.raises((InvalidDatacenter, ValueError)):
+            await client.refresh_dc_options()
+        assert await storage.load() == before
+        await client.disconnect()
+
+    run(scenario())
 
 
 def test_retrying_failed_salt_persistence_commits_the_latest_salt() -> None:
@@ -835,7 +1003,7 @@ def test_build_sender_uses_fresh_session_id_while_preserving_server_salt(monkeyp
     run(scenario())
 
 
-def test_auth_key_duplicated_drops_sender_without_clearing_stored_key() -> None:
+def test_auth_key_duplicated_without_sender_provenance_preserves_unrelated_stored_key() -> None:
     async def scenario() -> None:
         storage = storage_with_auth()
         sender = FakeSender([rpc_error(406, "AUTH_KEY_DUPLICATED")])
@@ -854,6 +1022,51 @@ def test_decode_result_payload_accepts_namespaced_abstract_result_type() -> None
     user = types.User(id=42, access_hash=99, first_name="miniproto test")
     authorization = types.AuthAuthorization(user=user)
     assert decode_result_payload(authorization.serialize(), "auth.Authorization") == authorization
+
+
+@pytest.mark.parametrize("value", [True, False])
+@pytest.mark.parametrize("wrapper", [bytes, bytearray, memoryview])
+def test_rpc_boolean_response_requires_exact_framing_and_preserves_service_errors(value: bool, wrapper: type) -> None:
+    request = functions.UploadSaveFilePart(file_id=13, file_part=0, bytes=b"part")
+    wire = (types.BoolTrue() if value else types.BoolFalse()).serialize()
+    assert invoke_module.decode_rpc_response(wrapper(wire), request) is value
+    assert invoke_module.decode_rpc_response(wrapper(encode_message_body(gzip_pack(wire))), request) is value
+    with pytest.raises(TLCodecError, match="trailing"):
+        invoke_module.decode_rpc_response(wrapper(wire + bytes(4)), request)
+    with pytest.raises(ValueError):
+        invoke_module.decode_rpc_response(wrapper(wire[:3]), request)
+    with pytest.raises(ResultTypeMismatch):
+        invoke_module.decode_rpc_response(wrapper(wire), functions.HelpGetNearestDc())
+    for rejected in (rpc_error(400, "FILE_PART_INVALID"), types.Error(code=400, text="FILE_PART_INVALID").serialize()):
+        with pytest.raises(RpcError, match="FILE_PART_INVALID") as raised:
+            invoke_module.decode_rpc_response(wrapper(rejected), request)
+        assert raised.value.request is request
+
+
+def test_cdn_initialization_remains_anonymous_on_reconnect_and_ordinary_calls_keep_device_details() -> None:
+    from miniproto.connection.transport import ConnectionEndpoint
+    from miniproto.mtproto.state import MTProtoState
+
+    client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=InMemorySessionStorage()))
+    sender = MTProtoSender(
+        ConnectionEndpoint("127.0.0.1", 1), client.config.transport, MTProtoState(auth_key=AUTH_KEY, server_salt=1)
+    )
+    first = functions.UploadGetCdnFile(file_token=b"opaque", offset=0, limit=4096)
+    second = functions.UploadGetCdnFile(file_token=first.file_token, offset=4096, limit=first.limit)
+    for query in (first, second):
+        assert client._prepare_sender_request(sender, query, without_updates=True, cdn=True) is query
+        assert sender.prepare_request is not None
+        wrapped = sender.prepare_request(query)
+        assert isinstance(wrapped, functions.InvokeWithLayer)
+        init = wrapped.query
+        assert isinstance(init, functions.InitConnection)
+        assert (init.device_model, init.system_version, init.app_version) == ("n/a", "n/a", "0")
+        assert init.query is query
+    original = functions.HelpGetConfig()
+    normal = client._prepare_sender_request(InitTrackingSender([]), original, without_updates=False)
+    assert isinstance(normal, functions.InvokeWithLayer)
+    assert normal.query.device_model == client.config.device.device_model
+    assert normal.query.query is original
 
 
 @pytest.mark.parametrize("as_object", [False, True])
@@ -1510,7 +1723,9 @@ def test_media_dc_auth_persistence_uses_atomic_mutation(monkeypatch: pytest.Monk
         assert loaded is not None
         record = session_record_from_mapping(loaded)
         assert record.update_state.pts == 17
-        assert record.metadata["dc_auth"]["4"] == {"key": b"m" * 256, "salt": 789}
+        assert record.metadata["dc_auth"]["4"]["key"] == b"m" * 256
+        assert record.metadata["dc_auth"]["4"]["salt"] == 789
+        assert 0 < record.metadata["dc_auth"]["4"]["created_at"] <= time.time()
 
     run(scenario())
 
@@ -1648,7 +1863,12 @@ def stored_record() -> SessionRecord:
         dc_id=2,
         auth_key=AuthKey(dc_id=2, key=PRIMARY_KEY),
         user=UserIdentity(id=42, username="synthetic"),
-        dc_options=(DCOption(id=2, ip_address="127.0.0.2", port=443), DCOption(id=4, ip_address="127.0.0.4", port=443)),
+        dc_options=(
+            DCOption(id=2, ip_address="127.0.0.2", port=443),
+            DCOption(id=4, ip_address="127.0.0.4", port=443),
+            DCOption(id=2, ip_address="127.0.0.2", port=444, media_only=True),
+            DCOption(id=4, ip_address="127.0.0.4", port=444, media_only=True),
+        ),
         metadata={
             "server_salt": 17,
             "unrelated": "retained",
@@ -1791,10 +2011,16 @@ def test_error_forms_share_scoped_cleanup_even_when_cdn_key_bytes_match_primary(
         invoke = await install_route(client, sender, route)
         with pytest.raises(AuthKeyNotFound):
             await invoke()
-        expected = before if route == "cdn" else replace(before, auth_key=None, user=None)
-        assert load_session_record(await storage.load(), 2) == expected
+        after = load_session_record(await storage.load(), 2)
+        if route == "cdn":
+            assert after == before
+        else:
+            assert after.auth_key is after.user is None
+            assert not after.peers and after.update_state.pts == 0
+            assert after.metadata == {"unrelated": "retained"}
         assert sender.disconnected == 1
-        assert (2 in client._cdn_auth_cache) == (route == "main")
+        # A CDN failure clears only its key, ending the main login discards all of its ephemeral CDN keys
+        assert 2 not in client._cdn_auth_cache
 
     asyncio.run(scenario())
 
@@ -1808,7 +2034,9 @@ def test_same_dc_media_failure_clears_its_shared_primary_key() -> None:
         invoke = await install_route(client, sender, "download")
         with pytest.raises(AuthKeyNotFound):
             await invoke()
-        assert load_session_record(await storage.load(), 2) == replace(before, auth_key=None, user=None)
+        after = load_session_record(await storage.load(), 2)
+        assert after.auth_key is after.user is None
+        assert after.metadata == {"unrelated": "retained"}
         assert sender.disconnected == 1
 
     asyncio.run(scenario())
@@ -1824,7 +2052,7 @@ def test_stale_failure_preserves_replacement_key_and_sender(route: str) -> None:
         sender = KeyedSender(dc_id, old_key, auth_error("AUTH_KEY_UNREGISTERED", "raw"), blocked=True)
         invoke = await install_route(client, sender, route)
         task = asyncio.create_task(invoke())
-        await sender.started.wait()
+        await asyncio.wait_for(sender.started.wait(), 2)
         replacement = KeyedSender(dc_id, REPLACEMENT_KEY, True)
         await install_route(client, replacement, route)
         if route == "main":
@@ -1924,7 +2152,7 @@ def test_replacement_committed_immediately_before_atomic_cleanup_survives(route:
         sender = KeyedSender(dc_id, key, auth_error("AUTH_KEY_UNREGISTERED", "typed"))
         invoke = await install_route(client, sender, route)
         task = asyncio.create_task(invoke())
-        await storage.started.wait()
+        await asyncio.wait_for(storage.started.wait(), 2)
         before = stored_record()
         replacement = replace(before, auth_key=AuthKey(dc_id=2, key=REPLACEMENT_KEY), user=UserIdentity(id=99), metadata={**before.metadata, "dc_auth": {"4": {"key": REPLACEMENT_KEY, "salt": 31}}})  # fmt: skip
         await storage.save(replacement)
@@ -2037,7 +2265,8 @@ class MigrationScenario:
         assert record.auth_key.key == TARGET_KEY
         assert record.metadata["server_salt"] == TARGET_SALT
         assert record.metadata["dc_auth"]["2"] == {"key": SOURCE_KEY, "salt": SOURCE_SALT}
-        assert record.metadata["dc_auth"]["4"] == {"key": TARGET_KEY, "salt": TARGET_SALT}
+        assert record.metadata["dc_auth"]["4"]["key"] == TARGET_KEY
+        assert record.metadata["dc_auth"]["4"]["salt"] == TARGET_SALT
         assert record.metadata["unrelated"] == "preserved"
         assert self.client._latest_server_salt == TARGET_SALT
 
@@ -2335,3 +2564,372 @@ def test_cancellation_after_activation_starts_reconciles_committed_target(
         assert result.this_dc == 4
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("event", ["auth.logOut", "SESSION_EXPIRED", "SESSION_REVOKED", "AUTH_KEY_DUPLICATED"])
+def test_terminal_login_change_clears_account_and_retains_only_scoped_data(event: str) -> None:
+    async def scenario() -> None:
+        tokens = [bytes([index]) for index in range(20)]
+        before = stored_record()
+        before = replace(
+            before,
+            update_state=UpdateState(pts=20, qts=2, seq=19),
+            peers=(PeerCacheEntry(id=9, kind="user", access_hash=123),),
+            metadata={
+                **before.metadata,
+                "updates": {"recent_update_keys": ["message|user:9|123"]},
+                "future_auth_tokens": tokens,
+            },
+        )
+        backend = InMemorySessionStorage(before)
+        client = client_for(backend)
+        answer = (
+            types.AuthLoggedOut(future_auth_token=b"new")
+            if event == "auth.logOut"
+            else rpc_error(406 if event == "AUTH_KEY_DUPLICATED" else 401, event)
+        )
+        sender = KeyedSender(2, PRIMARY_KEY, answer)
+        client._sender = sender
+        assert (await client.get_me()).id == 42
+        if event == "auth.logOut":
+            await client.log_out()
+        else:
+            with pytest.raises(RpcError):
+                await client.invoke(functions.HelpGetNearestDc())
+        assert not await client.is_authorized()
+        with pytest.raises(client_module.Unauthorized):
+            await client.get_me()
+        saved = load_session_record(await backend.load(), 2)
+        assert saved.auth_key is saved.user is None
+        assert saved.dc_options == before.dc_options and not saved.peers
+        assert saved.update_state.pts == saved.update_state.seq == saved.update_state.qts == 0
+        assert saved.metadata["future_auth_tokens"] == ([*tokens[1:], b"new"] if event == "auth.logOut" else tokens)
+        assert (
+            "updates" not in saved.metadata and "dc_auth" not in saved.metadata and "server_salt" not in saved.metadata
+        )
+        assert sender.disconnected == 1
+        await client.disconnect()
+
+    run(scenario())
+
+
+def test_regular_routes_share_one_origin_connection_and_only_media_routes_allow_parallel_lanes() -> None:
+    async def scenario() -> None:
+        storage = storage_with_auth()
+        client = client_for(storage)
+        assert await client._transfer_pool(kind="upload", lane_count=8, dc_id=2) is None
+        foreign = await client._transfer_pool(kind="download", lane_count=8, dc_id=4)
+        assert foreign is not None and len(foreign._lanes) == 1
+        assert await client._transfer_pool(kind="upload", lane_count=12, dc_id=4) is foreign
+        assert await client._get_media_pool(kind="stats", lane_count=1, dc_id=4) is foreign
+        await client._storage.save(stored_record())
+        dedicated = await client._transfer_pool(kind="download", lane_count=6, dc_id=4)
+        assert dedicated is not None and dedicated is not foreign and len(dedicated._lanes) == 6
+        await client.disconnect()
+
+    run(scenario())
+
+
+def test_cancelled_route_waiter_does_not_cancel_other_lookups_and_shutdown_settles_fetch() -> None:
+    async def scenario() -> None:
+        answer = route_config(types.DcOption(id=2, ip_address="127.0.0.2", port=443))
+        client = client_for(storage_with_auth())
+        sender = KeyedSender(2, PRIMARY_KEY, answer, blocked=True)
+        client._sender = sender
+        first = asyncio.create_task(client.refresh_dc_options())
+        await asyncio.wait_for(sender.started.wait(), 2)
+        second = asyncio.create_task(client.refresh_dc_options())
+        await asyncio.sleep(0)
+        first.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await first
+        sender.release.set()
+        assert (await second)[0].ip_address == "127.0.0.2"
+        sender.release.clear()
+        sender.started.clear()
+        remaining = asyncio.create_task(client.refresh_dc_options())
+        await asyncio.wait_for(sender.started.wait(), 2)
+        await asyncio.wait_for(client.disconnect(), 2)
+        with pytest.raises(asyncio.CancelledError):
+            await remaining
+        assert client._routes._task is None
+
+    run(scenario())
+
+
+def test_dependency_timeout_reuses_dependencies_after_explicit_server_rejection() -> None:
+    async def scenario() -> None:
+        sender = FakeSender([rpc_error(400, "MSG_WAIT_TIMEOUT"), nearest_dc()])
+        client = await connected_client(sender)
+        request = functions.InvokeAfterMsg(msg_id=16, query=functions.HelpGetNearestDc())
+        assert await client.invoke(request) == nearest_dc()
+        assert len(sender.requests) == 2
+        assert all(isinstance(item, functions.InvokeAfterMsg) and item.msg_id == 16 for item in sender.requests)
+        await client.disconnect()
+
+    run(scenario())
+
+
+def test_singular_user_and_chat_rpc_results_populate_the_peer_cache() -> None:
+    async def scenario() -> None:
+        sender = FakeSender(
+            [
+                types.HelpSupport(phone_number="", user=types.User(id=17, access_hash=99, username="supportuser")),
+                types.ChatInviteAlready(
+                    chat=types.Channel(
+                        id=34,
+                        access_hash=100,
+                        title="channel",
+                        photo=types.ChatPhotoEmpty(),
+                        date=1,
+                        username="linkedchannel",
+                    )
+                ),
+            ]
+        )
+        client = await connected_client(sender, storage_with_auth())
+        try:
+            await client.invoke(functions.HelpGetSupport())
+            await client.invoke(functions.MessagesCheckChatInvite(hash="invite"))
+            assert (await client.resolve_peer("@supportuser")).access_hash == 99
+            assert (await client.resolve_peer("@linkedchannel")).access_hash == 100
+            assert len(sender.requests) == 2
+        finally:
+            await client.disconnect()
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("lanes", [0, 1])
+def test_media_flood_wait_releases_transfer_capacity_between_wire_attempts(
+    monkeypatch: pytest.MonkeyPatch, lanes: int
+) -> None:
+    async def scenario() -> None:
+        charged = 64 * 1024
+        sender = FakeSender([rpc_error(420, "FLOOD_WAIT_1"), types.BoolTrue()])
+        config = ClientConfig(
+            api_id=1,
+            api_hash="hash",
+            session_storage=storage_with_auth(),
+            media_upload_max_in_flight_bytes_per_dc=charged,
+            media_idle_close=None,
+        )
+        client = await connected_client(sender, config=config)
+        client._sender_factory = lambda record: sender
+        now = [100.0]
+        client._method_flood_wait_cache = MethodFloodWaitCache(8, clock=lambda: now[0])
+        sleep_count = 0
+
+        async def sleep(seconds: float) -> None:
+            nonlocal sleep_count
+            sleep_count += 1
+            assert seconds == 1
+            other = client._media_schedulers.open_transfer(dc_id=2, direction="upload", total_size=1)
+            assert other.scheduler_snapshot.active_bytes == 0
+            async with await asyncio.wait_for(other.acquire(charged), timeout=1):
+                assert other.scheduler_snapshot.active_bytes == charged
+            await other.close()
+            now[0] += seconds
+
+        monkeypatch.setattr(client_module.asyncio, "sleep", sleep)
+        request = functions.UploadSaveFilePart(file_id=12, file_part=0, bytes=b"test")
+        try:
+            async with _MediaInvokeContext(client, lanes, kind="upload", total_size=4) as context:
+                assert isinstance(await context(request, flood_sleep_threshold=1), types.BoolTrue)
+                assert sleep_count == 1
+                assert len(sender.requests) == 2
+            assert client._media_schedulers.scheduler_count == 0
+        finally:
+            await client.disconnect()
+
+    run(scenario())
+
+
+def business_connection(
+    *, dc_id: int = 4, connection_id: str = "shop", disabled: bool = False
+) -> types.BotBusinessConnection:
+    return types.BotBusinessConnection(
+        connection_id=connection_id,
+        user_id=88,
+        dc_id=dc_id,
+        date=1000,
+        disabled=disabled,
+        rights=types.BusinessBotRights(reply=True, read_messages=True),
+    )
+
+
+def business_update(connection: types.BotBusinessConnection, qts: int) -> types.UpdateShort:
+    return types.UpdateShort(update=types.UpdateBotBusinessConnect(connection=connection, qts=qts), date=1000 + qts)
+
+
+def business_typing() -> functions.InvokeWithBusinessConnection:
+    return functions.InvokeWithBusinessConnection(
+        connection_id="shop",
+        query=functions.MessagesSetTyping(
+            peer=types.InputPeerUser(user_id=25, access_hash=100), action=types.SendMessageTypingAction()
+        ),
+    )
+
+
+@pytest.mark.parametrize("foreign", [False, True])
+def test_business_query_is_routed_to_advertised_dc_and_reuses_cached_authorization(foreign: bool) -> None:
+    async def scenario() -> None:
+        connection = business_connection(dc_id=4 if foreign else 2)
+        lookup = business_update(connection, 1)
+        main = FakeSender([lookup.serialize()])
+        worker = FakeSender([types.AuthAuthorization(user=types.UserEmpty(id=2)).serialize()])
+        if foreign:
+            main.responses.append(types.AuthExportedAuthorization(id=88, bytes=b"export").serialize())
+        target = worker if foreign else main
+        target.responses.extend([types.BoolTrue(), types.BoolTrue()])
+        client = await connected_client(main, storage_with_auth())
+        destinations = []
+
+        def build(record: SessionRecord) -> FakeSender:
+            destinations.append(record.dc_id)
+            return worker
+
+        client._sender_factory = build
+        try:
+            request = business_typing()
+            assert isinstance(await client.invoke(functions.InvokeWithoutUpdates(query=request)), types.BoolTrue)
+            assert await client.get_business_connection("shop") == connection
+            assert isinstance(await client.invoke(request), types.BoolTrue)
+            assert destinations == ([4] if foreign else [])
+            assert [method_name_for_request(req) for req in main.requests] == [
+                "account.getBotBusinessConnection",
+                *(["auth.exportAuthorization"] if foreign else ["messages.setTyping", "messages.setTyping"]),
+            ]
+            if foreign:
+                assert [method_name_for_request(req) for req in worker.requests] == [
+                    "auth.importAuthorization",
+                    "messages.setTyping",
+                    "messages.setTyping",
+                ]
+            assert await client._current_dc_id() == 2
+            disabled = business_connection(dc_id=connection.dc_id, disabled=True)
+            await client._handle_raw_update(business_update(disabled, 2))
+            assert await client.get_business_connection("shop") == disabled
+            with pytest.raises(RpcError, match="BUSINESS_CONNECTION_INVALID"):
+                await client.invoke(request)
+            assert len(target.requests) == 3
+        finally:
+            await client.disconnect()
+        assert worker.disconnected == int(foreign)
+
+    run(scenario())
+
+
+def test_business_lookup_handles_missed_updates_and_does_not_replace_a_fresher_connection() -> None:
+    async def scenario() -> None:
+        connection = business_connection()
+        old = business_update(connection, 1)
+        sender = FakeSender([old, old, business_update(business_connection(connection_id="other"), 2)])
+        client = Client(
+            ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_auth()), _updates_enabled=False
+        )
+        client._sender = sender
+        async with client:
+            lookup = functions.AccountGetBotBusinessConnection(connection_id="shop")
+            assert await client.invoke(lookup) == old
+            assert await client.get_business_connection("shop") == connection
+            assert len(sender.requests) == 1
+            changed = business_connection(dc_id=connection.dc_id, disabled=True)
+            client._routes.remember_business(changed)
+            await client.invoke(lookup)
+            assert await client.get_business_connection("shop") == changed
+            client._login_changed(signed_in=False)
+            with pytest.raises(RpcError, match="BUSINESS_CONNECTION_INVALID"):
+                await client.get_business_connection("shop")
+            assert len(sender.requests) == 3
+            with pytest.raises(ValueError, match="non-empty"):
+                await client.get_business_connection("")
+        with pytest.raises(ConnectionError):
+            await client.get_business_connection("shop")
+
+    run(scenario())
+
+
+def test_business_lookups_share_a_single_fetch_and_survive_one_cancelled_waiter() -> None:
+    async def scenario() -> None:
+        sender = DisconnectingSender()
+        client = await connected_client(sender, storage_with_auth())
+        try:
+            first = asyncio.create_task(client.get_business_connection("shop"))
+            await asyncio.wait_for(sender.started.wait(), 1)
+            second = asyncio.create_task(client.get_business_connection("shop"))
+            await asyncio.sleep(0)
+            first.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await first
+            connection = business_connection()
+            assert sender.future is not None
+            sender.future.set_result(business_update(connection, 1))
+            assert await asyncio.wait_for(second, 1) == connection
+            assert len(sender.requests) == 1
+        finally:
+            await client.disconnect()
+
+    run(scenario())
+
+
+def test_repeated_business_envelopes_and_cyclic_queries_are_rejected() -> None:
+    request = functions.InvokeWithoutUpdates(query=business_typing())
+    duplicate = functions.InvokeWithBusinessConnection(connection_id="shop", query=request)
+    with pytest.raises(ValueError, match="only one business"):
+        method_name_for_request(duplicate)
+    object.__setattr__(request, "query", duplicate)
+    with pytest.raises(ValueError, match="cyclic"):
+        method_name_for_request(duplicate)
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_embedded_update_reply_observes_entities_once_and_honors_stale_sequences(enabled: bool) -> None:
+    from miniproto.session.peer_merge import _full_observation_revision
+
+    async def scenario() -> None:
+        def reply(username: str) -> types.MessagesInvitedUsers:
+            return types.MessagesInvitedUsers(
+                updates=types.Updates(
+                    updates=(), users=(types.User(id=17, access_hash=42, username=username),), chats=(), date=100, seq=1
+                ),
+                missing_invitees=(),
+            )
+
+        sender = FakeSender([reply("currentname"), reply("oldname")])
+        client = Client(
+            ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_auth()), _updates_enabled=enabled
+        )
+        client._sender = sender
+        request = functions.MessagesAddChatUser(chat_id=7, user_id=types.InputUserSelf(), fwd_limit=0)
+        async with client:
+            await client.invoke(request)
+            saved = load_session_record(await client._storage.load(), 2)
+            assert len(saved.peers) == 1 and saved.peers[0].username == "currentname"
+            assert _full_observation_revision(saved.peers[0]) == 1
+            if enabled:
+                await client.invoke(request)
+                after = load_session_record(await client._storage.load(), 2)
+                assert after.peers == saved.peers
+
+    run(scenario())
+
+
+def test_mtproxy_init_discloses_only_proxy_endpoint_and_prefers_eligible_static_routes() -> None:
+    secret = "ab" * 16
+    transport = TransportConfig(proxy=f"mtproxy://proxy.test:443?secret={secret}")
+    config = ClientConfig(api_id=1, api_hash="hash", transport=transport, session_storage=InMemorySessionStorage())
+    wrapped = wrap_raw_request(functions.HelpGetNearestDc(), config)
+    assert isinstance(wrapped, functions.InvokeWithLayer)
+    assert wrapped.query.proxy == types.InputClientProxy(address="proxy.test", port=443)
+    assert secret.encode() not in wrapped.serialize()
+    normal = DCOption(id=2, ip_address="127.0.0.1", port=443)
+    static = replace(normal, ip_address="127.0.0.2", static=True)
+    restricted = replace(normal, ip_address="127.0.0.3", tcpo_only=True, secret=b"s" * 16)
+    assert select_dc_option((normal, static), 2, transport=transport) == static
+    assert select_dc_option((restricted, static), 2, transport=TransportConfig(obfuscated=True)) == restricted
+    for policy in (transport, TransportConfig(), TransportConfig(protocol="ws"), TransportConfig(protocol="http")):
+        with pytest.raises(ValueError):
+            select_dc_option((restricted,), 2, transport=policy)
+    with pytest.raises(ValueError):
+        select_dc_option((replace(normal, this_port_only=True),), 2, transport=TransportConfig(protocol="http"))

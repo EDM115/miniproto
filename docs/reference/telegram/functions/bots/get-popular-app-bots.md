@@ -1,6 +1,6 @@
 ---
 title: "bots.getPopularAppBots"
-description: "Telegram function bots.getPopularAppBots returning bots.PopularAppBots."
+description: "Telegram function bots.getPopularAppBots() returning bots.PopularAppBots."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "bots.getPopularAppBots"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "bots"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc2510192"
 ---

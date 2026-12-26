@@ -9,17 +9,18 @@ qualified_name: "telegram.types"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "types"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
-## Canonical source
+## By result type
 
-https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/telegram_api.tl
+[Browse result types](/reference/telegram/types/results/) to find all constructors that can represent a value.
 
-## Declarations
+## account
 
-- [`accessPointRule`](/reference/telegram/types/base/access-point-rule/): `AccessPointRule`
+Open [`account`](/reference/telegram/types/account/) on its own (41 types).
+
 - [`account.authorizationForm`](/reference/telegram/types/account/authorization-form/): `account.AuthorizationForm`
 - [`account.authorizations`](/reference/telegram/types/account/authorizations/): `account.Authorizations`
 - [`account.autoDownloadSettings`](/reference/telegram/types/account/auto-download-settings/): `account.AutoDownloadSettings`
@@ -51,6 +52,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`account.savedRingtones`](/reference/telegram/types/account/saved-ringtones/): `account.SavedRingtones`
 - [`account.savedRingtonesNotModified`](/reference/telegram/types/account/saved-ringtones-not-modified/): `account.SavedRingtones`
 - [`account.sentEmailCode`](/reference/telegram/types/account/sent-email-code/): `account.SentEmailCode`
+- [`account.simBindState`](/reference/telegram/types/account/sim-bind-state/): `account.SimBindState`
 - [`account.takeout`](/reference/telegram/types/account/takeout/): `account.Takeout`
 - [`account.themes`](/reference/telegram/types/account/themes/): `account.Themes`
 - [`account.themesNotModified`](/reference/telegram/types/account/themes-not-modified/): `account.Themes`
@@ -60,24 +62,18 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`account.webAuthorizations`](/reference/telegram/types/account/web-authorizations/): `account.WebAuthorizations`
 - [`account.webBrowserSettings`](/reference/telegram/types/account/web-browser-settings/): `account.WebBrowserSettings`
 - [`account.webBrowserSettingsNotModified`](/reference/telegram/types/account/web-browser-settings-not-modified/): `account.WebBrowserSettings`
-- [`accountDaysTTL`](/reference/telegram/types/base/account-days-ttl/): `AccountDaysTTL`
-- [`aiComposeTone`](/reference/telegram/types/base/ai-compose-tone/): `AiComposeTone`
-- [`aiComposeToneDefault`](/reference/telegram/types/base/ai-compose-tone-default/): `AiComposeTone`
-- [`aiComposeToneExample`](/reference/telegram/types/base/ai-compose-tone-example/): `AiComposeToneExample`
+
+## aicompose
+
+Open [`aicompose`](/reference/telegram/types/aicompose/) on its own (2 types).
+
 - [`aicompose.tones`](/reference/telegram/types/aicompose/tones/): `aicompose.Tones`
 - [`aicompose.tonesNotModified`](/reference/telegram/types/aicompose/tones-not-modified/): `aicompose.Tones`
-- [`attachMenuBot`](/reference/telegram/types/base/attach-menu-bot/): `AttachMenuBot`
-- [`attachMenuBotIcon`](/reference/telegram/types/base/attach-menu-bot-icon/): `AttachMenuBotIcon`
-- [`attachMenuBotIconColor`](/reference/telegram/types/base/attach-menu-bot-icon-color/): `AttachMenuBotIconColor`
-- [`attachMenuBots`](/reference/telegram/types/base/attach-menu-bots/): `AttachMenuBots`
-- [`attachMenuBotsBot`](/reference/telegram/types/base/attach-menu-bots-bot/): `AttachMenuBotsBot`
-- [`attachMenuBotsNotModified`](/reference/telegram/types/base/attach-menu-bots-not-modified/): `AttachMenuBots`
-- [`attachMenuPeerTypeBotPM`](/reference/telegram/types/base/attach-menu-peer-type-bot-pm/): `AttachMenuPeerType`
-- [`attachMenuPeerTypeBroadcast`](/reference/telegram/types/base/attach-menu-peer-type-broadcast/): `AttachMenuPeerType`
-- [`attachMenuPeerTypeChat`](/reference/telegram/types/base/attach-menu-peer-type-chat/): `AttachMenuPeerType`
-- [`attachMenuPeerTypePM`](/reference/telegram/types/base/attach-menu-peer-type-pm/): `AttachMenuPeerType`
-- [`attachMenuPeerTypeSameBotPM`](/reference/telegram/types/base/attach-menu-peer-type-same-bot-pm/): `AttachMenuPeerType`
-- [`auctionBidLevel`](/reference/telegram/types/base/auction-bid-level/): `AuctionBidLevel`
+
+## auth
+
+Open [`auth`](/reference/telegram/types/auth/) on its own (29 types).
+
 - [`auth.authorization`](/reference/telegram/types/auth/authorization/): `auth.Authorization`
 - [`auth.authorizationSignUpRequired`](/reference/telegram/types/auth/authorization-sign-up-required/): `auth.Authorization`
 - [`auth.codeTypeCall`](/reference/telegram/types/auth/code-type-call/): `auth.CodeType`
@@ -107,6 +103,28 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`auth.sentCodeTypeSms`](/reference/telegram/types/auth/sent-code-type-sms/): `auth.SentCodeType`
 - [`auth.sentCodeTypeSmsPhrase`](/reference/telegram/types/auth/sent-code-type-sms-phrase/): `auth.SentCodeType`
 - [`auth.sentCodeTypeSmsWord`](/reference/telegram/types/auth/sent-code-type-sms-word/): `auth.SentCodeType`
+
+## base
+
+Open [`base`](/reference/telegram/types/base/) on its own (1426 types).
+
+- [`accessPointRule`](/reference/telegram/types/base/access-point-rule/): `AccessPointRule`
+- [`accountDaysTTL`](/reference/telegram/types/base/account-days-ttl/): `AccountDaysTTL`
+- [`aiComposeTone`](/reference/telegram/types/base/ai-compose-tone/): `AiComposeTone`
+- [`aiComposeToneDefault`](/reference/telegram/types/base/ai-compose-tone-default/): `AiComposeTone`
+- [`aiComposeToneExample`](/reference/telegram/types/base/ai-compose-tone-example/): `AiComposeToneExample`
+- [`attachMenuBot`](/reference/telegram/types/base/attach-menu-bot/): `AttachMenuBot`
+- [`attachMenuBotIcon`](/reference/telegram/types/base/attach-menu-bot-icon/): `AttachMenuBotIcon`
+- [`attachMenuBotIconColor`](/reference/telegram/types/base/attach-menu-bot-icon-color/): `AttachMenuBotIconColor`
+- [`attachMenuBots`](/reference/telegram/types/base/attach-menu-bots/): `AttachMenuBots`
+- [`attachMenuBotsBot`](/reference/telegram/types/base/attach-menu-bots-bot/): `AttachMenuBotsBot`
+- [`attachMenuBotsNotModified`](/reference/telegram/types/base/attach-menu-bots-not-modified/): `AttachMenuBots`
+- [`attachMenuPeerTypeBotPM`](/reference/telegram/types/base/attach-menu-peer-type-bot-pm/): `AttachMenuPeerType`
+- [`attachMenuPeerTypeBroadcast`](/reference/telegram/types/base/attach-menu-peer-type-broadcast/): `AttachMenuPeerType`
+- [`attachMenuPeerTypeChat`](/reference/telegram/types/base/attach-menu-peer-type-chat/): `AttachMenuPeerType`
+- [`attachMenuPeerTypePM`](/reference/telegram/types/base/attach-menu-peer-type-pm/): `AttachMenuPeerType`
+- [`attachMenuPeerTypeSameBotPM`](/reference/telegram/types/base/attach-menu-peer-type-same-bot-pm/): `AttachMenuPeerType`
+- [`auctionBidLevel`](/reference/telegram/types/base/auction-bid-level/): `AuctionBidLevel`
 - [`authorization`](/reference/telegram/types/base/authorization/): `Authorization`
 - [`autoDownloadSettings`](/reference/telegram/types/base/auto-download-settings/): `AutoDownloadSettings`
 - [`autoSaveException`](/reference/telegram/types/base/auto-save-exception/): `AutoSaveException`
@@ -151,14 +169,9 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`botMenuButtonCommands`](/reference/telegram/types/base/bot-menu-button-commands/): `BotMenuButton`
 - [`botMenuButtonDefault`](/reference/telegram/types/base/bot-menu-button-default/): `BotMenuButton`
 - [`botPreviewMedia`](/reference/telegram/types/base/bot-preview-media/): `BotPreviewMedia`
+- [`botProfileWidget`](/reference/telegram/types/base/bot-profile-widget/): `BotProfileWidget`
 - [`botVerification`](/reference/telegram/types/base/bot-verification/): `BotVerification`
 - [`botVerifierSettings`](/reference/telegram/types/base/bot-verifier-settings/): `BotVerifierSettings`
-- [`bots.accessSettings`](/reference/telegram/types/bots/access-settings/): `bots.AccessSettings`
-- [`bots.botInfo`](/reference/telegram/types/bots/bot-info/): `bots.BotInfo`
-- [`bots.exportedBotToken`](/reference/telegram/types/bots/exported-bot-token/): `bots.ExportedBotToken`
-- [`bots.popularAppBots`](/reference/telegram/types/bots/popular-app-bots/): `bots.PopularAppBots`
-- [`bots.previewInfo`](/reference/telegram/types/bots/preview-info/): `bots.PreviewInfo`
-- [`bots.requestedButton`](/reference/telegram/types/bots/requested-button/): `bots.RequestedButton`
 - [`businessAwayMessage`](/reference/telegram/types/base/business-away-message/): `BusinessAwayMessage`
 - [`businessAwayMessageScheduleAlways`](/reference/telegram/types/base/business-away-message-schedule-always/): `BusinessAwayMessageSchedule`
 - [`businessAwayMessageScheduleCustom`](/reference/telegram/types/base/business-away-message-schedule-custom/): `BusinessAwayMessageSchedule`
@@ -255,14 +268,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`channelParticipantsMentions`](/reference/telegram/types/base/channel-participants-mentions/): `ChannelParticipantsFilter`
 - [`channelParticipantsRecent`](/reference/telegram/types/base/channel-participants-recent/): `ChannelParticipantsFilter`
 - [`channelParticipantsSearch`](/reference/telegram/types/base/channel-participants-search/): `ChannelParticipantsFilter`
-- [`channels.adminLogResults`](/reference/telegram/types/channels/admin-log-results/): `channels.AdminLogResults`
-- [`channels.channelParticipant`](/reference/telegram/types/channels/channel-participant/): `channels.ChannelParticipant`
-- [`channels.channelParticipants`](/reference/telegram/types/channels/channel-participants/): `channels.ChannelParticipants`
-- [`channels.channelParticipantsNotModified`](/reference/telegram/types/channels/channel-participants-not-modified/): `channels.ChannelParticipants`
-- [`channels.sendAsPeers`](/reference/telegram/types/channels/send-as-peers/): `channels.SendAsPeers`
-- [`channels.sponsoredMessageReportResultAdsHidden`](/reference/telegram/types/channels/sponsored-message-report-result-ads-hidden/): `channels.SponsoredMessageReportResult`
-- [`channels.sponsoredMessageReportResultChooseOption`](/reference/telegram/types/channels/sponsored-message-report-result-choose-option/): `channels.SponsoredMessageReportResult`
-- [`channels.sponsoredMessageReportResultReported`](/reference/telegram/types/channels/sponsored-message-report-result-reported/): `channels.SponsoredMessageReportResult`
 - [`chat`](/reference/telegram/types/base/chat/): `Chat`
 - [`chatAdminRights`](/reference/telegram/types/base/chat-admin-rights/): `ChatAdminRights`
 - [`chatAdminWithInvites`](/reference/telegram/types/base/chat-admin-with-invites/): `ChatAdminWithInvites`
@@ -289,14 +294,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`chatReactionsSome`](/reference/telegram/types/base/chat-reactions-some/): `ChatReactions`
 - [`chatTheme`](/reference/telegram/types/base/chat-theme/): `ChatTheme`
 - [`chatThemeUniqueGift`](/reference/telegram/types/base/chat-theme-unique-gift/): `ChatTheme`
-- [`chatlists.chatlistInvite`](/reference/telegram/types/chatlists/chatlist-invite/): `chatlists.ChatlistInvite`
-- [`chatlists.chatlistInviteAlready`](/reference/telegram/types/chatlists/chatlist-invite-already/): `chatlists.ChatlistInvite`
-- [`chatlists.chatlistUpdates`](/reference/telegram/types/chatlists/chatlist-updates/): `chatlists.ChatlistUpdates`
-- [`chatlists.exportedChatlistInvite`](/reference/telegram/types/chatlists/exported-chatlist-invite/): `chatlists.ExportedChatlistInvite`
-- [`chatlists.exportedInvites`](/reference/telegram/types/chatlists/exported-invites/): `chatlists.ExportedInvites`
 - [`codeSettings`](/reference/telegram/types/base/code-settings/): `CodeSettings`
-- [`communities.participantJoinedChats`](/reference/telegram/types/communities/participant-joined-chats/): `communities.ParticipantJoinedChats`
-- [`communities.peerLinkRequests`](/reference/telegram/types/communities/peer-link-requests/): `communities.PeerLinkRequests`
 - [`community`](/reference/telegram/types/base/community/): `Chat`
 - [`communityForbidden`](/reference/telegram/types/base/community-forbidden/): `Chat`
 - [`communityFull`](/reference/telegram/types/base/community-full/): `ChatFull`
@@ -308,19 +306,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`contact`](/reference/telegram/types/base/contact/): `Contact`
 - [`contactBirthday`](/reference/telegram/types/base/contact-birthday/): `ContactBirthday`
 - [`contactStatus`](/reference/telegram/types/base/contact-status/): `ContactStatus`
-- [`contacts.blocked`](/reference/telegram/types/contacts/blocked/): `contacts.Blocked`
-- [`contacts.blockedSlice`](/reference/telegram/types/contacts/blocked-slice/): `contacts.Blocked`
-- [`contacts.contactBirthdays`](/reference/telegram/types/contacts/contact-birthdays/): `contacts.ContactBirthdays`
-- [`contacts.contacts`](/reference/telegram/types/contacts/contacts/): `contacts.Contacts`
-- [`contacts.contactsNotModified`](/reference/telegram/types/contacts/contacts-not-modified/): `contacts.Contacts`
-- [`contacts.found`](/reference/telegram/types/contacts/found/): `contacts.Found`
-- [`contacts.importedContacts`](/reference/telegram/types/contacts/imported-contacts/): `contacts.ImportedContacts`
-- [`contacts.resolvedPeer`](/reference/telegram/types/contacts/resolved-peer/): `contacts.ResolvedPeer`
-- [`contacts.sponsoredPeers`](/reference/telegram/types/contacts/sponsored-peers/): `contacts.SponsoredPeers`
-- [`contacts.sponsoredPeersEmpty`](/reference/telegram/types/contacts/sponsored-peers-empty/): `contacts.SponsoredPeers`
-- [`contacts.topPeers`](/reference/telegram/types/contacts/top-peers/): `contacts.TopPeers`
-- [`contacts.topPeersDisabled`](/reference/telegram/types/contacts/top-peers-disabled/): `contacts.TopPeers`
-- [`contacts.topPeersNotModified`](/reference/telegram/types/contacts/top-peers-not-modified/): `contacts.TopPeers`
 - [`currencyRate`](/reference/telegram/types/base/currency-rate/): `CurrencyRate`
 - [`dataJSON`](/reference/telegram/types/base/data-json/): `DataJSON`
 - [`dcOption`](/reference/telegram/types/base/dc-option/): `DcOption`
@@ -376,8 +361,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`encryptedFileEmpty`](/reference/telegram/types/base/encrypted-file-empty/): `EncryptedFile`
 - [`encryptedMessage`](/reference/telegram/types/base/encrypted-message/): `EncryptedMessage`
 - [`encryptedMessageService`](/reference/telegram/types/base/encrypted-message-service/): `EncryptedMessage`
-- [`ephemeral.welcomeMessages`](/reference/telegram/types/ephemeral/welcome-messages/): `ephemeral.WelcomeMessages`
-- [`ephemeral.welcomeMessagesNotModified`](/reference/telegram/types/ephemeral/welcome-messages-not-modified/): `ephemeral.WelcomeMessages`
 - [`ephemeralMessage`](/reference/telegram/types/base/ephemeral-message/): `EphemeralMessage`
 - [`error`](/reference/telegram/types/base/error/): `Error`
 - [`exportedChatlistInvite`](/reference/telegram/types/base/exported-chatlist-invite/): `ExportedChatlistInvite`
@@ -386,13 +369,18 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`exportedNoPaidMessagesToken`](/reference/telegram/types/base/exported-no-paid-messages-token/): `ExportedNoPaidMessagesToken`
 - [`exportedStoryLink`](/reference/telegram/types/base/exported-story-link/): `ExportedStoryLink`
 - [`factCheck`](/reference/telegram/types/base/fact-check/): `FactCheck`
+- [`feedItemInterestCategories`](/reference/telegram/types/base/feed-item-interest-categories/): `FeedItem`
+- [`feedItemMessage`](/reference/telegram/types/base/feed-item-message/): `FeedItem`
+- [`feedItemMessageGroup`](/reference/telegram/types/base/feed-item-message-group/): `FeedItem`
+- [`feedPosition`](/reference/telegram/types/base/feed-position/): `FeedPosition`
+- [`feedSettings`](/reference/telegram/types/base/feed-settings/): `FeedSettings`
+- [`feedSourcesSettings`](/reference/telegram/types/base/feed-sources-settings/): `FeedSourcesSettings`
 - [`fileHash`](/reference/telegram/types/base/file-hash/): `FileHash`
 - [`folder`](/reference/telegram/types/base/folder/): `Folder`
 - [`folderPeer`](/reference/telegram/types/base/folder-peer/): `FolderPeer`
 - [`forumTopic`](/reference/telegram/types/base/forum-topic/): `ForumTopic`
 - [`forumTopicDeleted`](/reference/telegram/types/base/forum-topic-deleted/): `ForumTopic`
 - [`foundStory`](/reference/telegram/types/base/found-story/): `FoundStory`
-- [`fragment.collectibleInfo`](/reference/telegram/types/fragment/collectible-info/): `fragment.CollectibleInfo`
 - [`game`](/reference/telegram/types/base/game/): `Game`
 - [`geoPoint`](/reference/telegram/types/base/geo-point/): `GeoPoint`
 - [`geoPointAddress`](/reference/telegram/types/base/geo-point-address/): `GeoPointAddress`
@@ -406,38 +394,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`groupCallParticipantVideo`](/reference/telegram/types/base/group-call-participant-video/): `GroupCallParticipantVideo`
 - [`groupCallParticipantVideoSourceGroup`](/reference/telegram/types/base/group-call-participant-video-source-group/): `GroupCallParticipantVideoSourceGroup`
 - [`groupCallStreamChannel`](/reference/telegram/types/base/group-call-stream-channel/): `GroupCallStreamChannel`
-- [`help.appConfig`](/reference/telegram/types/help/app-config/): `help.AppConfig`
-- [`help.appConfigNotModified`](/reference/telegram/types/help/app-config-not-modified/): `help.AppConfig`
-- [`help.appUpdate`](/reference/telegram/types/help/app-update/): `help.AppUpdate`
-- [`help.configSimple`](/reference/telegram/types/help/config-simple/): `help.ConfigSimple`
-- [`help.countriesList`](/reference/telegram/types/help/countries-list/): `help.CountriesList`
-- [`help.countriesListNotModified`](/reference/telegram/types/help/countries-list-not-modified/): `help.CountriesList`
-- [`help.country`](/reference/telegram/types/help/country/): `help.Country`
-- [`help.countryCode`](/reference/telegram/types/help/country-code/): `help.CountryCode`
-- [`help.deepLinkInfo`](/reference/telegram/types/help/deep-link-info/): `help.DeepLinkInfo`
-- [`help.deepLinkInfoEmpty`](/reference/telegram/types/help/deep-link-info-empty/): `help.DeepLinkInfo`
-- [`help.inviteText`](/reference/telegram/types/help/invite-text/): `help.InviteText`
-- [`help.noAppUpdate`](/reference/telegram/types/help/no-app-update/): `help.AppUpdate`
-- [`help.passportConfig`](/reference/telegram/types/help/passport-config/): `help.PassportConfig`
-- [`help.passportConfigNotModified`](/reference/telegram/types/help/passport-config-not-modified/): `help.PassportConfig`
-- [`help.peerColorOption`](/reference/telegram/types/help/peer-color-option/): `help.PeerColorOption`
-- [`help.peerColorProfileSet`](/reference/telegram/types/help/peer-color-profile-set/): `help.PeerColorSet`
-- [`help.peerColorSet`](/reference/telegram/types/help/peer-color-set/): `help.PeerColorSet`
-- [`help.peerColors`](/reference/telegram/types/help/peer-colors/): `help.PeerColors`
-- [`help.peerColorsNotModified`](/reference/telegram/types/help/peer-colors-not-modified/): `help.PeerColors`
-- [`help.premiumPromo`](/reference/telegram/types/help/premium-promo/): `help.PremiumPromo`
-- [`help.promoData`](/reference/telegram/types/help/promo-data/): `help.PromoData`
-- [`help.promoDataEmpty`](/reference/telegram/types/help/promo-data-empty/): `help.PromoData`
-- [`help.recentMeUrls`](/reference/telegram/types/help/recent-me-urls/): `help.RecentMeUrls`
-- [`help.support`](/reference/telegram/types/help/support/): `help.Support`
-- [`help.supportName`](/reference/telegram/types/help/support-name/): `help.SupportName`
-- [`help.termsOfService`](/reference/telegram/types/help/terms-of-service/): `help.TermsOfService`
-- [`help.termsOfServiceUpdate`](/reference/telegram/types/help/terms-of-service-update/): `help.TermsOfServiceUpdate`
-- [`help.termsOfServiceUpdateEmpty`](/reference/telegram/types/help/terms-of-service-update-empty/): `help.TermsOfServiceUpdate`
-- [`help.timezonesList`](/reference/telegram/types/help/timezones-list/): `help.TimezonesList`
-- [`help.timezonesListNotModified`](/reference/telegram/types/help/timezones-list-not-modified/): `help.TimezonesList`
-- [`help.userInfo`](/reference/telegram/types/help/user-info/): `help.UserInfo`
-- [`help.userInfoEmpty`](/reference/telegram/types/help/user-info-empty/): `help.UserInfo`
 - [`highScore`](/reference/telegram/types/base/high-score/): `HighScore`
 - [`importedContact`](/reference/telegram/types/base/imported-contact/): `ImportedContact`
 - [`inlineBotSwitchPM`](/reference/telegram/types/base/inline-bot-switch-pm/): `InlineBotSwitchPM`
@@ -518,6 +474,9 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`inputEncryptedFileEmpty`](/reference/telegram/types/base/input-encrypted-file-empty/): `InputEncryptedFile`
 - [`inputEncryptedFileLocation`](/reference/telegram/types/base/input-encrypted-file-location/): `InputFileLocation`
 - [`inputEncryptedFileUploaded`](/reference/telegram/types/base/input-encrypted-file-uploaded/): `InputEncryptedFile`
+- [`inputFeedEvent`](/reference/telegram/types/base/input-feed-event/): `InputFeedEvent`
+- [`inputFeedPost`](/reference/telegram/types/base/input-feed-post/): `InputFeedPost`
+- [`inputFeedPostText`](/reference/telegram/types/base/input-feed-post-text/): `InputFeedPost`
 - [`inputFile`](/reference/telegram/types/base/input-file/): `InputFile`
 - [`inputFileBig`](/reference/telegram/types/base/input-file-big/): `InputFile`
 - [`inputFileLocation`](/reference/telegram/types/base/input-file-location/): `InputFileLocation`
@@ -684,6 +643,9 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`inputSecureValue`](/reference/telegram/types/base/input-secure-value/): `InputSecureValue`
 - [`inputSendMessageRichMessageDraftAction`](/reference/telegram/types/base/input-send-message-rich-message-draft-action/): `SendMessageAction`
 - [`inputShareThemeGift`](/reference/telegram/types/base/input-share-theme-gift/): `ShareTheme`
+- [`inputSimBindDiagnosticEvent`](/reference/telegram/types/base/input-sim-bind-diagnostic-event/): `InputSimBindDiagnosticEvent`
+- [`inputSimBindDiagnosticSubscription`](/reference/telegram/types/base/input-sim-bind-diagnostic-subscription/): `InputSimBindDiagnosticSubscription`
+- [`inputSimInfo`](/reference/telegram/types/base/input-sim-info/): `InputSimInfo`
 - [`inputSingleMedia`](/reference/telegram/types/base/input-single-media/): `InputSingleMedia`
 - [`inputStarGiftAuction`](/reference/telegram/types/base/input-star-gift-auction/): `InputStarGiftAuction`
 - [`inputStarGiftAuctionSlug`](/reference/telegram/types/base/input-star-gift-auction-slug/): `InputStarGiftAuction`
@@ -903,105 +865,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`messageReportOption`](/reference/telegram/types/base/message-report-option/): `MessageReportOption`
 - [`messageService`](/reference/telegram/types/base/message-service/): `Message`
 - [`messageViews`](/reference/telegram/types/base/message-views/): `MessageViews`
-- [`messages.affectedFoundMessages`](/reference/telegram/types/messages/affected-found-messages/): `messages.AffectedFoundMessages`
-- [`messages.affectedHistory`](/reference/telegram/types/messages/affected-history/): `messages.AffectedHistory`
-- [`messages.affectedMessages`](/reference/telegram/types/messages/affected-messages/): `messages.AffectedMessages`
-- [`messages.allStickers`](/reference/telegram/types/messages/all-stickers/): `messages.AllStickers`
-- [`messages.allStickersNotModified`](/reference/telegram/types/messages/all-stickers-not-modified/): `messages.AllStickers`
-- [`messages.archivedStickers`](/reference/telegram/types/messages/archived-stickers/): `messages.ArchivedStickers`
-- [`messages.availableEffects`](/reference/telegram/types/messages/available-effects/): `messages.AvailableEffects`
-- [`messages.availableEffectsNotModified`](/reference/telegram/types/messages/available-effects-not-modified/): `messages.AvailableEffects`
-- [`messages.availableReactions`](/reference/telegram/types/messages/available-reactions/): `messages.AvailableReactions`
-- [`messages.availableReactionsNotModified`](/reference/telegram/types/messages/available-reactions-not-modified/): `messages.AvailableReactions`
-- [`messages.botApp`](/reference/telegram/types/messages/bot-app/): `messages.BotApp`
-- [`messages.botCallbackAnswer`](/reference/telegram/types/messages/bot-callback-answer/): `messages.BotCallbackAnswer`
-- [`messages.botPreparedInlineMessage`](/reference/telegram/types/messages/bot-prepared-inline-message/): `messages.BotPreparedInlineMessage`
-- [`messages.botResults`](/reference/telegram/types/messages/bot-results/): `messages.BotResults`
-- [`messages.botWidgetQueryAnswer`](/reference/telegram/types/messages/bot-widget-query-answer/): `messages.BotWidgetQueryAnswer`
-- [`messages.channelMessages`](/reference/telegram/types/messages/channel-messages/): `messages.Messages`
-- [`messages.chatAdminsWithInvites`](/reference/telegram/types/messages/chat-admins-with-invites/): `messages.ChatAdminsWithInvites`
-- [`messages.chatFull`](/reference/telegram/types/messages/chat-full/): `messages.ChatFull`
-- [`messages.chatInviteImporters`](/reference/telegram/types/messages/chat-invite-importers/): `messages.ChatInviteImporters`
-- [`messages.chatInviteJoinResultOk`](/reference/telegram/types/messages/chat-invite-join-result-ok/): `messages.ChatInviteJoinResult`
-- [`messages.chatInviteJoinResultWebView`](/reference/telegram/types/messages/chat-invite-join-result-web-view/): `messages.ChatInviteJoinResult`
-- [`messages.chats`](/reference/telegram/types/messages/chats/): `messages.Chats`
-- [`messages.chatsSlice`](/reference/telegram/types/messages/chats-slice/): `messages.Chats`
-- [`messages.checkedHistoryImportPeer`](/reference/telegram/types/messages/checked-history-import-peer/): `messages.CheckedHistoryImportPeer`
-- [`messages.composedMessageWithAI`](/reference/telegram/types/messages/composed-message-with-ai/): `messages.ComposedMessageWithAI`
-- [`messages.composedRichMessageWithAI`](/reference/telegram/types/messages/composed-rich-message-with-ai/): `messages.ComposedRichMessageWithAI`
-- [`messages.dhConfig`](/reference/telegram/types/messages/dh-config/): `messages.DhConfig`
-- [`messages.dhConfigNotModified`](/reference/telegram/types/messages/dh-config-not-modified/): `messages.DhConfig`
-- [`messages.dialogFilters`](/reference/telegram/types/messages/dialog-filters/): `messages.DialogFilters`
-- [`messages.dialogs`](/reference/telegram/types/messages/dialogs/): `messages.Dialogs`
-- [`messages.dialogsNotModified`](/reference/telegram/types/messages/dialogs-not-modified/): `messages.Dialogs`
-- [`messages.dialogsSlice`](/reference/telegram/types/messages/dialogs-slice/): `messages.Dialogs`
-- [`messages.discussionMessage`](/reference/telegram/types/messages/discussion-message/): `messages.DiscussionMessage`
-- [`messages.emojiGameDiceInfo`](/reference/telegram/types/messages/emoji-game-dice-info/): `messages.EmojiGameInfo`
-- [`messages.emojiGameOutcome`](/reference/telegram/types/messages/emoji-game-outcome/): `messages.EmojiGameOutcome`
-- [`messages.emojiGameUnavailable`](/reference/telegram/types/messages/emoji-game-unavailable/): `messages.EmojiGameInfo`
-- [`messages.emojiGroups`](/reference/telegram/types/messages/emoji-groups/): `messages.EmojiGroups`
-- [`messages.emojiGroupsNotModified`](/reference/telegram/types/messages/emoji-groups-not-modified/): `messages.EmojiGroups`
-- [`messages.exportedChatInvite`](/reference/telegram/types/messages/exported-chat-invite/): `messages.ExportedChatInvite`
-- [`messages.exportedChatInviteReplaced`](/reference/telegram/types/messages/exported-chat-invite-replaced/): `messages.ExportedChatInvite`
-- [`messages.exportedChatInvites`](/reference/telegram/types/messages/exported-chat-invites/): `messages.ExportedChatInvites`
-- [`messages.favedStickers`](/reference/telegram/types/messages/faved-stickers/): `messages.FavedStickers`
-- [`messages.favedStickersNotModified`](/reference/telegram/types/messages/faved-stickers-not-modified/): `messages.FavedStickers`
-- [`messages.featuredStickers`](/reference/telegram/types/messages/featured-stickers/): `messages.FeaturedStickers`
-- [`messages.featuredStickersNotModified`](/reference/telegram/types/messages/featured-stickers-not-modified/): `messages.FeaturedStickers`
-- [`messages.forumTopics`](/reference/telegram/types/messages/forum-topics/): `messages.ForumTopics`
-- [`messages.foundStickerSets`](/reference/telegram/types/messages/found-sticker-sets/): `messages.FoundStickerSets`
-- [`messages.foundStickerSetsNotModified`](/reference/telegram/types/messages/found-sticker-sets-not-modified/): `messages.FoundStickerSets`
-- [`messages.foundStickers`](/reference/telegram/types/messages/found-stickers/): `messages.FoundStickers`
-- [`messages.foundStickersNotModified`](/reference/telegram/types/messages/found-stickers-not-modified/): `messages.FoundStickers`
-- [`messages.highScores`](/reference/telegram/types/messages/high-scores/): `messages.HighScores`
-- [`messages.historyImport`](/reference/telegram/types/messages/history-import/): `messages.HistoryImport`
-- [`messages.historyImportParsed`](/reference/telegram/types/messages/history-import-parsed/): `messages.HistoryImportParsed`
-- [`messages.inactiveChats`](/reference/telegram/types/messages/inactive-chats/): `messages.InactiveChats`
-- [`messages.invitedUsers`](/reference/telegram/types/messages/invited-users/): `messages.InvitedUsers`
-- [`messages.messageEditData`](/reference/telegram/types/messages/message-edit-data/): `messages.MessageEditData`
-- [`messages.messageReactionsList`](/reference/telegram/types/messages/message-reactions-list/): `messages.MessageReactionsList`
-- [`messages.messageViews`](/reference/telegram/types/messages/message-views/): `messages.MessageViews`
-- [`messages.messages`](/reference/telegram/types/messages/messages/): `messages.Messages`
-- [`messages.messagesNotModified`](/reference/telegram/types/messages/messages-not-modified/): `messages.Messages`
-- [`messages.messagesSlice`](/reference/telegram/types/messages/messages-slice/): `messages.Messages`
-- [`messages.myStickers`](/reference/telegram/types/messages/my-stickers/): `messages.MyStickers`
-- [`messages.peerDialogs`](/reference/telegram/types/messages/peer-dialogs/): `messages.PeerDialogs`
-- [`messages.peerSettings`](/reference/telegram/types/messages/peer-settings/): `messages.PeerSettings`
-- [`messages.preparedInlineMessage`](/reference/telegram/types/messages/prepared-inline-message/): `messages.PreparedInlineMessage`
-- [`messages.quickReplies`](/reference/telegram/types/messages/quick-replies/): `messages.QuickReplies`
-- [`messages.quickRepliesNotModified`](/reference/telegram/types/messages/quick-replies-not-modified/): `messages.QuickReplies`
-- [`messages.reactions`](/reference/telegram/types/messages/reactions/): `messages.Reactions`
-- [`messages.reactionsNotModified`](/reference/telegram/types/messages/reactions-not-modified/): `messages.Reactions`
-- [`messages.recentStickers`](/reference/telegram/types/messages/recent-stickers/): `messages.RecentStickers`
-- [`messages.recentStickersNotModified`](/reference/telegram/types/messages/recent-stickers-not-modified/): `messages.RecentStickers`
-- [`messages.savedDialogs`](/reference/telegram/types/messages/saved-dialogs/): `messages.SavedDialogs`
-- [`messages.savedDialogsNotModified`](/reference/telegram/types/messages/saved-dialogs-not-modified/): `messages.SavedDialogs`
-- [`messages.savedDialogsSlice`](/reference/telegram/types/messages/saved-dialogs-slice/): `messages.SavedDialogs`
-- [`messages.savedGifs`](/reference/telegram/types/messages/saved-gifs/): `messages.SavedGifs`
-- [`messages.savedGifsNotModified`](/reference/telegram/types/messages/saved-gifs-not-modified/): `messages.SavedGifs`
-- [`messages.savedReactionTags`](/reference/telegram/types/messages/saved-reaction-tags/): `messages.SavedReactionTags`
-- [`messages.savedReactionTagsNotModified`](/reference/telegram/types/messages/saved-reaction-tags-not-modified/): `messages.SavedReactionTags`
-- [`messages.searchCounter`](/reference/telegram/types/messages/search-counter/): `messages.SearchCounter`
-- [`messages.searchResultsCalendar`](/reference/telegram/types/messages/search-results-calendar/): `messages.SearchResultsCalendar`
-- [`messages.searchResultsPositions`](/reference/telegram/types/messages/search-results-positions/): `messages.SearchResultsPositions`
-- [`messages.sentEncryptedFile`](/reference/telegram/types/messages/sent-encrypted-file/): `messages.SentEncryptedMessage`
-- [`messages.sentEncryptedMessage`](/reference/telegram/types/messages/sent-encrypted-message/): `messages.SentEncryptedMessage`
-- [`messages.sponsoredMessages`](/reference/telegram/types/messages/sponsored-messages/): `messages.SponsoredMessages`
-- [`messages.sponsoredMessagesEmpty`](/reference/telegram/types/messages/sponsored-messages-empty/): `messages.SponsoredMessages`
-- [`messages.stickerSet`](/reference/telegram/types/messages/sticker-set/): `messages.StickerSet`
-- [`messages.stickerSetInstallResultArchive`](/reference/telegram/types/messages/sticker-set-install-result-archive/): `messages.StickerSetInstallResult`
-- [`messages.stickerSetInstallResultSuccess`](/reference/telegram/types/messages/sticker-set-install-result-success/): `messages.StickerSetInstallResult`
-- [`messages.stickerSetNotModified`](/reference/telegram/types/messages/sticker-set-not-modified/): `messages.StickerSet`
-- [`messages.stickers`](/reference/telegram/types/messages/stickers/): `messages.Stickers`
-- [`messages.stickersNotModified`](/reference/telegram/types/messages/stickers-not-modified/): `messages.Stickers`
-- [`messages.transcribedAudio`](/reference/telegram/types/messages/transcribed-audio/): `messages.TranscribedAudio`
-- [`messages.translateResult`](/reference/telegram/types/messages/translate-result/): `messages.TranslatedText`
-- [`messages.translatedRichMessage`](/reference/telegram/types/messages/translated-rich-message/): `messages.TranslatedRichMessage`
-- [`messages.votesList`](/reference/telegram/types/messages/votes-list/): `messages.VotesList`
-- [`messages.webPage`](/reference/telegram/types/messages/web-page/): `messages.WebPage`
-- [`messages.webPagePreview`](/reference/telegram/types/messages/web-page-preview/): `messages.WebPagePreview`
-- [`messages.widgetPublicData`](/reference/telegram/types/messages/widget-public-data/): `messages.WidgetPublicData`
-- [`messages.widgetPublicDataNotModified`](/reference/telegram/types/messages/widget-public-data-not-modified/): `messages.WidgetPublicData`
 - [`missingInvitee`](/reference/telegram/types/base/missing-invitee/): `MissingInvitee`
 - [`monoForumDialog`](/reference/telegram/types/base/mono-forum-dialog/): `SavedDialog`
 - [`myBoost`](/reference/telegram/types/base/my-boost/): `MyBoost`
@@ -1083,50 +946,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`paymentFormMethod`](/reference/telegram/types/base/payment-form-method/): `PaymentFormMethod`
 - [`paymentRequestedInfo`](/reference/telegram/types/base/payment-requested-info/): `PaymentRequestedInfo`
 - [`paymentSavedCredentialsCard`](/reference/telegram/types/base/payment-saved-credentials-card/): `PaymentSavedCredentials`
-- [`payments.bankCardData`](/reference/telegram/types/payments/bank-card-data/): `payments.BankCardData`
-- [`payments.checkCanSendGiftResultFail`](/reference/telegram/types/payments/check-can-send-gift-result-fail/): `payments.CheckCanSendGiftResult`
-- [`payments.checkCanSendGiftResultOk`](/reference/telegram/types/payments/check-can-send-gift-result-ok/): `payments.CheckCanSendGiftResult`
-- [`payments.checkedGiftCode`](/reference/telegram/types/payments/checked-gift-code/): `payments.CheckedGiftCode`
-- [`payments.connectedStarRefBots`](/reference/telegram/types/payments/connected-star-ref-bots/): `payments.ConnectedStarRefBots`
-- [`payments.currencyRates`](/reference/telegram/types/payments/currency-rates/): `payments.CurrencyRates`
-- [`payments.exportedInvoice`](/reference/telegram/types/payments/exported-invoice/): `payments.ExportedInvoice`
-- [`payments.giveawayInfo`](/reference/telegram/types/payments/giveaway-info/): `payments.GiveawayInfo`
-- [`payments.giveawayInfoResults`](/reference/telegram/types/payments/giveaway-info-results/): `payments.GiveawayInfo`
-- [`payments.paymentForm`](/reference/telegram/types/payments/payment-form/): `payments.PaymentForm`
-- [`payments.paymentFormStarGift`](/reference/telegram/types/payments/payment-form-star-gift/): `payments.PaymentForm`
-- [`payments.paymentFormStars`](/reference/telegram/types/payments/payment-form-stars/): `payments.PaymentForm`
-- [`payments.paymentReceipt`](/reference/telegram/types/payments/payment-receipt/): `payments.PaymentReceipt`
-- [`payments.paymentReceiptStars`](/reference/telegram/types/payments/payment-receipt-stars/): `payments.PaymentReceipt`
-- [`payments.paymentResult`](/reference/telegram/types/payments/payment-result/): `payments.PaymentResult`
-- [`payments.paymentVerificationNeeded`](/reference/telegram/types/payments/payment-verification-needed/): `payments.PaymentResult`
-- [`payments.resaleStarGifts`](/reference/telegram/types/payments/resale-star-gifts/): `payments.ResaleStarGifts`
-- [`payments.savedInfo`](/reference/telegram/types/payments/saved-info/): `payments.SavedInfo`
-- [`payments.savedStarGifts`](/reference/telegram/types/payments/saved-star-gifts/): `payments.SavedStarGifts`
-- [`payments.starGiftActiveAuctions`](/reference/telegram/types/payments/star-gift-active-auctions/): `payments.StarGiftActiveAuctions`
-- [`payments.starGiftActiveAuctionsNotModified`](/reference/telegram/types/payments/star-gift-active-auctions-not-modified/): `payments.StarGiftActiveAuctions`
-- [`payments.starGiftAuctionAcquiredGifts`](/reference/telegram/types/payments/star-gift-auction-acquired-gifts/): `payments.StarGiftAuctionAcquiredGifts`
-- [`payments.starGiftAuctionState`](/reference/telegram/types/payments/star-gift-auction-state/): `payments.StarGiftAuctionState`
-- [`payments.starGiftCollections`](/reference/telegram/types/payments/star-gift-collections/): `payments.StarGiftCollections`
-- [`payments.starGiftCollectionsNotModified`](/reference/telegram/types/payments/star-gift-collections-not-modified/): `payments.StarGiftCollections`
-- [`payments.starGiftDepositPayload`](/reference/telegram/types/payments/star-gift-deposit-payload/): `payments.StarGiftDepositPayload`
-- [`payments.starGiftOnchainFixedSalePayload`](/reference/telegram/types/payments/star-gift-onchain-fixed-sale-payload/): `payments.StarGiftOnchainSalePayload`
-- [`payments.starGiftOnchainOfferTx`](/reference/telegram/types/payments/star-gift-onchain-offer-tx/): `payments.StarGiftOnchainOfferTx`
-- [`payments.starGiftOnchainOfferTxInitState`](/reference/telegram/types/payments/star-gift-onchain-offer-tx-init-state/): `payments.StarGiftOnchainOfferTxInitState`
-- [`payments.starGiftOnchainOfferTxMessage`](/reference/telegram/types/payments/star-gift-onchain-offer-tx-message/): `payments.StarGiftOnchainOfferTxMessage`
-- [`payments.starGiftOnchainSalePayload`](/reference/telegram/types/payments/star-gift-onchain-sale-payload/): `payments.StarGiftOnchainSalePayload`
-- [`payments.starGiftUpgradeAttributes`](/reference/telegram/types/payments/star-gift-upgrade-attributes/): `payments.StarGiftUpgradeAttributes`
-- [`payments.starGiftUpgradePreview`](/reference/telegram/types/payments/star-gift-upgrade-preview/): `payments.StarGiftUpgradePreview`
-- [`payments.starGiftWithdrawalUrl`](/reference/telegram/types/payments/star-gift-withdrawal-url/): `payments.StarGiftWithdrawalUrl`
-- [`payments.starGifts`](/reference/telegram/types/payments/star-gifts/): `payments.StarGifts`
-- [`payments.starGiftsNotModified`](/reference/telegram/types/payments/star-gifts-not-modified/): `payments.StarGifts`
-- [`payments.starsRevenueAdsAccountUrl`](/reference/telegram/types/payments/stars-revenue-ads-account-url/): `payments.StarsRevenueAdsAccountUrl`
-- [`payments.starsRevenueStats`](/reference/telegram/types/payments/stars-revenue-stats/): `payments.StarsRevenueStats`
-- [`payments.starsRevenueWithdrawalUrl`](/reference/telegram/types/payments/stars-revenue-withdrawal-url/): `payments.StarsRevenueWithdrawalUrl`
-- [`payments.starsStatus`](/reference/telegram/types/payments/stars-status/): `payments.StarsStatus`
-- [`payments.suggestedStarRefBots`](/reference/telegram/types/payments/suggested-star-ref-bots/): `payments.SuggestedStarRefBots`
-- [`payments.uniqueStarGift`](/reference/telegram/types/payments/unique-star-gift/): `payments.UniqueStarGift`
-- [`payments.uniqueStarGiftValueInfo`](/reference/telegram/types/payments/unique-star-gift-value-info/): `payments.UniqueStarGiftValueInfo`
-- [`payments.validatedRequestedInfo`](/reference/telegram/types/payments/validated-requested-info/): `payments.ValidatedRequestedInfo`
 - [`peerBlocked`](/reference/telegram/types/base/peer-blocked/): `PeerBlocked`
 - [`peerChannel`](/reference/telegram/types/base/peer-channel/): `Peer`
 - [`peerChat`](/reference/telegram/types/base/peer-chat/): `Peer`
@@ -1139,14 +958,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`peerStories`](/reference/telegram/types/base/peer-stories/): `PeerStories`
 - [`peerUser`](/reference/telegram/types/base/peer-user/): `Peer`
 - [`pendingSuggestion`](/reference/telegram/types/base/pending-suggestion/): `PendingSuggestion`
-- [`phone.exportedGroupCallInvite`](/reference/telegram/types/phone/exported-group-call-invite/): `phone.ExportedGroupCallInvite`
-- [`phone.groupCall`](/reference/telegram/types/phone/group-call/): `phone.GroupCall`
-- [`phone.groupCallStars`](/reference/telegram/types/phone/group-call-stars/): `phone.GroupCallStars`
-- [`phone.groupCallStreamChannels`](/reference/telegram/types/phone/group-call-stream-channels/): `phone.GroupCallStreamChannels`
-- [`phone.groupCallStreamRtmpUrl`](/reference/telegram/types/phone/group-call-stream-rtmp-url/): `phone.GroupCallStreamRtmpUrl`
-- [`phone.groupParticipants`](/reference/telegram/types/phone/group-participants/): `phone.GroupParticipants`
-- [`phone.joinAsPeers`](/reference/telegram/types/phone/join-as-peers/): `phone.JoinAsPeers`
-- [`phone.phoneCall`](/reference/telegram/types/phone/phone-call/): `phone.PhoneCall`
 - [`phoneCall`](/reference/telegram/types/base/phone-call/): `PhoneCall`
 - [`phoneCallAccepted`](/reference/telegram/types/base/phone-call-accepted/): `PhoneCall`
 - [`phoneCallDiscardReasonBusy`](/reference/telegram/types/base/phone-call-discard-reason-busy/): `PhoneCallDiscardReason`
@@ -1169,9 +980,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`photoSizeEmpty`](/reference/telegram/types/base/photo-size-empty/): `PhotoSize`
 - [`photoSizeProgressive`](/reference/telegram/types/base/photo-size-progressive/): `PhotoSize`
 - [`photoStrippedSize`](/reference/telegram/types/base/photo-stripped-size/): `PhotoSize`
-- [`photos.photo`](/reference/telegram/types/photos/photo/): `photos.Photo`
-- [`photos.photos`](/reference/telegram/types/photos/photos/): `photos.Photos`
-- [`photos.photosSlice`](/reference/telegram/types/photos/photos-slice/): `photos.Photos`
 - [`poll`](/reference/telegram/types/base/poll/): `Poll`
 - [`pollAnswer`](/reference/telegram/types/base/poll-answer/): `PollAnswer`
 - [`pollAnswerVoters`](/reference/telegram/types/base/poll-answer-voters/): `PollAnswerVoters`
@@ -1180,9 +988,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`postAddress`](/reference/telegram/types/base/post-address/): `PostAddress`
 - [`postInteractionCountersMessage`](/reference/telegram/types/base/post-interaction-counters-message/): `PostInteractionCounters`
 - [`postInteractionCountersStory`](/reference/telegram/types/base/post-interaction-counters-story/): `PostInteractionCounters`
-- [`premium.boostsList`](/reference/telegram/types/premium/boosts-list/): `premium.BoostsList`
-- [`premium.boostsStatus`](/reference/telegram/types/premium/boosts-status/): `premium.BoostsStatus`
-- [`premium.myBoosts`](/reference/telegram/types/premium/my-boosts/): `premium.MyBoosts`
 - [`premiumGiftCodeOption`](/reference/telegram/types/base/premium-gift-code-option/): `PremiumGiftCodeOption`
 - [`premiumSubscriptionOption`](/reference/telegram/types/base/premium-subscription-option/): `PremiumSubscriptionOption`
 - [`prepaidGiveaway`](/reference/telegram/types/base/prepaid-giveaway/): `PrepaidGiveaway`
@@ -1332,8 +1137,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`shareThemeGift`](/reference/telegram/types/base/share-theme-gift/): `ShareTheme`
 - [`shippingOption`](/reference/telegram/types/base/shipping-option/): `ShippingOption`
 - [`smsJob`](/reference/telegram/types/base/sms-job/): `SmsJob`
-- [`smsjobs.eligibleToJoin`](/reference/telegram/types/smsjobs/eligible-to-join/): `smsjobs.EligibilityToJoin`
-- [`smsjobs.status`](/reference/telegram/types/smsjobs/status/): `smsjobs.Status`
 - [`speakingInGroupCallAction`](/reference/telegram/types/base/speaking-in-group-call-action/): `SendMessageAction`
 - [`sponsoredMessage`](/reference/telegram/types/base/sponsored-message/): `SponsoredMessage`
 - [`sponsoredMessageReportOption`](/reference/telegram/types/base/sponsored-message-report-option/): `SponsoredMessageReportOption`
@@ -1384,12 +1187,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`starsTransactionPeerPlayMarket`](/reference/telegram/types/base/stars-transaction-peer-play-market/): `StarsTransactionPeer`
 - [`starsTransactionPeerPremiumBot`](/reference/telegram/types/base/stars-transaction-peer-premium-bot/): `StarsTransactionPeer`
 - [`starsTransactionPeerUnsupported`](/reference/telegram/types/base/stars-transaction-peer-unsupported/): `StarsTransactionPeer`
-- [`stats.broadcastStats`](/reference/telegram/types/stats/broadcast-stats/): `stats.BroadcastStats`
-- [`stats.megagroupStats`](/reference/telegram/types/stats/megagroup-stats/): `stats.MegagroupStats`
-- [`stats.messageStats`](/reference/telegram/types/stats/message-stats/): `stats.MessageStats`
-- [`stats.pollStats`](/reference/telegram/types/stats/poll-stats/): `stats.PollStats`
-- [`stats.publicForwards`](/reference/telegram/types/stats/public-forwards/): `stats.PublicForwards`
-- [`stats.storyStats`](/reference/telegram/types/stats/story-stats/): `stats.StoryStats`
 - [`statsAbsValueAndPrev`](/reference/telegram/types/base/stats-abs-value-and-prev/): `StatsAbsValueAndPrev`
 - [`statsDateRangeDays`](/reference/telegram/types/base/stats-date-range-days/): `StatsDateRangeDays`
 - [`statsGraph`](/reference/telegram/types/base/stats-graph/): `StatsGraph`
@@ -1407,28 +1204,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`stickerSetFullCovered`](/reference/telegram/types/base/sticker-set-full-covered/): `StickerSetCovered`
 - [`stickerSetMultiCovered`](/reference/telegram/types/base/sticker-set-multi-covered/): `StickerSetCovered`
 - [`stickerSetNoCovered`](/reference/telegram/types/base/sticker-set-no-covered/): `StickerSetCovered`
-- [`stickers.suggestedShortName`](/reference/telegram/types/stickers/suggested-short-name/): `stickers.SuggestedShortName`
-- [`storage.fileGif`](/reference/telegram/types/storage/file-gif/): `storage.FileType`
-- [`storage.fileJpeg`](/reference/telegram/types/storage/file-jpeg/): `storage.FileType`
-- [`storage.fileMov`](/reference/telegram/types/storage/file-mov/): `storage.FileType`
-- [`storage.fileMp3`](/reference/telegram/types/storage/file-mp3/): `storage.FileType`
-- [`storage.fileMp4`](/reference/telegram/types/storage/file-mp4/): `storage.FileType`
-- [`storage.filePartial`](/reference/telegram/types/storage/file-partial/): `storage.FileType`
-- [`storage.filePdf`](/reference/telegram/types/storage/file-pdf/): `storage.FileType`
-- [`storage.filePng`](/reference/telegram/types/storage/file-png/): `storage.FileType`
-- [`storage.fileUnknown`](/reference/telegram/types/storage/file-unknown/): `storage.FileType`
-- [`storage.fileWebp`](/reference/telegram/types/storage/file-webp/): `storage.FileType`
-- [`stories.albums`](/reference/telegram/types/stories/albums/): `stories.Albums`
-- [`stories.albumsNotModified`](/reference/telegram/types/stories/albums-not-modified/): `stories.Albums`
-- [`stories.allStories`](/reference/telegram/types/stories/all-stories/): `stories.AllStories`
-- [`stories.allStoriesNotModified`](/reference/telegram/types/stories/all-stories-not-modified/): `stories.AllStories`
-- [`stories.canSendStoryCount`](/reference/telegram/types/stories/can-send-story-count/): `stories.CanSendStoryCount`
-- [`stories.foundStories`](/reference/telegram/types/stories/found-stories/): `stories.FoundStories`
-- [`stories.peerStories`](/reference/telegram/types/stories/peer-stories/): `stories.PeerStories`
-- [`stories.stories`](/reference/telegram/types/stories/stories/): `stories.Stories`
-- [`stories.storyReactionsList`](/reference/telegram/types/stories/story-reactions-list/): `stories.StoryReactionsList`
-- [`stories.storyViews`](/reference/telegram/types/stories/story-views/): `stories.StoryViews`
-- [`stories.storyViewsList`](/reference/telegram/types/stories/story-views-list/): `stories.StoryViewsList`
 - [`storiesStealthMode`](/reference/telegram/types/base/stories-stealth-mode/): `StoriesStealthMode`
 - [`storyAlbum`](/reference/telegram/types/base/story-album/): `StoryAlbum`
 - [`storyFwdHeader`](/reference/telegram/types/base/story-fwd-header/): `StoryFwdHeader`
@@ -1486,8 +1261,6 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`tonConnectNextEventId`](/reference/telegram/types/base/ton-connect-next-event-id/): `TonConnectNextEventId`
 - [`tonConnectRequest`](/reference/telegram/types/base/ton-connect-request/): `TonConnectRequest`
 - [`tonConnectSession`](/reference/telegram/types/base/ton-connect-session/): `TonConnectSession`
-- [`toncenter.apiResponse`](/reference/telegram/types/toncenter/api-response/): `toncenter.ApiResponse`
-- [`toncenter.streamingUrl`](/reference/telegram/types/toncenter/streaming-url/): `toncenter.StreamingUrl`
 - [`topPeer`](/reference/telegram/types/base/top-peer/): `TopPeer`
 - [`topPeerCategoryBotsApp`](/reference/telegram/types/base/top-peer-category-bots-app/): `TopPeerCategory`
 - [`topPeerCategoryBotsGuestChat`](/reference/telegram/types/base/top-peer-category-bots-guest-chat/): `TopPeerCategory`
@@ -1520,6 +1293,9 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`updateBotMessageReactions`](/reference/telegram/types/base/update-bot-message-reactions/): `Update`
 - [`updateBotNewBusinessMessage`](/reference/telegram/types/base/update-bot-new-business-message/): `Update`
 - [`updateBotPrecheckoutQuery`](/reference/telegram/types/base/update-bot-precheckout-query/): `Update`
+- [`updateBotProfileWidget`](/reference/telegram/types/base/update-bot-profile-widget/): `Update`
+- [`updateBotProfileWidgetData`](/reference/telegram/types/base/update-bot-profile-widget-data/): `Update`
+- [`updateBotProfileWidgetQuery`](/reference/telegram/types/base/update-bot-profile-widget-query/): `Update`
 - [`updateBotPurchasedPaidMedia`](/reference/telegram/types/base/update-bot-purchased-paid-media/): `Update`
 - [`updateBotShippingQuery`](/reference/telegram/types/base/update-bot-shipping-query/): `Update`
 - [`updateBotStarsSubscription`](/reference/telegram/types/base/update-bot-stars-subscription/): `Update`
@@ -1575,6 +1351,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`updateEphemeralBotCallbackQuery`](/reference/telegram/types/base/update-ephemeral-bot-callback-query/): `Update`
 - [`updateFavedStickers`](/reference/telegram/types/base/update-faved-stickers/): `Update`
 - [`updateFolderPeers`](/reference/telegram/types/base/update-folder-peers/): `Update`
+- [`updateForYouSettings`](/reference/telegram/types/base/update-for-you-settings/): `Update`
 - [`updateGeoLiveViewed`](/reference/telegram/types/base/update-geo-live-viewed/): `Update`
 - [`updateGroupCall`](/reference/telegram/types/base/update-group-call/): `Update`
 - [`updateGroupCallChainBlocks`](/reference/telegram/types/base/update-group-call-chain-blocks/): `Update`
@@ -1633,6 +1410,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`updateReadChannelOutbox`](/reference/telegram/types/base/update-read-channel-outbox/): `Update`
 - [`updateReadFeaturedEmojiStickers`](/reference/telegram/types/base/update-read-featured-emoji-stickers/): `Update`
 - [`updateReadFeaturedStickers`](/reference/telegram/types/base/update-read-featured-stickers/): `Update`
+- [`updateReadFeed`](/reference/telegram/types/base/update-read-feed/): `Update`
 - [`updateReadHistoryInbox`](/reference/telegram/types/base/update-read-history-inbox/): `Update`
 - [`updateReadHistoryOutbox`](/reference/telegram/types/base/update-read-history-outbox/): `Update`
 - [`updateReadMessagesContents`](/reference/telegram/types/base/update-read-messages-contents/): `Update`
@@ -1654,6 +1432,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`updateShortChatMessage`](/reference/telegram/types/base/update-short-chat-message/): `Updates`
 - [`updateShortMessage`](/reference/telegram/types/base/update-short-message/): `Updates`
 - [`updateShortSentMessage`](/reference/telegram/types/base/update-short-sent-message/): `Updates`
+- [`updateSimBindState`](/reference/telegram/types/base/update-sim-bind-state/): `Update`
 - [`updateSmsJob`](/reference/telegram/types/base/update-sms-job/): `Update`
 - [`updateStarGiftAuctionState`](/reference/telegram/types/base/update-star-gift-auction-state/): `Update`
 - [`updateStarGiftAuctionUserState`](/reference/telegram/types/base/update-star-gift-auction-user-state/): `Update`
@@ -1683,21 +1462,8 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`updateWebPage`](/reference/telegram/types/base/update-web-page/): `Update`
 - [`updateWebViewResultSent`](/reference/telegram/types/base/update-web-view-result-sent/): `Update`
 - [`updates`](/reference/telegram/types/base/updates/): `Updates`
-- [`updates.channelDifference`](/reference/telegram/types/updates/channel-difference/): `updates.ChannelDifference`
-- [`updates.channelDifferenceEmpty`](/reference/telegram/types/updates/channel-difference-empty/): `updates.ChannelDifference`
-- [`updates.channelDifferenceTooLong`](/reference/telegram/types/updates/channel-difference-too-long/): `updates.ChannelDifference`
-- [`updates.difference`](/reference/telegram/types/updates/difference/): `updates.Difference`
-- [`updates.differenceEmpty`](/reference/telegram/types/updates/difference-empty/): `updates.Difference`
-- [`updates.differenceSlice`](/reference/telegram/types/updates/difference-slice/): `updates.Difference`
-- [`updates.differenceTooLong`](/reference/telegram/types/updates/difference-too-long/): `updates.Difference`
-- [`updates.state`](/reference/telegram/types/updates/state/): `updates.State`
 - [`updatesCombined`](/reference/telegram/types/base/updates-combined/): `Updates`
 - [`updatesTooLong`](/reference/telegram/types/base/updates-too-long/): `Updates`
-- [`upload.cdnFile`](/reference/telegram/types/upload/cdn-file/): `upload.CdnFile`
-- [`upload.cdnFileReuploadNeeded`](/reference/telegram/types/upload/cdn-file-reupload-needed/): `upload.CdnFile`
-- [`upload.file`](/reference/telegram/types/upload/file/): `upload.File`
-- [`upload.fileCdnRedirect`](/reference/telegram/types/upload/file-cdn-redirect/): `upload.File`
-- [`upload.webFile`](/reference/telegram/types/upload/web-file/): `upload.WebFile`
 - [`urlAuthResultAccepted`](/reference/telegram/types/base/url-auth-result-accepted/): `UrlAuthResult`
 - [`urlAuthResultDefault`](/reference/telegram/types/base/url-auth-result-default/): `UrlAuthResult`
 - [`urlAuthResultRequest`](/reference/telegram/types/base/url-auth-result-request/): `UrlAuthResult`
@@ -1714,33 +1480,14 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`userStatusRecently`](/reference/telegram/types/base/user-status-recently/): `UserStatus`
 - [`userWallet`](/reference/telegram/types/base/user-wallet/): `UserWallet`
 - [`username`](/reference/telegram/types/base/username/): `Username`
-- [`users.savedMusic`](/reference/telegram/types/users/saved-music/): `users.SavedMusic`
-- [`users.savedMusicNotModified`](/reference/telegram/types/users/saved-music-not-modified/): `users.SavedMusic`
-- [`users.userFull`](/reference/telegram/types/users/user-full/): `users.UserFull`
-- [`users.users`](/reference/telegram/types/users/users/): `users.Users`
-- [`users.usersSlice`](/reference/telegram/types/users/users-slice/): `users.Users`
 - [`vector`](/reference/telegram/types/base/vector/): `Vector t`
 - [`videoSize`](/reference/telegram/types/base/video-size/): `VideoSize`
 - [`videoSizeEmojiMarkup`](/reference/telegram/types/base/video-size-emoji-markup/): `VideoSize`
 - [`videoSizeStickerMarkup`](/reference/telegram/types/base/video-size-sticker-markup/): `VideoSize`
+- [`voipModel`](/reference/telegram/types/base/voip-model/): `VoipModel`
 - [`wallPaper`](/reference/telegram/types/base/wall-paper/): `WallPaper`
 - [`wallPaperNoFile`](/reference/telegram/types/base/wall-paper-no-file/): `WallPaper`
 - [`wallPaperSettings`](/reference/telegram/types/base/wall-paper-settings/): `WallPaperSettings`
-- [`wallet.card`](/reference/telegram/types/wallet/card/): `wallet.Card`
-- [`wallet.cardSticker`](/reference/telegram/types/wallet/card-sticker/): `wallet.CardSticker`
-- [`wallet.encryptedSecretPhrasePart`](/reference/telegram/types/wallet/encrypted-secret-phrase-part/): `wallet.EncryptedSecretPhrasePart`
-- [`wallet.existingBalance`](/reference/telegram/types/wallet/existing-balance/): `wallet.ExistingBalance`
-- [`wallet.holderDc`](/reference/telegram/types/wallet/holder-dc/): `wallet.HolderDc`
-- [`wallet.nftAttribute`](/reference/telegram/types/wallet/nft-attribute/): `wallet.NftAttribute`
-- [`wallet.nftItem`](/reference/telegram/types/wallet/nft-item/): `wallet.NftItem`
-- [`wallet.nftItems`](/reference/telegram/types/wallet/nft-items/): `wallet.NftItems`
-- [`wallet.proofChallenge`](/reference/telegram/types/wallet/proof-challenge/): `wallet.ProofChallenge`
-- [`wallet.secretPhraseParts`](/reference/telegram/types/wallet/secret-phrase-parts/): `wallet.SecretPhraseParts`
-- [`wallet.tonConnectChallenge`](/reference/telegram/types/wallet/ton-connect-challenge/): `wallet.TonConnectChallenge`
-- [`wallet.tonConnectPending`](/reference/telegram/types/wallet/ton-connect-pending/): `wallet.TonConnectPending`
-- [`wallet.tonConnectSessions`](/reference/telegram/types/wallet/ton-connect-sessions/): `wallet.TonConnectSessions`
-- [`wallet.transactions`](/reference/telegram/types/wallet/transactions/): `wallet.Transactions`
-- [`wallet.userAddresses`](/reference/telegram/types/wallet/user-addresses/): `wallet.UserAddresses`
 - [`walletOnchainGiftActionBuy`](/reference/telegram/types/base/wallet-onchain-gift-action-buy/): `WalletOnchainGiftAction`
 - [`walletOnchainGiftActionChangePrice`](/reference/telegram/types/base/wallet-onchain-gift-action-change-price/): `WalletOnchainGiftAction`
 - [`walletOnchainGiftActionDelist`](/reference/telegram/types/base/wallet-onchain-gift-action-delist/): `WalletOnchainGiftAction`
@@ -1750,6 +1497,11 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`walletOnchainGiftActionOfferDecline`](/reference/telegram/types/base/wallet-onchain-gift-action-offer-decline/): `WalletOnchainGiftAction`
 - [`walletOnchainGiftActionOfferExpire`](/reference/telegram/types/base/wallet-onchain-gift-action-offer-expire/): `WalletOnchainGiftAction`
 - [`walletOwnershipProof`](/reference/telegram/types/base/wallet-ownership-proof/): `WalletOwnershipProof`
+- [`walletStakingActionDeposit`](/reference/telegram/types/base/wallet-staking-action-deposit/): `WalletStakingAction`
+- [`walletStakingActionWithdraw`](/reference/telegram/types/base/wallet-staking-action-withdraw/): `WalletStakingAction`
+- [`walletStakingActionWithdrawPending`](/reference/telegram/types/base/wallet-staking-action-withdraw-pending/): `WalletStakingAction`
+- [`walletStakingInfo`](/reference/telegram/types/base/wallet-staking-info/): `wallet.StakingInfo`
+- [`walletStakingPrepared`](/reference/telegram/types/base/wallet-staking-prepared/): `wallet.StakingPrepared`
 - [`walletState`](/reference/telegram/types/base/wallet-state/): `WalletState`
 - [`walletStateEmpty`](/reference/telegram/types/base/wallet-state-empty/): `WalletState`
 - [`walletTransaction`](/reference/telegram/types/base/wallet-transaction/): `WalletTransaction`
@@ -1757,6 +1509,7 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`walletTransactionPeerChannel`](/reference/telegram/types/base/wallet-transaction-peer-channel/): `WalletTransactionPeer`
 - [`walletTransactionPeerOnchainGift`](/reference/telegram/types/base/wallet-transaction-peer-onchain-gift/): `WalletTransactionPeer`
 - [`walletTransactionPeerOnramp`](/reference/telegram/types/base/wallet-transaction-peer-onramp/): `WalletTransactionPeer`
+- [`walletTransactionPeerStaking`](/reference/telegram/types/base/wallet-transaction-peer-staking/): `WalletTransactionPeer`
 - [`walletTransactionPeerTelegramGift`](/reference/telegram/types/base/wallet-transaction-peer-telegram-gift/): `WalletTransactionPeer`
 - [`walletTransactionPeerUnsupported`](/reference/telegram/types/base/wallet-transaction-peer-unsupported/): `WalletTransactionPeer`
 - [`walletTransactionPeerUser`](/reference/telegram/types/base/wallet-transaction-peer-user/): `WalletTransactionPeer`
@@ -1781,3 +1534,426 @@ https://raw.githubusercontent.com/tdlib/td/refs/heads/master/td/generate/scheme/
 - [`widgetQueryTypeData`](/reference/telegram/types/base/widget-query-type-data/): `WidgetQueryType`
 - [`widgetQueryTypeSentTransaction`](/reference/telegram/types/base/widget-query-type-sent-transaction/): `WidgetQueryType`
 - [`widgetQueryTypeSignData`](/reference/telegram/types/base/widget-query-type-sign-data/): `WidgetQueryType`
+
+## bots
+
+Open [`bots`](/reference/telegram/types/bots/) on its own (6 types).
+
+- [`bots.accessSettings`](/reference/telegram/types/bots/access-settings/): `bots.AccessSettings`
+- [`bots.botInfo`](/reference/telegram/types/bots/bot-info/): `bots.BotInfo`
+- [`bots.exportedBotToken`](/reference/telegram/types/bots/exported-bot-token/): `bots.ExportedBotToken`
+- [`bots.popularAppBots`](/reference/telegram/types/bots/popular-app-bots/): `bots.PopularAppBots`
+- [`bots.previewInfo`](/reference/telegram/types/bots/preview-info/): `bots.PreviewInfo`
+- [`bots.requestedButton`](/reference/telegram/types/bots/requested-button/): `bots.RequestedButton`
+
+## channels
+
+Open [`channels`](/reference/telegram/types/channels/) on its own (8 types).
+
+- [`channels.adminLogResults`](/reference/telegram/types/channels/admin-log-results/): `channels.AdminLogResults`
+- [`channels.channelParticipant`](/reference/telegram/types/channels/channel-participant/): `channels.ChannelParticipant`
+- [`channels.channelParticipants`](/reference/telegram/types/channels/channel-participants/): `channels.ChannelParticipants`
+- [`channels.channelParticipantsNotModified`](/reference/telegram/types/channels/channel-participants-not-modified/): `channels.ChannelParticipants`
+- [`channels.sendAsPeers`](/reference/telegram/types/channels/send-as-peers/): `channels.SendAsPeers`
+- [`channels.sponsoredMessageReportResultAdsHidden`](/reference/telegram/types/channels/sponsored-message-report-result-ads-hidden/): `channels.SponsoredMessageReportResult`
+- [`channels.sponsoredMessageReportResultChooseOption`](/reference/telegram/types/channels/sponsored-message-report-result-choose-option/): `channels.SponsoredMessageReportResult`
+- [`channels.sponsoredMessageReportResultReported`](/reference/telegram/types/channels/sponsored-message-report-result-reported/): `channels.SponsoredMessageReportResult`
+
+## chatlists
+
+Open [`chatlists`](/reference/telegram/types/chatlists/) on its own (5 types).
+
+- [`chatlists.chatlistInvite`](/reference/telegram/types/chatlists/chatlist-invite/): `chatlists.ChatlistInvite`
+- [`chatlists.chatlistInviteAlready`](/reference/telegram/types/chatlists/chatlist-invite-already/): `chatlists.ChatlistInvite`
+- [`chatlists.chatlistUpdates`](/reference/telegram/types/chatlists/chatlist-updates/): `chatlists.ChatlistUpdates`
+- [`chatlists.exportedChatlistInvite`](/reference/telegram/types/chatlists/exported-chatlist-invite/): `chatlists.ExportedChatlistInvite`
+- [`chatlists.exportedInvites`](/reference/telegram/types/chatlists/exported-invites/): `chatlists.ExportedInvites`
+
+## communities
+
+Open [`communities`](/reference/telegram/types/communities/) on its own (2 types).
+
+- [`communities.participantJoinedChats`](/reference/telegram/types/communities/participant-joined-chats/): `communities.ParticipantJoinedChats`
+- [`communities.peerLinkRequests`](/reference/telegram/types/communities/peer-link-requests/): `communities.PeerLinkRequests`
+
+## contacts
+
+Open [`contacts`](/reference/telegram/types/contacts/) on its own (13 types).
+
+- [`contacts.blocked`](/reference/telegram/types/contacts/blocked/): `contacts.Blocked`
+- [`contacts.blockedSlice`](/reference/telegram/types/contacts/blocked-slice/): `contacts.Blocked`
+- [`contacts.contactBirthdays`](/reference/telegram/types/contacts/contact-birthdays/): `contacts.ContactBirthdays`
+- [`contacts.contacts`](/reference/telegram/types/contacts/contacts/): `contacts.Contacts`
+- [`contacts.contactsNotModified`](/reference/telegram/types/contacts/contacts-not-modified/): `contacts.Contacts`
+- [`contacts.found`](/reference/telegram/types/contacts/found/): `contacts.Found`
+- [`contacts.importedContacts`](/reference/telegram/types/contacts/imported-contacts/): `contacts.ImportedContacts`
+- [`contacts.resolvedPeer`](/reference/telegram/types/contacts/resolved-peer/): `contacts.ResolvedPeer`
+- [`contacts.sponsoredPeers`](/reference/telegram/types/contacts/sponsored-peers/): `contacts.SponsoredPeers`
+- [`contacts.sponsoredPeersEmpty`](/reference/telegram/types/contacts/sponsored-peers-empty/): `contacts.SponsoredPeers`
+- [`contacts.topPeers`](/reference/telegram/types/contacts/top-peers/): `contacts.TopPeers`
+- [`contacts.topPeersDisabled`](/reference/telegram/types/contacts/top-peers-disabled/): `contacts.TopPeers`
+- [`contacts.topPeersNotModified`](/reference/telegram/types/contacts/top-peers-not-modified/): `contacts.TopPeers`
+
+## ephemeral
+
+Open [`ephemeral`](/reference/telegram/types/ephemeral/) on its own (2 types).
+
+- [`ephemeral.welcomeMessages`](/reference/telegram/types/ephemeral/welcome-messages/): `ephemeral.WelcomeMessages`
+- [`ephemeral.welcomeMessagesNotModified`](/reference/telegram/types/ephemeral/welcome-messages-not-modified/): `ephemeral.WelcomeMessages`
+
+## feed
+
+Open [`feed`](/reference/telegram/types/feed/) on its own (8 types).
+
+- [`feed.feedMessages`](/reference/telegram/types/feed/feed-messages/): `feed.FeedMessages`
+- [`feed.feedMessagesNotModified`](/reference/telegram/types/feed/feed-messages-not-modified/): `feed.FeedMessages`
+- [`feed.forYouFeed`](/reference/telegram/types/feed/for-you-feed/): `feed.ForYouFeed`
+- [`feed.hiddenChannel`](/reference/telegram/types/feed/hidden-channel/): `feed.HiddenChannel`
+- [`feed.hiddenChannels`](/reference/telegram/types/feed/hidden-channels/): `feed.HiddenChannels`
+- [`feed.interestCategories`](/reference/telegram/types/feed/interest-categories/): `feed.InterestCategories`
+- [`feed.interestCategoriesNotModified`](/reference/telegram/types/feed/interest-categories-not-modified/): `feed.InterestCategories`
+- [`feed.interestCategory`](/reference/telegram/types/feed/interest-category/): `feed.InterestCategory`
+
+## fragment
+
+Open [`fragment`](/reference/telegram/types/fragment/) on its own (1 types).
+
+- [`fragment.collectibleInfo`](/reference/telegram/types/fragment/collectible-info/): `fragment.CollectibleInfo`
+
+## help
+
+Open [`help`](/reference/telegram/types/help/) on its own (32 types).
+
+- [`help.appConfig`](/reference/telegram/types/help/app-config/): `help.AppConfig`
+- [`help.appConfigNotModified`](/reference/telegram/types/help/app-config-not-modified/): `help.AppConfig`
+- [`help.appUpdate`](/reference/telegram/types/help/app-update/): `help.AppUpdate`
+- [`help.configSimple`](/reference/telegram/types/help/config-simple/): `help.ConfigSimple`
+- [`help.countriesList`](/reference/telegram/types/help/countries-list/): `help.CountriesList`
+- [`help.countriesListNotModified`](/reference/telegram/types/help/countries-list-not-modified/): `help.CountriesList`
+- [`help.country`](/reference/telegram/types/help/country/): `help.Country`
+- [`help.countryCode`](/reference/telegram/types/help/country-code/): `help.CountryCode`
+- [`help.deepLinkInfo`](/reference/telegram/types/help/deep-link-info/): `help.DeepLinkInfo`
+- [`help.deepLinkInfoEmpty`](/reference/telegram/types/help/deep-link-info-empty/): `help.DeepLinkInfo`
+- [`help.inviteText`](/reference/telegram/types/help/invite-text/): `help.InviteText`
+- [`help.noAppUpdate`](/reference/telegram/types/help/no-app-update/): `help.AppUpdate`
+- [`help.passportConfig`](/reference/telegram/types/help/passport-config/): `help.PassportConfig`
+- [`help.passportConfigNotModified`](/reference/telegram/types/help/passport-config-not-modified/): `help.PassportConfig`
+- [`help.peerColorOption`](/reference/telegram/types/help/peer-color-option/): `help.PeerColorOption`
+- [`help.peerColorProfileSet`](/reference/telegram/types/help/peer-color-profile-set/): `help.PeerColorSet`
+- [`help.peerColorSet`](/reference/telegram/types/help/peer-color-set/): `help.PeerColorSet`
+- [`help.peerColors`](/reference/telegram/types/help/peer-colors/): `help.PeerColors`
+- [`help.peerColorsNotModified`](/reference/telegram/types/help/peer-colors-not-modified/): `help.PeerColors`
+- [`help.premiumPromo`](/reference/telegram/types/help/premium-promo/): `help.PremiumPromo`
+- [`help.promoData`](/reference/telegram/types/help/promo-data/): `help.PromoData`
+- [`help.promoDataEmpty`](/reference/telegram/types/help/promo-data-empty/): `help.PromoData`
+- [`help.recentMeUrls`](/reference/telegram/types/help/recent-me-urls/): `help.RecentMeUrls`
+- [`help.support`](/reference/telegram/types/help/support/): `help.Support`
+- [`help.supportName`](/reference/telegram/types/help/support-name/): `help.SupportName`
+- [`help.termsOfService`](/reference/telegram/types/help/terms-of-service/): `help.TermsOfService`
+- [`help.termsOfServiceUpdate`](/reference/telegram/types/help/terms-of-service-update/): `help.TermsOfServiceUpdate`
+- [`help.termsOfServiceUpdateEmpty`](/reference/telegram/types/help/terms-of-service-update-empty/): `help.TermsOfServiceUpdate`
+- [`help.timezonesList`](/reference/telegram/types/help/timezones-list/): `help.TimezonesList`
+- [`help.timezonesListNotModified`](/reference/telegram/types/help/timezones-list-not-modified/): `help.TimezonesList`
+- [`help.userInfo`](/reference/telegram/types/help/user-info/): `help.UserInfo`
+- [`help.userInfoEmpty`](/reference/telegram/types/help/user-info-empty/): `help.UserInfo`
+
+## messages
+
+Open [`messages`](/reference/telegram/types/messages/) on its own (99 types).
+
+- [`messages.affectedFoundMessages`](/reference/telegram/types/messages/affected-found-messages/): `messages.AffectedFoundMessages`
+- [`messages.affectedHistory`](/reference/telegram/types/messages/affected-history/): `messages.AffectedHistory`
+- [`messages.affectedMessages`](/reference/telegram/types/messages/affected-messages/): `messages.AffectedMessages`
+- [`messages.allStickers`](/reference/telegram/types/messages/all-stickers/): `messages.AllStickers`
+- [`messages.allStickersNotModified`](/reference/telegram/types/messages/all-stickers-not-modified/): `messages.AllStickers`
+- [`messages.archivedStickers`](/reference/telegram/types/messages/archived-stickers/): `messages.ArchivedStickers`
+- [`messages.availableEffects`](/reference/telegram/types/messages/available-effects/): `messages.AvailableEffects`
+- [`messages.availableEffectsNotModified`](/reference/telegram/types/messages/available-effects-not-modified/): `messages.AvailableEffects`
+- [`messages.availableReactions`](/reference/telegram/types/messages/available-reactions/): `messages.AvailableReactions`
+- [`messages.availableReactionsNotModified`](/reference/telegram/types/messages/available-reactions-not-modified/): `messages.AvailableReactions`
+- [`messages.botApp`](/reference/telegram/types/messages/bot-app/): `messages.BotApp`
+- [`messages.botCallbackAnswer`](/reference/telegram/types/messages/bot-callback-answer/): `messages.BotCallbackAnswer`
+- [`messages.botPreparedInlineMessage`](/reference/telegram/types/messages/bot-prepared-inline-message/): `messages.BotPreparedInlineMessage`
+- [`messages.botResults`](/reference/telegram/types/messages/bot-results/): `messages.BotResults`
+- [`messages.botWidgetQueryAnswer`](/reference/telegram/types/messages/bot-widget-query-answer/): `messages.BotWidgetQueryAnswer`
+- [`messages.channelMessages`](/reference/telegram/types/messages/channel-messages/): `messages.Messages`
+- [`messages.chatAdminsWithInvites`](/reference/telegram/types/messages/chat-admins-with-invites/): `messages.ChatAdminsWithInvites`
+- [`messages.chatFull`](/reference/telegram/types/messages/chat-full/): `messages.ChatFull`
+- [`messages.chatInviteImporters`](/reference/telegram/types/messages/chat-invite-importers/): `messages.ChatInviteImporters`
+- [`messages.chatInviteJoinResultOk`](/reference/telegram/types/messages/chat-invite-join-result-ok/): `messages.ChatInviteJoinResult`
+- [`messages.chatInviteJoinResultWebView`](/reference/telegram/types/messages/chat-invite-join-result-web-view/): `messages.ChatInviteJoinResult`
+- [`messages.chats`](/reference/telegram/types/messages/chats/): `messages.Chats`
+- [`messages.chatsSlice`](/reference/telegram/types/messages/chats-slice/): `messages.Chats`
+- [`messages.checkedHistoryImportPeer`](/reference/telegram/types/messages/checked-history-import-peer/): `messages.CheckedHistoryImportPeer`
+- [`messages.composedMessageWithAI`](/reference/telegram/types/messages/composed-message-with-ai/): `messages.ComposedMessageWithAI`
+- [`messages.composedRichMessageWithAI`](/reference/telegram/types/messages/composed-rich-message-with-ai/): `messages.ComposedRichMessageWithAI`
+- [`messages.dhConfig`](/reference/telegram/types/messages/dh-config/): `messages.DhConfig`
+- [`messages.dhConfigNotModified`](/reference/telegram/types/messages/dh-config-not-modified/): `messages.DhConfig`
+- [`messages.dialogFilters`](/reference/telegram/types/messages/dialog-filters/): `messages.DialogFilters`
+- [`messages.dialogs`](/reference/telegram/types/messages/dialogs/): `messages.Dialogs`
+- [`messages.dialogsNotModified`](/reference/telegram/types/messages/dialogs-not-modified/): `messages.Dialogs`
+- [`messages.dialogsSlice`](/reference/telegram/types/messages/dialogs-slice/): `messages.Dialogs`
+- [`messages.discussionMessage`](/reference/telegram/types/messages/discussion-message/): `messages.DiscussionMessage`
+- [`messages.emojiGameDiceInfo`](/reference/telegram/types/messages/emoji-game-dice-info/): `messages.EmojiGameInfo`
+- [`messages.emojiGameOutcome`](/reference/telegram/types/messages/emoji-game-outcome/): `messages.EmojiGameOutcome`
+- [`messages.emojiGameUnavailable`](/reference/telegram/types/messages/emoji-game-unavailable/): `messages.EmojiGameInfo`
+- [`messages.emojiGroups`](/reference/telegram/types/messages/emoji-groups/): `messages.EmojiGroups`
+- [`messages.emojiGroupsNotModified`](/reference/telegram/types/messages/emoji-groups-not-modified/): `messages.EmojiGroups`
+- [`messages.exportedChatInvite`](/reference/telegram/types/messages/exported-chat-invite/): `messages.ExportedChatInvite`
+- [`messages.exportedChatInviteReplaced`](/reference/telegram/types/messages/exported-chat-invite-replaced/): `messages.ExportedChatInvite`
+- [`messages.exportedChatInvites`](/reference/telegram/types/messages/exported-chat-invites/): `messages.ExportedChatInvites`
+- [`messages.favedStickers`](/reference/telegram/types/messages/faved-stickers/): `messages.FavedStickers`
+- [`messages.favedStickersNotModified`](/reference/telegram/types/messages/faved-stickers-not-modified/): `messages.FavedStickers`
+- [`messages.featuredStickers`](/reference/telegram/types/messages/featured-stickers/): `messages.FeaturedStickers`
+- [`messages.featuredStickersNotModified`](/reference/telegram/types/messages/featured-stickers-not-modified/): `messages.FeaturedStickers`
+- [`messages.forumTopics`](/reference/telegram/types/messages/forum-topics/): `messages.ForumTopics`
+- [`messages.foundStickerSets`](/reference/telegram/types/messages/found-sticker-sets/): `messages.FoundStickerSets`
+- [`messages.foundStickerSetsNotModified`](/reference/telegram/types/messages/found-sticker-sets-not-modified/): `messages.FoundStickerSets`
+- [`messages.foundStickers`](/reference/telegram/types/messages/found-stickers/): `messages.FoundStickers`
+- [`messages.foundStickersNotModified`](/reference/telegram/types/messages/found-stickers-not-modified/): `messages.FoundStickers`
+- [`messages.highScores`](/reference/telegram/types/messages/high-scores/): `messages.HighScores`
+- [`messages.historyImport`](/reference/telegram/types/messages/history-import/): `messages.HistoryImport`
+- [`messages.historyImportParsed`](/reference/telegram/types/messages/history-import-parsed/): `messages.HistoryImportParsed`
+- [`messages.inactiveChats`](/reference/telegram/types/messages/inactive-chats/): `messages.InactiveChats`
+- [`messages.invitedUsers`](/reference/telegram/types/messages/invited-users/): `messages.InvitedUsers`
+- [`messages.messageEditData`](/reference/telegram/types/messages/message-edit-data/): `messages.MessageEditData`
+- [`messages.messageReactionsList`](/reference/telegram/types/messages/message-reactions-list/): `messages.MessageReactionsList`
+- [`messages.messageViews`](/reference/telegram/types/messages/message-views/): `messages.MessageViews`
+- [`messages.messages`](/reference/telegram/types/messages/messages/): `messages.Messages`
+- [`messages.messagesNotModified`](/reference/telegram/types/messages/messages-not-modified/): `messages.Messages`
+- [`messages.messagesSlice`](/reference/telegram/types/messages/messages-slice/): `messages.Messages`
+- [`messages.myStickers`](/reference/telegram/types/messages/my-stickers/): `messages.MyStickers`
+- [`messages.peerDialogs`](/reference/telegram/types/messages/peer-dialogs/): `messages.PeerDialogs`
+- [`messages.peerSettings`](/reference/telegram/types/messages/peer-settings/): `messages.PeerSettings`
+- [`messages.preparedInlineMessage`](/reference/telegram/types/messages/prepared-inline-message/): `messages.PreparedInlineMessage`
+- [`messages.quickReplies`](/reference/telegram/types/messages/quick-replies/): `messages.QuickReplies`
+- [`messages.quickRepliesNotModified`](/reference/telegram/types/messages/quick-replies-not-modified/): `messages.QuickReplies`
+- [`messages.reactions`](/reference/telegram/types/messages/reactions/): `messages.Reactions`
+- [`messages.reactionsNotModified`](/reference/telegram/types/messages/reactions-not-modified/): `messages.Reactions`
+- [`messages.recentStickers`](/reference/telegram/types/messages/recent-stickers/): `messages.RecentStickers`
+- [`messages.recentStickersNotModified`](/reference/telegram/types/messages/recent-stickers-not-modified/): `messages.RecentStickers`
+- [`messages.savedDialogs`](/reference/telegram/types/messages/saved-dialogs/): `messages.SavedDialogs`
+- [`messages.savedDialogsNotModified`](/reference/telegram/types/messages/saved-dialogs-not-modified/): `messages.SavedDialogs`
+- [`messages.savedDialogsSlice`](/reference/telegram/types/messages/saved-dialogs-slice/): `messages.SavedDialogs`
+- [`messages.savedGifs`](/reference/telegram/types/messages/saved-gifs/): `messages.SavedGifs`
+- [`messages.savedGifsNotModified`](/reference/telegram/types/messages/saved-gifs-not-modified/): `messages.SavedGifs`
+- [`messages.savedReactionTags`](/reference/telegram/types/messages/saved-reaction-tags/): `messages.SavedReactionTags`
+- [`messages.savedReactionTagsNotModified`](/reference/telegram/types/messages/saved-reaction-tags-not-modified/): `messages.SavedReactionTags`
+- [`messages.searchCounter`](/reference/telegram/types/messages/search-counter/): `messages.SearchCounter`
+- [`messages.searchResultsCalendar`](/reference/telegram/types/messages/search-results-calendar/): `messages.SearchResultsCalendar`
+- [`messages.searchResultsPositions`](/reference/telegram/types/messages/search-results-positions/): `messages.SearchResultsPositions`
+- [`messages.sentEncryptedFile`](/reference/telegram/types/messages/sent-encrypted-file/): `messages.SentEncryptedMessage`
+- [`messages.sentEncryptedMessage`](/reference/telegram/types/messages/sent-encrypted-message/): `messages.SentEncryptedMessage`
+- [`messages.sponsoredMessages`](/reference/telegram/types/messages/sponsored-messages/): `messages.SponsoredMessages`
+- [`messages.sponsoredMessagesEmpty`](/reference/telegram/types/messages/sponsored-messages-empty/): `messages.SponsoredMessages`
+- [`messages.stickerSet`](/reference/telegram/types/messages/sticker-set/): `messages.StickerSet`
+- [`messages.stickerSetInstallResultArchive`](/reference/telegram/types/messages/sticker-set-install-result-archive/): `messages.StickerSetInstallResult`
+- [`messages.stickerSetInstallResultSuccess`](/reference/telegram/types/messages/sticker-set-install-result-success/): `messages.StickerSetInstallResult`
+- [`messages.stickerSetNotModified`](/reference/telegram/types/messages/sticker-set-not-modified/): `messages.StickerSet`
+- [`messages.stickers`](/reference/telegram/types/messages/stickers/): `messages.Stickers`
+- [`messages.stickersNotModified`](/reference/telegram/types/messages/stickers-not-modified/): `messages.Stickers`
+- [`messages.transcribedAudio`](/reference/telegram/types/messages/transcribed-audio/): `messages.TranscribedAudio`
+- [`messages.translateResult`](/reference/telegram/types/messages/translate-result/): `messages.TranslatedText`
+- [`messages.translatedRichMessage`](/reference/telegram/types/messages/translated-rich-message/): `messages.TranslatedRichMessage`
+- [`messages.votesList`](/reference/telegram/types/messages/votes-list/): `messages.VotesList`
+- [`messages.webPage`](/reference/telegram/types/messages/web-page/): `messages.WebPage`
+- [`messages.webPagePreview`](/reference/telegram/types/messages/web-page-preview/): `messages.WebPagePreview`
+- [`messages.widgetPublicData`](/reference/telegram/types/messages/widget-public-data/): `messages.WidgetPublicData`
+- [`messages.widgetPublicDataNotModified`](/reference/telegram/types/messages/widget-public-data-not-modified/): `messages.WidgetPublicData`
+
+## payments
+
+Open [`payments`](/reference/telegram/types/payments/) on its own (44 types).
+
+- [`payments.bankCardData`](/reference/telegram/types/payments/bank-card-data/): `payments.BankCardData`
+- [`payments.checkCanSendGiftResultFail`](/reference/telegram/types/payments/check-can-send-gift-result-fail/): `payments.CheckCanSendGiftResult`
+- [`payments.checkCanSendGiftResultOk`](/reference/telegram/types/payments/check-can-send-gift-result-ok/): `payments.CheckCanSendGiftResult`
+- [`payments.checkedGiftCode`](/reference/telegram/types/payments/checked-gift-code/): `payments.CheckedGiftCode`
+- [`payments.connectedStarRefBots`](/reference/telegram/types/payments/connected-star-ref-bots/): `payments.ConnectedStarRefBots`
+- [`payments.currencyRates`](/reference/telegram/types/payments/currency-rates/): `payments.CurrencyRates`
+- [`payments.exportedInvoice`](/reference/telegram/types/payments/exported-invoice/): `payments.ExportedInvoice`
+- [`payments.giveawayInfo`](/reference/telegram/types/payments/giveaway-info/): `payments.GiveawayInfo`
+- [`payments.giveawayInfoResults`](/reference/telegram/types/payments/giveaway-info-results/): `payments.GiveawayInfo`
+- [`payments.paymentForm`](/reference/telegram/types/payments/payment-form/): `payments.PaymentForm`
+- [`payments.paymentFormStarGift`](/reference/telegram/types/payments/payment-form-star-gift/): `payments.PaymentForm`
+- [`payments.paymentFormStars`](/reference/telegram/types/payments/payment-form-stars/): `payments.PaymentForm`
+- [`payments.paymentReceipt`](/reference/telegram/types/payments/payment-receipt/): `payments.PaymentReceipt`
+- [`payments.paymentReceiptStars`](/reference/telegram/types/payments/payment-receipt-stars/): `payments.PaymentReceipt`
+- [`payments.paymentResult`](/reference/telegram/types/payments/payment-result/): `payments.PaymentResult`
+- [`payments.paymentVerificationNeeded`](/reference/telegram/types/payments/payment-verification-needed/): `payments.PaymentResult`
+- [`payments.resaleStarGifts`](/reference/telegram/types/payments/resale-star-gifts/): `payments.ResaleStarGifts`
+- [`payments.savedInfo`](/reference/telegram/types/payments/saved-info/): `payments.SavedInfo`
+- [`payments.savedStarGifts`](/reference/telegram/types/payments/saved-star-gifts/): `payments.SavedStarGifts`
+- [`payments.starGiftActiveAuctions`](/reference/telegram/types/payments/star-gift-active-auctions/): `payments.StarGiftActiveAuctions`
+- [`payments.starGiftActiveAuctionsNotModified`](/reference/telegram/types/payments/star-gift-active-auctions-not-modified/): `payments.StarGiftActiveAuctions`
+- [`payments.starGiftAuctionAcquiredGifts`](/reference/telegram/types/payments/star-gift-auction-acquired-gifts/): `payments.StarGiftAuctionAcquiredGifts`
+- [`payments.starGiftAuctionState`](/reference/telegram/types/payments/star-gift-auction-state/): `payments.StarGiftAuctionState`
+- [`payments.starGiftCollections`](/reference/telegram/types/payments/star-gift-collections/): `payments.StarGiftCollections`
+- [`payments.starGiftCollectionsNotModified`](/reference/telegram/types/payments/star-gift-collections-not-modified/): `payments.StarGiftCollections`
+- [`payments.starGiftDepositPayload`](/reference/telegram/types/payments/star-gift-deposit-payload/): `payments.StarGiftDepositPayload`
+- [`payments.starGiftOnchainFixedSalePayload`](/reference/telegram/types/payments/star-gift-onchain-fixed-sale-payload/): `payments.StarGiftOnchainSalePayload`
+- [`payments.starGiftOnchainOfferTx`](/reference/telegram/types/payments/star-gift-onchain-offer-tx/): `payments.StarGiftOnchainOfferTx`
+- [`payments.starGiftOnchainOfferTxInitState`](/reference/telegram/types/payments/star-gift-onchain-offer-tx-init-state/): `payments.StarGiftOnchainOfferTxInitState`
+- [`payments.starGiftOnchainOfferTxMessage`](/reference/telegram/types/payments/star-gift-onchain-offer-tx-message/): `payments.StarGiftOnchainOfferTxMessage`
+- [`payments.starGiftOnchainSalePayload`](/reference/telegram/types/payments/star-gift-onchain-sale-payload/): `payments.StarGiftOnchainSalePayload`
+- [`payments.starGiftUpgradeAttributes`](/reference/telegram/types/payments/star-gift-upgrade-attributes/): `payments.StarGiftUpgradeAttributes`
+- [`payments.starGiftUpgradePreview`](/reference/telegram/types/payments/star-gift-upgrade-preview/): `payments.StarGiftUpgradePreview`
+- [`payments.starGiftWithdrawalUrl`](/reference/telegram/types/payments/star-gift-withdrawal-url/): `payments.StarGiftWithdrawalUrl`
+- [`payments.starGifts`](/reference/telegram/types/payments/star-gifts/): `payments.StarGifts`
+- [`payments.starGiftsNotModified`](/reference/telegram/types/payments/star-gifts-not-modified/): `payments.StarGifts`
+- [`payments.starsRevenueAdsAccountUrl`](/reference/telegram/types/payments/stars-revenue-ads-account-url/): `payments.StarsRevenueAdsAccountUrl`
+- [`payments.starsRevenueStats`](/reference/telegram/types/payments/stars-revenue-stats/): `payments.StarsRevenueStats`
+- [`payments.starsRevenueWithdrawalUrl`](/reference/telegram/types/payments/stars-revenue-withdrawal-url/): `payments.StarsRevenueWithdrawalUrl`
+- [`payments.starsStatus`](/reference/telegram/types/payments/stars-status/): `payments.StarsStatus`
+- [`payments.suggestedStarRefBots`](/reference/telegram/types/payments/suggested-star-ref-bots/): `payments.SuggestedStarRefBots`
+- [`payments.uniqueStarGift`](/reference/telegram/types/payments/unique-star-gift/): `payments.UniqueStarGift`
+- [`payments.uniqueStarGiftValueInfo`](/reference/telegram/types/payments/unique-star-gift-value-info/): `payments.UniqueStarGiftValueInfo`
+- [`payments.validatedRequestedInfo`](/reference/telegram/types/payments/validated-requested-info/): `payments.ValidatedRequestedInfo`
+
+## phone
+
+Open [`phone`](/reference/telegram/types/phone/) on its own (8 types).
+
+- [`phone.exportedGroupCallInvite`](/reference/telegram/types/phone/exported-group-call-invite/): `phone.ExportedGroupCallInvite`
+- [`phone.groupCall`](/reference/telegram/types/phone/group-call/): `phone.GroupCall`
+- [`phone.groupCallStars`](/reference/telegram/types/phone/group-call-stars/): `phone.GroupCallStars`
+- [`phone.groupCallStreamChannels`](/reference/telegram/types/phone/group-call-stream-channels/): `phone.GroupCallStreamChannels`
+- [`phone.groupCallStreamRtmpUrl`](/reference/telegram/types/phone/group-call-stream-rtmp-url/): `phone.GroupCallStreamRtmpUrl`
+- [`phone.groupParticipants`](/reference/telegram/types/phone/group-participants/): `phone.GroupParticipants`
+- [`phone.joinAsPeers`](/reference/telegram/types/phone/join-as-peers/): `phone.JoinAsPeers`
+- [`phone.phoneCall`](/reference/telegram/types/phone/phone-call/): `phone.PhoneCall`
+
+## photos
+
+Open [`photos`](/reference/telegram/types/photos/) on its own (3 types).
+
+- [`photos.photo`](/reference/telegram/types/photos/photo/): `photos.Photo`
+- [`photos.photos`](/reference/telegram/types/photos/photos/): `photos.Photos`
+- [`photos.photosSlice`](/reference/telegram/types/photos/photos-slice/): `photos.Photos`
+
+## premium
+
+Open [`premium`](/reference/telegram/types/premium/) on its own (3 types).
+
+- [`premium.boostsList`](/reference/telegram/types/premium/boosts-list/): `premium.BoostsList`
+- [`premium.boostsStatus`](/reference/telegram/types/premium/boosts-status/): `premium.BoostsStatus`
+- [`premium.myBoosts`](/reference/telegram/types/premium/my-boosts/): `premium.MyBoosts`
+
+## smsjobs
+
+Open [`smsjobs`](/reference/telegram/types/smsjobs/) on its own (2 types).
+
+- [`smsjobs.eligibleToJoin`](/reference/telegram/types/smsjobs/eligible-to-join/): `smsjobs.EligibilityToJoin`
+- [`smsjobs.status`](/reference/telegram/types/smsjobs/status/): `smsjobs.Status`
+
+## stats
+
+Open [`stats`](/reference/telegram/types/stats/) on its own (6 types).
+
+- [`stats.broadcastStats`](/reference/telegram/types/stats/broadcast-stats/): `stats.BroadcastStats`
+- [`stats.megagroupStats`](/reference/telegram/types/stats/megagroup-stats/): `stats.MegagroupStats`
+- [`stats.messageStats`](/reference/telegram/types/stats/message-stats/): `stats.MessageStats`
+- [`stats.pollStats`](/reference/telegram/types/stats/poll-stats/): `stats.PollStats`
+- [`stats.publicForwards`](/reference/telegram/types/stats/public-forwards/): `stats.PublicForwards`
+- [`stats.storyStats`](/reference/telegram/types/stats/story-stats/): `stats.StoryStats`
+
+## stickers
+
+Open [`stickers`](/reference/telegram/types/stickers/) on its own (1 types).
+
+- [`stickers.suggestedShortName`](/reference/telegram/types/stickers/suggested-short-name/): `stickers.SuggestedShortName`
+
+## storage
+
+Open [`storage`](/reference/telegram/types/storage/) on its own (10 types).
+
+- [`storage.fileGif`](/reference/telegram/types/storage/file-gif/): `storage.FileType`
+- [`storage.fileJpeg`](/reference/telegram/types/storage/file-jpeg/): `storage.FileType`
+- [`storage.fileMov`](/reference/telegram/types/storage/file-mov/): `storage.FileType`
+- [`storage.fileMp3`](/reference/telegram/types/storage/file-mp3/): `storage.FileType`
+- [`storage.fileMp4`](/reference/telegram/types/storage/file-mp4/): `storage.FileType`
+- [`storage.filePartial`](/reference/telegram/types/storage/file-partial/): `storage.FileType`
+- [`storage.filePdf`](/reference/telegram/types/storage/file-pdf/): `storage.FileType`
+- [`storage.filePng`](/reference/telegram/types/storage/file-png/): `storage.FileType`
+- [`storage.fileUnknown`](/reference/telegram/types/storage/file-unknown/): `storage.FileType`
+- [`storage.fileWebp`](/reference/telegram/types/storage/file-webp/): `storage.FileType`
+
+## stories
+
+Open [`stories`](/reference/telegram/types/stories/) on its own (11 types).
+
+- [`stories.albums`](/reference/telegram/types/stories/albums/): `stories.Albums`
+- [`stories.albumsNotModified`](/reference/telegram/types/stories/albums-not-modified/): `stories.Albums`
+- [`stories.allStories`](/reference/telegram/types/stories/all-stories/): `stories.AllStories`
+- [`stories.allStoriesNotModified`](/reference/telegram/types/stories/all-stories-not-modified/): `stories.AllStories`
+- [`stories.canSendStoryCount`](/reference/telegram/types/stories/can-send-story-count/): `stories.CanSendStoryCount`
+- [`stories.foundStories`](/reference/telegram/types/stories/found-stories/): `stories.FoundStories`
+- [`stories.peerStories`](/reference/telegram/types/stories/peer-stories/): `stories.PeerStories`
+- [`stories.stories`](/reference/telegram/types/stories/stories/): `stories.Stories`
+- [`stories.storyReactionsList`](/reference/telegram/types/stories/story-reactions-list/): `stories.StoryReactionsList`
+- [`stories.storyViews`](/reference/telegram/types/stories/story-views/): `stories.StoryViews`
+- [`stories.storyViewsList`](/reference/telegram/types/stories/story-views-list/): `stories.StoryViewsList`
+
+## toncenter
+
+Open [`toncenter`](/reference/telegram/types/toncenter/) on its own (2 types).
+
+- [`toncenter.apiResponse`](/reference/telegram/types/toncenter/api-response/): `toncenter.ApiResponse`
+- [`toncenter.streamingUrl`](/reference/telegram/types/toncenter/streaming-url/): `toncenter.StreamingUrl`
+
+## updates
+
+Open [`updates`](/reference/telegram/types/updates/) on its own (8 types).
+
+- [`updates.channelDifference`](/reference/telegram/types/updates/channel-difference/): `updates.ChannelDifference`
+- [`updates.channelDifferenceEmpty`](/reference/telegram/types/updates/channel-difference-empty/): `updates.ChannelDifference`
+- [`updates.channelDifferenceTooLong`](/reference/telegram/types/updates/channel-difference-too-long/): `updates.ChannelDifference`
+- [`updates.difference`](/reference/telegram/types/updates/difference/): `updates.Difference`
+- [`updates.differenceEmpty`](/reference/telegram/types/updates/difference-empty/): `updates.Difference`
+- [`updates.differenceSlice`](/reference/telegram/types/updates/difference-slice/): `updates.Difference`
+- [`updates.differenceTooLong`](/reference/telegram/types/updates/difference-too-long/): `updates.Difference`
+- [`updates.state`](/reference/telegram/types/updates/state/): `updates.State`
+
+## upload
+
+Open [`upload`](/reference/telegram/types/upload/) on its own (5 types).
+
+- [`upload.cdnFile`](/reference/telegram/types/upload/cdn-file/): `upload.CdnFile`
+- [`upload.cdnFileReuploadNeeded`](/reference/telegram/types/upload/cdn-file-reupload-needed/): `upload.CdnFile`
+- [`upload.file`](/reference/telegram/types/upload/file/): `upload.File`
+- [`upload.fileCdnRedirect`](/reference/telegram/types/upload/file-cdn-redirect/): `upload.File`
+- [`upload.webFile`](/reference/telegram/types/upload/web-file/): `upload.WebFile`
+
+## users
+
+Open [`users`](/reference/telegram/types/users/) on its own (5 types).
+
+- [`users.savedMusic`](/reference/telegram/types/users/saved-music/): `users.SavedMusic`
+- [`users.savedMusicNotModified`](/reference/telegram/types/users/saved-music-not-modified/): `users.SavedMusic`
+- [`users.userFull`](/reference/telegram/types/users/user-full/): `users.UserFull`
+- [`users.users`](/reference/telegram/types/users/users/): `users.Users`
+- [`users.usersSlice`](/reference/telegram/types/users/users-slice/): `users.Users`
+
+## wallet
+
+Open [`wallet`](/reference/telegram/types/wallet/) on its own (15 types).
+
+- [`wallet.card`](/reference/telegram/types/wallet/card/): `wallet.Card`
+- [`wallet.cardSticker`](/reference/telegram/types/wallet/card-sticker/): `wallet.CardSticker`
+- [`wallet.encryptedSecretPhrasePart`](/reference/telegram/types/wallet/encrypted-secret-phrase-part/): `wallet.EncryptedSecretPhrasePart`
+- [`wallet.existingBalance`](/reference/telegram/types/wallet/existing-balance/): `wallet.ExistingBalance`
+- [`wallet.holderDc`](/reference/telegram/types/wallet/holder-dc/): `wallet.HolderDc`
+- [`wallet.nftAttribute`](/reference/telegram/types/wallet/nft-attribute/): `wallet.NftAttribute`
+- [`wallet.nftItem`](/reference/telegram/types/wallet/nft-item/): `wallet.NftItem`
+- [`wallet.nftItems`](/reference/telegram/types/wallet/nft-items/): `wallet.NftItems`
+- [`wallet.proofChallenge`](/reference/telegram/types/wallet/proof-challenge/): `wallet.ProofChallenge`
+- [`wallet.secretPhraseParts`](/reference/telegram/types/wallet/secret-phrase-parts/): `wallet.SecretPhraseParts`
+- [`wallet.tonConnectChallenge`](/reference/telegram/types/wallet/ton-connect-challenge/): `wallet.TonConnectChallenge`
+- [`wallet.tonConnectPending`](/reference/telegram/types/wallet/ton-connect-pending/): `wallet.TonConnectPending`
+- [`wallet.tonConnectSessions`](/reference/telegram/types/wallet/ton-connect-sessions/): `wallet.TonConnectSessions`
+- [`wallet.transactions`](/reference/telegram/types/wallet/transactions/): `wallet.Transactions`
+- [`wallet.userAddresses`](/reference/telegram/types/wallet/user-addresses/): `wallet.UserAddresses`
+
+## Canonical source
+
+https://raw.githubusercontent.com/tdlib/td/48b4c4b1aaa24244f6a1795a39c9d33c2e73b06b/td/generate/scheme/telegram_api.tl

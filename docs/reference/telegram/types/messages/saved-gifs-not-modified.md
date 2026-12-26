@@ -9,7 +9,7 @@ qualified_name: "messages.savedGifsNotModified"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe8025ca2"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.MessagesSavedGifsNotModified`.
 
 - Result family: [`messages.SavedGifs`](/reference/telegram/types/results/messages-saved-gifs/)
 - Related constructors: [`messages.savedGifs`](/reference/telegram/types/messages/saved-gifs/)
-- Returned by: [`messages.getSavedGifs`](/reference/telegram/functions/messages/get-saved-gifs/)
+- Returned by: [`messages.getSavedGifs()`](/reference/telegram/functions/messages/get-saved-gifs/)
 
 [Schema sources](/reference/telegram/#provenance)

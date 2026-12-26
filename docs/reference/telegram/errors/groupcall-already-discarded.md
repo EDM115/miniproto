@@ -9,7 +9,7 @@ qualified_name: "400:GROUPCALL_ALREADY_DISCARDED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The group call was already discarded.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`phone.createGroupCall`](/reference/telegram/functions/phone/create-group-call/), [`phone.discardGroupCall`](/reference/telegram/functions/phone/discard-group-call/), `phone.discardGroupCallRequest` (unavailable in this API snapshot)
+- mapped methods: [`phone.createGroupCall()`](/reference/telegram/functions/phone/create-group-call/), [`phone.discardGroupCall()`](/reference/telegram/functions/phone/discard-group-call/), `phone.discardGroupCallRequest` (unavailable in this API snapshot)
 
 ## Python error class
 

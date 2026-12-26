@@ -9,7 +9,7 @@ qualified_name: "contacts.found"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb3134d9d"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.ContactsFound`.
 ## Relationships
 
 - Result family: [`contacts.Found`](/reference/telegram/types/results/contacts-found/)
-- Returned by: [`contacts.search`](/reference/telegram/functions/contacts/search/)
+- Returned by: [`contacts.search()`](/reference/telegram/functions/contacts/search/)
 
 [Schema sources](/reference/telegram/#provenance)

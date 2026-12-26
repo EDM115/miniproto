@@ -22,6 +22,7 @@ from miniproto import (
     NewMessage,
     SessionRecord,
     TransportConfig,
+    UserIdentity,
     event_loop,
 )
 from miniproto.media import BIG_FILE_THRESHOLD, download_file, upload_file
@@ -59,7 +60,10 @@ def fake_server_storage(
         SessionRecord(
             dc_id=2,
             auth_key=AuthKey(dc_id=2, key=AUTH_KEY, key_id=123),
-            dc_options=(DCOption(id=2, ip_address=endpoint.host, port=endpoint.port),),
+            dc_options=(
+                DCOption(id=2, ip_address=endpoint.host, port=endpoint.port),
+                DCOption(id=2, ip_address=endpoint.host, port=endpoint.port, media_only=True),
+            ),
             metadata=metadata or {},
         )
     )
@@ -378,6 +382,7 @@ def test_global_and_channel_gap_recovery_is_ordered_and_cursors_survive_real_sen
                     dc_id=2,
                     auth_key=AuthKey(dc_id=2, key=AUTH_KEY, key_id=123),
                     dc_options=(DCOption(id=2, ip_address=endpoint.host, port=endpoint.port),),
+                    user=UserIdentity(id=100),
                     peers=(PeerCacheEntry(id=channel_id, kind="channel", access_hash=999),),
                     update_state=UpdateState(pts=10, qts=0, seq=0, date=datetime.fromtimestamp(50, UTC)),
                     metadata={

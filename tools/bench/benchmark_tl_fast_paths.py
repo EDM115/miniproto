@@ -7,6 +7,8 @@ configured batch iteration count. Native availability is required because this
 is an implementation comparison. ``--check`` applies the local 1.5x
 representative-mix threshold only; platform, interpreter, extension, payload,
 and system state variation prevent generalized speed claims.
+
+The optional breakdown times individual public operations with standard dispatch and with both generated and primitive native paths disabled. For integer vectors it also calls the extension directly. Python allocation peaks are measured separately with tracemalloc and exclude Rust allocations.
 """
 
 from __future__ import annotations
@@ -15,12 +17,18 @@ import argparse
 import importlib
 import json
 import statistics
+import struct
 import time
+import tracemalloc
+from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
+from typing import Any, cast
 
+from miniproto.crypto import native
 from miniproto.raw import functions, types
-from miniproto.tl import decode_object, fast
+from miniproto.tl import VECTOR_CONSTRUCTOR_ID, decode_object, decode_vector, encode_vector, fast
 
 if __package__:
     from tools.bench.reporting import (
@@ -94,6 +102,11 @@ def main() -> int:
     )
     parser.add_argument("--json", type=Path, help="write the normalized report to this path")
     parser.add_argument(
+        "--breakdown",
+        action="store_true",
+        help="also measure individual RPC, upload and integer vector operations with standard dispatch, Python fallback and direct vector bindings",
+    )
+    parser.add_argument(
         "--check",
         action="store_true",
         help="require 1.5x for the 64 KiB release or 256 KiB full mix, other payload sizes are diagnostic and cannot pass a check",
@@ -109,6 +122,11 @@ def main() -> int:
         args.rounds = min(args.rounds, 3)
 
     result = _benchmark(iterations=args.iterations, payload_bytes=args.payload_bytes, rounds=args.rounds)
+    breakdown = (
+        _benchmark_breakdown(iterations=args.iterations, payload_bytes=args.payload_bytes, rounds=args.rounds)
+        if args.breakdown
+        else []
+    )
     check = {
         "enabled": args.check,
         "target_speedup": 1.5,
@@ -141,6 +159,7 @@ def main() -> int:
             "payload_bytes": args.payload_bytes,
             "rounds": args.rounds,
             "check": check,
+            "breakdown": args.breakdown,
         },
         environment=collect_environment(),
         throughput={
@@ -156,7 +175,8 @@ def main() -> int:
                 "fallback_ms": list(result.fallback_ms),
                 "fallback_statistics_ms": sample_statistics(result.fallback_ms),
                 "speedup": result.speedup,
-            }
+            },
+            *breakdown,
         ],
     )
     print(json.dumps(report, indent=2, sort_keys=True))
@@ -231,16 +251,157 @@ def _benchmark(*, iterations: int, payload_bytes: int, rounds: int) -> Result:
         fallback_durations: list[float] = []
         for index in range(rounds):
             order = (True, False) if index % 2 == 0 else (False, True)
-            for native in order:
+            for use_native in order:
                 started = time.perf_counter()
-                if run_batch(native=native) != expected:
+                if run_batch(native=use_native) != expected:
                     raise AssertionError("TL benchmark checksum changed")
                 duration = (time.perf_counter() - started) * 1000
-                (native_durations if native else fallback_durations).append(duration)
+                (native_durations if use_native else fallback_durations).append(duration)
     finally:
         fast._native_encode = native_encode
         fast._native_decode = native_decode
     return Result(native_ms=tuple(native_durations), fallback_ms=tuple(fallback_durations))
+
+
+type _Operation = Callable[[], object]
+
+
+def _breakdown_cases(payload_bytes: int, extension: Any) -> list[tuple[str, _Operation, object, _Operation | None]]:
+    """Prepare immutable fixtures and reference outputs outside timed batches.
+
+    Args:
+        payload_bytes: Byte length of the upload and unrelated vector suffix.
+        extension: Compiled backend supplying direct vector bindings.
+    """
+    payload = (bytes(range(256)) * ((payload_bytes + 255) // 256))[:payload_bytes]
+    part = memoryview(b"pre" + payload + b"tail")[3:-4]
+    requests = (
+        ("help.getConfig", functions.HelpGetConfig()),
+        (
+            "users.getUsers_32",
+            functions.UsersGetUsers(id=tuple(types.InputUser(user_id=i + 1, access_hash=-i) for i in range(32))),
+        ),
+        (
+            "messages.sendMessage",
+            functions.MessagesSendMessage(
+                peer=types.InputPeerUser(user_id=42, access_hash=-7),
+                message="Hello, world!",
+                random_id=1234,
+                entities=(types.MessageEntityBold(offset=0, length=5), types.MessageEntityItalic(offset=7, length=5)),
+            ),
+        ),
+        (
+            "upload.saveBigFilePart",
+            functions.UploadSaveBigFilePart(file_id=1234, file_part=7, file_total_parts=32, bytes=cast(Any, part)),
+        ),
+    )
+    cases: list[tuple[str, _Operation, object, _Operation | None]] = []
+    for label, request in requests:
+        encoded = request.serialize()
+        encode_label = "encode_view" if isinstance(request, functions.UploadSaveBigFilePart) else "encode"
+        cases.append((f"{label}.{encode_label}", request.serialize, encoded, None))
+        cases.append((f"{label}.decode_bytes", partial(type(request).deserialize, encoded), request, None))
+        if isinstance(request, functions.UploadSaveBigFilePart):
+            cases.append(
+                (f"{label}.decode_view", partial(type(request).deserialize, memoryview(encoded)), request, None)
+            )
+    for kind, code, base in (("int", "i", -2048), ("long", "q", 1 << 40)):
+        direct_encode = getattr(extension, f"tl_encode_{kind}_vector")
+        direct_decode = getattr(extension, f"tl_decode_{kind}_vector")
+        for count in (2, 4096):
+            values = tuple(range(base, base + count))
+            wire = struct.pack(f"<Ii{count}{code}", VECTOR_CONSTRUCTOR_ID, count, *values)
+            label = f"vector_{kind}_{count}"
+            cases.append(
+                (f"{label}.encode", partial(encode_vector, values, kind), wire, partial(direct_encode, values))
+            )
+            for suffix, data in (("bytes", wire), ("view_with_suffix", memoryview(wire + payload))):
+                cases.append(
+                    (
+                        f"{label}.decode_{suffix}",
+                        partial(decode_vector, data, 0, kind),
+                        (values, len(wire)),
+                        partial(direct_decode, data, 0),
+                    )
+                )
+    return cases
+
+
+def _python_peak(operation: _Operation) -> int | None:
+    """Measure one call's Python-visible peak without disturbing an existing tracer.
+
+    Args:
+        operation: A warmed encode or decode operation.
+    """
+    if tracemalloc.is_tracing():
+        return None
+    tracemalloc.start()
+    try:
+        operation()
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
+def _benchmark_breakdown(*, iterations: int, payload_bytes: int, rounds: int) -> list[dict[str, Any]]:
+    """Rotate implementations for each operation and verify exact parity before timing.
+
+    Args:
+        iterations: Calls to each operation per timed batch.
+        payload_bytes: Raw upload size and unrelated trailing bytes for vector views.
+        rounds: Retained samples per operation and implementation.
+    """
+    selected = native._native_impl
+    if not selected.native_available():
+        raise RuntimeError("the TL breakdown requires the compiled primitive bindings")
+    encode, decode = fast._native_encode, fast._native_decode
+
+    def select(implementation: str) -> None:
+        """Switch both primitive and generated dispatch outside the timed interval.
+
+        Args:
+            implementation: Selected public, Python or direct extension route.
+        """
+        python = implementation == "python"
+        native._native_impl = native._fallback_impl if python else selected
+        fast._native_encode = None if python else encode
+        fast._native_decode = None if python else decode
+
+    results: list[dict[str, Any]] = []
+    try:
+        select("python")
+        for name, operation, expected, direct in _breakdown_cases(payload_bytes, selected):
+            operations = {"dispatch": operation, "python": operation}
+            if direct is not None:
+                operations["native_direct"] = direct
+            labels = tuple(operations)
+            samples: dict[str, list[float]] = {label: [] for label in labels}
+            for index in range(-3, rounds):
+                pivot = index % len(labels)
+                for label in labels[pivot:] + labels[:pivot]:
+                    select(label)
+                    run = operations[label]
+                    if index == -3 and run() != expected:
+                        raise AssertionError(f"TL parity failed for {name} via {label}")
+                    started = time.perf_counter_ns()
+                    for _ in range(iterations):
+                        run()
+                    elapsed = time.perf_counter_ns() - started
+                    if index >= 0:
+                        samples[label].append(elapsed / 1e6)
+            implementations = {}
+            for label, durations in samples.items():
+                select(label)
+                implementations[label] = {
+                    "batch_ms": durations,
+                    "statistics_ms": sample_statistics(durations),
+                    "median_ns_per_call": statistics.median(durations) * 1e6 / iterations,
+                    "python_peak_bytes_per_call": _python_peak(operations[label]),
+                }
+            results.append({"name": name, "implementations": implementations})
+    finally:
+        select("dispatch")
+    return results
 
 
 if __name__ == "__main__":

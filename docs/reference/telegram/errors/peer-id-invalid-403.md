@@ -9,7 +9,7 @@ qualified_name: "403:PEER_ID_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The provided peer id is invalid.
 
 - code: 403
 - parameterized: no
-- mapped methods: [`payments.getSuggestedStarRefBots`](/reference/telegram/functions/payments/get-suggested-star-ref-bots/)
+- mapped methods: [`payments.getSuggestedStarRefBots()`](/reference/telegram/functions/payments/get-suggested-star-ref-bots/)
 
 ## Python error class
 

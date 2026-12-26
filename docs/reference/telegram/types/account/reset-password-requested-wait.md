@@ -9,7 +9,7 @@ qualified_name: "account.resetPasswordRequestedWait"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe9effc7d"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.AccountResetPasswordRequestedWait`.
 
 - Result family: [`account.ResetPasswordResult`](/reference/telegram/types/results/account-reset-password-result/)
 - Related constructors: [`account.resetPasswordFailedWait`](/reference/telegram/types/account/reset-password-failed-wait/), [`account.resetPasswordOk`](/reference/telegram/types/account/reset-password-ok/)
-- Returned by: [`account.resetPassword`](/reference/telegram/functions/account/reset-password/)
+- Returned by: [`account.resetPassword()`](/reference/telegram/functions/account/reset-password/)
 
 [Schema sources](/reference/telegram/#provenance)

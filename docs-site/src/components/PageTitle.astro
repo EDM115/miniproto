@@ -1,0 +1,45 @@
+---
+import Icon from './Icon.astro';
+import {published, readingTime} from '../blog';
+import measurements from '../measurements.json';
+const {entry} = Astro.locals.starlightRoute;
+const base = import.meta.env.BASE_URL;
+const {date, tags, kind} = entry.data;
+const callable=kind==='function'||kind==='method';
+const qualified=entry.data.title;
+const short=qualified.startsWith('miniproto.') && callable ? qualified.split('.').slice(-2).join('.') : qualified.startsWith('miniproto_native::') && callable ? qualified.split('::').slice(-2).join('::') : qualified;
+const title = short + (callable?'()':'');
+const sections: Record<string,string> = {
+  start:'Start',tutorial:'Bot tutorial',guides:'Guides',concepts:'Concepts',recipes:'Recipes',faq:'FAQ',project:'Project',codebase:'Codebase map',reference:'Reference',
+};
+const [group,sub] = entry.id.split('/');
+const blog = group==='blog';
+const index = (blog && !sub) || group==='benchmarks';
+const source=base+entry.id+'.md';
+---
+<div class:list={['mp-title',{'mp-post-title':blog&&sub, 'mp-index':index}]}>
+  <div class="eyebrow">
+    {blog ? (sub ? <a href={base+'blog/'}>← Inside miniproto</a>: <span class="mp-kicker">Engineering blog</span>) : group==='benchmarks' ? <span class="mp-kicker">Benchmarks · {measurements.versions.miniproto}</span> : <>
+      {sub?<a href={base+group+'/'}>{sections[group]??group}</a>:<a href={base}>miniproto</a>}
+      {group==='reference' && sub && <><span>/</span><a href={base+'reference/'+({python:'python/miniproto',rust:'rust/miniproto-native',telegram:'telegram'}[sub]??sub)+'/'}>{{python:'Python',rust:'Rust',telegram:'Telegram'}[sub]??sub}</a></>}
+    </>}
+    <a class="markdown" href={source} type="text/markdown" title="Read this page as Markdown"><Icon name="file" size={15}/>Markdown</a>
+  </div>
+  <h1 id="_top" tabindex="-1" data-page-title>{title}</h1>
+  {date && <div class="meta mp-caption"><time datetime={date}>{published(date)}</time> · {readingTime(entry)}{tags.map(tag=><a href={base+'blog/?tag='+encodeURIComponent(tag)}>{tag}</a>)}</div>}
+</div>
+<style>
+  .eyebrow, .eyebrow a, .meta { display:flex; align-items:center; gap:.65rem; }
+  .eyebrow {color:var(--mp-text-faint); font-size:.85rem; font-weight:525;}
+  .eyebrow a, .meta a {color:var(--sl-color-text-accent); text-decoration:none;}
+  .eyebrow a:hover,.meta a:hover{text-decoration:underline;text-underline-offset:.2em;}
+  .eyebrow .markdown {color:var(--mp-text-faint); gap:.4rem; margin-inline-start:auto; font-size:.81rem; font-weight:480;}
+  .markdown:hover {color:var(--sl-color-white);}
+  .meta {flex-wrap:wrap; margin-top:1.45rem; gap:.5rem 1rem;}
+  h1 { font-size:clamp(2.05rem,3.7vw,3.1rem); line-height:1.1; font-weight:660; letter-spacing:-.05em; margin-top:1.14rem; }
+  .mp-index {padding-top:2rem;}
+  .mp-index h1 { font-size:clamp(2.7rem,6.6vw,5.6rem); font-weight:670; letter-spacing:-.047em; }
+  .mp-post-title {padding-top:1.8rem;}
+  .mp-post-title h1 {font-size:clamp(2.3rem,5.2vw,4.35rem);letter-spacing:-.042em; text-wrap:pretty; }
+  @media(max-width:38rem){.mp-index,.mp-post-title {padding-top:.6rem;}.eyebrow{gap:.4rem;font-size:.81rem;}.eyebrow .markdown{font-size:.77rem;}}
+</style>

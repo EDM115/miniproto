@@ -9,7 +9,7 @@ qualified_name: "400:TEMP_AUTH_KEY_ALREADY_BOUND"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The passed temporary key is already bound to another **perm_auth_key_id**.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`auth.bindTempAuthKey`](/reference/telegram/functions/auth/bind-temp-auth-key/)
+- mapped methods: [`auth.bindTempAuthKey()`](/reference/telegram/functions/auth/bind-temp-auth-key/)
 
 ## Python error class
 

@@ -9,7 +9,7 @@ qualified_name: "stories.stories"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stories"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x63c3dd0a"
 ---
@@ -56,6 +56,6 @@ Public access: `miniproto.raw.types.StoriesStories`.
 ## Relationships
 
 - Result family: [`stories.Stories`](/reference/telegram/types/results/stories-stories/)
-- Returned by: [`stories.getAlbumStories`](/reference/telegram/functions/stories/get-album-stories/), [`stories.getPinnedStories`](/reference/telegram/functions/stories/get-pinned-stories/), [`stories.getStoriesArchive`](/reference/telegram/functions/stories/get-stories-archive/), [`stories.getStoriesByID`](/reference/telegram/functions/stories/get-stories-by-id/)
+- Returned by: [`stories.getAlbumStories()`](/reference/telegram/functions/stories/get-album-stories/), [`stories.getPinnedStories()`](/reference/telegram/functions/stories/get-pinned-stories/), [`stories.getStoriesArchive()`](/reference/telegram/functions/stories/get-stories-archive/), [`stories.getStoriesByID()`](/reference/telegram/functions/stories/get-stories-by-id/)
 
 [Schema sources](/reference/telegram/#provenance)

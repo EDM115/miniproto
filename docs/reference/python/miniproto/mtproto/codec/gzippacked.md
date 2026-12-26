@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.mtproto.codec.GzipPacked"
 source_path: "src/miniproto/mtproto/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L177"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/codec.py#L219"
 aliases: ["miniproto.mtproto.GzipPacked"]
 module: "miniproto.mtproto.codec"
 ---
@@ -23,3 +23,7 @@ MTProto `gzip_packed` service body holding compressed message bytes.
 **Attributes:**
 
 - **packed_data** (<code>ByteBuffer</code>) – Gzip-compressed message-body bytes.
+
+## Public members
+
+- [`unpack()`](/reference/python/miniproto/mtproto/codec/gzippacked/unpack/) — Decompress valid gzip members under input, output and member bounds.

@@ -1,0 +1,11 @@
+---
+import SectionList from './SectionList.astro';
+const {sidebar} = Astro.locals.starlightRoute;
+const sections = ['Start','Bot tutorial','Guides','Reference','Concepts','Recipes','FAQ','Project'];
+const entries = sections.flatMap(label=>sidebar.filter(entry=>entry.label===label));
+---
+<SectionList entries={entries} root />
+<script>
+  import {enhanceNavigation} from '../navigation';
+  enhanceNavigation(document.getElementById('mp-menu')!,import.meta.env.BASE_URL);
+</script>

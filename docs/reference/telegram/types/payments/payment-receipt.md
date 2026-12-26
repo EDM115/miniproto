@@ -9,7 +9,7 @@ qualified_name: "payments.paymentReceipt"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x70c4fe03"
 ---
@@ -69,6 +69,6 @@ Public access: `miniproto.raw.types.PaymentsPaymentReceipt`.
 
 - Result family: [`payments.PaymentReceipt`](/reference/telegram/types/results/payments-payment-receipt/)
 - Related constructors: [`payments.paymentReceiptStars`](/reference/telegram/types/payments/payment-receipt-stars/)
-- Returned by: [`payments.getPaymentReceipt`](/reference/telegram/functions/payments/get-payment-receipt/)
+- Returned by: [`payments.getPaymentReceipt()`](/reference/telegram/functions/payments/get-payment-receipt/)
 
 [Schema sources](/reference/telegram/#provenance)

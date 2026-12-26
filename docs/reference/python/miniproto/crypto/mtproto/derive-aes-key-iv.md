@@ -12,7 +12,7 @@ aliases: ["miniproto.crypto.derive_aes_key_iv"]
 module: "miniproto.crypto.mtproto"
 ---
 
-## `miniproto.crypto.mtproto.derive_aes_key_iv`
+## `miniproto.crypto.mtproto.derive_aes_key_iv()`
 
 ```python
 derive_aes_key_iv(auth_key: bytes, msg_key: bytes, *, client_to_server: bool = True) -> tuple[bytes, bytes]

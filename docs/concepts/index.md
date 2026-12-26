@@ -9,6 +9,7 @@ generated: false
 
 ## Core model
 
+- [Protocol coverage and limits](./protocol-coverage.md) maps specifications to implementation, tests and remaining application work.
 - [MTProto and the Bot API](./mtproto-and-bot-api.md) explains which Telegram protocol miniproto implements and what it permits.
 - [Architecture and data flow](./architecture.md) follows an application request through client coordination, storage, sender, transport, framing and Telegram.
 - [High-level helpers and the raw API](./raw-api.md) separates the small convenience layer from generated TL requests.

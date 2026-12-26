@@ -9,7 +9,7 @@ qualified_name: "readParticipantDate"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4a4ff172"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.ReadParticipantDate`.
 ## Relationships
 
 - Result family: [`ReadParticipantDate`](/reference/telegram/types/results/read-participant-date/)
-- Returned by: [`messages.getMessageReadParticipants`](/reference/telegram/functions/messages/get-message-read-participants/)
+- Returned by: [`messages.getMessageReadParticipants()`](/reference/telegram/functions/messages/get-message-read-participants/)
 
 [Schema sources](/reference/telegram/#provenance)

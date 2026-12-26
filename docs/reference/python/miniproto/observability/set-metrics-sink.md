@@ -12,7 +12,7 @@ aliases: ["miniproto.set_metrics_sink"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.set_metrics_sink`
+## `miniproto.observability.set_metrics_sink()`
 
 ```python
 set_metrics_sink(sink: MetricsSink | None) -> None

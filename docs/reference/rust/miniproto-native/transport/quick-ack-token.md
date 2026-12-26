@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::transport::quick_ack_token"
 source_path: "rust/miniproto/src/transport.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L55"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L59"
 aliases: ["miniproto._native.quick_ack_token"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L55)
+- Source: [`rust/miniproto/src/transport.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/transport.rs#L59)
 - Python exposure: `miniproto._native.quick_ack_token` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -30,13 +30,13 @@ fn quick_ack_token(py: _, auth_key: _, encrypted_packet: _) -> _
 - `auth_key`: 256-byte MTProto authorization key used by the quick-ACK hash schedule.
 - `encrypted_packet`: Complete client-to-server packet whose decrypted and padded payload determines the token.
 
-### `quick_ack_token`
+### `quick_ack_token()`
 
 ```rust
 fn quick_ack_token(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, encrypted_packet: std::borrow::Cow<'_, [u8]>) -> PyResult<u32>
 ```
 
-*Defined in `rust/miniproto/src/transport.rs:55-64`*
+*Defined in `rust/miniproto/src/transport.rs:59-68`*
 
 Computes the flagged quick-ACK token for Python `quick_ack_token`.
 

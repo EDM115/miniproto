@@ -1,6 +1,6 @@
 ---
 title: "wallet.getBackupHolderDcs"
-description: "Telegram function wallet.getBackupHolderDcs returning Vector<wallet.HolderDc>."
+description: "Telegram function wallet.getBackupHolderDcs() returning Vector<wallet.HolderDc>."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "wallet.getBackupHolderDcs"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xd179d494"
 ---

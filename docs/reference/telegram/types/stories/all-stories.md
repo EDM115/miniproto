@@ -9,7 +9,7 @@ qualified_name: "stories.allStories"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "stories"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6efc5e81"
 ---
@@ -59,6 +59,6 @@ Public access: `miniproto.raw.types.StoriesAllStories`.
 
 - Result family: [`stories.AllStories`](/reference/telegram/types/results/stories-all-stories/)
 - Related constructors: [`stories.allStoriesNotModified`](/reference/telegram/types/stories/all-stories-not-modified/)
-- Returned by: [`stories.getAllStories`](/reference/telegram/functions/stories/get-all-stories/)
+- Returned by: [`stories.getAllStories()`](/reference/telegram/functions/stories/get-all-stories/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -1,6 +1,6 @@
 ---
 title: "payments.checkCanSendGift"
-description: "Telegram function payments.checkCanSendGift returning payments.CheckCanSendGiftResult."
+description: "Telegram function payments.checkCanSendGift() returning payments.CheckCanSendGiftResult."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "payments.checkCanSendGift"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc0c4edc9"
 ---

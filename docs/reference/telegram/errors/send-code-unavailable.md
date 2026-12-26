@@ -9,7 +9,7 @@ qualified_name: "406:SEND_CODE_UNAVAILABLE"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Returned when all available options for this type of number were already used (e
 
 - code: 406
 - parameterized: no
-- mapped methods: [`auth.resendCode`](/reference/telegram/functions/auth/resend-code/)
+- mapped methods: [`auth.resendCode()`](/reference/telegram/functions/auth/resend-code/)
 
 ## Python error class
 

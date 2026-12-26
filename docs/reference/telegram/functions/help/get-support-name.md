@@ -1,6 +1,6 @@
 ---
 title: "help.getSupportName"
-description: "Telegram function help.getSupportName returning help.SupportName."
+description: "Telegram function help.getSupportName() returning help.SupportName."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "help.getSupportName"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xd360e72c"
 ---

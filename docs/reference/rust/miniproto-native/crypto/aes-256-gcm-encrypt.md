@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::crypto::aes_256_gcm_encrypt"
 source_path: "rust/miniproto/src/crypto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L390"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L444"
 aliases: ["miniproto._native.aes_256_gcm_encrypt"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L390)
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L444)
 - Python exposure: `miniproto._native.aes_256_gcm_encrypt` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -32,13 +32,13 @@ fn aes_256_gcm_encrypt(py: _, plaintext: _, key: _, nonce: _, associated_data: _
 - `nonce`: The 12-byte GCM nonce.
 - `associated_data`: Authenticated bytes that are not encrypted.
 
-### `aes_256_gcm_encrypt`
+### `aes_256_gcm_encrypt()`
 
 ```rust
 fn aes_256_gcm_encrypt(py: Python<'_>, plaintext: std::borrow::Cow<'_, [u8]>, key: std::borrow::Cow<'_, [u8]>, nonce: std::borrow::Cow<'_, [u8]>, associated_data: std::borrow::Cow<'_, [u8]>) -> PyResult<Vec<u8>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:390-401`*
+*Defined in `rust/miniproto/src/crypto.rs:444-455`*
 
 Authenticated-encrypts Python `aes_256_gcm_encrypt` plaintext and associated data.
 

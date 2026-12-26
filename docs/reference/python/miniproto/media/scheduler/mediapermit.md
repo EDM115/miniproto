@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.media.scheduler.MediaPermit"
 source_path: "src/miniproto/media/scheduler.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L93"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L240"
 module: "miniproto.media.scheduler"
 ---
 
@@ -28,3 +28,7 @@ Bind a newly granted charge to its scheduler and transfer state.
 - **scheduler** (<code>_MediaScheduler</code>) – Private owner that accounts for release capacity.
 - **state** (<code>_TransferState</code>) – Registered transfer state whose live-permit count is updated.
 - **charged_bytes** (<code>int</code>) – Already rounded reservation size in bytes.
+
+## Public members
+
+- [`release()`](/reference/python/miniproto/media/scheduler/mediapermit/release/) — Return the allocation to the scheduler, subsequent calls do nothing.

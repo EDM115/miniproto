@@ -3,6 +3,8 @@
 import asyncio
 from collections.abc import Callable
 from contextlib import suppress
+from contextvars import copy_context
+from functools import partial
 from typing import Any
 
 
@@ -22,7 +24,10 @@ async def run_io[T](
         finish_on_cancel: Deliver the result of an irreversible final commit even if cancellation arrives while it is running.
         kwargs: Named arguments for the operation.
     """
-    task = asyncio.create_task(asyncio.to_thread(operation, *args, **kwargs))
+    loop = asyncio.get_running_loop()
+    if kwargs:
+        operation = partial(operation, **kwargs)
+    task = loop.run_in_executor(None, copy_context().run, operation, *args)
     try:
         return await asyncio.shield(task)
     except asyncio.CancelledError:
@@ -32,7 +37,7 @@ async def run_io[T](
         if finish_on_cancel:
             return task.result()
         if not task.cancelled() and task.exception() is None and on_cancel is not None:
-            cleanup = asyncio.create_task(asyncio.to_thread(on_cancel, task.result()))
+            cleanup = loop.run_in_executor(None, copy_context().run, on_cancel, task.result())
             while not cleanup.done():
                 with suppress(asyncio.CancelledError):
                     await asyncio.wait((cleanup,))

@@ -9,7 +9,7 @@ qualified_name: "defaultHistoryTTL"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x43b46b20"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.DefaultHistoryTTL`.
 ## Relationships
 
 - Result family: [`DefaultHistoryTTL`](/reference/telegram/types/results/default-history-ttl/)
-- Returned by: [`messages.getDefaultHistoryTTL`](/reference/telegram/functions/messages/get-default-history-ttl/)
+- Returned by: [`messages.getDefaultHistoryTTL()`](/reference/telegram/functions/messages/get-default-history-ttl/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -12,7 +12,7 @@ aliases: ["miniproto.emit_event"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.emit_event`
+## `miniproto.observability.emit_event()`
 
 ```python
 emit_event(logger: logging.Logger, level: int, event: str, **fields: object) -> None

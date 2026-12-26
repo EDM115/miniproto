@@ -9,7 +9,7 @@ qualified_name: "widgetQueryTypeSentTransaction"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xff3b33b4"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.WidgetQueryTypeSentTransaction`.
 
 - Result family: [`WidgetQueryType`](/reference/telegram/types/results/widget-query-type/)
 - Related constructors: [`widgetQueryTypeData`](/reference/telegram/types/base/widget-query-type-data/), [`widgetQueryTypeSignData`](/reference/telegram/types/base/widget-query-type-sign-data/)
-- Accepted by: [`messages.getBotWidgetQueryAnswer`](/reference/telegram/functions/messages/get-bot-widget-query-answer/), [`updateBotWidgetCopyQuery`](/reference/telegram/types/base/update-bot-widget-copy-query/), [`updateBotWidgetQuery`](/reference/telegram/types/base/update-bot-widget-query/), [`updateInlineBotWidgetQuery`](/reference/telegram/types/base/update-inline-bot-widget-query/)
+- Accepted by: [`bots.getProfileWidgetQueryAnswer()`](/reference/telegram/functions/bots/get-profile-widget-query-answer/), [`messages.getBotWidgetQueryAnswer()`](/reference/telegram/functions/messages/get-bot-widget-query-answer/), [`updateBotProfileWidgetQuery`](/reference/telegram/types/base/update-bot-profile-widget-query/), [`updateBotWidgetCopyQuery`](/reference/telegram/types/base/update-bot-widget-copy-query/), [`updateBotWidgetQuery`](/reference/telegram/types/base/update-bot-widget-query/), [`updateInlineBotWidgetQuery`](/reference/telegram/types/base/update-inline-bot-widget-query/)
 
 [Schema sources](/reference/telegram/#provenance)

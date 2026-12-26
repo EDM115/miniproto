@@ -9,7 +9,7 @@ qualified_name: "transcriptionModel"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x00c16f15"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.TranscriptionModel`.
 ## Relationships
 
 - Result family: [`TranscriptionModel`](/reference/telegram/types/results/transcription-model/)
-- Returned by: [`messages.getTranscriptionModels`](/reference/telegram/functions/messages/get-transcription-models/)
+- Returned by: [`messages.getTranscriptionModels()`](/reference/telegram/functions/messages/get-transcription-models/)
 
 [Schema sources](/reference/telegram/#provenance)

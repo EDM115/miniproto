@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.peers.PeerCache.resolve_input_peer"
 source_path: "src/miniproto/peers.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/peers.py#L164"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/peers.py#L299"
 module: "miniproto.peers"
 ---
 
-## `miniproto.peers.PeerCache.resolve_input_peer`
+## `miniproto.peers.PeerCache.resolve_input_peer()`
 
 ```python
 resolve_input_peer(peer: Peer | str | int) -> object

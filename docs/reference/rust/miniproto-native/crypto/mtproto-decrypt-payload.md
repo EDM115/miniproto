@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::crypto::mtproto_decrypt_payload"
 source_path: "rust/miniproto/src/crypto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L231"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L266"
 aliases: ["miniproto._native.mtproto_decrypt_payload"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L231)
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L266)
 - Python exposure: `miniproto._native.mtproto_decrypt_payload` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -32,13 +32,13 @@ fn mtproto_decrypt_payload(py: _, auth_key: _, msg_key: _, ciphertext: _, client
 - `ciphertext`: AES-IGE ciphertext whose length must be an AES-block multiple.
 - `client_to_server`: Selects the directional MTProto key schedule.
 
-### `mtproto_decrypt_payload`
+### `mtproto_decrypt_payload()`
 
 ```rust
-fn mtproto_decrypt_payload(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, msg_key: std::borrow::Cow<'_, [u8]>, ciphertext: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<Vec<u8>>
+fn mtproto_decrypt_payload<'py>(py: Python<'py>, auth_key: std::borrow::Cow<'_, [u8]>, msg_key: std::borrow::Cow<'_, [u8]>, ciphertext: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<Bound<'py, pyo3::types::PyBytes>>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:231-242`*
+*Defined in `rust/miniproto/src/crypto.rs:266-281`*
 
 Decrypts and verifies Python `mtproto_decrypt_payload` ciphertext.
 

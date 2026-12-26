@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::crypto::mtproto_derive_aes_key_iv"
 source_path: "rust/miniproto/src/crypto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L176"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L206"
 aliases: ["miniproto._native.mtproto_derive_aes_key_iv"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L176)
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L206)
 - Python exposure: `miniproto._native.mtproto_derive_aes_key_iv` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -31,13 +31,13 @@ fn mtproto_derive_aes_key_iv(py: _, auth_key: _, msg_key: _, client_to_server: b
 - `msg_key`: The 16-byte MTProto message key.
 - `client_to_server`: Selects the directional MTProto key offset.
 
-### `mtproto_derive_aes_key_iv`
+### `mtproto_derive_aes_key_iv()`
 
 ```rust
-fn mtproto_derive_aes_key_iv(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, msg_key: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<(Vec<u8>, Vec<u8>)>
+fn mtproto_derive_aes_key_iv(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, msg_key: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<([u8; 32], [u8; 32])>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:176-192`*
+*Defined in `rust/miniproto/src/crypto.rs:206-222`*
 
 Derives the AES-256 key and IV used by Python `mtproto_derive_aes_key_iv`.
 

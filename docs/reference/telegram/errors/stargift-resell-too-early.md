@@ -9,7 +9,7 @@ qualified_name: "400:STARGIFT_RESELL_TOO_EARLY_%d"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You will be able to resell this gift in %d seconds.
 
 - code: 400
 - parameterized: yes
-- mapped methods: [`payments.getPaymentForm`](/reference/telegram/functions/payments/get-payment-form/)
+- mapped methods: [`payments.getPaymentForm()`](/reference/telegram/functions/payments/get-payment-form/)
 
 ## Python error class
 

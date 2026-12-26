@@ -9,7 +9,7 @@ qualified_name: "channels.adminLogResults"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "channels"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xed8af74d"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.ChannelsAdminLogResults`.
 ## Relationships
 
 - Result family: [`channels.AdminLogResults`](/reference/telegram/types/results/channels-admin-log-results/)
-- Returned by: [`channels.getAdminLog`](/reference/telegram/functions/channels/get-admin-log/)
+- Returned by: [`channels.getAdminLog()`](/reference/telegram/functions/channels/get-admin-log/)
 
 [Schema sources](/reference/telegram/#provenance)

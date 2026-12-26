@@ -4,13 +4,13 @@
 
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::PyModule;
+use pyo3::types::{PyBytes, PyModule};
 use pyo3::wrap_pyfunction;
 use subtle::ConstantTimeEq;
 
 use crate::crypto::{
-    AES_BLOCK_SIZE, aes_256_ige_encrypt_in_place, detach_if_large, mtproto_auth_key_id_raw,
-    mtproto_decrypt_payload_raw, mtproto_derive_aes_key_iv_raw, mtproto_message_key_large_raw,
+    AES_BLOCK_SIZE, aes_256_ige_encrypt_in_place, build_bytes, mtproto_auth_key_id_raw,
+    mtproto_decrypt_payload_into, mtproto_derive_aes_key_iv_raw, mtproto_message_key_large_raw,
     validate_auth_key,
 };
 use crate::tl::read_fixed;
@@ -24,11 +24,11 @@ const MIN_PADDING_LEN: usize = 12;
 /// Largest accepted MTProto 2.0 random-padding length, in bytes.
 const MAX_PADDING_LEN: usize = 1024;
 
-/// Decoded contents of a validated encrypted MTProto packet for Rust-internal callers.
+/// Authenticated envelope fields and the body boundary in the decrypted buffer
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct DecodedEncryptedMessage {
     /// Eight-byte identifier derived from the packet's authentication key.
-    pub auth_key_id: Vec<u8>,
+    pub auth_key_id: [u8; 8],
     /// Server salt carried by the envelope.
     pub server_salt: u64,
     /// Session identifier carried by the envelope.
@@ -37,10 +37,8 @@ pub(crate) struct DecodedEncryptedMessage {
     pub msg_id: i64,
     /// MTProto sequence number carried by the envelope.
     pub seq_no: i32,
-    /// Application message body, excluding the envelope and random padding.
-    pub body: Vec<u8>,
-    /// Validated random padding trailing the body.
-    pub padding: Vec<u8>,
+    /// End of the body and start of the validated padding
+    pub padding_offset: usize,
 }
 
 /// Borrowed inputs used to build one encrypted MTProto envelope without Python interaction.
@@ -63,12 +61,12 @@ pub(crate) struct EnvelopeEncodeInput<'a> {
     pub padding: Option<&'a [u8]>,
 }
 
-/// Python tuple returned by `mtproto_decode_message` in envelope field order.
-type PyDecodedEnvelope = (Vec<u8>, u64, u64, i64, i32, Vec<u8>, Vec<u8>);
+/// Python envelope fields followed by separate body and padding bytes or a plaintext buffer and padding offset
+type PyDecodedEnvelope<'py, T> = ([u8; 8], u64, u64, i64, i32, Bound<'py, PyBytes>, T);
 
 /// Adds the Python-visible MTProto envelope functions to `miniproto._native`.
 ///
-/// Returns a Python exception when PyO3 cannot register either callable.
+/// Returns a Python exception when PyO3 cannot register a callable.
 ///
 /// # Arguments
 ///
@@ -76,6 +74,7 @@ type PyDecodedEnvelope = (Vec<u8>, u64, u64, i64, i32, Vec<u8>, Vec<u8>);
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(mtproto_encode_message, m)?)?;
     m.add_function(wrap_pyfunction!(mtproto_decode_message, m)?)?;
+    m.add_function(wrap_pyfunction!(mtproto_decode_message_view, m)?)?;
     m.add_function(wrap_pyfunction!(mtproto_encode_message_with_ack, m)?)?;
     Ok(())
 }
@@ -86,7 +85,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
 ///
 /// # Arguments
 ///
-/// - `py`: The acquired GIL token used only to detach large native work.
+/// - `py`: Attached Python thread allocating the packet and detaching large encryption work.
 /// - `auth_key`: The 256-byte authorization key used to encrypt, but not serialize, the envelope.
 /// - `server_salt`: The salt serialized at the start of the inner envelope.
 /// - `session_id`: The session identifier serialized in the inner envelope.
@@ -106,8 +105,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     padding = None
 ))]
 #[allow(clippy::too_many_arguments)]
-fn mtproto_encode_message(
-    py: Python<'_>,
+fn mtproto_encode_message<'py>(
+    py: Python<'py>,
     auth_key: std::borrow::Cow<'_, [u8]>,
     server_salt: u64,
     session_id: u64,
@@ -116,7 +115,7 @@ fn mtproto_encode_message(
     body: std::borrow::Cow<'_, [u8]>,
     client_to_server: bool,
     padding: Option<std::borrow::Cow<'_, [u8]>>,
-) -> PyResult<Vec<u8>> {
+) -> PyResult<Bound<'py, PyBytes>> {
     Ok(mtproto_encode_message_with_ack(
         py,
         auth_key,
@@ -135,7 +134,7 @@ fn mtproto_encode_message(
 ///
 /// # Arguments
 ///
-/// - `py`: Python token for detaching large encryption operations.
+/// - `py`: Attached Python thread allocating the packet and detaching large encryption work.
 /// - `auth_key`: 256-byte authorization key for the envelope.
 /// - `server_salt`: Unsigned 64-bit server salt.
 /// - `session_id`: Unsigned 64-bit session identifier.
@@ -155,8 +154,8 @@ fn mtproto_encode_message(
     padding = None
 ))]
 #[allow(clippy::too_many_arguments)]
-fn mtproto_encode_message_with_ack(
-    py: Python<'_>,
+fn mtproto_encode_message_with_ack<'py>(
+    py: Python<'py>,
     auth_key: std::borrow::Cow<'_, [u8]>,
     server_salt: u64,
     session_id: u64,
@@ -165,19 +164,20 @@ fn mtproto_encode_message_with_ack(
     body: std::borrow::Cow<'_, [u8]>,
     client_to_server: bool,
     padding: Option<std::borrow::Cow<'_, [u8]>>,
-) -> PyResult<(Vec<u8>, u32)> {
+) -> PyResult<(Bound<'py, PyBytes>, u32)> {
     let work_bytes = auth_key.len() + body.len() + padding.as_ref().map_or(0, |p| p.len());
-    detach_if_large(py, work_bytes, move || {
-        encode_with_ack(EnvelopeEncodeInput {
-            auth_key: &auth_key,
-            server_salt,
-            session_id,
-            msg_id,
-            seq_no,
-            body: &body,
-            client_to_server,
-            padding: padding.as_deref(),
-        })
+    let input = EnvelopeEncodeInput {
+        auth_key: &auth_key,
+        server_salt,
+        session_id,
+        msg_id,
+        seq_no,
+        body: &body,
+        client_to_server,
+        padding: padding.as_deref(),
+    };
+    build_bytes(py, packet_size(&input)?, work_bytes, |packet| {
+        encode_with_ack(input, packet)
     })
 }
 
@@ -190,29 +190,64 @@ fn mtproto_encode_message_with_ack(
 ///
 /// # Arguments
 ///
-/// - `py`: The acquired GIL token used only to detach large native work.
+/// - `py`: Attached Python thread allocating the result and detaching large decryption work.
 /// - `auth_key`: The 256-byte authorization key used to verify and decrypt `packet`.
 /// - `packet`: Full encrypted MTProto packet including auth-key id and message key.
 /// - `client_to_server`: Selects the directional MTProto key schedule used for verification.
 #[pyfunction(signature = (auth_key, packet, client_to_server = false))]
-fn mtproto_decode_message(
-    py: Python<'_>,
+fn mtproto_decode_message<'py>(
+    py: Python<'py>,
     auth_key: std::borrow::Cow<'_, [u8]>,
     packet: std::borrow::Cow<'_, [u8]>,
     client_to_server: bool,
-) -> PyResult<PyDecodedEnvelope> {
+) -> PyResult<PyDecodedEnvelope<'py, Bound<'py, PyBytes>>> {
+    let (auth_key_id, salt, session, msg_id, seq_no, plaintext, padding_offset) =
+        mtproto_decode_message_view(py, auth_key, packet, client_to_server)?;
+    let (inner, padding) = plaintext.as_bytes().split_at(padding_offset);
+    Ok((
+        auth_key_id,
+        salt,
+        session,
+        msg_id,
+        seq_no,
+        PyBytes::new(py, &inner[ENVELOPE_HEADER_LEN..]),
+        PyBytes::new(py, padding),
+    ))
+}
+
+/// Authenticate and parse one packet without copying its body out of the plaintext buffer
+///
+/// Returns the five envelope fields, the complete immutable inner envelope and the validated padding offset. The body starts at byte 32.
+///
+/// # Arguments
+///
+/// - `py`: Attached Python thread allocating the private decryption buffer.
+/// - `auth_key`: The 256-byte authorization key expected by the packet.
+/// - `packet`: Complete encrypted MTProto packet.
+/// - `client_to_server`: Selects the directional key schedule.
+#[pyfunction(signature = (auth_key, packet, client_to_server = false))]
+fn mtproto_decode_message_view<'py>(
+    py: Python<'py>,
+    auth_key: std::borrow::Cow<'_, [u8]>,
+    packet: std::borrow::Cow<'_, [u8]>,
+    client_to_server: bool,
+) -> PyResult<PyDecodedEnvelope<'py, usize>> {
+    validate_packet(&auth_key, &packet)?;
     let work_bytes = auth_key.len() + packet.len();
-    let decoded = detach_if_large(py, work_bytes, move || {
-        mtproto_decode_message_raw(&auth_key, &packet, client_to_server)
-    })?;
+    let (plaintext, decoded) = build_bytes(
+        py,
+        packet.len() - ENCRYPTED_PACKET_HEADER_LEN,
+        work_bytes,
+        |output| mtproto_decode_message_raw(&auth_key, &packet, client_to_server, output),
+    )?;
     Ok((
         decoded.auth_key_id,
         decoded.server_salt,
         decoded.session_id,
         decoded.msg_id,
         decoded.seq_no,
-        decoded.body,
-        decoded.padding,
+        plaintext,
+        decoded.padding_offset,
     ))
 }
 
@@ -227,94 +262,119 @@ fn mtproto_decode_message(
 /// - `input`: Borrowed authorization key and envelope fields to serialize and encrypt.
 #[cfg(test)]
 pub(crate) fn mtproto_encode_message_raw(input: EnvelopeEncodeInput<'_>) -> PyResult<Vec<u8>> {
-    Ok(encode_with_ack(input)?.0)
+    let mut packet = vec![0; packet_size(&input)?];
+    encode_with_ack(input, &mut packet)?;
+    Ok(packet)
 }
 
-/// Build the inner envelope in the final packet buffer and encrypt its payload in place.
+/// Validate fields before allocating the exact output size
 ///
 /// # Arguments
 ///
 /// - `input`: Borrowed envelope fields and key material for this packet.
-fn encode_with_ack(input: EnvelopeEncodeInput<'_>) -> PyResult<(Vec<u8>, u32)> {
+fn packet_size(input: &EnvelopeEncodeInput<'_>) -> PyResult<usize> {
     validate_auth_key(input.auth_key)?;
+    validate_seq_no(input.seq_no)?;
     if !input.body.len().is_multiple_of(4) {
         return Err(PyValueError::new_err(
             "MTProto message body length must be divisible by 4",
         ));
     }
-    let body_len = i32::try_from(input.body.len())
+    i32::try_from(input.body.len())
         .map_err(|_| PyValueError::new_err("MTProto message body is too large"))?;
-    let padding = match input.padding {
+    let inner_len = ENVELOPE_HEADER_LEN + input.body.len();
+    let padding_size = match input.padding {
         Some(value) => {
-            validate_padding(ENVELOPE_HEADER_LEN + input.body.len(), value)?;
-            value.to_vec()
+            validate_padding(inner_len, value)?;
+            value.len()
         }
-        None => random_padding(ENVELOPE_HEADER_LEN + input.body.len())?,
+        None => padding_len(inner_len),
     };
+    Ok(ENCRYPTED_PACKET_HEADER_LEN + inner_len + padding_size)
+}
 
-    let mut packet = Vec::with_capacity(
-        ENCRYPTED_PACKET_HEADER_LEN + ENVELOPE_HEADER_LEN + input.body.len() + padding.len(),
-    );
-    packet.extend_from_slice(&mtproto_auth_key_id_raw(input.auth_key)?);
-    packet.resize(ENCRYPTED_PACKET_HEADER_LEN, 0);
-    packet.extend_from_slice(&input.server_salt.to_le_bytes());
-    packet.extend_from_slice(&input.session_id.to_le_bytes());
-    packet.extend_from_slice(&input.msg_id.to_le_bytes());
-    packet.extend_from_slice(&input.seq_no.to_le_bytes());
-    packet.extend_from_slice(&body_len.to_le_bytes());
-    packet.extend_from_slice(input.body);
-    packet.extend_from_slice(&padding);
+/// Build and encrypt the envelope directly in the final packet buffer
+///
+/// # Arguments
+///
+/// - `input`: Envelope fields validated by `packet_size`.
+/// - `packet`: Private destination of the validated packet size.
+fn encode_with_ack(input: EnvelopeEncodeInput<'_>, packet: &mut [u8]) -> PyResult<u32> {
     let (header, plaintext) = packet.split_at_mut(ENCRYPTED_PACKET_HEADER_LEN);
+    header[..8].copy_from_slice(&mtproto_auth_key_id_raw(input.auth_key)?);
+    plaintext[..8].copy_from_slice(&input.server_salt.to_le_bytes());
+    plaintext[8..16].copy_from_slice(&input.session_id.to_le_bytes());
+    plaintext[16..24].copy_from_slice(&input.msg_id.to_le_bytes());
+    plaintext[24..28].copy_from_slice(&input.seq_no.to_le_bytes());
+    plaintext[28..32].copy_from_slice(&(input.body.len() as i32).to_le_bytes());
+    let (body, padding) = plaintext[ENVELOPE_HEADER_LEN..].split_at_mut(input.body.len());
+    body.copy_from_slice(input.body);
+    match input.padding {
+        Some(value) => padding.copy_from_slice(value),
+        None => getrandom::fill(padding)
+            .map_err(|error| PyValueError::new_err(format!("OS random failed: {error}")))?,
+    }
     let digest = mtproto_message_key_large_raw(input.auth_key, plaintext, input.client_to_server);
     let msg_key = &digest[8..24];
     header[8..].copy_from_slice(msg_key);
     let (key, iv) = mtproto_derive_aes_key_iv_raw(input.auth_key, msg_key, input.client_to_server);
     aes_256_ige_encrypt_in_place(plaintext, &key, &iv)?;
     let token = u32::from_le_bytes([digest[0], digest[1], digest[2], digest[3]]) | 0x8000_0000;
-    Ok((packet, token))
+    Ok(token)
+}
+
+/// Validate fixed packet dimensions before allocating the plaintext buffer
+///
+/// # Arguments
+///
+/// - `auth_key`: Expected authorization key.
+/// - `packet`: Complete incoming encrypted packet.
+fn validate_packet(auth_key: &[u8], packet: &[u8]) -> PyResult<()> {
+    validate_auth_key(auth_key)?;
+    if packet.len() < ENCRYPTED_PACKET_HEADER_LEN + AES_BLOCK_SIZE
+        || !(packet.len() - ENCRYPTED_PACKET_HEADER_LEN).is_multiple_of(AES_BLOCK_SIZE)
+    {
+        return Err(PyValueError::new_err("MTProto msg_key verification failed"));
+    }
+    Ok(())
 }
 
 /// Verifies, decrypts and parses an encrypted MTProto packet for Rust callers.
 ///
-/// Returns envelope fields and padding after checking the key identifiers, message key, body length and padding bounds. Failures return `ValueError`. Callers validate session IDs, message IDs and sequence semantics separately.
+/// Returns envelope fields and the padding offset after checking the key identifiers, message key, body length and padding bounds. Failures return `ValueError`. Callers validate session IDs, message IDs and sequence semantics separately.
 ///
 /// # Arguments
 ///
 /// - `auth_key`: Valid 256-byte authorization key expected by the packet.
-/// - `packet`: Complete encrypted MTProto packet to authenticate and parse.
+/// - `packet`: Complete encrypted MTProto packet with dimensions checked by `validate_packet`.
 /// - `client_to_server`: Selects the directional MTProto key schedule.
-pub(crate) fn mtproto_decode_message_raw(
+/// - `plaintext`: Private destination matching the ciphertext length.
+fn mtproto_decode_message_raw(
     auth_key: &[u8],
     packet: &[u8],
     client_to_server: bool,
+    plaintext: &mut [u8],
 ) -> PyResult<DecodedEncryptedMessage> {
-    validate_auth_key(auth_key)?;
-    if packet.len()
-        < ENCRYPTED_PACKET_HEADER_LEN + (ENVELOPE_HEADER_LEN + MIN_PADDING_LEN).next_multiple_of(16)
-    {
-        return Err(PyValueError::new_err(
-            "encrypted MTProto packet is too short",
-        ));
-    }
-    let auth_key_id = packet[..8].to_vec();
-    if !bool::from(auth_key_id.ct_eq(&mtproto_auth_key_id_raw(auth_key)?)) {
-        return Err(PyValueError::new_err(
-            "encrypted MTProto auth_key_id does not match auth_key",
-        ));
-    }
+    let auth_key_id = read_fixed::<8>(packet, 0)?;
+    let key_id_matches = auth_key_id.ct_eq(&mtproto_auth_key_id_raw(auth_key)?);
     let msg_key = &packet[8..24];
     let ciphertext = &packet[24..];
-    let plaintext = mtproto_decrypt_payload_raw(auth_key, msg_key, ciphertext, client_to_server)?;
+    mtproto_decrypt_payload_into(auth_key, msg_key, ciphertext, client_to_server, plaintext)?;
+    // Authenticate every decryptable packet before reporting either integrity failure
+    if !bool::from(key_id_matches) {
+        return Err(PyValueError::new_err("MTProto msg_key verification failed"));
+    }
     if plaintext.len() < ENVELOPE_HEADER_LEN {
         return Err(PyValueError::new_err(
             "encrypted MTProto plaintext is too short",
         ));
     }
-    let server_salt = u64::from_le_bytes(read_fixed::<8>(&plaintext, 0)?);
-    let session_id = u64::from_le_bytes(read_fixed::<8>(&plaintext, 8)?);
-    let msg_id = i64::from_le_bytes(read_fixed::<8>(&plaintext, 16)?);
-    let seq_no = i32::from_le_bytes(read_fixed::<4>(&plaintext, 24)?);
-    let body_len = i32::from_le_bytes(read_fixed::<4>(&plaintext, 28)?);
+    let server_salt = u64::from_le_bytes(read_fixed::<8>(plaintext, 0)?);
+    let session_id = u64::from_le_bytes(read_fixed::<8>(plaintext, 8)?);
+    let msg_id = i64::from_le_bytes(read_fixed::<8>(plaintext, 16)?);
+    let seq_no = i32::from_le_bytes(read_fixed::<4>(plaintext, 24)?);
+    validate_seq_no(seq_no)?;
+    let body_len = i32::from_le_bytes(read_fixed::<4>(plaintext, 28)?);
     if body_len < 0 {
         return Err(PyValueError::new_err(
             "encrypted MTProto body length is invalid",
@@ -340,24 +400,22 @@ pub(crate) fn mtproto_decode_message_raw(
         session_id,
         msg_id,
         seq_no,
-        body: plaintext[body_offset..padding_offset].to_vec(),
-        padding: plaintext[padding_offset..].to_vec(),
+        padding_offset,
     })
 }
 
-/// Generates random MTProto padding that completes `plaintext_len` to an AES block boundary.
-///
-/// Returns `ValueError` if the operating-system randomness source fails.
+/// Reject negative message counters after authentication or before encryption
 ///
 /// # Arguments
 ///
-/// - `plaintext_len`: Inner-envelope byte length before random padding; it must be representable
-///   after adding the selected padding length.
-fn random_padding(plaintext_len: usize) -> PyResult<Vec<u8>> {
-    let mut padding = vec![0; padding_len(plaintext_len)];
-    getrandom::fill(&mut padding)
-        .map_err(|error| PyValueError::new_err(format!("OS random failed: {error}")))?;
-    Ok(padding)
+/// - `seq_no`: The signed TL integer holding twice the content count plus the content flag
+fn validate_seq_no(seq_no: i32) -> PyResult<()> {
+    if seq_no < 0 {
+        return Err(PyValueError::new_err(
+            "MTProto sequence number cannot be negative",
+        ));
+    }
+    Ok(())
 }
 
 /// Computes the minimum valid padding length for an inner plaintext length.
@@ -432,7 +490,13 @@ mod tests {
             &packet[..8],
             mtproto_auth_key_id_raw(&auth_key).unwrap().as_slice()
         );
-        let decoded = mtproto_decode_message_raw(&auth_key, &packet, true).unwrap();
+        let mut plaintext = vec![0; packet.len() - ENCRYPTED_PACKET_HEADER_LEN];
+        let decoded = mtproto_decode_message_raw(&auth_key, &packet, true, &mut plaintext).unwrap();
+        assert_eq!(
+            &plaintext[ENVELOPE_HEADER_LEN..decoded.padding_offset],
+            body
+        );
+        assert_eq!(&plaintext[decoded.padding_offset..], padding);
         assert_eq!(
             decoded,
             DecodedEncryptedMessage {
@@ -441,8 +505,7 @@ mod tests {
                 session_id: SESSION_ID,
                 msg_id: MSG_ID,
                 seq_no: SEQ_NO,
-                body,
-                padding,
+                padding_offset: ENVELOPE_HEADER_LEN + body.len(),
             }
         );
     }
@@ -463,13 +526,14 @@ mod tests {
             padding: None,
         })
         .unwrap();
-        let decoded = mtproto_decode_message_raw(&auth_key, &packet, true).unwrap();
-        assert_eq!(decoded.body, body);
-        assert!((12..=1024).contains(&decoded.padding.len()));
+        let mut plaintext = vec![0; packet.len() - ENCRYPTED_PACKET_HEADER_LEN];
+        let decoded = mtproto_decode_message_raw(&auth_key, &packet, true, &mut plaintext).unwrap();
         assert_eq!(
-            (ENVELOPE_HEADER_LEN + decoded.body.len() + decoded.padding.len()) % AES_BLOCK_SIZE,
-            0
+            &plaintext[ENVELOPE_HEADER_LEN..decoded.padding_offset],
+            body
         );
+        assert!((12..=1024).contains(&(plaintext.len() - decoded.padding_offset)));
+        assert_eq!(plaintext.len() % AES_BLOCK_SIZE, 0);
     }
 
     #[test]

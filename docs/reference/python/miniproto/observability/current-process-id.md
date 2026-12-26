@@ -12,7 +12,7 @@ aliases: ["miniproto.current_process_id"]
 module: "miniproto.observability"
 ---
 
-## `miniproto.observability.current_process_id`
+## `miniproto.observability.current_process_id()`
 
 ```python
 current_process_id() -> int

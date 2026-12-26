@@ -9,7 +9,7 @@ qualified_name: "403:CHANNEL_PUBLIC_GROUP_NA"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ channel/supergroup not available.
 
 - code: 403
 - parameterized: no
-- mapped methods: [`channels.getFullChannel`](/reference/telegram/functions/channels/get-full-channel/), [`channels.leaveChannel`](/reference/telegram/functions/channels/leave-channel/), [`updates.getChannelDifference`](/reference/telegram/functions/updates/get-channel-difference/)
+- mapped methods: [`channels.getFullChannel()`](/reference/telegram/functions/channels/get-full-channel/), [`channels.leaveChannel()`](/reference/telegram/functions/channels/leave-channel/), [`updates.getChannelDifference()`](/reference/telegram/functions/updates/get-channel-difference/)
 
 ## Python error class
 

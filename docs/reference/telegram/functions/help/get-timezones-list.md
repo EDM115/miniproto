@@ -1,6 +1,6 @@
 ---
 title: "help.getTimezonesList"
-description: "Telegram function help.getTimezonesList returning help.TimezonesList."
+description: "Telegram function help.getTimezonesList() returning help.TimezonesList."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "help.getTimezonesList"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x49b30240"
 ---

@@ -9,7 +9,7 @@ qualified_name: "403:GROUPCALL_CHANGE_FORBIDDEN"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You cannot change this group call setting.
 
 - code: 403
 - parameterized: no
-- mapped methods: [`phone.toggleGroupCallSettings`](/reference/telegram/functions/phone/toggle-group-call-settings/)
+- mapped methods: [`phone.toggleGroupCallSettings()`](/reference/telegram/functions/phone/toggle-group-call-settings/)
 
 ## Python error class
 

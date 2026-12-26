@@ -1,6 +1,6 @@
 ---
 title: "account.deleteWebBrowserSettingsExceptions"
-description: "Telegram function account.deleteWebBrowserSettingsExceptions returning account.WebBrowserSettings."
+description: "Telegram function account.deleteWebBrowserSettingsExceptions() returning account.WebBrowserSettings."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.deleteWebBrowserSettingsExceptions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x86a0765d"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`account.webBrowserSettings`](/reference/telegram/
 
 ## Related methods
 
-[`account.getWebBrowserSettings`](/reference/telegram/functions/account/get-web-browser-settings/), [`account.updateWebBrowserSettings`](/reference/telegram/functions/account/update-web-browser-settings/)
+[`account.getWebBrowserSettings()`](/reference/telegram/functions/account/get-web-browser-settings/), [`account.updateWebBrowserSettings()`](/reference/telegram/functions/account/update-web-browser-settings/)
 
 ## Availability evidence
 

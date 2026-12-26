@@ -9,7 +9,7 @@ qualified_name: "onrampSession"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xd1e42e24"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.OnrampSession`.
 ## Relationships
 
 - Result family: [`OnrampSession`](/reference/telegram/types/results/onramp-session/)
-- Returned by: [`payments.createOnrampSession`](/reference/telegram/functions/payments/create-onramp-session/)
+- Returned by: [`payments.createOnrampSession()`](/reference/telegram/functions/payments/create-onramp-session/)
 
 [Schema sources](/reference/telegram/#provenance)

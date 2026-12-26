@@ -1,6 +1,6 @@
 ---
 title: "toncenter.performApiRequest"
-description: "Telegram function toncenter.performApiRequest returning toncenter.ApiResponse."
+description: "Telegram function toncenter.performApiRequest() returning toncenter.ApiResponse."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "toncenter.performApiRequest"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "toncenter"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8d7bdd61"
 ---

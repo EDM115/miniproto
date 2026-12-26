@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.download.DownloadRangeCache.get"
 source_path: "src/miniproto/media/download.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L239"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L250"
 aliases: ["miniproto.media.DownloadRangeCache.get"]
 module: "miniproto.media.download"
 ---
 
-## `miniproto.media.download.DownloadRangeCache.get`
+## `miniproto.media.download.DownloadRangeCache.get()`
 
 ```python
 get(key: str, offset: int, limit: int) -> bytes | None

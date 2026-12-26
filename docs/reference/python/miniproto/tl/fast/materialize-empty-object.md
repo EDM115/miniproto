@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.fast.materialize_empty_object"
 source_path: "src/miniproto/tl/fast.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/fast.py#L59"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/fast.py#L138"
 module: "miniproto.tl.fast"
 ---
 
-## `miniproto.tl.fast.materialize_empty_object`
+## `miniproto.tl.fast.materialize_empty_object()`
 
 ```python
 materialize_empty_object(constructor_id: object, expected_type: str | None = None) -> object

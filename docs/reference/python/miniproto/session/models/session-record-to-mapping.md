@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.models.session_record_to_mapping"
 source_path: "src/miniproto/session/models.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/models.py#L266"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/models.py#L270"
 aliases: ["miniproto.session.session_record_to_mapping"]
 module: "miniproto.session.models"
 ---
 
-## `miniproto.session.models.session_record_to_mapping`
+## `miniproto.session.models.session_record_to_mapping()`
 
 ```python
 session_record_to_mapping(record: SessionRecord) -> dict[str, Any]

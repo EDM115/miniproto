@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.session.storage.EncryptedSQLiteSessionStorage.mutate"
 source_path: "src/miniproto/session/storage.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L323"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/session/storage.py#L432"
 aliases: ["miniproto.EncryptedSQLiteSessionStorage.mutate","miniproto.session.EncryptedSQLiteSessionStorage.mutate"]
 module: "miniproto.session.storage"
 ---
 
-## `miniproto.session.storage.EncryptedSQLiteSessionStorage.mutate`
+## `miniproto.session.storage.EncryptedSQLiteSessionStorage.mutate()`
 
 ```python
 mutate(transform: Callable[[Mapping[str, Any] | None], SessionPayload | None]) -> Mapping[str, Any] | None

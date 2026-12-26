@@ -9,7 +9,7 @@ qualified_name: "phone.groupCallStreamChannels"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "phone"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xd0e482b2"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.PhoneGroupCallStreamChannels`.
 ## Relationships
 
 - Result family: [`phone.GroupCallStreamChannels`](/reference/telegram/types/results/phone-group-call-stream-channels/)
-- Returned by: [`phone.getGroupCallStreamChannels`](/reference/telegram/functions/phone/get-group-call-stream-channels/)
+- Returned by: [`phone.getGroupCallStreamChannels()`](/reference/telegram/functions/phone/get-group-call-stream-channels/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "403:USER_DISALLOWED_STARGIFTS"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The recipient user has configured restrictions on which categories of star gifts
 
 - code: 403
 - parameterized: no
-- mapped methods: [`payments.getPaymentForm`](/reference/telegram/functions/payments/get-payment-form/)
+- mapped methods: [`payments.getPaymentForm()`](/reference/telegram/functions/payments/get-payment-form/)
 
 ## Python error class
 

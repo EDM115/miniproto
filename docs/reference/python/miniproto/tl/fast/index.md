@@ -15,9 +15,9 @@ module: "miniproto.tl.fast"
 
 Optional native fast paths for selected generated TL constructors.
 
-## Public objects
+## Functions
 
-- [`encode_fast`](./encode-fast/) — Attempt native serialization for a generated TL constructor.
-- [`decode_fast`](./decode-fast/) — Attempt native deserialization for a generated TL constructor.
-- [`materialize_empty_object`](./materialize-empty-object/) — Resolve a native empty-object token to its generated TL instance.
-- [`native_fast_paths_available`](./native-fast-paths-available/) — Report whether both native TL encode and decode fast paths were imported.
+- [`encode_fast()`](./encode-fast/) — Attempt native serialization for a generated TL constructor.
+- [`decode_fast()`](./decode-fast/) — Attempt native deserialization for a generated TL constructor.
+- [`materialize_empty_object()`](./materialize-empty-object/) — Resolve a native empty-object token to its generated TL instance.
+- [`native_fast_paths_available()`](./native-fast-paths-available/) — Report whether both native TL encode and decode fast paths were imported.

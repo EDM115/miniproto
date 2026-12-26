@@ -9,7 +9,7 @@ qualified_name: "400:BIRTHDAY_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ An invalid age was specified, must be between 0 and 150 years.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.updateBirthday`](/reference/telegram/functions/account/update-birthday/)
+- mapped methods: [`account.updateBirthday()`](/reference/telegram/functions/account/update-birthday/)
 
 ## Python error class
 

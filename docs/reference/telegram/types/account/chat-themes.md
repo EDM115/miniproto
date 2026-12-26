@@ -9,7 +9,7 @@ qualified_name: "account.chatThemes"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xbe098173"
 ---
@@ -57,6 +57,6 @@ Public access: `miniproto.raw.types.AccountChatThemes`.
 
 - Result family: [`account.ChatThemes`](/reference/telegram/types/results/account-chat-themes/)
 - Related constructors: [`account.chatThemesNotModified`](/reference/telegram/types/account/chat-themes-not-modified/)
-- Returned by: [`account.getUniqueGiftChatThemes`](/reference/telegram/functions/account/get-unique-gift-chat-themes/)
+- Returned by: [`account.getUniqueGiftChatThemes()`](/reference/telegram/functions/account/get-unique-gift-chat-themes/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -9,7 +9,7 @@ qualified_name: "messages.reactions"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xeafdf716"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesReactions`.
 
 - Result family: [`messages.Reactions`](/reference/telegram/types/results/messages-reactions/)
 - Related constructors: [`messages.reactionsNotModified`](/reference/telegram/types/messages/reactions-not-modified/)
-- Returned by: [`messages.getDefaultTagReactions`](/reference/telegram/functions/messages/get-default-tag-reactions/), [`messages.getRecentReactions`](/reference/telegram/functions/messages/get-recent-reactions/), [`messages.getTopReactions`](/reference/telegram/functions/messages/get-top-reactions/)
+- Returned by: [`messages.getDefaultTagReactions()`](/reference/telegram/functions/messages/get-default-tag-reactions/), [`messages.getRecentReactions()`](/reference/telegram/functions/messages/get-recent-reactions/), [`messages.getTopReactions()`](/reference/telegram/functions/messages/get-top-reactions/)
 
 [Schema sources](/reference/telegram/#provenance)

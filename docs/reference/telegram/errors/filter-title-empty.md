@@ -9,7 +9,7 @@ qualified_name: "400:FILTER_TITLE_EMPTY"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The title field of the filter is empty.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.updateDialogFilter`](/reference/telegram/functions/messages/update-dialog-filter/)
+- mapped methods: [`messages.updateDialogFilter()`](/reference/telegram/functions/messages/update-dialog-filter/)
 
 ## Python error class
 

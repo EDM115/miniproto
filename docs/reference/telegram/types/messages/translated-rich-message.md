@@ -9,7 +9,7 @@ qualified_name: "messages.translatedRichMessage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x4203998f"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.MessagesTranslatedRichMessage`.
 ## Relationships
 
 - Result family: [`messages.TranslatedRichMessage`](/reference/telegram/types/results/messages-translated-rich-message/)
-- Returned by: [`messages.translateRichMessage`](/reference/telegram/functions/messages/translate-rich-message/)
+- Returned by: [`messages.translateRichMessage()`](/reference/telegram/functions/messages/translate-rich-message/)
 
 [Schema sources](/reference/telegram/#provenance)

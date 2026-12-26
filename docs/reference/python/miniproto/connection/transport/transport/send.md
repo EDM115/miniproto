@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.connection.transport.Transport.send"
 source_path: "src/miniproto/connection/transport.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L80"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/transport.py#L128"
 aliases: ["miniproto.connection.Transport.send"]
 module: "miniproto.connection.transport"
 ---
 
-## `miniproto.connection.transport.Transport.send`
+## `miniproto.connection.transport.Transport.send()`
 
 ```python
 send(payload: bytes, *, quick_ack: bool = False) -> None

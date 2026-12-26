@@ -1,0 +1,182 @@
+---
+import { Code } from 'astro:components';
+import {stories, readingTime} from '../blog';
+import ArticleArt from './ArticleArt.astro';
+import Icon from './Icon.astro';
+import measurements from '../measurements.json';
+const labels:Record<string,string>={telethon:'Telethon',kurigram:'Kurigram',pyroblack:'PyroBlack'};
+const base = import.meta.env.BASE_URL;
+const recent = (await stories()).slice(0,3);
+const links = [
+  ['user','Bot or user?', 'Use a bot token, approve a QR code or sign in with a phone number. Save the login in an encrypted session.', 'start/authentication/'],
+  ['messages','Receive updates', 'Handle messages as they arrive. After a disconnect, miniproto asks Telegram what you missed.', 'guides/updates/'],
+  ['transfer','Stream a file', 'Read a byte range, resume a download or share a memory budget across several transfers.', 'guides/media/'],
+] as const;
+const demos = [
+  {name:'Bot', file:'identity.py', intro:'Use a bot token and your Telegram app credentials. This example checks the account without sending a message.',cta:'Five-minute quickstart', href:'start/quickstart/', code:`from miniproto import Client
+
+async def identify(config, token):
+    async with Client(config) as client:
+        await client.sign_in_bot(token)
+        me = await client.get_me(refresh=True)
+        print(me.id, me.username)`},
+  {name:'User',file:'history.py',intro:'With a signed-in user session, read the last three messages in Saved Messages. The iterator fetches more history as you go.',cta:'Sign in a user',href:'start/authentication/', code:`from miniproto import Client
+
+async def saved(config):
+    async with Client(config) as client:
+        me = await client.get_me()
+        async for msg in client.iter_history(
+            me.peer, limit=3
+        ):
+            print(msg.id, msg.text)`},
+  {name:'Raw API',file:'config.py',intro:'Serialize a Telegram request locally. You can check the bytes before you connect.',cta:'Make your first raw call',href:'start/raw-api/',code:`from miniproto.raw import functions
+
+request = functions.HelpGetConfig()
+wire = request.serialize()
+
+print(wire.hex())  # 6b18f9c4
+assert request.deserialize(wire) == request`},
+];
+---
+<div class="benefits" aria-label="Client capabilities">
+  {links.map(([icon,title,body,path])=><a href={base+path}>
+    <div><Icon name={icon} size={24}/><h2>{title}</h2><Icon name="external"/></div><p>{body}</p>
+  </a>)}
+</div>
+<section class="demo" aria-label="Python examples">
+  <div>
+    <div class="mp-kicker">Using miniproto</div>
+    <h2 class="mp-section-title">Start with a call</h2>
+    <div class="selectors" role="group" aria-label="Choose a Python example" hidden>
+      {demos.map((demo,i)=><button type="button" aria-pressed={i===0} data-example={i}>{demo.name}</button>)}
+    </div>
+    <div class="explanations">
+    {demos.map((demo,i)=><div data-example-panel={i}>
+      <p>{demo.intro}</p>
+      <a class="mp-text-link" href={base+demo.href}>{demo.cta}<Icon name="arrow"/></a>
+    </div>)}
+    </div>
+  </div>
+  <div class="examples">
+    {demos.map((demo,i)=><figure data-example-panel={i}>
+      <figcaption><Icon name="code" size={17}/>{demo.file}<span>Python</span></figcaption>
+      <Code code={demo.code} lang="python" theme="github-dark"/>
+    </figure>)}
+  </div>
+</section>
+<section class="numbers">
+  <div>
+    <div class="mp-kicker">Benchmarks</div>
+    <h2 class="mp-section-title">Before the first packet</h2>
+    <p>How long does Python take to import the library and serialize its first request? We timed four Python clients in fresh processes on an Apple M5 Max.</p>
+    <a class="mp-text-link" href={base+'benchmarks/'}>Explore the benchmarks <Icon name="arrow"/></a>
+  </div>
+  <figure>
+    <figcaption>Time to prepare <code>help.getConfig()</code></figcaption>
+    {Object.entries(measurements.medians.first_ms).map(([name,value])=><div>
+      <p>{labels[name]??name}<strong>{value.toFixed(2)} ms</strong></p>
+      <div class="track"><span style={`width: ${100*value/Math.max(...Object.values(measurements.medians.first_ms))}%`}></span></div>
+    </div>)}
+    <span class="mp-caption">Median of {measurements.rounds} runs · CPython {measurements.versions.python} · Lower is better</span>
+  </figure>
+</section>
+<section class="catalog">
+  <div class="mp-kicker">API reference</div>
+  <h2 class="mp-section-title">Look up a method or type</h2>
+  {[
+    ['Python reference','Client methods, configuration and events','reference/python/miniproto/'],
+    ['Browse the raw API','Telegram methods, arguments and results','reference/telegram/functions/'],
+    ['Rust reference','Native codecs, encryption and framing','reference/rust/miniproto-native/'],
+  ].map(([label,detail,url])=><a href={base+url}><strong>{label}</strong><span>{detail}</span><Icon name="arrow" size={22}/></a>)}
+</section>
+<section class="recent">
+  <div class="line"><h2 class="mp-section-title">Inside miniproto</h2><a class="mp-text-link" href={base+'blog/'}>All articles <Icon name="arrow"/></a></div>
+  <div class="stories">
+    {recent.map(post=><a href={base+post.id+'/'}><ArticleArt id={post.id}/><div class="mp-caption">{post.data.tags[0]} · {readingTime(post)}</div><h3>{post.data.title}</h3></a>)}
+  </div>
+</section>
+
+<script>
+  const selector=document.querySelector<HTMLElement>('.selectors');
+  if(selector) {
+    const buttons=selector.querySelectorAll('button');
+    function activate(value:string){
+      for(const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.example===value));
+      for(const panel of document.querySelectorAll<HTMLElement>('[data-example-panel]')) panel.hidden=panel.dataset.examplePanel!==value;
+    }
+    for(const button of buttons) button.addEventListener('click',()=>activate(button.dataset.example!));
+    activate('0');
+    selector.hidden=false;
+  }
+</script>
+<style>
+  .benefits, .stories { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(1rem,3.8vw,3.7rem); }
+  .benefits {border-block:1px solid var(--mp-seam-strong); padding-block:2rem;}
+  .benefits a, .stories a, .catalog a { display:block; text-decoration:none; color:inherit; }
+  .benefits a { padding-block:.5rem; }
+  .benefits a div,.line { display:flex; align-items:center; gap:.9rem; }
+  .benefits h2 { font-size:clamp(1.15rem,1.7vw,1.35rem); font-weight:620; letter-spacing:-.036em; }
+  .benefits :global(svg:first-child) {color:var(--sl-color-text-accent);}
+  .benefits :global(svg:last-child) {margin-inline-start:auto; color:var(--mp-text-faint); }
+  p { color:var(--mp-text-soft); line-height:1.6; margin-top:.85rem; text-wrap:pretty; letter-spacing:-.01em; }
+  .benefits p {font-size:.98rem;}
+  section {padding-block:clamp(3.2rem,6.6vw,6.5rem);}
+  .demo,.numbers { display:grid; grid-template-columns:minmax(0, .86fr) minmax(0,1.14fr); gap:clamp(2rem,5vw,5rem); align-items:center;}
+  .mp-kicker {margin-bottom:1.05rem;}
+  .selectors:not([hidden]) {display:flex;flex-wrap:wrap;gap:.45rem;margin-block:1.6rem 1rem;}
+  button { border:1px solid var(--mp-seam-strong); border-radius:1.5rem; background:transparent; color:var(--mp-text-soft); padding:.58rem 1rem; font-size:.9rem; font-weight:530; line-height:1.3; cursor:pointer;}
+  button:hover {border-color:var(--sl-color-text-accent);}
+  button[aria-pressed=true] {color:var(--sl-color-black); background:var(--sl-color-white); border-color:transparent;}
+  .demo p, .numbers p {font-size:1.06rem;max-width:42ch;}
+  .demo .mp-text-link,.numbers .mp-text-link {margin-top:1.25rem;}
+  .examples figure { background:#0a211f; border:1px solid #26433b; border-radius:1rem; overflow:hidden; }
+  .examples figcaption { display:flex; align-items:center; gap:.7rem; font:500 .84rem var(--sl-font-mono); color:#ecf6ed; padding:1.1rem 1.45rem;border-bottom:1px solid #28483f; }
+  .examples figcaption :global(svg) {color:var(--mp-lime);}
+  .examples figcaption span {color:#b4c6bf; margin-inline-start:auto; font-size:.76rem;}
+  .examples :global(pre) {background:transparent!important; font:400 clamp(.78rem,1.24vw,.97rem)/1.85 var(--sl-font-mono); margin:0; padding:1.55rem 1.6rem; overflow:auto;}
+  .examples :global(code) { font:inherit; }
+  .numbers { background:var(--mp-surface-raised); padding:clamp(1.6rem,4vw,4rem); border-radius:1.25rem; }
+  .numbers h2 { max-width:13ch; }
+  .numbers figure {padding-left:clamp(.5rem,3vw,2rem);}
+  .numbers figcaption {color:var(--sl-color-white);font-weight:550;letter-spacing:-.02em;}
+  .numbers code {font-size:.95em;}
+  .numbers figure p {display:flex;justify-content:space-between;font-size:.95rem;margin-bottom:.6rem;max-width:none; margin-top:1.6rem;}
+  .numbers strong {font:540 .92rem var(--sl-font-mono);color:var(--sl-color-white);}
+  .track {background:var(--mp-seam);height:1.2rem;border-radius:.28rem;overflow:hidden;}
+  .track span {display:block;height:100%;background:var(--sl-color-accent);border-radius:.28rem;}
+  figure div+div .track span {background:var(--sl-color-gray-3);}
+  .numbers .mp-caption {display:block;margin-top:1.6rem;}
+  .catalog h2 {margin-bottom:2.5rem;}
+  .catalog a { display:grid; grid-template-columns:1fr 1.5fr auto; align-items:center; gap:1.2rem; padding:1.5rem 0; border-top:1px solid var(--mp-seam); }
+  .catalog a:last-child {border-bottom:1px solid var(--mp-seam);}
+  .catalog strong { color:var(--sl-color-white); font-size:1.22rem; letter-spacing:-.025em; font-weight:580; }
+  .catalog span {color:var(--mp-text-faint);}
+  .recent {padding-top:0;}
+  .line {justify-content:space-between; flex-wrap:wrap;}
+  .stories {margin-top:2rem; gap:2rem;}
+  .stories h3 { font-weight:605; font-size:clamp(1.3rem,2.1vw,1.8rem); line-height:1.2; margin-top:.6rem; }
+  .stories .mp-caption {margin-top:1.15rem;}
+  .benefits a:hover h2,.catalog a:hover strong, .stories a:hover h3 { color:var(--sl-color-text-accent); }
+  .demo:has(.selectors:not([hidden])) :is(.explanations,.examples) {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;}
+  .demo [data-example-panel] {grid-area:1/1;min-width:0;}
+  .demo [data-example-panel][hidden] {display:block!important;visibility:hidden;pointer-events:none;}
+  .recent {padding-bottom:1.75rem;}
+  @media(max-width:54rem) {
+    .demo,.numbers { grid-template-columns:100%;gap:1.8rem; }
+    .numbers figure {padding-left:0;}
+    .numbers h2 {max-width:none;}
+    .demo p,.numbers p {max-width:55ch;}
+    .catalog a {grid-template-columns:1fr auto;gap:.4rem 1rem;}
+    .catalog a span {grid-row:2;}
+    .catalog :global(svg) {grid-column:2;grid-row:1/3;}
+  }
+  @media(max-width:46rem) {
+    .benefits,.stories {grid-template-columns:100%;}
+    .benefits {padding-block:1rem;gap:0;}
+    .benefits a {padding-block:1.45rem;}
+    .benefits a+a {border-top:1px solid var(--mp-seam);}
+    .examples :global(pre) {padding:1rem .9rem;}
+    .demo p,.numbers p {font-size:1rem;}
+    button {padding:.57rem .8rem;}
+  }
+</style>

@@ -9,7 +9,7 @@ qualified_name: "400:UNTIL_DATE_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ Invalid until date provided.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.editChatDefaultBannedRights`](/reference/telegram/functions/messages/edit-chat-default-banned-rights/), [`payments.getPaymentForm`](/reference/telegram/functions/payments/get-payment-form/)
+- mapped methods: [`messages.editChatDefaultBannedRights()`](/reference/telegram/functions/messages/edit-chat-default-banned-rights/), [`payments.getPaymentForm()`](/reference/telegram/functions/payments/get-payment-form/)
 
 ## Python error class
 

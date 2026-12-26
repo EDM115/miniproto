@@ -9,7 +9,7 @@ qualified_name: "telegram.types.result.WalletTransactionPeer"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "results"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,6 +19,7 @@ schema_source: "tdlib"
 - [`walletTransactionPeerChannel`](/reference/telegram/types/base/wallet-transaction-peer-channel/): `WalletTransactionPeer`
 - [`walletTransactionPeerOnchainGift`](/reference/telegram/types/base/wallet-transaction-peer-onchain-gift/): `WalletTransactionPeer`
 - [`walletTransactionPeerOnramp`](/reference/telegram/types/base/wallet-transaction-peer-onramp/): `WalletTransactionPeer`
+- [`walletTransactionPeerStaking`](/reference/telegram/types/base/wallet-transaction-peer-staking/): `WalletTransactionPeer`
 - [`walletTransactionPeerTelegramGift`](/reference/telegram/types/base/wallet-transaction-peer-telegram-gift/): `WalletTransactionPeer`
 - [`walletTransactionPeerUnsupported`](/reference/telegram/types/base/wallet-transaction-peer-unsupported/): `WalletTransactionPeer`
 - [`walletTransactionPeerUser`](/reference/telegram/types/base/wallet-transaction-peer-user/): `WalletTransactionPeer`

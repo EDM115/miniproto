@@ -9,7 +9,7 @@ qualified_name: "users.savedMusicNotModified"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "users"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe3878aa4"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.UsersSavedMusicNotModified`.
 
 - Result family: [`users.SavedMusic`](/reference/telegram/types/results/users-saved-music/)
 - Related constructors: [`users.savedMusic`](/reference/telegram/types/users/saved-music/)
-- Returned by: [`users.getSavedMusic`](/reference/telegram/functions/users/get-saved-music/), [`users.getSavedMusicByID`](/reference/telegram/functions/users/get-saved-music-by-id/)
+- Returned by: [`users.getSavedMusic()`](/reference/telegram/functions/users/get-saved-music/), [`users.getSavedMusicByID()`](/reference/telegram/functions/users/get-saved-music-by-id/)
 
 [Schema sources](/reference/telegram/#provenance)

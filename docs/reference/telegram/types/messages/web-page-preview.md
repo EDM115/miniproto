@@ -9,7 +9,7 @@ qualified_name: "messages.webPagePreview"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x8c9a88ac"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesWebPagePreview`.
 ## Relationships
 
 - Result family: [`messages.WebPagePreview`](/reference/telegram/types/results/messages-web-page-preview/)
-- Returned by: [`messages.getWebPagePreview`](/reference/telegram/functions/messages/get-web-page-preview/)
+- Returned by: [`messages.getWebPagePreview()`](/reference/telegram/functions/messages/get-web-page-preview/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -1,6 +1,6 @@
 ---
 title: "help.getAppUpdate"
-description: "Telegram function help.getAppUpdate returning help.AppUpdate."
+description: "Telegram function help.getAppUpdate() returning help.AppUpdate."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "help.getAppUpdate"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x522d5a7d"
 ---

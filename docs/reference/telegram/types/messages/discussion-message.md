@@ -9,7 +9,7 @@ qualified_name: "messages.discussionMessage"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xa6341782"
 ---
@@ -60,6 +60,6 @@ Public access: `miniproto.raw.types.MessagesDiscussionMessage`.
 ## Relationships
 
 - Result family: [`messages.DiscussionMessage`](/reference/telegram/types/results/messages-discussion-message/)
-- Returned by: [`messages.getDiscussionMessage`](/reference/telegram/functions/messages/get-discussion-message/)
+- Returned by: [`messages.getDiscussionMessage()`](/reference/telegram/functions/messages/get-discussion-message/)
 
 [Schema sources](/reference/telegram/#provenance)

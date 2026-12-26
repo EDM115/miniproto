@@ -9,7 +9,7 @@ qualified_name: "400:AUTOARCHIVE_NOT_AVAILABLE"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The autoarchive setting is not available at this time: please check the value of
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.setGlobalPrivacySettings`](/reference/telegram/functions/account/set-global-privacy-settings/)
+- mapped methods: [`account.setGlobalPrivacySettings()`](/reference/telegram/functions/account/set-global-privacy-settings/)
 
 ## Python error class
 

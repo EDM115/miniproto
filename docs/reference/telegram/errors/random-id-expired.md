@@ -9,7 +9,7 @@ qualified_name: "400:RANDOM_ID_EXPIRED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified `random_id` was expired (most likely it didn't follow the required
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.sendPaidReaction`](/reference/telegram/functions/messages/send-paid-reaction/)
+- mapped methods: [`messages.sendPaidReaction()`](/reference/telegram/functions/messages/send-paid-reaction/)
 
 ## Python error class
 

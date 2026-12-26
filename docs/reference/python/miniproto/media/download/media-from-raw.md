@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.download.media_from_raw"
 source_path: "src/miniproto/media/download.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L1841"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L2080"
 aliases: ["miniproto.media.media_from_raw"]
 module: "miniproto.media.download"
 ---
 
-## `miniproto.media.download.media_from_raw`
+## `miniproto.media.download.media_from_raw()`
 
 ```python
 media_from_raw(raw: object) -> Media | None
@@ -22,7 +22,7 @@ Normalize supported raw Telegram media shapes into a :class:`Media` record.
 
 **Parameters:**
 
-- **raw** (<code>object</code>) – `Media`, `Message`, `UpdateShortSentMessage`, document/photo media, document, photo or input file location.
+- **raw** (<code>object</code>) – `Media`, `Message`, `UpdateShortSentMessage`, `StoryItem`, document/photo media, document, photo, web document or input location.
 
 **Returns:**
 

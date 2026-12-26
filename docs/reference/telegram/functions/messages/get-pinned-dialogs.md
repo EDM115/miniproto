@@ -1,6 +1,6 @@
 ---
 title: "messages.getPinnedDialogs"
-description: "Telegram function messages.getPinnedDialogs returning messages.PeerDialogs."
+description: "Telegram function messages.getPinnedDialogs() returning messages.PeerDialogs."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getPinnedDialogs"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xd6b94df2"
 ---
@@ -62,7 +62,7 @@ Known selected constructors: [`messages.peerDialogs`](/reference/telegram/types/
 
 ## Related methods
 
-[`messages.getPeerDialogs`](/reference/telegram/functions/messages/get-peer-dialogs/)
+[`messages.getPeerDialogs()`](/reference/telegram/functions/messages/get-peer-dialogs/)
 
 ## Availability evidence
 

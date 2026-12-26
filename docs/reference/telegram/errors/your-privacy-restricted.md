@@ -9,7 +9,7 @@ qualified_name: "403:YOUR_PRIVACY_RESTRICTED"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You cannot fetch the read date of this message because you have disallowed other
 
 - code: 403
 - parameterized: no
-- mapped methods: [`messages.getOutboxReadDate`](/reference/telegram/functions/messages/get-outbox-read-date/)
+- mapped methods: [`messages.getOutboxReadDate()`](/reference/telegram/functions/messages/get-outbox-read-date/)
 
 ## Python error class
 

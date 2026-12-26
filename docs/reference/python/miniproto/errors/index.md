@@ -15,7 +15,7 @@ module: "miniproto.errors"
 
 Public exceptions with diagnostic redaction and Telegram RPC error classification.
 
-## Public objects
+## Classes
 
 - [`MiniprotoError`](./miniprotoerror/) — Base exception for client, protocol-validation, RPC and session-storage failures.
 - [`ProtocolValidationError`](./protocolvalidationerror/) — An authenticated MTProto message violated the inbound protocol contract.
@@ -45,6 +45,9 @@ Public exceptions with diagnostic redaction and Telegram RPC error classificatio
 - [`PendingRpcLimitExceeded`](./pendingrpclimitexceeded/) — Raised when a sender has too many in-flight RPCs and cannot accept more.
 - [`SessionStorageError`](./sessionstorageerror/) — Raised when session persistence cannot safely continue.
 - [`SessionEnvelopeError`](./sessionenvelopeerror/) — Raised when an encrypted session envelope fails validation or authentication.
-- [`classify_rpc_error`](./classify-rpc-error/) — Return the specific Telegram error while retaining its wire code, request and context.
 - [`FloodPremiumWait`](./floodpremiumwait/) — Telegram limits media transfer speed for a non-Premium account.
 - [`PhoneCodeInvalid`](./phonecodeinvalid/) — Telegram rejected the supplied phone verification code.
+
+## Functions
+
+- [`classify_rpc_error()`](./classify-rpc-error/) — Return the specific Telegram error while retaining its wire code, request and context.

@@ -15,7 +15,7 @@ module: "miniproto.session.models"
 ## `miniproto.session.models.DCOption`
 
 ```python
-DCOption(id: int, ip_address: str, port: int, ipv6: bool = False, media_only: bool = False, cdn: bool = False, tcpo_only: bool = False, static: bool = False, secret: bytes | None = None) -> None
+DCOption(id: int, ip_address: str, port: int, ipv6: bool = False, media_only: bool = False, cdn: bool = False, tcpo_only: bool = False, static: bool = False, secret: bytes | None = None, this_port_only: bool = False) -> None
 ```
 
 One validated Telegram data-centre endpoint and optional transport secret.
@@ -31,6 +31,7 @@ One validated Telegram data-centre endpoint and optional transport secret.
 - **tcpo_only** (<code>bool</code>) – Whether this endpoint is TCP-obfuscated-only.
 - **static** (<code>bool</code>) – Whether Telegram marks this option static.
 - **secret** (<code>bytes | None</code>) – Optional copied transport secret, hidden from `repr`.
+- **this_port_only** (<code>bool</code>) – Whether Telegram restricts this address to the advertised port.
 
 **Raises:**
 

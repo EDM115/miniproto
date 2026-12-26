@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.delete_messages"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L880"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L1350"
 aliases: ["miniproto.Client.delete_messages"]
 module: "miniproto.client"
 ---
 
-## `miniproto.client.Client.delete_messages`
+## `miniproto.client.Client.delete_messages()`
 
 ```python
 delete_messages(peer: Peer | str | int, message_ids: int | Iterable[int], *, revoke: bool = True, request_timeout: float | None = None, flood_sleep_threshold: int | None = None, retry: bool | None = None) -> object
@@ -20,7 +20,7 @@ delete_messages(peer: Peer | str | int, message_ids: int | Iterable[int], *, rev
 
 Delete one or more messages and return Telegram's raw affected-history result.
 
-Channel messages use Telegram's channel deletion method; other peers use the regular method and honor `revoke`. Empty `message_ids` are rejected.
+Channel deletions are scoped to the supplied channel. Private chats and basic groups share an ID sequence. Telegram's regular deletion method receives only the IDs, so the supplied peer cannot protect a message from another chat if the IDs are wrong. Use the separate raw scheduled or quick-reply deletion methods for those message boxes.
 
 **Parameters:**
 

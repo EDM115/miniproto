@@ -1,6 +1,6 @@
 ---
 title: "payments.getResaleStarGifts"
-description: "Telegram function payments.getResaleStarGifts returning payments.ResaleStarGifts."
+description: "Telegram function payments.getResaleStarGifts() returning payments.ResaleStarGifts."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "payments.getResaleStarGifts"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x7a5fa236"
 ---
@@ -84,6 +84,10 @@ Known selected constructors: [`starGiftAttributeIdBackdrop`](/reference/telegram
 
 [`payments.ResaleStarGifts`](/reference/telegram/types/results/payments-resale-star-gifts/)
 Known selected constructors: [`payments.resaleStarGifts`](/reference/telegram/types/payments/resale-star-gifts/)
+
+## Related methods
+
+[`payments.getResaleStarGiftsMerged()`](/reference/telegram/functions/payments/get-resale-star-gifts-merged/)
 
 ## Availability evidence
 

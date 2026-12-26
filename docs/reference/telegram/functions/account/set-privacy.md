@@ -1,6 +1,6 @@
 ---
 title: "account.setPrivacy"
-description: "Telegram function account.setPrivacy returning account.PrivacyRules."
+description: "Telegram function account.setPrivacy() returning account.PrivacyRules."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.setPrivacy"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xc9f81ce8"
 ---
@@ -65,7 +65,7 @@ Known selected constructors: [`account.privacyRules`](/reference/telegram/types/
 
 ## Related methods
 
-[`account.getPrivacy`](/reference/telegram/functions/account/get-privacy/), [`stories.editStory`](/reference/telegram/functions/stories/edit-story/), [`stories.sendStory`](/reference/telegram/functions/stories/send-story/), [`stories.startLive`](/reference/telegram/functions/stories/start-live/)
+[`account.getPrivacy()`](/reference/telegram/functions/account/get-privacy/), [`stories.editStory()`](/reference/telegram/functions/stories/edit-story/), [`stories.sendStory()`](/reference/telegram/functions/stories/send-story/), [`stories.startLive()`](/reference/telegram/functions/stories/start-live/)
 
 ## Availability evidence
 

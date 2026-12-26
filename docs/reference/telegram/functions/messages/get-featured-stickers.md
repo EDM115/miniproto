@@ -1,6 +1,6 @@
 ---
 title: "messages.getFeaturedStickers"
-description: "Telegram function messages.getFeaturedStickers returning messages.FeaturedStickers."
+description: "Telegram function messages.getFeaturedStickers() returning messages.FeaturedStickers."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "messages.getFeaturedStickers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x64780b14"
 ---
@@ -61,7 +61,7 @@ Known selected constructors: [`messages.featuredStickers`](/reference/telegram/t
 
 ## Related methods
 
-[`messages.getFeaturedEmojiStickers`](/reference/telegram/functions/messages/get-featured-emoji-stickers/), [`messages.getOldFeaturedStickers`](/reference/telegram/functions/messages/get-old-featured-stickers/)
+[`messages.getFeaturedEmojiStickers()`](/reference/telegram/functions/messages/get-featured-emoji-stickers/), [`messages.getOldFeaturedStickers()`](/reference/telegram/functions/messages/get-old-featured-stickers/)
 
 ## Availability evidence
 

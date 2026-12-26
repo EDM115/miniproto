@@ -9,7 +9,7 @@ qualified_name: "400:INPUT_TEXT_TOO_LONG"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified text is too long.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`messages.summarizeText`](/reference/telegram/functions/messages/summarize-text/), [`messages.translateText`](/reference/telegram/functions/messages/translate-text/)
+- mapped methods: [`messages.summarizeText()`](/reference/telegram/functions/messages/summarize-text/), [`messages.translateText()`](/reference/telegram/functions/messages/translate-text/)
 
 ## Python error class
 

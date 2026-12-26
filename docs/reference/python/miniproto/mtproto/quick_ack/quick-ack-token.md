@@ -11,7 +11,7 @@ source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtpro
 module: "miniproto.mtproto.quick_ack"
 ---
 
-## `miniproto.mtproto.quick_ack.quick_ack_token`
+## `miniproto.mtproto.quick_ack.quick_ack_token()`
 
 ```python
 quick_ack_token(auth_key: bytes, encrypted_packet: bytes) -> int

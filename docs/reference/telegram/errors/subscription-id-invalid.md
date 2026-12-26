@@ -9,7 +9,7 @@ qualified_name: "400:SUBSCRIPTION_ID_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified subscription_id is invalid.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`payments.getStarsTransactions`](/reference/telegram/functions/payments/get-stars-transactions/)
+- mapped methods: [`payments.getStarsTransactions()`](/reference/telegram/functions/payments/get-stars-transactions/)
 
 ## Python error class
 

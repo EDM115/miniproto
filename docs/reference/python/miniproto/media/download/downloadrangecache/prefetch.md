@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.download.DownloadRangeCache.prefetch"
 source_path: "src/miniproto/media/download.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L348"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/download.py#L400"
 aliases: ["miniproto.media.DownloadRangeCache.prefetch"]
 module: "miniproto.media.download"
 ---
 
-## `miniproto.media.download.DownloadRangeCache.prefetch`
+## `miniproto.media.download.DownloadRangeCache.prefetch()`
 
 ```python
 prefetch(key: str, offset: int, limit: int, fetch: Callable[[], Awaitable[bytes]]) -> None

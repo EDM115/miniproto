@@ -1,31 +1,47 @@
 ---
-title: Five-Minute Quickstart
-description: Authorize a throwaway bot session and inspect its identity with the public Client API.
+title: "Five-Minute Quickstart"
+description: "Authorize a bot in memory, request its identity and shut down without sending a message."
 slug: /start/quickstart/
 generated: false
 ---
+You'll ask Telegram for the identity of a bot you control. No chat or recipient is needed. If you have no credentials yet, [run the offline demo](../tutorial/run-locally.md) or [set up a test bot](../tutorial/connect.md).
 
-Set `MINIPROTO_API_ID`, `MINIPROTO_API_HASH` and `MINIPROTO_BOT_TOKEN` as shown in [Installation](./installation.md). This example connects to Telegram using a session kept in memory.
-
-```python
+## Save the program
+After [installation](./installation.md), supply `MINIPROTO_API_ID`, `MINIPROTO_API_HASH` and `MINIPROTO_BOT_TOKEN` through the environment. Save the following as `whoami.py`.
+```python title="whoami.py"
 import os
 
 from miniproto import Client, ClientConfig, InMemorySessionStorage, event_loop
 
 
 async def main() -> None:
+    token = os.environ["MINIPROTO_BOT_TOKEN"]
     config = ClientConfig(
         api_id=int(os.environ["MINIPROTO_API_ID"]),
         api_hash=os.environ["MINIPROTO_API_HASH"],
         session_storage=InMemorySessionStorage(),
     )
     async with Client(config) as client:
-        await client.sign_in_bot(os.environ["MINIPROTO_BOT_TOKEN"])
-        me = await client.get_me()
-        print(f"authorized bot ID: {me.id}")
+        await client.sign_in_bot(token)
+        me = await client.get_me(refresh=True)
+        if not me.is_bot or me.id != int(token.split(":")[0]):
+            raise RuntimeError("Unexpected account")
+        print(f"Connected as bot {me.id}")
 
 
-event_loop.run(main())
+if __name__ == "__main__":
+    event_loop.run(main())
 ```
 
-On success, the program prints the bot's Telegram ID. Leaving the `async with` block closes the connection and discards the in-memory session. To keep authorization across restarts, follow [Phone, Bot and 2FA Authorization](./authentication.md). To post from this bot, see [First High-Level Operation](./high-level-operation.md).
+## Run it
+```sh
+uv run python whoami.py
+```
+If you're using a local `.env`, use `uv run --env-file .env python whoami.py`. In an activated pip environment, run `python whoami.py` with the variables already set.  
+Expect `Connected as bot` followed by the bot's numeric ID. No token, API hash or session key should appear. `KeyError` at startup usually means the current process hasn't received a required variable. If a network or RPC error occurs, see [troubleshooting](../guides/troubleshooting.md).
+
+## What the three calls do
+- `async with Client(config)` opens the client lifecycle and arranges cleanup on exit. Network senders are acquired as needed.
+- `sign_in_bot()` authorizes this session using your token. `get_me(refresh=True)` requests a current account identity.
+- `event_loop.run()` owns the program's event loop. In a notebook or inside a running async application, call `await main()` directly. [Event-loop ownership](../guides/event-loop-ownership.md) explains why.
+The in-memory session disappears when the process exits. Repeated runs create fresh sessions. For regular use, [keep an encrypted login](./authentication.md) or [build a bot that responds to commands](../tutorial/index.md).

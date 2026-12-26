@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.crypto.native.pq_factorize"
 source_path: "src/miniproto/crypto/native.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L1177"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/crypto/native.py#L1205"
 aliases: ["miniproto.crypto.pq_factorize"]
 module: "miniproto.crypto.native"
 ---
 
-## `miniproto.crypto.native.pq_factorize`
+## `miniproto.crypto.native.pq_factorize()`
 
 ```python
 pq_factorize(pq: int) -> tuple[int, int]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import time
 from dataclasses import replace
+from functools import cache
 
 from miniproto.auth.dc import default_dc_options, select_dc_option
 from miniproto.auth.key_exchange import AuthKeyExchange, RSAKey
@@ -13,6 +14,8 @@ from miniproto.connection.transport import ConnectionEndpoint, Transport, open_t
 from miniproto.crypto.mtproto import auth_key_id
 from miniproto.invoke import load_session_record
 from miniproto.mtproto.codec import decode_unencrypted_message, encode_unencrypted_message
+from miniproto.mtproto.state import _next_client_msg_id
+from miniproto.session.cache import _load_without_peers
 from miniproto.session.models import AuthKey
 from miniproto.session.storage import SessionStorage
 
@@ -58,6 +61,7 @@ class UnencryptedAuthKeyTransport:
         self.config = config
         self._transport: Transport | None = None
         self._last_msg_id = 0
+        self._last_server_msg_id = 0
 
     async def send_unencrypted(self, body: bytes) -> bytes:
         """Send one unencrypted MTProto body and return its response body.
@@ -70,6 +74,7 @@ class UnencryptedAuthKeyTransport:
 
         Raises:
             ConnectionError: If the server sends a quick ACK instead of a response packet.
+            ValueError: If the response is malformed, replayed or has an invalid server response ID.
         """
         if self._transport is None:
             self._transport = await open_transport(self.endpoint, self.config.transport)
@@ -78,22 +83,25 @@ class UnencryptedAuthKeyTransport:
         packet = await self._transport.recv()
         if not isinstance(packet, bytes):
             raise ConnectionError("unexpected quick ACK during unencrypted auth exchange")
-        return bytes(decode_unencrypted_message(packet).body)
+        response = decode_unencrypted_message(packet)
+        # A handshake has exactly one outstanding request and no unsolicited messages
+        if response.msg_id % 4 != 1 or response.msg_id <= self._last_server_msg_id:
+            raise ValueError("invalid or repeated authorization response msg_id")
+        self._last_server_msg_id = response.msg_id
+        return bytes(response.body)
 
     async def close(self) -> None:
         """Close any open transport and allow a later call to reconnect."""
         transport = self._transport
         self._transport = None
+        self._last_server_msg_id = 0
         if transport is not None:
             await transport.close()
 
     def _next_msg_id(self) -> int:
         """Return a monotonically increasing, four-byte-aligned MTProto message ID."""
-        candidate = int(time.time() * 2**32) & ~3
-        if candidate <= self._last_msg_id:
-            candidate = self._last_msg_id + 4
-        self._last_msg_id = candidate
-        return candidate
+        self._last_msg_id = _next_client_msg_id(time.time(), self._last_msg_id)
+        return self._last_msg_id
 
 
 async def ensure_auth_key(config: ClientConfig, storage: SessionStorage) -> None:
@@ -109,7 +117,7 @@ async def ensure_auth_key(config: ClientConfig, storage: SessionStorage) -> None
         ValueError: If the configured DC or Telegram key-exchange response is invalid.
         ConnectionError: If the unencrypted exchange receives an unexpected quick ACK.
     """
-    record = load_session_record(await storage.load(), config.dc_id)
+    record = load_session_record(await _load_without_peers(storage), config.dc_id)
     dc_options = record.dc_options or default_dc_options(test_mode=config.test_mode)
     dc_id = record.dc_id or config.dc_id
     if record.auth_key is not None and record.auth_key.dc_id == dc_id:
@@ -129,8 +137,10 @@ async def ensure_auth_key(config: ClientConfig, storage: SessionStorage) -> None
 
         await storage.mutate(persist_options)
         return
-    option = select_dc_option(dc_options, dc_id)
-    transport = UnencryptedAuthKeyTransport(ConnectionEndpoint(option.ip_address, option.port), config)
+    option = select_dc_option(
+        dc_options, dc_id, prefer_ipv6=bool(record.metadata.get("force_try_ipv6")), transport=config.transport
+    )
+    transport = UnencryptedAuthKeyTransport(ConnectionEndpoint.from_dc(option, test_mode=config.test_mode), config)
     try:
         result = await AuthKeyExchange(
             transport,
@@ -139,6 +149,7 @@ async def ensure_auth_key(config: ClientConfig, storage: SessionStorage) -> None
             rsa_keys=telegram_rsa_public_keys(test_mode=config.test_mode),
             test_mode=config.test_mode,
         ).create_auth_key()
+        created_at = time.time()
     finally:
         await transport.close()
 
@@ -154,6 +165,7 @@ async def ensure_auth_key(config: ClientConfig, storage: SessionStorage) -> None
         if current.auth_key is not None and current.auth_key.dc_id == result.dc_id:
             return current
         metadata = dict(current.metadata)
+        metadata["auth_key_created_at"] = created_at
         metadata["server_salt"] = result.server_salt
         metadata["time_offset"] = result.time_offset
         return replace(
@@ -171,6 +183,7 @@ async def ensure_auth_key(config: ClientConfig, storage: SessionStorage) -> None
     await storage.mutate(persist_auth)
 
 
+@cache
 def telegram_rsa_public_keys(*, test_mode: bool) -> tuple[RSAKey, ...]:
     """Return Telegram's trusted RSA public keys for the selected environment.
 
@@ -188,14 +201,23 @@ def rsa_key_from_pem(pem: str) -> RSAKey:
 
     Args:
         pem: ASCII PEM text containing an RSA public-key DER payload.
+
+    Raises:
+        ValueError: If the DER is malformed or the key is unsuitable for Telegram's 2048-bit RSA_PAD.
     """
     lines = [line.strip() for line in pem.splitlines() if line and "-----" not in line]
     der = base64.b64decode("".join(lines), validate=True)
-    offset = _read_tag(der, 0, 0x30)[1]
-    modulus, offset = _read_integer(der, offset)
-    exponent, offset = _read_integer(der, offset)
-    if offset != len(der):
+    sequence, offset = _read_tag(der, 0, 0x30)
+    if offset + len(sequence) != len(der):
         raise ValueError("RSA public key has trailing DER data")
+    modulus, offset = _read_integer(sequence, 0)
+    exponent, offset = _read_integer(sequence, offset)
+    if offset != len(sequence):
+        raise ValueError("RSA public key has trailing DER data")
+    if modulus.bit_length() != 2048 or modulus % 2 == 0:
+        raise ValueError("Telegram RSA public key must have an odd 2048-bit modulus")
+    if not 1 < exponent < modulus or exponent % 2 == 0:
+        raise ValueError("invalid Telegram RSA public exponent")
     return RSAKey(modulus=modulus, exponent=exponent)
 
 
@@ -224,8 +246,10 @@ def _read_integer(data: bytes, offset: int) -> tuple[int, int]:
         offset: Byte offset of the INTEGER tag.
     """
     value, content_offset = _read_tag(data, offset, 0x02)
+    if not value or value[0] & 0x80 or (value[0] == 0 and (len(value) == 1 or value[1] < 0x80)):
+        raise ValueError("expected a positive, minimally encoded RSA integer")
     next_offset = content_offset + len(value)
-    return int.from_bytes(value.lstrip(b"\x00") or b"\x00", "big", signed=False), next_offset
+    return int.from_bytes(value, "big", signed=False), next_offset
 
 
 def _read_length(data: bytes, offset: int) -> tuple[int, int]:
@@ -244,6 +268,8 @@ def _read_length(data: bytes, offset: int) -> tuple[int, int]:
     size = first & 0x7F
     if size == 0 or size > 4 or offset + size > len(data):
         raise ValueError("unsupported DER length")
+    if data[offset] == 0 or (size == 1 and data[offset] < 0x80):
+        raise ValueError("non-minimal DER length")
     return int.from_bytes(data[offset : offset + size], "big", signed=False), offset + size
 
 

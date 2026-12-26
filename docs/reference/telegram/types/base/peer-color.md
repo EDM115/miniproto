@@ -9,7 +9,7 @@ qualified_name: "peerColor"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb54b5acf"
 ---
@@ -55,6 +55,6 @@ Public access: `miniproto.raw.types.PeerColor`.
 
 - Result family: [`PeerColor`](/reference/telegram/types/results/peer-color/)
 - Related constructors: [`inputPeerColorCollectible`](/reference/telegram/types/base/input-peer-color-collectible/), [`peerColorCollectible`](/reference/telegram/types/base/peer-color-collectible/)
-- Accepted by: [`account.updateColor`](/reference/telegram/functions/account/update-color/), [`channel`](/reference/telegram/types/base/channel/), [`channelAdminLogEventActionChangePeerColor`](/reference/telegram/types/base/channel-admin-log-event-action-change-peer-color/), [`channelAdminLogEventActionChangeProfilePeerColor`](/reference/telegram/types/base/channel-admin-log-event-action-change-profile-peer-color/), [`sponsoredMessage`](/reference/telegram/types/base/sponsored-message/), [`starGiftUnique`](/reference/telegram/types/base/star-gift-unique/), [`user`](/reference/telegram/types/base/user/)
+- Accepted by: [`account.updateColor()`](/reference/telegram/functions/account/update-color/), [`channel`](/reference/telegram/types/base/channel/), [`channelAdminLogEventActionChangePeerColor`](/reference/telegram/types/base/channel-admin-log-event-action-change-peer-color/), [`channelAdminLogEventActionChangeProfilePeerColor`](/reference/telegram/types/base/channel-admin-log-event-action-change-profile-peer-color/), [`sponsoredMessage`](/reference/telegram/types/base/sponsored-message/), [`starGiftUnique`](/reference/telegram/types/base/star-gift-unique/), [`user`](/reference/telegram/types/base/user/)
 
 [Schema sources](/reference/telegram/#provenance)

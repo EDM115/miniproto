@@ -9,7 +9,7 @@ qualified_name: "messages.chatAdminsWithInvites"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb69b72d7"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.MessagesChatAdminsWithInvites`.
 ## Relationships
 
 - Result family: [`messages.ChatAdminsWithInvites`](/reference/telegram/types/results/messages-chat-admins-with-invites/)
-- Returned by: [`messages.getAdminsWithInvites`](/reference/telegram/functions/messages/get-admins-with-invites/)
+- Returned by: [`messages.getAdminsWithInvites()`](/reference/telegram/functions/messages/get-admins-with-invites/)
 
 [Schema sources](/reference/telegram/#provenance)

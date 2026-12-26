@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.tl.codec.encode_bool"
 source_path: "src/miniproto/tl/codec.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L251"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/tl/codec.py#L369"
 aliases: ["miniproto.tl.encode_bool"]
 module: "miniproto.tl.codec"
 ---
 
-## `miniproto.tl.codec.encode_bool`
+## `miniproto.tl.codec.encode_bool()`
 
 ```python
 encode_bool(value: bool) -> bytes

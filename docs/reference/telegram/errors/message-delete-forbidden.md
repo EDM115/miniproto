@@ -9,7 +9,7 @@ qualified_name: "403:MESSAGE_DELETE_FORBIDDEN"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ You can't delete one of the messages you tried to delete, most likely because it
 
 - code: 403
 - parameterized: no
-- mapped methods: [`channels.deleteMessages`](/reference/telegram/functions/channels/delete-messages/), [`messages.deleteMessages`](/reference/telegram/functions/messages/delete-messages/), [`messages.deleteScheduledMessages`](/reference/telegram/functions/messages/delete-scheduled-messages/)
+- mapped methods: [`channels.deleteMessages()`](/reference/telegram/functions/channels/delete-messages/), [`messages.deleteMessages()`](/reference/telegram/functions/messages/delete-messages/), [`messages.deleteScheduledMessages()`](/reference/telegram/functions/messages/delete-scheduled-messages/)
 
 ## Python error class
 

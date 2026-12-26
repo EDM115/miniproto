@@ -9,7 +9,7 @@ qualified_name: "400:TIMEZONE_INVALID"
 source_path: "tools/schema/rpc-errors.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/rpc-errors.json"
 namespace: "errors"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 ---
 
@@ -19,7 +19,7 @@ The specified timezone does not exist.
 
 - code: 400
 - parameterized: no
-- mapped methods: [`account.updateBusinessWorkHours`](/reference/telegram/functions/account/update-business-work-hours/)
+- mapped methods: [`account.updateBusinessWorkHours()`](/reference/telegram/functions/account/update-business-work-hours/)
 
 ## Python error class
 

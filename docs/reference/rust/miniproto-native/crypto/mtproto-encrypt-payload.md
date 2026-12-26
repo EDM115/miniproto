@@ -7,7 +7,7 @@ language: "rust"
 kind: "function"
 qualified_name: "miniproto_native::crypto::mtproto_encrypt_payload"
 source_path: "rust/miniproto/src/crypto.rs"
-source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L206"
+source_url: "https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L236"
 aliases: ["miniproto._native.mtproto_encrypt_payload"]
 python_visible: true
 ---
@@ -15,7 +15,7 @@ python_visible: true
 ## Provenance
 
 - Rust visibility: `restricted`
-- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L206)
+- Source: [`rust/miniproto/src/crypto.rs`](https://github.com/EDM115/miniproto/blob/master/rust/miniproto/src/crypto.rs#L236)
 - Python exposure: `miniproto._native.mtproto_encrypt_payload` (confirmed from adjacent PyO3 attributes)
 
 ## Signature
@@ -31,13 +31,13 @@ fn mtproto_encrypt_payload(py: _, auth_key: _, plaintext_with_padding: _, client
 - `plaintext_with_padding`: AES-block-aligned inner plaintext to encrypt.
 - `client_to_server`: Selects the directional MTProto key schedule.
 
-### `mtproto_encrypt_payload`
+### `mtproto_encrypt_payload()`
 
 ```rust
-fn mtproto_encrypt_payload(py: Python<'_>, auth_key: std::borrow::Cow<'_, [u8]>, plaintext_with_padding: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<(Vec<u8>, Vec<u8>, Vec<u8>)>
+fn mtproto_encrypt_payload<'py>(py: Python<'py>, auth_key: std::borrow::Cow<'_, [u8]>, plaintext_with_padding: std::borrow::Cow<'_, [u8]>, client_to_server: bool) -> PyResult<([u8; 8], [u8; 16], Bound<'py, pyo3::types::PyBytes>)>
 ```
 
-*Defined in `rust/miniproto/src/crypto.rs:206-216`*
+*Defined in `rust/miniproto/src/crypto.rs:236-251`*
 
 Encrypts padded MTProto plaintext for Python `mtproto_encrypt_payload`.
 

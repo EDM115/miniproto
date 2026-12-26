@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.connection.framing.NativeFrameCodec"
 source_path: "src/miniproto/connection/framing.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/framing.py#L402"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/connection/framing.py#L462"
 module: "miniproto.connection.framing"
 ---
 
@@ -34,3 +34,9 @@ input.
 framing contract enforced by the pure-Python codec.
 - <code>RuntimeError</code> – If the native capability is unavailable or disappears
 between capability detection and codec construction.
+
+## Public members
+
+- [`encode_packet()`](/reference/python/miniproto/connection/framing/nativeframecodec/encode-packet/) — Return native-encoded framing, normalizing validation errors.
+- [`feed_data()`](/reference/python/miniproto/connection/framing/nativeframecodec/feed-data/) — Decode native frame-pump events into the portable event types.
+- [`feed_transport_data()`](/reference/python/miniproto/connection/framing/nativeframecodec/feed-transport-data/) — Decode native client-side transport events without payload wrappers.

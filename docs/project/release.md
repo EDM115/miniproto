@@ -305,6 +305,6 @@ Confirm that PyPI lists every wheel and the sdist in the build manifest. Confirm
 
 Ordinary `.github/workflows/ci.yml` keeps its Python sdist job because source-distribution construction belongs in continuous package validation. That CI artifact is evidence, not a release input. The authoritative sdist, Cargo package, wheels, checksums and manifest all come from the same manual **Build release artifacts** run.
 
-`uv run poe release-check` remains the canonical non-mutating aggregate diagnostic. It streams checks, preserves failures and writes evidence such as environment details, benchmark reports, distribution hashes and clean-import results under a caller-owned directory. It never formats, fixes, publishes, creates tags or consumes release credentials.
+`uv run poe release-check` runs local validation without publishing. It records individual failures, benchmark results, hashes and clean installations under an artifact directory you control. The wheel, sdist and optional web extra are exercised in separate environments. The live extension needs explicit account and environment settings. Keep live checks out of routine pull-request CI and report skipped checks separately.
 
 Credentialed Telegram acceptance remains separately guarded and is not part of routine pull-request CI. When the required account, runner or Telegram conditions are unavailable, record that live acceptance was not run; do not reinterpret missing live evidence as a passing gate.

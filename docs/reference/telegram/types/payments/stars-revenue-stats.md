@@ -9,7 +9,7 @@ qualified_name: "payments.starsRevenueStats"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6c207376"
 ---
@@ -55,6 +55,6 @@ Public access: `miniproto.raw.types.PaymentsStarsRevenueStats`.
 ## Relationships
 
 - Result family: [`payments.StarsRevenueStats`](/reference/telegram/types/results/payments-stars-revenue-stats/)
-- Returned by: [`payments.getStarsRevenueStats`](/reference/telegram/functions/payments/get-stars-revenue-stats/)
+- Returned by: [`payments.getStarsRevenueStats()`](/reference/telegram/functions/payments/get-stars-revenue-stats/)
 
 [Schema sources](/reference/telegram/#provenance)

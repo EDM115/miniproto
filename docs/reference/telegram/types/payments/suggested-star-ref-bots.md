@@ -9,7 +9,7 @@ qualified_name: "payments.suggestedStarRefBots"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "payments"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xb4d5d859"
 ---
@@ -55,6 +55,6 @@ Public access: `miniproto.raw.types.PaymentsSuggestedStarRefBots`.
 ## Relationships
 
 - Result family: [`payments.SuggestedStarRefBots`](/reference/telegram/types/results/payments-suggested-star-ref-bots/)
-- Returned by: [`payments.getSuggestedStarRefBots`](/reference/telegram/functions/payments/get-suggested-star-ref-bots/)
+- Returned by: [`payments.getSuggestedStarRefBots()`](/reference/telegram/functions/payments/get-suggested-star-ref-bots/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -1,6 +1,6 @@
 ---
 title: "account.getMultiWallPapers"
-description: "Telegram function account.getMultiWallPapers returning Vector<WallPaper>."
+description: "Telegram function account.getMultiWallPapers() returning Vector<WallPaper>."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "account.getMultiWallPapers"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "account"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x65ad71dc"
 ---
@@ -62,7 +62,7 @@ Known selected constructors: [`wallPaper`](/reference/telegram/types/base/wall-p
 
 ## Related methods
 
-[`account.getWallPaper`](/reference/telegram/functions/account/get-wall-paper/), [`account.installWallPaper`](/reference/telegram/functions/account/install-wall-paper/), [`account.saveWallPaper`](/reference/telegram/functions/account/save-wall-paper/), [`account.uploadWallPaper`](/reference/telegram/functions/account/upload-wall-paper/), [`messages.setChatWallPaper`](/reference/telegram/functions/messages/set-chat-wall-paper/)
+[`account.getWallPaper()`](/reference/telegram/functions/account/get-wall-paper/), [`account.installWallPaper()`](/reference/telegram/functions/account/install-wall-paper/), [`account.saveWallPaper()`](/reference/telegram/functions/account/save-wall-paper/), [`account.uploadWallPaper()`](/reference/telegram/functions/account/upload-wall-paper/), [`messages.setChatWallPaper()`](/reference/telegram/functions/messages/set-chat-wall-paper/)
 
 ## Availability evidence
 

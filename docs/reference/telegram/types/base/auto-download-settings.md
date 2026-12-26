@@ -9,7 +9,7 @@ qualified_name: "autoDownloadSettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xbaa57628"
 ---
@@ -66,6 +66,6 @@ Public access: `miniproto.raw.types.AutoDownloadSettings`.
 ## Relationships
 
 - Result family: [`AutoDownloadSettings`](/reference/telegram/types/results/auto-download-settings/)
-- Accepted by: [`account.saveAutoDownloadSettings`](/reference/telegram/functions/account/save-auto-download-settings/), [`account.autoDownloadSettings`](/reference/telegram/types/account/auto-download-settings/)
+- Accepted by: [`account.saveAutoDownloadSettings()`](/reference/telegram/functions/account/save-auto-download-settings/), [`account.autoDownloadSettings`](/reference/telegram/types/account/auto-download-settings/)
 
 [Schema sources](/reference/telegram/#provenance)

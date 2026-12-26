@@ -9,7 +9,7 @@ qualified_name: "wallet.tonConnectPending"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "wallet"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x85c0f124"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.WalletTonConnectPending`.
 ## Relationships
 
 - Result family: [`wallet.TonConnectPending`](/reference/telegram/types/results/wallet-ton-connect-pending/)
-- Returned by: [`wallet.tonConnectGetPending`](/reference/telegram/functions/wallet/ton-connect-get-pending/)
+- Returned by: [`wallet.tonConnectGetPending()`](/reference/telegram/functions/wallet/ton-connect-get-pending/)
 
 [Schema sources](/reference/telegram/#provenance)

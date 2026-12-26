@@ -11,10 +11,10 @@ source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/messa
 module: "miniproto.messages"
 ---
 
-## `miniproto.messages.message_from_send_result`
+## `miniproto.messages.message_from_send_result()`
 
 ```python
-message_from_send_result(result: object, *, peer: Peer, text: str, entities: Iterable[object] = (), random_id: int | None = None) -> Message
+message_from_send_result(result: object, *, peer: Peer, text: str, entities: Iterable[object] = (), random_id: int | None = None, schedule_date: int | None = None, quick_reply_shortcut: object | None = None) -> Message
 ```
 
 Normalize a send response, retaining supplied values when Telegram omits a message.
@@ -24,8 +24,10 @@ Normalize a send response, retaining supplied values when Telegram omits a messa
 - **result** (<code>object</code>) – Raw send result or update container.
 - **peer** (<code>[Peer](/reference/python/miniproto/types/peer/)</code>) – Destination peer used as the fallback message peer.
 - **text** (<code>str</code>) – Submitted text used if no raw message is present.
-- **entities** (<code>Iterable[object]</code>) – Submitted entities used if Telegram did not return entities.
+- **entities** (<code>Iterable[object]</code>) – Submitted entities used if Telegram omits entities and the text is unchanged.
 - **random_id** (<code>int | None</code>) – Request identifier used to correlate the server-assigned message ID.
+- **schedule_date** (<code>int | None</code>) – Requested schedule date, used to identify messages in the peer's separate schedule queue.
+- **quick_reply_shortcut** (<code>object | None</code>) – Requested shortcut, used to identify messages in the quick reply sequence.
 
 **Returns:**
 

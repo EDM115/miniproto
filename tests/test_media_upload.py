@@ -536,6 +536,133 @@ def test_upload_file_spools_unknown_size_iterables_and_retries_false_parts(
     run(scenario())
 
 
+@pytest.mark.parametrize("file_id", [-(1 << 63) - 1, 1 << 63])
+def test_upload_rejects_file_ids_outside_tl_long_before_transmission(file_id: int) -> None:
+    invoke = FakeInvoker([])
+    with pytest.raises(ValueError, match="file_id"):
+        run(upload_file(invoke, b"x", file_id=file_id))
+    assert not invoke.requests
+
+
+def test_streamed_upload_sends_full_part_before_reading_eof_and_retries_final_marker(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def scenario() -> None:
+        monkeypatch.setattr(media_upload, "_sleep_before_retry", lambda *args, **kwargs: asyncio.sleep(0))
+        accepted = asyncio.Event()
+        requests: list[functions.UploadSaveBigFilePart] = []
+        progress: list[tuple[int, int | None]] = []
+
+        async def chunks() -> AsyncIterator[bytes]:
+            yield b"a" * 1024
+            await accepted.wait()
+
+        async def invoke(request: object, **kwargs: object) -> object:
+            assert isinstance(request, functions.UploadSaveBigFilePart)
+            requests.append(request)
+            if request.file_total_parts == -1:
+                accepted.set()
+                return True
+            return len(requests) == 3
+
+        result = await asyncio.wait_for(
+            upload_file(
+                invoke,
+                chunks(),
+                streaming=True,
+                file_id=-7,
+                part_size=1024,
+                max_file_parts=1,
+                progress=lambda count, total: progress.append((count, total)),
+            ),
+            2,
+        )
+        assert [(r.file_part, r.file_total_parts, r.bytes) for r in requests] == [
+            (0, -1, b"a" * 1024),
+            (1, 1, b""),
+            (1, 1, b""),
+        ]
+        assert result.parts == result.input_file.parts == 1
+        assert result.size == 1024 and result.big and result.md5_checksum is None
+        assert progress == [(1024, None), (1024, 1024)]
+
+    run(scenario())
+
+
+def test_streamed_sync_iterator_does_not_block_active_uploads() -> None:
+    accepted = threading.Event()
+    event_loop_thread = threading.get_ident()
+
+    def chunks() -> Iterator[bytes]:
+        assert threading.get_ident() != event_loop_thread
+        yield b"x" * 1024
+        assert accepted.wait(2)
+        yield b"tail"
+
+    async def invoke(request: Any, **kwargs: object) -> object:
+        await asyncio.sleep(0)
+        if request.file_part == 0:
+            accepted.set()
+        return True
+
+    result = run(upload_file(invoke, chunks(), streaming=True, part_size=1024, concurrency=2))
+    assert result.parts == 2 and result.size == 1028
+
+
+def test_streamed_upload_failure_cancels_stalled_source_before_finalization() -> None:
+    async def scenario() -> None:
+        blocked = asyncio.Event()
+        unwound = asyncio.Event()
+        error = RpcError("FILE_PART_INVALID", code=400)
+
+        async def source() -> AsyncIterator[bytes]:
+            yield b"a" * 1024
+            blocked.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                unwound.set()
+
+        async def invoke(request: object, **kwargs: object) -> object:
+            await blocked.wait()
+            raise error
+
+        with pytest.raises(RpcError) as caught:
+            await asyncio.wait_for(upload_file(invoke, source(), part_size=1024, streaming=True), 2)
+        assert caught.value is error
+        assert unwound.is_set()
+
+    run(scenario())
+
+
+def test_streamed_upload_cancellation_joins_active_parts() -> None:
+    async def scenario() -> None:
+        active: set[int] = set()
+        started = asyncio.Event()
+
+        async def invoke(request: Any, **kwargs: object) -> object:
+            assert request.file_total_parts == -1
+            active.add(request.file_part)
+            if len(active) == 2:
+                started.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                active.remove(request.file_part)
+
+        transfer = asyncio.create_task(
+            upload_file(invoke, iter((b"z" * 8192,)), streaming=True, concurrency=2, part_size=1024)
+        )
+        await asyncio.wait_for(started.wait(), 2)
+        assert active == {0, 1}
+        transfer.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await transfer
+        assert not active
+
+    run(scenario())
+
+
 def test_upload_file_retries_transient_part_exceptions_at_media_layer(monkeypatch) -> None:
     monkeypatch.setattr(media_upload, "_sleep_before_retry", lambda *args, **kwargs: asyncio.sleep(0))
 
@@ -823,6 +950,32 @@ def test_client_send_file_reuses_miniproto_file_id_without_upload() -> None:
     run(scenario())
 
 
+def test_client_streaming_is_document_only() -> None:
+    async def scenario() -> None:
+        sender = FakeSender(
+            [types.BoolTrue(), types.UpdateShortSentMessage(id=30, pts=1, pts_count=1, date=1_700_000_001)]
+        )
+        client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_auth()))
+        client._sender = sender
+        await client.connect()
+        try:
+            with pytest.raises(ValueError, match="streaming"):
+                await client.send_file("@alice", iter((b"photo",)), as_photo=True, streaming=True, media_lanes=0)
+            assert not sender.requests
+            await client.send_file(
+                "@alice", iter((b"abc",)), file_name="clip.mp4", streaming=True, media_lanes=0, file_id=9
+            )
+            upload, send = map(inner_request, sender.requests)
+            assert upload == functions.UploadSaveBigFilePart(file_id=9, file_part=0, file_total_parts=1, bytes=b"abc")
+            assert isinstance(send, functions.MessagesSendMedia)
+            assert isinstance(send.media, types.InputMediaUploadedDocument)
+            assert send.media.file == types.InputFileBig(id=9, parts=1, name="clip.mp4")
+        finally:
+            await client.disconnect()
+
+    run(scenario())
+
+
 def test_client_send_file_rejects_unknown_options() -> None:
     async def scenario() -> None:
         client = Client(ClientConfig(api_id=1, api_hash="hash", session_storage=storage_with_auth()))
@@ -927,6 +1080,58 @@ class InvokerProbe:
         assert isinstance(request, functions.UploadSaveFilePart)
         self.parts[request.file_part] = request.bytes
         return True
+
+
+@pytest.mark.parametrize("kind", SOURCE_KINDS)
+@pytest.mark.parametrize("length", [13, 1024, 2048, 2053, 5123])
+def test_streamed_upload_rechunks_sources_without_spooling(
+    upload_spools: list[BinaryIO], kind: str, length: int
+) -> None:
+    data = (bytes(range(251)) * 22)[:length]
+    source = SourceProbe(iter(part for part in (data[:7], data[7:11], data[11:]) if part))
+    invoke = FakeInvoker([True] * (length // 1024 + 1))
+    result = run(
+        upload_file(
+            invoke,
+            source.source(kind),
+            file_name="stream.bin",
+            file_id=-123,
+            streaming=True,
+            part_size=1024,
+            concurrency=2,
+        )
+    )
+    assert not upload_spools and not source.closed and source.consumed == length
+    expected_count = (length + 1023) // 1024
+    assert result.input_file == types.InputFileBig(id=-123, parts=expected_count, name="stream.bin")
+    assert result.size == length and result.parts == expected_count and result.big
+    assert invoke.requests == [
+        functions.UploadSaveBigFilePart(
+            file_id=-123,
+            file_part=i,
+            file_total_parts=-1 if i < length // 1024 else expected_count,
+            bytes=data[i * 1024 : (i + 1) * 1024],
+        )
+        for i in range(length // 1024 + 1)
+    ]
+
+
+@pytest.mark.parametrize("kind", SOURCE_KINDS)
+def test_streamed_upload_preserves_fixed_part_ceiling(kind: str) -> None:
+    source = SourceProbe(iter((b"z" * 1024, b"!", b"unread")))
+    invoke = FakeInvoker([True])
+    with pytest.raises(MediaUploadError, match="streamed upload parts"):
+        run(upload_file(invoke, source.source(kind), streaming=True, part_size=1024, concurrency=1, max_file_parts=1))
+    assert source.consumed == 1025
+    assert len(invoke.requests) == 1 and invoke.requests[0].file_total_parts == -1
+    assert not source.closed
+
+
+def test_streamed_upload_rejects_empty_source_without_sending_a_marker() -> None:
+    invoke = FakeInvoker([])
+    with pytest.raises(ValueError, match="empty"):
+        run(upload_file(invoke, iter((b"", b"")), streaming=True))
+    assert not invoke.requests
 
 
 @pytest.mark.parametrize("kind", SOURCE_KINDS)
@@ -1169,5 +1374,338 @@ def test_upload_does_not_close_reader_while_a_thread_is_reading(
             await transfer
         assert not opened[0].closed_during_read
         assert opened[0].handle.closed
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("kind", ["bytes", "mutable", "path", "borrowed", "spool"])
+@pytest.mark.parametrize("big", [False, True])
+def test_missing_part_replay_keeps_exact_payload_and_original_geometry(kind: str, big: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, upload_spools: list[BinaryIO]) -> None:  # fmt: skip
+    async def scenario() -> None:
+        if big:
+            monkeypatch.setattr(media_upload, "BIG_FILE_THRESHOLD", 2048)
+        data = bytes(range(251)) * 10
+        reader = io.BytesIO(b"prefix" + data)
+        reader.seek(6)
+        mutable = bytearray(data)
+        source: Any = data
+        if kind == "path":
+            source = tmp_path / "input.bin"
+            source.write_bytes(data)
+        elif kind == "mutable":
+            source = memoryview(mutable)
+        elif kind == "borrowed":
+            source = reader
+        elif kind == "spool":
+            source = iter((data[:10], data[10:]))
+        registered: list[int] = []
+
+        class RecoveryInvoker(FakeInvoker):
+            async def register_transfer(self, size: int) -> None:
+                registered.append(size)
+
+        initial = FakeInvoker([True, True])
+        retry = RecoveryInvoker([True, True])
+        updates = []
+        async with media_upload._UploadReplay() as replay:
+            result = await upload_file(initial, source, part_size=1024, max_file_parts=2, file_id=-9, request_timeout=17, progress=lambda count, total: updates.append((count, total)), _replay=replay)  # fmt: skip
+            assert result.part_size == 2048 and result.parts == 2 and result.big is big
+            if kind == "spool":
+                assert len(upload_spools) == 1 and not upload_spools[0].closed
+            if kind == "borrowed":
+                assert reader.tell() == len(data) + 6
+                reader.seek(2)
+            mutable[:] = b"?" * len(mutable)
+            assert not await replay.resend(retry, -1)
+            assert not await replay.resend(retry, 2)
+            assert not retry.requests and not registered
+            assert await replay.resend(retry, 1)
+            assert await replay.resend(retry, 0)
+            assert retry.requests == initial.requests[::-1]
+            assert retry.requests[0].bytes == data[2048:] and retry.requests[1].bytes == data[:2048]
+            assert registered == [len(data), len(data)]
+            assert all(options == {"request_timeout": 17, "retry": False, "flood_sleep_threshold": 0} for options in retry.kwargs)  # fmt: skip
+            assert updates == [(2048, len(data)), (len(data), len(data))]
+        assert not await replay.resend(retry, 1)
+        if kind == "spool":
+            assert upload_spools[0].closed
+        if kind == "borrowed":
+            assert not reader.closed and reader.tell() == 2
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("kind", ["path", "borrowed", "closed"])
+def test_missing_part_replay_rejects_changed_or_unavailable_data(tmp_path: Path, kind: str) -> None:
+    async def scenario() -> None:
+        path = tmp_path / "input"
+        data = b"x" * 2048
+        path.write_bytes(data)
+        reader = io.BytesIO(data)
+        retry = FakeInvoker([])
+        async with media_upload._UploadReplay() as replay:
+            await upload_file(
+                FakeInvoker([True, True]), path if kind == "path" else reader, part_size=1024, _replay=replay
+            )
+            if kind == "path":
+                path.write_bytes(b"changed")
+            elif kind == "closed":
+                reader.close()
+            else:
+                reader.seek(1050)
+                reader.write(b"changed")
+            assert not await replay.resend(retry, 1)
+            assert not retry.requests
+
+    run(scenario())
+
+
+def test_streamed_upload_does_not_retain_a_missing_part_replay(upload_spools: list[BinaryIO]) -> None:
+    async def scenario() -> None:
+        async with media_upload._UploadReplay() as replay:
+            await upload_file(FakeInvoker([True, True]), iter([bytes(1024)]), streaming=True, part_size=1024, _replay=replay)  # fmt: skip
+            assert not await replay.resend(FakeInvoker([]), 0)
+        assert not upload_spools
+
+    run(scenario())
+
+
+def test_missing_part_replay_cancellation_joins_active_save_and_closes_spool(upload_spools: list[BinaryIO]) -> None:
+    async def scenario() -> None:
+        saving = asyncio.Event()
+        stopped = asyncio.Event()
+
+        async def invoke(request: object, **kwargs: object) -> bool:
+            saving.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                assert not upload_spools[0].closed
+                stopped.set()
+            return True
+
+        async def transfer() -> None:
+            async with media_upload._UploadReplay() as replay:
+                await upload_file(FakeInvoker([True]), iter((b"payload",)), _replay=replay)
+                await replay.resend(invoke, 0)
+
+        task = asyncio.create_task(transfer())
+        await asyncio.wait_for(saving.wait(), 2)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert stopped.is_set() and upload_spools[0].closed
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("kind", ["bytes", "path", "stream"])
+def test_upload_refills_freed_slots_before_the_slowest_save_and_seals_only_after_success(kind: str, tmp_path: Path) -> None:  # fmt: skip
+    async def scenario() -> None:
+        data = b"".join(bytes([index]) * 1024 for index in range(19))
+        source: Any = data
+        if kind == "path":
+            source = tmp_path / "parts.bin"
+            source.write_bytes(data)
+        first_complete = asyncio.Event()
+        final_data_started = asyncio.Event()
+        accepted: dict[int, bytes] = {}
+        active = 0
+
+        async def invoke(request: Any, **kwargs: object) -> bool:
+            nonlocal active
+            active += 1
+            assert active <= 2
+            try:
+                if request.file_part == 0:
+                    await final_data_started.wait()
+                    first_complete.set()
+                if request.file_part == 18:
+                    final_data_started.set()
+                if request.file_part == 19:
+                    assert kind == "stream" and first_complete.is_set() and request.bytes == b""
+                    assert request.file_total_parts == 19
+                else:
+                    assert request.file_part not in accepted
+                    accepted[request.file_part] = request.bytes
+                await asyncio.sleep(0)
+                return True
+            finally:
+                active -= 1
+
+        result = await asyncio.wait_for(upload_file(invoke, source, streaming=kind == "stream", part_size=1024, concurrency=2), 2)  # fmt: skip
+        assert result.parts == 19 and b"".join(accepted[index] for index in range(19)) == data
+        assert result.md5_checksum == (
+            None if kind == "stream" else hashlib.md5(data, usedforsecurity=False).hexdigest()
+        )
+
+    run(scenario())
+
+
+def test_streamed_fragment_batch_stops_at_each_sendable_part_and_copies_mutable_chunks() -> None:
+    acknowledged = threading.Event()
+
+    def chunks() -> Iterator[bytes]:
+        scratch = bytearray(256)
+        for i in range(4):
+            scratch[:] = bytes([i + 1]) * 256
+            yield cast(bytes, memoryview(scratch))
+        assert acknowledged.wait(2)
+        yield b"tail"
+
+    async def invoke(request: Any, **kwargs: object) -> bool:
+        if request.file_part == 0:
+            assert request.bytes == b"".join(bytes([i + 1]) * 256 for i in range(4))
+            acknowledged.set()
+        else:
+            assert request.file_part == 1 and request.bytes == b"tail"
+        return True
+
+    result = run(upload_file(invoke, chunks(), streaming=True, part_size=1024))
+    assert result.parts == 2 and result.size == 1028
+
+
+def test_upload_never_sends_after_a_short_spool_write(monkeypatch: pytest.MonkeyPatch) -> None:
+    class ShortSpool(RecordingSpool):
+        def write(self, buffer: Any, /) -> int:
+            return super().write(buffer[:-1])
+
+    spool = ShortSpool()
+    monkeypatch.setattr(media_upload.tempfile, "TemporaryFile", lambda *_args, **_kwargs: spool)
+    invoker = FakeInvoker([])
+    with pytest.raises(MediaUploadError, match="incomplete write"):
+        run(upload_file(invoker, iter((b"part", b"tail"))))
+    assert spool.closed and not invoker.requests
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+def test_short_read_batch_preserves_eof_and_awaitable_results(streaming: bool) -> None:
+    class Reader:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def read(self, size: int) -> object:
+            self.calls += 1
+            if self.calls == 1:
+                return b"first"
+            if self.calls == 2:
+                return asyncio.sleep(0, result=b"second")
+            if self.calls == 3:
+                return b"third"
+            if self.calls == 4:
+                return b""
+            raise AssertionError("an explicit EOF should stop further reads")
+
+    reader = Reader()
+    invoker = FakeInvoker([True])
+    result = run(upload_file(invoker, cast(Any, reader), streaming=streaming))
+    assert result.parts == 1
+    assert invoker.requests[0].bytes == b"firstsecondthird"
+    assert reader.calls == 4
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+def test_short_read_batch_rejects_late_overread_before_saving(streaming: bool) -> None:
+    class Reader:
+        calls = 0
+
+        def read(self, size: int) -> bytes:
+            self.calls += 1
+            return b"x" if self.calls == 1 else b"y" * (size + 1)
+
+    invoker = FakeInvoker([])
+    with pytest.raises(MediaUploadError, match="more bytes"):
+        run(upload_file(invoker, cast(Any, Reader()), streaming=streaming, part_size=1024))
+    assert not invoker.requests
+
+
+@pytest.mark.parametrize("kind", ["bytes", "spool", "stream"])
+def test_failed_part_prevents_further_saves_even_with_runnable_workers(kind: str) -> None:
+    payload = bytes(1024 * 40)
+    source: Any = payload if kind == "bytes" else iter([payload])
+    error = RpcError("FILE_PART_INVALID", code=400)
+    invoker = FakeInvoker([error])
+    with pytest.raises(RpcError) as caught:
+        run(upload_file(invoker, source, streaming=kind == "stream", part_size=1024, concurrency=4))
+    assert caught.value is error
+    assert [request.file_part for request in invoker.requests] == [0]
+
+
+def test_self_cancelled_stream_save_interrupts_a_stalled_source() -> None:
+    async def scenario() -> None:
+        reading = asyncio.Event()
+        unwound = asyncio.Event()
+
+        async def chunks() -> AsyncIterator[bytes]:
+            yield bytes(1024)
+            reading.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                unwound.set()
+
+        async def invoke(request: Any, **kwargs: object) -> bool:
+            assert request.file_part == 0 and request.file_total_parts == -1
+            await reading.wait()
+            raise asyncio.CancelledError
+
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(upload_file(invoke, chunks(), streaming=True, part_size=1024), 2)
+        assert unwound.is_set()
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_missing_part_replay_close_failure_preserves_the_send_outcome(monkeypatch: pytest.MonkeyPatch, failed: bool) -> None:  # fmt: skip
+    class FailingSpool(RecordingSpool):
+        def close(self) -> None:
+            super().close()
+            raise OSError("close failed")
+
+    async def scenario() -> None:
+        spool = FailingSpool()
+        monkeypatch.setattr(media_upload.tempfile, "TemporaryFile", lambda *_args, **_kwargs: spool)
+        error = RpcError("FILE_PART_INVALID", code=400)
+        try:
+            async with media_upload._UploadReplay() as replay:
+                await upload_file(FakeInvoker([True]), iter((b"payload",)), _replay=replay)
+                if failed:
+                    raise error
+        except RpcError as exc:
+            assert failed and exc is error
+        else:
+            assert not failed
+        assert spool.closed
+
+    run(scenario())
+
+
+def test_upload_error_logging_cannot_skip_sibling_cleanup_or_mask_the_rpc_error(monkeypatch: pytest.MonkeyPatch, upload_spools: list[BinaryIO]) -> None:  # fmt: skip
+    async def scenario() -> None:
+        original = RpcError("FILE_PART_INVALID", code=400)
+        started = asyncio.Event()
+        stopped = asyncio.Event()
+
+        def fail_logging(*args: object, **kwargs: object) -> None:
+            raise OSError("logging failed")
+
+        async def invoke(request: Any, **kwargs: object) -> bool:
+            if request.file_part == 0:
+                await started.wait()
+                raise original
+            started.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                assert not upload_spools[0].closed
+                stopped.set()
+            return True
+
+        monkeypatch.setattr(media_upload, "emit_event", fail_logging)
+        with pytest.raises(RpcError) as caught:
+            await asyncio.wait_for(upload_file(invoke, iter((bytes(4096),)), part_size=1024, concurrency=2), 2)
+        assert caught.value is original
+        assert stopped.is_set() and upload_spools[0].closed
 
     run(scenario())

@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.client.Client.import_session_string"
 source_path: "src/miniproto/client.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L306"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/client.py#L350"
 aliases: ["miniproto.Client.import_session_string"]
 module: "miniproto.client"
 ---
 
-## `miniproto.client.Client.import_session_string`
+## `miniproto.client.Client.import_session_string()`
 
 ```python
 import_session_string(value: str, *, format: SessionStringFormat = 'auto', passphrase: str | bytes | None = None, replace: bool = False, allow_mismatch: bool = False) -> SessionRecord

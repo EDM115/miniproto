@@ -9,7 +9,7 @@ qualified_name: "stickerSetCovered"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x6410a5d2"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.StickerSetCovered`.
 - Result family: [`StickerSetCovered`](/reference/telegram/types/results/sticker-set-covered/)
 - Related constructors: [`stickerSetFullCovered`](/reference/telegram/types/base/sticker-set-full-covered/), [`stickerSetMultiCovered`](/reference/telegram/types/base/sticker-set-multi-covered/), [`stickerSetNoCovered`](/reference/telegram/types/base/sticker-set-no-covered/)
 - Accepted by: [`messages.archivedStickers`](/reference/telegram/types/messages/archived-stickers/), [`messages.featuredStickers`](/reference/telegram/types/messages/featured-stickers/), [`messages.foundStickerSets`](/reference/telegram/types/messages/found-sticker-sets/), [`messages.myStickers`](/reference/telegram/types/messages/my-stickers/), [`messages.stickerSetInstallResultArchive`](/reference/telegram/types/messages/sticker-set-install-result-archive/), [`recentMeUrlStickerSet`](/reference/telegram/types/base/recent-me-url-sticker-set/)
-- Returned by: [`messages.getAttachedStickers`](/reference/telegram/functions/messages/get-attached-stickers/)
+- Returned by: [`messages.getAttachedStickers()`](/reference/telegram/functions/messages/get-attached-stickers/)
 
 [Schema sources](/reference/telegram/#provenance)

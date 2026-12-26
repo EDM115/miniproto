@@ -7,11 +7,11 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.media.scheduler.MediaTransfer.rebind"
 source_path: "src/miniproto/media/scheduler.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L624"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/media/scheduler.py#L775"
 module: "miniproto.media.scheduler"
 ---
 
-## `miniproto.media.scheduler.MediaTransfer.rebind`
+## `miniproto.media.scheduler.MediaTransfer.rebind()`
 
 ```python
 rebind(dc_id: int) -> None

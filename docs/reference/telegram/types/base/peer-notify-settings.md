@@ -9,7 +9,7 @@ qualified_name: "peerNotifySettings"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x99622c0c"
 ---
@@ -73,6 +73,6 @@ Public access: `miniproto.raw.types.PeerNotifySettings`.
 
 - Result family: [`PeerNotifySettings`](/reference/telegram/types/results/peer-notify-settings/)
 - Accepted by: [`channelFull`](/reference/telegram/types/base/channel-full/), [`chatFull`](/reference/telegram/types/base/chat-full/), [`communityFull`](/reference/telegram/types/base/community-full/), [`dialog`](/reference/telegram/types/base/dialog/), [`dialogCommunity`](/reference/telegram/types/base/dialog-community/), [`forumTopic`](/reference/telegram/types/base/forum-topic/), [`updateNotifySettings`](/reference/telegram/types/base/update-notify-settings/), [`userFull`](/reference/telegram/types/base/user-full/)
-- Returned by: [`account.getNotifySettings`](/reference/telegram/functions/account/get-notify-settings/)
+- Returned by: [`account.getNotifySettings()`](/reference/telegram/functions/account/get-notify-settings/)
 
 [Schema sources](/reference/telegram/#provenance)

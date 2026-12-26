@@ -9,7 +9,7 @@ qualified_name: "photos.photo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "photos"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x20212ca8"
 ---
@@ -46,6 +46,6 @@ Public access: `miniproto.raw.types.PhotosPhoto`.
 ## Relationships
 
 - Result family: [`photos.Photo`](/reference/telegram/types/results/photos-photo/)
-- Returned by: [`photos.updateProfilePhoto`](/reference/telegram/functions/photos/update-profile-photo/), [`photos.uploadContactProfilePhoto`](/reference/telegram/functions/photos/upload-contact-profile-photo/), [`photos.uploadProfilePhoto`](/reference/telegram/functions/photos/upload-profile-photo/)
+- Returned by: [`photos.updateProfilePhoto()`](/reference/telegram/functions/photos/update-profile-photo/), [`photos.uploadContactProfilePhoto()`](/reference/telegram/functions/photos/upload-contact-profile-photo/), [`photos.uploadProfilePhoto()`](/reference/telegram/functions/photos/upload-profile-photo/)
 
 [Schema sources](/reference/telegram/#provenance)

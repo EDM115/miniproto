@@ -7,7 +7,7 @@ language: "python"
 kind: "class"
 qualified_name: "miniproto.mtproto.state.MTProtoState"
 source_path: "src/miniproto/mtproto/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L63"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/mtproto/state.py#L79"
 aliases: ["miniproto.mtproto.MTProtoState"]
 module: "miniproto.mtproto.state"
 ---
@@ -15,7 +15,7 @@ module: "miniproto.mtproto.state"
 ## `miniproto.mtproto.state.MTProtoState`
 
 ```python
-MTProtoState(auth_key: bytes, server_salt: int = 0, session_id: int = (lambda: secrets.randbits(64))(), time_offset: float = 0.0, duplicate_window: int = 8192, _last_msg_id: int = 0, _content_related_count: int = 0, _seen_msg_ids: OrderedDict[int, int] = OrderedDict(), _pending_acks: OrderedDict[int, float] = OrderedDict(), _time_trusted: bool = False) -> None
+MTProtoState(auth_key: bytes, server_salt: int = 0, session_id: int = (lambda: secrets.randbits(64))(), time_offset: float = 0.0, duplicate_window: int = 8192, _last_msg_id: int = 0, _content_related_count: int = 0, _seen_msg_ids: dict[int, int] = dict(), _pending_acks: OrderedDict[int, float] = OrderedDict(), _time_trusted: bool = False) -> None
 ```
 
 Track one authorization key's MTProto session, timing and acknowledgement state.
@@ -29,6 +29,25 @@ Track one authorization key's MTProto session, timing and acknowledgement state.
 - **duplicate_window** (<code>int</code>) – Maximum retained incoming IDs, defaulting to `8192`.
 - **_last_msg_id** (<code>int</code>) – Last locally allocated message ID used to preserve monotonicity.
 - **_content_related_count** (<code>int</code>) – Count used to allocate content-related sequence numbers.
-- **_seen_msg_ids** (<code>OrderedDict[int, int]</code>) – Retained incoming IDs and receipt-status bytes used for replay checks and status replies.
+- **_seen_msg_ids** (<code>dict[int, int]</code>) – Retained incoming IDs and receipt-status bytes used for replay checks and status replies.
 - **_pending_acks** (<code>OrderedDict[int, float]</code>) – Incoming content-related IDs awaiting acknowledgement.
 - **_time_trusted** (<code>bool</code>) – Whether an accepted incoming ID has established server time.
+
+## Public members
+
+- [`reset_session()`](/reference/python/miniproto/mtproto/state/mtprotostate/reset-session/) — Start a fresh MTProto session while preserving the authorization key, clock and salt.
+- [`next_msg_id()`](/reference/python/miniproto/mtproto/state/mtprotostate/next-msg-id/) — Allocate a strictly increasing client MTProto message ID.
+- [`next_seq_no()`](/reference/python/miniproto/mtproto/state/mtprotostate/next-seq-no/) — Allocate the next MTProto sequence number.
+- [`observe_server_msg_id()`](/reference/python/miniproto/mtproto/state/mtprotostate/observe-server-msg-id/) — Update the time offset from the timestamp carried by a server message ID.
+- [`validate_incoming()`](/reference/python/miniproto/mtproto/state/mtprotostate/validate-incoming/) — Validate an incoming envelope before permanently recording it.
+- [`commit_incoming()`](/reference/python/miniproto/mtproto/state/mtprotostate/commit-incoming/) — Permanently record an already validated incoming message.
+- [`record_incoming()`](/reference/python/miniproto/mtproto/state/mtprotostate/record-incoming/) — Record a server message unless it is already known, without envelope validation.
+- [`queue_ack()`](/reference/python/miniproto/mtproto/state/mtprotostate/queue-ack/) — Queue one message ID for a future `msgs_ack` body.
+- [`has_received()`](/reference/python/miniproto/mtproto/state/mtprotostate/has-received/) — Return whether this session still has a receipt for the given server message.
+- [`message_statuses()`](/reference/python/miniproto/mtproto/state/mtprotostate/message-statuses/) — Describe received IDs and unknown IDs relative to the bounded receive window.
+- [`mark_acks_sent()`](/reference/python/miniproto/mtproto/state/mtprotostate/mark-acks-sent/) — Mark retained messages acknowledged only after their receipt reply was written.
+- [`oldest_pending_ack_age()`](/reference/python/miniproto/mtproto/state/mtprotostate/oldest-pending-ack-age/) — Return the age of the oldest queued acknowledgement.
+- [`pop_pending_acks()`](/reference/python/miniproto/mtproto/state/mtprotostate/pop-pending-acks/) — Remove the oldest queued acknowledgement IDs.
+- [`requeue_acks()`](/reference/python/miniproto/mtproto/state/mtprotostate/requeue-acks/) — Restore acknowledgement IDs after an unsent batch fails.
+- [`apply_server_salt()`](/reference/python/miniproto/mtproto/state/mtprotostate/apply-server-salt/) — Replace the current server salt after masking it to 64 bits.
+- [`correct_time_offset_from_msg_id()`](/reference/python/miniproto/mtproto/state/mtprotostate/correct-time-offset-from-msg-id/) — Refresh the server-time offset and restart client message-ID monotonicity.

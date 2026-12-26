@@ -1,6 +1,6 @@
 ---
 title: "help.getDeepLinkInfo"
-description: "Telegram function help.getDeepLinkInfo returning help.DeepLinkInfo."
+description: "Telegram function help.getDeepLinkInfo() returning help.DeepLinkInfo."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "help.getDeepLinkInfo"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "help"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3fedc75f"
 ---

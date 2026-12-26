@@ -9,7 +9,7 @@ qualified_name: "messages.chatFull"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xe5d7d19c"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesChatFull`.
 ## Relationships
 
 - Result family: [`messages.ChatFull`](/reference/telegram/types/results/messages-chat-full/)
-- Returned by: [`channels.getFullChannel`](/reference/telegram/functions/channels/get-full-channel/), [`messages.getFullChat`](/reference/telegram/functions/messages/get-full-chat/)
+- Returned by: [`channels.getFullChannel()`](/reference/telegram/functions/channels/get-full-channel/), [`messages.getFullChat()`](/reference/telegram/functions/messages/get-full-chat/)
 
 [Schema sources](/reference/telegram/#provenance)

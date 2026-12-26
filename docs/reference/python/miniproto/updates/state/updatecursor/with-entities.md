@@ -7,12 +7,12 @@ language: "python"
 kind: "function"
 qualified_name: "miniproto.updates.state.UpdateCursor.with_entities"
 source_path: "src/miniproto/updates/state.py"
-source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/state.py#L227"
+source_url: "https://github.com/EDM115/miniproto/blob/master/src/miniproto/updates/state.py#L246"
 aliases: ["miniproto.updates.UpdateCursor.with_entities"]
 module: "miniproto.updates.state"
 ---
 
-## `miniproto.updates.state.UpdateCursor.with_entities`
+## `miniproto.updates.state.UpdateCursor.with_entities()`
 
 ```python
 with_entities(entities: Iterable[EntityReference]) -> UpdateCursor

@@ -9,7 +9,7 @@ qualified_name: "messages.emojiGameUnavailable"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "messages"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x59e65335"
 ---
@@ -47,6 +47,6 @@ Public access: `miniproto.raw.types.MessagesEmojiGameUnavailable`.
 - Result family: [`messages.EmojiGameInfo`](/reference/telegram/types/results/messages-emoji-game-info/)
 - Related constructors: [`messages.emojiGameDiceInfo`](/reference/telegram/types/messages/emoji-game-dice-info/)
 - Accepted by: [`updateEmojiGameInfo`](/reference/telegram/types/base/update-emoji-game-info/)
-- Returned by: [`messages.getEmojiGameInfo`](/reference/telegram/functions/messages/get-emoji-game-info/)
+- Returned by: [`messages.getEmojiGameInfo()`](/reference/telegram/functions/messages/get-emoji-game-info/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -243,6 +243,33 @@ def build_stages(config: ReleaseConfig, *, repo: Path) -> tuple[Stage, ...]:
             ),
             Stage("benchmark-media-scheduler", (python, "-m", "tools.bench.benchmark_media_scheduler")),
             Stage(
+                "benchmark-delivery",
+                (
+                    python,
+                    "-m",
+                    "tools.bench.benchmark_delivery",
+                    "--mode",
+                    "smoke",
+                    "--peers",
+                    "1",
+                    "10000",
+                    "--json",
+                    str(artifacts / "benchmarks" / "delivery.json"),
+                ),
+            ),
+            Stage(
+                "benchmark-session-storage",
+                (
+                    python,
+                    "-m",
+                    "tools.bench.benchmark_session_storage",
+                    "--mode",
+                    "smoke",
+                    "--json",
+                    str(artifacts / "benchmarks" / "session-storage.json"),
+                ),
+            ),
+            Stage(
                 "benchmark-native-fallback",
                 (
                     python,
@@ -291,13 +318,13 @@ def build_stages(config: ReleaseConfig, *, repo: Path) -> tuple[Stage, ...]:
                     "-m",
                     "tools.bench.benchmark_tl_fast_paths",
                     "--iterations",
-                    "8",
+                    "192",
                     "--payload-bytes",
                     "65536",
                     "--rounds",
-                    "3",
+                    "15",
                     "--mode",
-                    "smoke",
+                    "full",
                     "--check",
                     "--json",
                     str(artifacts / "benchmarks" / "tl-fast-paths.json"),
@@ -487,7 +514,7 @@ def _inspect_release_metadata(payload: bytes, *, source: str, expected_version: 
         "classifiers": sorted(classifiers),
         "project_urls": dict(sorted(project_urls.items())),
         "runtime_dependencies": dependencies,
-        "extras": [],
+        "extras": sorted(message.get_all("Provides-Extra", [])),
     }
 
 
@@ -768,10 +795,10 @@ def _write_environment(artifacts_dir: Path) -> None:
 
 
 def _clean_import(artifacts_dir: Path, *, env: Mapping[str, str]) -> None:
-    """Install the built wheel and sdist separately and run isolated public/native smoke tests.
+    """Verify isolated base wheel, source and optional web-extra installations.
 
     Args:
-        artifacts_dir: Task-owned artifact root containing built distributions and the clean environment.
+        artifacts_dir: Task-owned artifact root containing built distributions and separate clean environments.
         env: Prepared release environment passed to every provisioning subprocess.
 
     Raises:
@@ -792,7 +819,7 @@ def _clean_import(artifacts_dir: Path, *, env: Mapping[str, str]) -> None:
         "import hashlib, importlib.metadata as metadata, sys; "
         "from pathlib import Path; "
         "import miniproto; "
-        "from miniproto import _native; "
+        "from miniproto import Client, TransportConfig, _native; "
         "from miniproto.raw.functions import HelpGetConfig; "
         "from miniproto.raw.types import BoolTrue; "
         "assert Path(miniproto.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()); "
@@ -800,9 +827,23 @@ def _clean_import(artifacts_dir: Path, *, env: Mapping[str, str]) -> None:
         "payload = b'miniproto-wave6'; "
         "assert _native.sha256_digest(payload) == hashlib.sha256(payload).digest(); "
         "assert HelpGetConfig().serialize().hex() == '6b18f9c4'; "
-        "assert BoolTrue().serialize().hex() == 'b5757299'"
+        "assert BoolTrue().serialize().hex() == 'b5757299'; "
+        "assert TransportConfig().protocol == 'tcp'; "
     )
-    for label, distribution in (("wheel", wheels[0]), ("sdist", sdists[0])):
+    web_smoke = (
+        "import h11, wsproto; "
+        "from miniproto.connection.http import HttpTransport; "
+        "from miniproto.connection.websocket import upgrade_websocket; "
+        "from miniproto.connection.transport import ConnectionEndpoint; "
+        "transport = HttpTransport(ConnectionEndpoint('localhost', 443), TransportConfig(protocol='https')); "
+        "assert transport.config.protocol == 'https' and callable(upgrade_websocket)"
+    )
+    base_smoke = "assert 'h11' not in sys.modules and 'wsproto' not in sys.modules"
+    for label, requirement, extra_check in (
+        ("wheel", str(wheels[0].resolve()), base_smoke),
+        ("sdist", str(sdists[0].resolve()), base_smoke),
+        ("web", f"miniproto[web] @ {wheels[0].resolve().as_uri()}", web_smoke),
+    ):
         environment_dir = artifacts_dir / f"clean-{label}-env"
         subprocess.run(  # noqa: S603 - executable and paths are locally resolved release artifacts
             (uv, "venv", "--clear", "--python", sys.executable, str(environment_dir)),
@@ -812,13 +853,10 @@ def _clean_import(artifacts_dir: Path, *, env: Mapping[str, str]) -> None:
         )
         python = environment_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         subprocess.run(  # noqa: S603 - executable and distribution are locally resolved release artifacts
-            (uv, "pip", "install", "--python", str(python), str(distribution.resolve())),
-            cwd=artifacts_dir,
-            env=env,
-            check=True,
+            (uv, "pip", "install", "--python", str(python), requirement), cwd=artifacts_dir, env=env, check=True
         )
         subprocess.run(  # noqa: S603 - interpreter is from the task-owned clean environment
-            (str(python), "-I", "-c", smoke), cwd=artifacts_dir, env=env, check=True
+            (str(python), "-I", "-c", smoke + extra_check), cwd=artifacts_dir, env=env, check=True
         )
 
 

@@ -9,7 +9,7 @@ qualified_name: "inputTonConnectOauthSession"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x629f66ce"
 ---
@@ -48,6 +48,6 @@ Public access: `miniproto.raw.types.InputTonConnectOauthSession`.
 ## Relationships
 
 - Result family: [`InputTonConnectOauthSession`](/reference/telegram/types/results/input-ton-connect-oauth-session/)
-- Accepted by: [`messages.acceptUrlAuth`](/reference/telegram/functions/messages/accept-url-auth/)
+- Accepted by: [`messages.acceptUrlAuth()`](/reference/telegram/functions/messages/accept-url-auth/)
 
 [Schema sources](/reference/telegram/#provenance)

@@ -1,6 +1,6 @@
 ---
 title: "contacts.getBirthdays"
-description: "Telegram function contacts.getBirthdays returning contacts.ContactBirthdays."
+description: "Telegram function contacts.getBirthdays() returning contacts.ContactBirthdays."
 generated: true
 editUrl: false
 language: "telegram"
@@ -9,7 +9,7 @@ qualified_name: "contacts.getBirthdays"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "contacts"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0xdaeda864"
 ---

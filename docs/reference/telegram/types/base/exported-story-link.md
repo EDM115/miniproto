@@ -9,7 +9,7 @@ qualified_name: "exportedStoryLink"
 source_path: "tools/schema/schema.json"
 source_url: "https://github.com/EDM115/miniproto/blob/master/tools/schema/schema.json"
 namespace: "base"
-layer: 234
+layer: 238
 schema_source: "tdlib"
 constructor_id: "0x3fc9053b"
 ---
@@ -45,6 +45,6 @@ Public access: `miniproto.raw.types.ExportedStoryLink`.
 ## Relationships
 
 - Result family: [`ExportedStoryLink`](/reference/telegram/types/results/exported-story-link/)
-- Returned by: [`stories.exportStoryLink`](/reference/telegram/functions/stories/export-story-link/)
+- Returned by: [`stories.exportStoryLink()`](/reference/telegram/functions/stories/export-story-link/)
 
 [Schema sources](/reference/telegram/#provenance)
