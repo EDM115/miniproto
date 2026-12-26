@@ -9,7 +9,7 @@
     "build": "astro build --force",
     "brand:build": "jiti scripts/build-brand.ts",
     "brand:check": "jiti scripts/build-brand.ts --check",
-    "check": "pnpm lint && astro check",
+    "check": "astro check && pnpm lint",
     "format": "oxfmt",
     "lint": "oxlint astro.config.ts playwright.config.ts oxfmt.config.ts oxlint.config.ts scripts src tests",
     "preview": "jiti scripts/serve-static.ts",

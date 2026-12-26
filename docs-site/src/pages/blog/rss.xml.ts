@@ -14,7 +14,7 @@ export const GET: APIRoute = async ({ site, url }) => {
       title: data.title,
       description: data.description,
       link: new URL(id + "/", root).href,
-      pubDate: new Date(data.date!),
+      pubDate: data.date ? new Date(data.date) : undefined,
       categories: data.tags,
     })),
   });
