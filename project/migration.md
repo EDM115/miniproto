@@ -7,23 +7,27 @@ Source: https://edm115.github.io/miniproto/project/migration/
 Before a stable release, `miniproto` may make intentional breaking changes. Pin the deployed version, read its changelog and test a migration with a copied non-production account/session before applying it to a durable deployment. Do not assume that a pre-1.0 helper, generated import, serialized session or default remains source-compatible indefinitely.
 
 ## Upgrade from 0.2 to 0.3
+
 Use the same application credentials, session key and per-account path. Stop the old process and take a protected backup. Update the package as a unit. Install Rust 1.101 or newer before rebuilding from source. A stale local `_native` module can have old framing or codec behavior even when its import succeeds. In a checkout, run `uv sync --group docs` and `uv run maturin develop --release --locked`. Make a read-only identity check before enabling application writes.
 
 ### Inspect your raw requests
+
 The supported layer rises from 234 to 238. Five existing wire IDs changed, for `userFull`, `messages.sponsoredMessages`, `inputMessageReadMetric`, `updateChannelTooLong` and `channels.joinChannel()`. Rebuild saved request bytes from their original data. Match nested fields, shared flags and boolean values exactly. To construct an isolated vector, pass the element type to `encode_vector()` or `decode_vector()`.  
 Generated types now load individually. Resolve names with imports or the public module attributes. Keep type stubs alongside the matching runtime. [Provenance](https://edm115.github.io/miniproto/reference/telegram.md#provenance) distinguishes TDLib's pinned declarations from the public website.
 
 ### Check login and routing assumptions
-| If your application used… | Change for 0.3 |
-| --- | --- |
-| An auth key as proof of login | Check `await client.is_authorized()` and handle reauthorization. A key can be created before a user or bot signs in. |
-| A phone callback for every challenge | Use [begin_phone_login](https://edm115.github.io/miniproto/start/authentication.md#handle-the-challenge-one-step-at-a-time) for email setup, explicit registration, cancellation or delivery changes. |
-| Fixed Telegram bootstrap endpoints | Allow managed refreshes or set `auto_refresh_dc_options=False`. Explicit custom endpoint lists stay pinned by default. |
-| A numeric bot recipient with no cached entity | Pass `Peer(id=user_id, kind="user")` for a known private user. Preserve incoming message peers where possible. |
-| A minimal profile's hash on ordinary calls | Resolve a full or from-message reference. For profile photos, use `client.resolve_peer_photo_location()`. |
-| Permanent credentials in a custom sender | Account for a temporary key when cloud PFS is enabled or Telegram requires parallel sessions. Keep that key in memory. |
+
+| If your application used…                     | Change for 0.3                                                                                                                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An auth key as proof of login                 | Check `await client.is_authorized()` and handle reauthorization. A key can be created before a user or bot signs in.                                                  |
+| A phone callback for every challenge          | Use [begin_phone_login](https://edm115.github.io/miniproto/start/authentication.md#handle-the-challenge-one-step-at-a-time) for email setup, explicit registration, cancellation or delivery changes. |
+| Fixed Telegram bootstrap endpoints            | Allow managed refreshes or set `auto_refresh_dc_options=False`. Explicit custom endpoint lists stay pinned by default.                                                |
+| A numeric bot recipient with no cached entity | Pass `Peer(id=user_id, kind="user")` for a known private user. Preserve incoming message peers where possible.                                                        |
+| A minimal profile's hash on ordinary calls    | Resolve a full or from-message reference. For profile photos, use `client.resolve_peer_photo_location()`.                                                             |
+| Permanent credentials in a custom sender      | Account for a temporary key when cloud PFS is enabled or Telegram requires parallel sessions. Keep that key in memory.                                                |
 
 ### Check writes and downloads
+
 - Omit `random_id` to generate it or provide a nonzero signed 64-bit value. Keep that value stable for the same operation. Track scheduled sends and quick replies in their own message namespaces.
 - `edit_message()` distinguishes omitted text from a deliberately empty caption. Use raw history if your consumer needs service messages and placeholders. `iter_history()` counts concrete messages and advances over empty records.
 - Reconcile repeated or missing actions across an upgrade. Recovery can run on intake pressure, missing peer data or prolonged silence. Check the [queue policy](https://edm115.github.io/miniproto/guides/updates.md#choose-a-queue-policy) and retain application deduplication.
@@ -34,6 +38,7 @@ Generated types now load individually. Resolve names with imports or the public 
 - Constrain CPU with `media_crypto_workers=0` for inline work or a positive worker limit. Use a shared `MediaBudget` only for clients on the same active event loop. Keep the extra limit large enough for a rounded request.
 
 ### For low-level transport users
+
 Automatic gzip applies to eligible typed methods of at least 256 bytes when boxing still saves 10% or more. A custom test server should unwrap `gzip_packed` before decoding an API call. The enclosed method remains content-related. For captures requiring an uncompressed body, pass `TransportConfig(compress_requests=False)`.  
 Use the sender's `send()` for one-way ACKs, copies, containers and ordinary resend requests. Keep API calls content-related. Reserve `http_wait` for HTTP transports. Selecting `tcp_full` requires ordinary TCP and omitting quick ACKs. Construct a fresh frame codec on every new connection.  
 Unsolicited sender waits stop on disconnect. Update iterators remain open-ended. A cancelled request can cause a best-effort answer drop. `acked(msg_id)` can now reflect a correlated response as well as an explicit acknowledgement. Code inspecting `PendingRequest` must handle a single optional `quick_ack_waiter` and a lazily allocated `initialization_ids` collection.

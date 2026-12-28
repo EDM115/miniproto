@@ -3,10 +3,11 @@
 Source: https://edm115.github.io/miniproto/benchmarks/
 
 We timed a stream of 89,000 messages in four Python clients and replayed the same messages through eleven TL readers. The tests show CPU use, resident memory and time to clear a burst. [Browse the source](https://github.com/EDM115/miniproto/tree/master/examples/benchmarks) or [download the benchmark kit](https://edm115.github.io/miniproto/benchmarks/miniproto-benchmarks.zip) to run the experiments on your hardware.  
-In the file test, miniproto downloaded 512 KiB parts at 424.82 MiB/s on encrypted loopback. With a 50 ms round trip, one request at a time reached 9.18 MiB/s and four overlapping requests reached 36.26 MiB/s.
+The file test compares encrypted transfers of 512 KiB parts over loopback and with a 50 ms round trip. Compare one request at a time with four overlapping requests on the same connection.
 
 ## How to read these measurements
-These are local experiments on an Apple M5 Max running macOS 27.3. We used miniproto 0.3.0 with a release Rust extension, CPython 3.14.8 and uvloop 0.24.0. All workloads use synthetic data except for the explicitly labelled public Telegram calls. A real account adds routing, rate limits and the connection to your data center. See the [benchmark guide](https://edm115.github.io/miniproto/guides/performance-and-benchmarks.md) to choose a workload or [tglib-bench](https://github.com/rojvv/tglib-bench) for a separate experiment with live transfers.  
+
+These are local experiments on an Apple M5 Max running macOS 27.3. We used miniproto with a release Rust extension, CPython 3.14.8 and uvloop 0.24.0. All workloads use synthetic data except for the explicitly labelled public Telegram calls. A real account adds routing, rate limits and the connection to your data center. See the [benchmark guide](https://edm115.github.io/miniproto/guides/performance-and-benchmarks.md) to choose a workload or [tglib-bench](https://github.com/rojvv/tglib-bench) for a separate experiment with live transfers.  
 We measured the client process separately from the local server. CPU time counts work across the client's threads. One CPU second means one core busy for a second or the same amount of work split between cores. RSS counts memory the operating system keeps resident, including the runtime and shared pages. A higher RSS after traffic stops can reflect memory that an allocator keeps for reuse.  
 For a deeper look, read [how a worker affects a small request during a download](https://edm115.github.io/miniproto/blog/parallel-media.md), [why a single update can touch 10,000 peers](https://edm115.github.io/miniproto/blog/peer-cache.md) and [what happens when the update queue fills](https://edm115.github.io/miniproto/blog/update-gaps.md).
 
@@ -20,7 +21,7 @@ Each row summarizes one run, including ten bursts of 2,000 messages. CPU is the 
 
 ### Encrypted Python clients
 
-Measured from encrypted server writes to the application handler. PyroBlack 3.1.0 uses a zero cache-write delay. With the default 100 ms delay the test saw only 5,390 callbacks and rejected the run.
+Measured from encrypted server writes to the application handler. PyroBlack uses immediate cache writes. We reject incomplete streams.
 
 | Client | Profile | Median burst (ms) | Worst burst (ms) | CPU (%) | RSS start (MiB) | Peak (MiB) | End (MiB) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -49,16 +50,16 @@ Measured from sending the boxed TL bytes over a pipe to confirming each batch. T
 | Kurigram | Pause | 514.304 | 527.416 | 4.07 | 87.42 | 87.61 | 87.61 |
 | grammers | Fast | 4.787 | 4.89 | 0.73 | 2.11 | 3.2 | 3.2 |
 | grammers | Pause | 494.123 | 496.471 | 0.77 | 2.11 | 3.17 | 3.17 |
-| Auragram | Fast | 1.083 | 1.143 | 0.34 | 2.11 | 2.62 | 2.62 |
-| Auragram | Pause | 491.978 | 495.892 | 0.44 | 2.11 | 2.62 | 2.62 |
+| Auragram | Fast | 0.663 | 1.869 | 0.35 | 2.12 | 2.62 | 2.62 |
+| Auragram | Pause | 497.968 | 504.577 | 0.64 | 2.12 | 2.64 | 2.64 |
 | gotd | Fast | 1.295 | 1.556 | 1.4 | 6.19 | 13.86 | 13.86 |
 | gotd | Pause | 454.749 | 456.939 | 2.91 | 6.34 | 14.05 | 14.05 |
 | WTelegramClient | Fast | 1.419 | 1.883 | 0.53 | 44.2 | 84.16 | 84.12 |
 | WTelegramClient | Pause | 498.004 | 501.525 | 0.79 | 44.08 | 84.02 | 83.98 |
 | mtcute | Fast | 1.911 | 4.19 | 1.5 | 62.3 | 80.64 | 74.64 |
 | mtcute | Pause | 459.791 | 463.391 | 2.11 | 62.38 | 79.05 | 73.8 |
-| MTKruto | Fast | 13.555 | 15.779 | 2.85 | 101.05 | 127.95 | 127.95 |
-| MTKruto | Pause | 477.722 | 486.781 | 4.12 | 101.38 | 123.66 | 123.66 |
+| MTKruto | Fast | 14.629 | 15.592 | 3.71 | 100.84 | 128.3 | 128.3 |
+| MTKruto | Pause | 481.783 | 494.776 | 4.86 | 101.73 | 124.05 | 124.05 |
 | Teleproto | Fast | 4.117 | 4.926 | 1.76 | 83.86 | 89.27 | 81.92 |
 | Teleproto | Pause | 460.076 | 465.7 | 2.4 | 83.92 | 92.69 | 83.81 |
 
@@ -123,7 +124,7 @@ Each client called updates.getState() and checked the response over a warm conne
 | miniproto 0.3.0 | 11304 | 0.088 | 50.7 | 51801 | 19.1 |
 | PyroBlack 3.1.0 | 3314 | 0.302 | 237.3 | 4860 | 205.1 |
 | Telethon 1.46.0 | 7755 | 0.129 | 63.7 | 20317 | 37.5 |
-| Auragram 1.0.1 | 19175 | 0.052 | 19 | 108980 | 8.4 |
+| Auragram 1.0.2 | 20691 | 0.048 | 15.4 | 114925 | 6.7 |
 | mtcute 0.32.9 | 16007 | 0.062 | 50 | 49103 | 29.6 |
 | grammers 0.12.0 | 26192 | 0.038 | 12.3 | — | — |
 
@@ -134,7 +135,7 @@ Each client called updates.getState() and checked the response over a warm conne
 | miniproto 0.3.0 | 19 | 52.448 | 276.7 | 306 | 69.6 |
 | PyroBlack 3.1.0 | 19 | 52.718 | 702.6 | 301 | 402.1 |
 | Telethon 1.46.0 | 19 | 52.352 | 329.2 | 303 | 96 |
-| Auragram 1.0.1 | 19 | 52.26 | 71.5 | 306 | 21.6 |
+| Auragram 1.0.2 | 19 | 52.195 | 64.9 | 306 | 16.4 |
 | mtcute 0.32.9 | 19 | 52.617 | 705.2 | 303 | 166.1 |
 | grammers 0.12.0 | 19 | 52.198 | 62.7 | — | — |
 
@@ -149,7 +150,7 @@ We checked 512 KiB parts over one warm connection. The relay added 25 ms in each
 | miniproto 0.3.0 | 424.82 | 1.31 | 427.8 | 1.19 |
 | PyroBlack 3.1.0 | 90.14 | 10.19 | 90.78 | 10.02 |
 | Telethon 1.46.0 | 52.84 | 18.11 | 32.1 | 30.51 |
-| Auragram 1.0.1 | 270.11 | 2.7 | 268.63 | 2.65 |
+| Auragram 1.0.2 | 466.29 | 1.09 | 451.95 | 1.05 |
 | mtcute 0.32.9 | 165.04 | 6.42 | 157.89 | 7.14 |
 | grammers 0.12.0 | 377.42 | 1.64 | 64.91 | 14.5 |
 
@@ -160,7 +161,7 @@ We checked 512 KiB parts over one warm connection. The relay added 25 ms in each
 | miniproto 0.3.0 | 9.18 | 2.8 | 9.18 | 2.6 |
 | PyroBlack 3.1.0 | 8.19 | 16.43 | 8.36 | 13.8 |
 | Telethon 1.46.0 | 7.65 | 24.99 | 7.35 | 31.26 |
-| Auragram 1.0.1 | 8.97 | 5.2 | 8.91 | 5.92 |
+| Auragram 1.0.2 | 9.15 | 2.45 | 9.23 | 1.92 |
 | mtcute 0.32.9 | 8.57 | 12.61 | 8.54 | 14.96 |
 | grammers 0.12.0 | 9.14 | 2.87 | 7.98 | 19.56 |
 
@@ -171,7 +172,7 @@ We checked 512 KiB parts over one warm connection. The relay added 25 ms in each
 | miniproto 0.3.0 | 36.26 | 2.18 | 36.52 | 2.16 |
 | PyroBlack 3.1.0 | 32.83 | 13.47 | 33.25 | 13.17 |
 | Telethon 1.46.0 | 30.79 | 18.08 | 28.21 | 30.39 |
-| Auragram 1.0.1 | 31.73 | 4.27 | 36.13 | 3.9 |
+| Auragram 1.0.2 | 35.51 | 2.3 | 36.52 | 2.1 |
 | mtcute 0.32.9 | 35.59 | 8.45 | 35.47 | 8.57 |
 
 ## Startup
@@ -196,13 +197,13 @@ All eleven clients produced the same bytes. Each figure is the median of eleven 
 | PyroBlack 3.1.0 | 924.54 | 531.755 | 14.512 | 6.908 |
 | Kurigram 2.2.28 | 924.021 | 525.91 | 14.374 | 6.524 |
 | grammers 0.12.0 | 78.837 | 18.717 | 6.138 | 8.641 |
-| Auragram 1.0.1 | 16.295 | 17.781 | 6.291 | 6.136 |
+| Auragram 1.0.2 | 16.35 | 17.243 | 6.225 | 6.105 |
 | gotd 0.180.0 | 58.56 | 26.72 | 21.426 | 23.175 |
 | WTelegramClient 4.4.14 | 109.595 | 158.168 | 68.041 | 42.346 |
 | mtcute 0.32.9 | 278.848 | 144.77 | 15.037 | 8.754 |
-| MTKruto 0.224.1 | 846.788 | 306.508 | 21.276 | 11.459 |
+| MTKruto 0.225.0 | 839.498 | 297.218 | 21.658 | 11.585 |
 | Teleproto 1.237.1 | 409.275 | 151.255 | 16.274 | 10.524 |
 
 ## Setup
 
-In a miniproto 0.3.0 checkout, run `uv run poe bench-clients setup --python-only`, then `uv run poe bench-clients smoke --python-only` and `uv run poe bench-clients events`. The ZIP includes standalone instructions. Client packages stay in isolated environments. Only the opt-in live task calls Telegram.
+In the miniproto checkout, run `uv run poe bench-clients setup --python-only`, then `uv run poe bench-clients smoke --python-only` and `uv run poe bench-clients events`. The ZIP includes standalone instructions. Client packages stay in isolated environments. Only the opt-in live task calls Telegram.

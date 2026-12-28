@@ -6,6 +6,7 @@ Source: https://edm115.github.io/miniproto/tutorial/source/
 The program uses `Checklist.change()` for the data, `panel()` for the keyboard, `handle()` for commands and `handle_button()` for taps. `serve()` owns the connection. `demo()` runs locally. The source below comes from the same file as the download.
 
 ## checklist_bot.py
+
 ```python
 """Private checklist bot for the miniproto tutorial. Run with --demo for an offline walkthrough."""
 

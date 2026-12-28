@@ -7,6 +7,7 @@ How we build a Telegram client, what broke along the way and the experiments you
 Read the [RSS feed](https://edm115.github.io/miniproto/blog/rss.xml) or explore the [benchmark charts](https://edm115.github.io/miniproto/benchmarks.md).
 
 ## Engineering articles
+
 - [Why four bytes used to load 2,303 classes](https://edm115.github.io/miniproto/blog/raw-shards.md)
 - [miniproto vs Telethon for a busy inbox](https://edm115.github.io/miniproto/blog/miniproto-vs-telethon.md)
 - [miniproto vs PyroBlack for a media bot](https://edm115.github.io/miniproto/blog/miniproto-vs-pyroblack.md)

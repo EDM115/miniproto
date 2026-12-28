@@ -5,17 +5,20 @@ Source: https://edm115.github.io/miniproto/start/authentication/
 Choose one [encrypted session path](https://edm115.github.io/miniproto/guides/session-security.md) per account and environment. Set `MINIPROTO_SESSION_KEY` before constructing the client. Keep this key in a secret manager. A bot token, phone code, two-step password and QR login URL are also secrets.
 
 ## Choose a login
-| Account or flow | Call | Best fit |
-| --- | --- | --- |
-| Bot | [sign_in_bot](https://edm115.github.io/miniproto/reference/python/miniproto/client/client/sign-in-bot.md) | A token from [@BotFather](https://t.me/BotFather) |
-| User with a code | [sign_in_phone](https://edm115.github.io/miniproto/reference/python/miniproto/client/client/sign-in-phone.md) | A command-line tool that can prompt for a code and password |
+
+| Account or flow                  | Call                                                                                  | Best fit                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Bot                              | [sign_in_bot](https://edm115.github.io/miniproto/reference/python/miniproto/client/client/sign-in-bot.md)             | A token from [@BotFather](https://t.me/BotFather)                                       |
+| User with a code                 | [sign_in_phone](https://edm115.github.io/miniproto/reference/python/miniproto/client/client/sign-in-phone.md)         | A command-line tool that can prompt for a code and password                             |
 | User with a multi-step challenge | [begin_phone_login](https://edm115.github.io/miniproto/reference/python/miniproto/client/client/begin-phone-login.md) | An interface that needs to display delivery options, handle email or offer cancellation |
-| User with a signed-in device | [sign_in_qr](https://edm115.github.io/miniproto/reference/python/miniproto/client/client/sign-in-qr.md) | A local interface that renders rotating QR codes |
+| User with a signed-in device     | [sign_in_qr](https://edm115.github.io/miniproto/reference/python/miniproto/client/client/sign-in-qr.md)               | A local interface that renders rotating QR codes                                        |
 
 For a throwaway bot, start with the [quickstart](https://edm115.github.io/miniproto/start/quickstart.md). To keep the same bot login across restarts, follow the [checklist connection lesson](https://edm115.github.io/miniproto/tutorial/connect.md).
 
 ## Sign in an existing user
+
 Set `MINIPROTO_API_ID`, `MINIPROTO_API_HASH`, `MINIPROTO_PHONE` with the international number, and the session key. Use a private terminal that supports hidden input. Save this as `login.py` and run `uv run python login.py`.
+
 ```python title="login.py"
 import asyncio
 import getpass
@@ -53,14 +56,18 @@ async def main() -> None:
 if __name__ == "__main__":
     event_loop.run(main())
 ```
+
 Keep codes as strings so leading zeroes survive. Telegram decides where to deliver them. The program prompts only when required. An invalid code raises `InvalidCode`. If a password is required and you provided no callback, expect `PasswordRequired`. A callback login that reaches registration raises `SignUpRequired`. It never silently registers a new account.  
 The local `is_authorized()` check looks for an authorization key paired with an identity or a validated imported login. A key alone can exist before sign-in. A local check cannot detect a server-side revocation. `get_me(refresh=True)` requests a refreshed identity and may preserve the cached one if Telegram returns no concrete user.
 
 ## Can I sign in with a passkey?
+
 Telegram [restricts passkey login in unofficial apps](https://core.telegram.org/api/passkeys#passkeys-in-unofficial-telegram-apps). The raw passkey declarations appear in the layer reference because Telegram ships them in its schema. Use the phone or QR flow for a user account.
 
 ## Handle the challenge one step at a time
+
 For a richer interface, replace the call to `sign_in_phone()` with `await complete_login(client)` from the function below. It uses `Client`, `os` and `prompt` from the previous program. Define it before running `main`.
+
 ```python
 async def complete_login(client: Client) -> None:
     login = await client.begin_phone_login(os.environ["MINIPROTO_PHONE"])
@@ -81,11 +88,14 @@ async def complete_login(client: Client) -> None:
             case _:
                 raise RuntimeError("Login stopped")
 ```
+
 [PhoneLogin](https://edm115.github.io/miniproto/reference/python/miniproto/auth/login/phonelogin.md) has one active stage. Reinspect it after every operation. Saved future tokens can complete login or move directly to a password challenge. Email setup and an ordinary login code delivered by email are separate steps. When a different delivery method is available, respect the timeout in `login.sent_code` before calling `await login.resend()`. Use `await login.cancel()` to abandon an active challenge. A new login attempt or disconnect invalidates the old one.  
 The library exposes `sign_up()` for an explicit registration flow with informed agreement to any returned terms. The example stops before creating an account or purchasing anything. See [Telegram's authorization flow](https://core.telegram.org/api/auth) for platform-specific options.
 
 ## Approve a QR code
+
 If you already have a trusted Telegram session, use [QR login](https://core.telegram.org/api/qr-login). Give the library a function that displays a QR code on the local screen. It receives a private `tg://login` URL and an absolute Unix expiry. Replace the old code on every call. Clear it on success, cancellation or timeout. This function plugs into the same program and uses its password prompt.
+
 ```python
 from collections.abc import Callable
 
@@ -98,9 +108,11 @@ async def approve_on_device(
     finally:
         clear_qr()
 ```
+
 The callback renders the image in your own interface. Never send the URL to a remote QR generator or include it in a log. The helper handles token rotation, approval updates and DC migration. Keep updates enabled for the entire login.
 
 ## Disconnect or log out
+
 A normal context exit disconnects, closes storage and preserves the login on disk. Create a fresh client with the same path and key for a later run. `await client.log_out()` intentionally ends this Telegram authorization. The client drops the old account's state and can retain future authentication tokens returned by Telegram. Keep the remaining database protected.  
 For import, disconnect first and use a new client with empty storage. Read [portable session strings](https://edm115.github.io/miniproto/guides/session-security.md#portable-session-strings) before replacing any existing state.  
 Next, [make your first high-level call](https://edm115.github.io/miniproto/start/high-level-operation.md).
