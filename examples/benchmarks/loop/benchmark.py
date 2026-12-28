@@ -142,6 +142,7 @@ async def main():
             ("state", 16, 15, 2),
             ("download", 1, 20, 3),
             ("download", 4, 18, 3),
+            ("upload", 1, 20, 3),
             ("upload", 4, 18, 3),
         ]
     samples = collections.defaultdict(list)

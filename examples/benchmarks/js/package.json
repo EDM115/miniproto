@@ -6,7 +6,7 @@
     "@mtcute/core": "0.32.9",
     "@mtcute/node": "0.32.9",
     "@mtcute/tl-runtime": "0.32.9",
-    "@mtkruto/node": "0.224.1",
+    "@mtkruto/node": "0.225.0",
     "big-integer": "1.6.52",
     "long": "5.3.2",
     "teleproto": "1.237.1"

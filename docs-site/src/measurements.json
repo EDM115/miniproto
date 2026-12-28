@@ -5,11 +5,11 @@
     "pyroblack": "3.1.0",
     "kurigram": "2.2.28",
     "grammers": "0.12.0",
-    "auragram": "1.0.1",
+    "auragram": "1.0.2",
     "gotd": "0.180.0",
     "wtelegram": "4.4.14",
     "mtcute": "0.32.9",
-    "mtkruto": "0.224.1",
+    "mtkruto": "0.225.0",
     "teleproto": "1.237.1",
     "python": "3.14.8",
     "rust": "1.101.0"
@@ -22,11 +22,11 @@
       "pyroblack": 924.54,
       "kurigram": 924.021,
       "grammers": 78.837,
-      "auragram": 16.295,
+      "auragram": 16.35,
       "gotd": 58.56,
       "wtelegram": 109.595,
       "mtcute": 278.848,
-      "mtkruto": 846.788,
+      "mtkruto": 839.498,
       "teleproto": 409.275
     },
     "upload": {
@@ -35,11 +35,11 @@
       "pyroblack": 14512.329,
       "kurigram": 14373.616,
       "grammers": 6138.245,
-      "auragram": 6291.301,
+      "auragram": 6224.731,
       "gotd": 21426.27,
       "wtelegram": 68040.967,
       "mtcute": 15036.825,
-      "mtkruto": 21275.859,
+      "mtkruto": 21658.203,
       "teleproto": 16273.519
     },
     "hash": {
@@ -48,11 +48,11 @@
       "pyroblack": 531.755,
       "kurigram": 525.91,
       "grammers": 18.717,
-      "auragram": 17.781,
+      "auragram": 17.243,
       "gotd": 26.72,
       "wtelegram": 158.168,
       "mtcute": 144.77,
-      "mtkruto": 306.508,
+      "mtkruto": 297.218,
       "teleproto": 151.255
     },
     "cdn": {
@@ -61,11 +61,11 @@
       "pyroblack": 6907.715,
       "kurigram": 6523.987,
       "grammers": 8640.788,
-      "auragram": 6135.641,
+      "auragram": 6105.001,
       "gotd": 23175.232,
       "wtelegram": 42345.801,
       "mtcute": 8753.886,
-      "mtkruto": 11459.005,
+      "mtkruto": 11584.595,
       "teleproto": 10523.804
     },
     "first_ms": {

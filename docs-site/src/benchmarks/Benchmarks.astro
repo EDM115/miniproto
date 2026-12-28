@@ -3,6 +3,7 @@ import {runs} from './load';
 import {bursts,burstOptions,historyReads,historyOptions,storageNames,stores,sessionViews} from './scenarios';
 import Live from './Live.astro';
 import live from './live.json';
+import network from './network.json';
 import { calls, codecs, startup, transfers } from './charts';
 import LoadChart from './LoadChart.astro';
 import Compare from './Compare.astro';
@@ -14,22 +15,22 @@ const notebooks = [
 const kit=base+'benchmarks/miniproto-benchmarks.zip';
 const versions:Record<string,string>=data.versions;
 const sources = [
-  ['miniproto','miniproto','https://github.com/EDM115/miniproto'],
-  ['pyroblack','PyroBlack','https://pypi.org/project/pyroblack/3.1.0/'],
-  ['kurigram','Kurigram','https://pypi.org/project/Kurigram/2.2.28/'],
-  ['telethon','Telethon','https://pypi.org/project/telethon/1.46.0/'],
-  ['auragram','Auragram','https://docs.rs/auragram/1.0.1/auragram/'],
-  ['grammers','grammers','https://docs.rs/grammers-mtsender/0.12.0/grammers_mtsender/'],
-  ['mtcute','mtcute','https://github.com/mtcute/mtcute'],
-  ['mtkruto','MTKruto','https://github.com/MTKruto/MTKruto'],
-  ['teleproto','Teleproto','https://github.com/sanyok12345/teleproto'],
-  ['gotd','gotd','https://pkg.go.dev/github.com/gotd/td@v0.180.0/tg'],
-  ['wtelegram','WTelegramClient','https://www.nuget.org/packages/WTelegramClient/4.4.14'],
+  ['miniproto','miniproto',`https://pypi.org/project/miniproto/${versions.miniproto}/`],
+  ['pyroblack','PyroBlack',`https://pypi.org/project/pyroblack/${versions.pyroblack}/`],
+  ['kurigram','Kurigram',`https://pypi.org/project/Kurigram/${versions.kurigram}/`],
+  ['telethon','Telethon',`https://pypi.org/project/telethon/${versions.telethon}/`],
+  ['auragram','Auragram',`https://docs.rs/auragram/${versions.auragram}/auragram/`],
+  ['grammers','grammers',`https://docs.rs/grammers-mtsender/${versions.grammers}/grammers_mtsender/`],
+  ['mtcute','mtcute',`https://www.npmjs.com/package/@mtcute/node/v/${versions.mtcute}`],
+  ['mtkruto','MTKruto',`https://www.npmjs.com/package/@mtkruto/node/v/${versions.mtkruto}`],
+  ['teleproto','Teleproto',`https://www.npmjs.com/package/teleproto/v/${versions.teleproto}`],
+  ['gotd','gotd',`https://pkg.go.dev/github.com/gotd/td@v${versions.gotd}/tg`],
+  ['wtelegram','WTelegramClient',`https://www.nuget.org/packages/WTelegramClient/${versions.wtelegram}`],
 ];
 ---
 <div class="lab">
   <p class="lead">What happens when 2,000 messages arrive at once? Compare how clients spend CPU time, how much memory they keep and how long the last message waits.</p>
-  <div class="run-info"><span class="mp-caption">Apple M5 Max · macOS 27.3 · December 2026</span><a class="mp-text-link" href={kit} download>Download the benchmark code ↓</a></div>
+  <div class="run-info"><span class="mp-caption">Apple M5 Max · macOS 27.3</span><a class="mp-text-link" href={kit} download>Download the benchmark code ↓</a></div>
   <nav aria-label="Benchmark sections">{notebooks.map(([id,text])=><a href={'#'+id}>{text}<span aria-hidden="true">↓</span></a>)}</nav>
 
   <section id="traffic">
@@ -47,7 +48,7 @@ const sources = [
     <details><summary>Schedule and handler settings</summary>
       <p>The first ten seconds contained only history reads. The sender delivered 300 messages a second for 30 seconds, then 2,000 a second for another 30. Ten bursts of 2,000 followed, three seconds apart. History reads continued for another 20 seconds.</p>
       <p>The fast handler checked each message and returned. The other handler requested a 2 ms pause after every tenth message. Timer resolution varies by runtime. Every completed run delivered 89,000 messages and returned 480 history pages.</p>
-      <p>We ran each encrypted client separately, once per profile. The replay used staggered processes in overlapping groups of up to four within each runtime. Host activity can affect close timings. The downloadable kit defaults to sequential runs.</p>
+      <p>We ran each encrypted client separately, once per profile. The replay used staggered processes in overlapping groups of up to four. Host activity can affect close timings. The downloadable kit defaults to sequential runs.</p>
     </details>
   </section>
   <section id="bursts">
@@ -62,7 +63,7 @@ const sources = [
       <p>Two hundred sleeps request 400 ms of delay per burst. For slow work, <a href={base+'guides/updates/'}>use a bounded worker queue</a>.</p>
     </div>
     <details><summary>Why PyroBlack needed a different cache setting</summary>
-      <p>With the default 100 ms cache-write interval, PyroBlack 3.1.0 reported dropping batches. We saw 5,390 callbacks by the end of the run and the IDs had gaps. That run failed validation. Its timing would reward skipped work.</p>
+      <p>With the default 100 ms cache-write interval, PyroBlack can queue peer writes faster than it drains them in this workload. We reject streams with missing callbacks or gaps in message IDs.</p>
       <p>We set <code>client.storage.CACHE_WRITE_BATCH_INTERVAL</code> to zero before starting the dispatcher. Both tuned runs delivered all messages. This private option is specific to the tested build. It applies only to Python events. The fixture repeatedly sends a user record alongside the messages, which makes the cost of writing peer data particularly visible.</p>
     </details>
   </section>
@@ -77,7 +78,7 @@ const sources = [
   <section id="transfers">
     <div class="intro">
       <div><div class="mp-kicker">04 / File transfers</div><h2>Give the network a turn</h2></div>
-      <p>With a 50 ms round trip, miniproto downloaded 9.18 MiB/s one part at a time. Letting four requests overlap brought it to 36.26 MiB/s on the same connection. Try the other clients, or switch to CPU cost.</p>
+      <p>With a 50 ms round trip, miniproto downloaded {network.delayed.download1.miniproto} MiB/s one part at a time. Letting four requests overlap brought it to {network.delayed.download4.miniproto} MiB/s on the same connection. Try the other clients, or switch to CPU cost.</p>
     </div>
     <Compare name="file transfers" options={[[ "Direction",["Download","Upload"] ],["Network",["Local","+50 ms","+50 ms × 4"]],["Measure",["Throughput","CPU cost"]]]} views={transfers}/>
     <details>
@@ -145,7 +146,7 @@ const sources = [
   <section id="setup">
     <div class="intro">
       <div><div class="mp-kicker">10 / Test setup</div><h2>Run it on your hardware</h2></div>
-      <p>In a miniproto 0.3.0 checkout, start with the Python smoke test below. It runs locally with synthetic messages. The README covers every workload, including the opt-in live test.</p>
+      <p>In the miniproto checkout, start with the Python smoke test below. It runs locally with synthetic messages. The README covers every workload, including the opt-in live test.</p>
     </div>
     <pre class="commands"><code>{['uv sync --group docs','uv run maturin develop --release --locked','uv run poe bench-clients setup --python-only','uv run poe bench-clients smoke --python-only','uv run poe bench-clients events'].join('\n')}</code></pre>
     <div class="downloads"><a class="mp-text-link" href="https://github.com/EDM115/miniproto/tree/master/examples/benchmarks">Browse the source on GitHub ↗</a><a class="mp-text-link" href={kit} download>Download the source kit (.zip) ↓</a></div>
@@ -156,10 +157,10 @@ const sources = [
       {sources.map(([id,label,href])=><a href={href}>{label} <small>{versions[id]}</small></a>)}
     </div>
     <details>
-      <summary>Runtimes, acceleration and failed runs</summary>
-      <p>CPython 3.14.8 with uvloop 0.24.0, Rust 1.101.0 in release mode, Node.js 26.15.1, Go 1.27.5 and .NET 11 ran on Apple silicon. The encrypted event runs used one worker in PyroBlack and Kurigram, both with TgCrypto-PyroBlack 1.3.0. Telethon used sequential updates. The transfer and request tests used miniproto’s Rust extension, PyroBlack with TgCrypto-PyroBlack 1.3.0, Telethon with cryptg 0.6.1, mtcute with its Node crypto provider and WebAssembly, and the Rust libraries grammers and Auragram. We enabled ARMv8 AES support in Auragram’s build.</p>
+      <summary>Runtimes, acceleration and validation</summary>
+      <p>CPython {versions.python} with uvloop 0.24.0, Rust {versions.rust} in release mode, Node.js 26.15.1, Go 1.27.5 and .NET 11 ran on Apple silicon. The encrypted event runs used one worker in PyroBlack and Kurigram, both with TgCrypto-PyroBlack 1.3.0. Telethon used sequential updates. The transfer and request tests used miniproto’s Rust extension, PyroBlack with TgCrypto-PyroBlack 1.3.0, Telethon with cryptg 0.6.1, mtcute with its Node crypto provider and WebAssembly, and the Rust libraries grammers and Auragram.</p>
       <p>The test machine ran macOS 27.3 on an Apple M5 Max. We used a new client and server for each local network sample. They shared a synthetic key, used intermediate TCP framing and kept their normal acknowledgement policies. Timings exclude connection setup. The file and small request charts use the median across six rounds with rotating client order. The grammers sender exposes a single mutable caller, so concurrent charts cover the other five clients.</p>
-      <p>During setup, the server rejected an Auragram packet with a zero timestamp fraction. The grammers fixture also needed more than one future salt to finish its initial exchange. We kept validation enabled, supplied the same salt schedule on request and restarted the comparison with isolated connections. Only the completed, checked rounds appear here.</p>
+      <p>The server checks request bytes and the client verifies replies. Only complete, validated rounds contribute to the charts.</p>
     </details>
     <details>
       <summary>How to read CPU and memory figures</summary>

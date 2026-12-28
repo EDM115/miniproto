@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import shutil
 import subprocess
 from collections.abc import Mapping
 from contextlib import redirect_stderr, redirect_stdout
@@ -11,6 +12,8 @@ from typing import Any, TextIO
 
 import pytest
 import tools.bench.reporting as reporting
+from examples.benchmarks import report as client_report
+from examples.benchmarks import run as client_run
 from tools.bench import benchmark_delivery, benchmark_imports, benchmark_session_storage
 from tools.bench import benchmark_live_media_limit as benchmark
 from tools.bench import benchmark_matrix as matrix
@@ -27,6 +30,72 @@ from tools.ci_summary import benchmark_smoke_summary
 from miniproto.file_id import encode_file_id
 from miniproto.media.download import MediaDownloadResult
 from miniproto.types import Media
+
+
+def test_client_versions_follow_adapter_pins_and_require_consistent_releases(tmp_path: Path) -> None:
+    source = client_run.SOURCE
+    for name in json.loads((source / "files.json").read_text()):
+        if name.endswith((".toml", ".csproj", "go.mod", "package.json", "versions.json")):
+            target = tmp_path / name
+            target.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(source / name, target)
+    (tmp_path / "pyproject.toml").write_text('[project]\nversion = "1.2.3"\n')
+    js = tmp_path / "js/package.json"
+    package = json.loads(js.read_text())
+    package["dependencies"]["@mtkruto/node"] = "0.1.2"
+    js.write_text(json.dumps(package))
+    pins = client_run.client_versions(tmp_path, tmp_path)
+    assert pins["miniproto"] == "1.2.3"
+    assert pins["mtkruto"] == "0.1.2"
+    (tmp_path / "loop/Cargo.toml").write_text('[dependencies]\nauragram = "=99.99.99"\n')
+    with pytest.raises(ValueError, match="auragram"):
+        client_run.client_versions(tmp_path, tmp_path)
+
+
+def test_report_rejects_relabelled_samples_until_each_affected_workload_is_refreshed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(client_run, "RESULTS", tmp_path)
+    monkeypatch.setattr(client_report, "results", tmp_path)
+    versions = {"auragram": "1.2.3", "telethon": "2.0.0"}
+    monkeypatch.setattr(client_report, "versions", versions)
+    client_run.record_versions("events", versions, ["telethon"])
+    client_run.record_versions("network", versions, versions)
+    client_run.record_versions("replay", versions, versions)
+    client_report.check_versions()
+    versions["auragram"] = "1.2.4"
+    client_run.record_versions("replay", versions, ["telethon"])
+    client_run.record_versions("network", versions, versions)
+    with pytest.raises(ValueError, match=r"replay.*auragram"):
+        client_report.check_versions()
+    client_run.record_versions("replay", versions, ["auragram"])
+    client_report.check_versions()
+
+
+@pytest.mark.parametrize("width", [1, 4])
+def test_network_report_requires_both_transfer_directions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, width: int
+) -> None:
+    monkeypatch.setattr(client_report, "results", tmp_path)
+    path = tmp_path / "latency.jsonl"
+    samples: list[dict[str, int | str]] = [
+        {"sample": i, "key": f"client_{direction}_{width}", "MiB_s": rate + i, "cpu_us_per_rpc": 500}
+        for direction, rate in [("download", 10), ("upload", 20)]
+        for i in range(6)
+    ]
+
+    def write_samples(rows: list[dict[str, int | str]]) -> None:
+        path.write_text("".join(json.dumps(row) + "\n" for row in [*rows, {"errors": []}]), encoding="utf-8")
+
+    for incomplete in (samples[:6], samples[6:]):
+        write_samples(incomplete)
+        with pytest.raises(ValueError, match="client"):
+            client_report.network(path.name)
+
+    write_samples(samples)
+    summary = client_report.network(path.name)
+    assert summary[f"download{width}"]["client"] == 12.5
+    assert summary[f"upload{width}"]["client"] == 22.5
 
 
 def test_loop_lag_probe_skips_missed_cadences_instead_of_emitting_a_catch_up_storm() -> None:

@@ -38,7 +38,7 @@ export function benchmarkTables() {
     sections.push(
       task === "delivery" ? "### Encrypted Python clients" : "### Raw replay",
       task === "delivery"
-        ? "Measured from encrypted server writes to the application handler. PyroBlack 3.1.0 uses a zero cache-write delay. With the default 100 ms delay the test saw only 5,390 callbacks and rejected the run."
+        ? "Measured from encrypted server writes to the application handler. PyroBlack uses immediate cache writes. We reject incomplete streams."
         : "Measured from sending the boxed TL bytes over a pipe to confirming each batch. This excludes encryption, session storage and the library’s own event handler. Replay runs used staggered, overlapping processes. Encrypted clients ran one at a time.",
       table(
         [
@@ -154,7 +154,7 @@ export function benchmarkTables() {
   );
   sections.push(
     "## Setup",
-    "In a miniproto 0.3.0 checkout, run `uv run poe bench-clients setup --python-only`, then `uv run poe bench-clients smoke --python-only` and `uv run poe bench-clients events`. The ZIP includes standalone instructions. Client packages stay in isolated environments. Only the opt-in live task calls Telegram.",
+    "In the miniproto checkout, run `uv run poe bench-clients setup --python-only`, then `uv run poe bench-clients smoke --python-only` and `uv run poe bench-clients events`. The ZIP includes standalone instructions. Client packages stay in isolated environments. Only the opt-in live task calls Telegram.",
   );
   return sections.join("\n\n");
 }

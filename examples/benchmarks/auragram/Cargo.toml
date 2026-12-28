@@ -4,5 +4,5 @@ edition = "2024"
 version = "0.1.0"
 publish = false
 [dependencies]
-auragram = "=1.0.1"
+auragram = "=1.0.2"
 [workspace]

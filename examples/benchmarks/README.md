@@ -1,6 +1,6 @@
 # Reproduce the miniproto benchmarks
 
-Use this source kit with the miniproto 0.3.0 checkout that supplied it. The comparison uses the checkout's generated bindings, the encrypted loopback server and the session benchmark. The kit contains the client adapters, wire fixture builders, timed workloads and chart exporter. It ships no client packages, credentials, recorded chats or machine-specific binaries.
+Use this source kit with the miniproto checkout that supplied it. The comparison uses the checkout's generated bindings, the encrypted loopback server and the session benchmark. The kit contains the client adapters, wire fixture builders, timed workloads and chart exporter. It ships no client packages, credentials, recorded chats or machine-specific binaries.
 
 ## Start with the Python clients
 
@@ -18,7 +18,7 @@ uv run poe bench-clients replay --python-only
 
 The short stream has 4,300 messages and 16 history pages. The full stream lasts two minutes per client and handler. The Python event comparison takes about 16 minutes. Run a quiet machine on external power for repeatable results. The scripts use POSIX paths and uvloop. Use macOS or Linux, including WSL2 for Windows.  
 The Python event run uses a local encrypted server. The four clients each start with 10,000 saved peers on one connection. Each reads 50 messages four times per second while 89,000 messages arrive in batches of ten. A fast handler checks the ID, peer and text. A second run adds a 2 ms sleep every tenth message. Timer resolution and queuing can stretch that sleep. In-memory sessions differ across libraries, as do event parsing, state writes and acknowledgement policies.  
-The PyroBlack row uses a private setting, `client.storage.CACHE_WRITE_BATCH_INTERVAL = 0`. The unmodified 3.1.0 writer could not keep up with this particular repeated peer update. To reproduce the unmodified case separately after setup, use the following command. An incomplete stream fails validation and creates a .failed record instead of a score.
+The PyroBlack row uses a private setting, `client.storage.CACHE_WRITE_BATCH_INTERVAL = 0`. This lets the writer process repeated peer updates immediately. To reproduce the unmodified case separately after setup, use the following command. An incomplete stream fails validation and creates a .failed record instead of a score.
 
 ```sh
 uv run poe bench-clients events --stock-pyroblack
@@ -46,9 +46,27 @@ You can run these tasks individually in place of `offline`.
 | `storage` | Eleven measurements on in-memory and encrypted SQLite sessions with 100 and 10,000 saved peers.                                                                                                                                                                                                                                                               |
 | `report`  | Recompute the page data from the complete local result set. A partial set cannot produce all charts.                                                                                                                                                                                                                                                          |
 
-The default is one client at a time. `replay --jobs 3` overlaps three readers with staggered starts. Overlapping readers compete for resources. The published replay used staggered batches of up to four readers within a runtime group, with some groups overlapping. The higher-level Python measurements on the page ran one at a time.  
+The default is one client at a time. `replay --jobs 3` overlaps three readers with staggered starts. Overlapping readers compete for resources. The published replay uses staggered starts 670 ms apart in groups of up to four readers. The higher-level Python measurements on the page ran one at a time.  
 The replay runner checks every returned ID, the frame count and timing drift. A host that falls too far behind the send schedule will fail those checks. Inspect a failed client before drawing conclusions. A raw replay and a Python event run have different end points. Compare rows within a chart.  
 The kit prints commands as it runs. The `results/` directory holds raw samples. The `charts/` directory holds the summaries. The full offline suite takes over an hour with sequential defaults. The script never updates the checkout's published measurements.
+
+## Change a client version
+
+Choose an exact release in the source kit. Use the same release across adapters for a client and refresh the corresponding lockfiles.
+
+| Client | Where to set the version |
+| --- | --- |
+| miniproto | Use the checkout for the release you want to measure and rebuild its Rust extension. |
+| Telethon, PyroBlack, Kurigram | Edit the client entry in `versions.json`. Setup installs that pin in each relevant Python environment. |
+| Auragram | Update `auragram/Cargo.toml` and `loop/Cargo.toml` and refresh both Cargo locks. |
+| grammers | Update the grammers crates in `grammers/Cargo.toml` and `netgram/Cargo.toml` and refresh both Cargo locks. |
+| mtcute, MTKruto, Teleproto | Update `js/package.json` and `js/package-lock.json`. Keep the three mtcute packages together. |
+| gotd | Update `github.com/gotd/td` in `gotd/go.mod` and refresh `go.sum`. |
+| WTelegramClient | Update the package reference in `dotnet/dotnet.csproj`. |
+
+Run `uv run poe bench-clients versions` to sync the checkout and package versions into `versions.json`. Then run `setup` and `smoke` before measuring. If a release changes an API or wire format, adapt the client and verify that it still performs the same work.  
+Run `offline` for the whole matrix, or rerun the affected tasks and then `report`. Every client participates in `replay` and `codecs`. The Python clients also run `events`. miniproto, PyroBlack, Telethon, Auragram, grammers and mtcute run `network` and `latency`. Only miniproto runs `storage` and the optional `live` task. The report checks the versions recorded with each workload. For older results without version metadata, verify the original pins before reuse.  
+Publish the measured versions and charts together. Keep the benchmark page focused on the current comparison. Blog posts preserve the measurements and versions from their publication date.
 
 ## Where the measurements come from
 

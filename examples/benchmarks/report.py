@@ -10,12 +10,24 @@ from statistics import mean, median
 root = Path(__file__).parent.resolve()
 results = root / "results"
 out = root / "charts"
-out.mkdir(exist_ok=True)
 versions = json.loads((root / "versions.json").read_text())
 
 
 def load(name):
     return json.loads((results / name).read_text())
+
+
+def check_versions():
+    if not (results / "versions.json").exists():
+        return
+    stale = [
+        f"{task} ({client})"
+        for task, measured in load("versions.json").items()
+        for client, version in measured.items()
+        if versions.get(client) != version
+    ]
+    if stale:
+        raise ValueError("Client versions changed. Rerun " + ", ".join(stale))
 
 
 def write(name, data):
@@ -128,6 +140,12 @@ def network(filename):
         else:
             summary[kind + width][client] = round(middle("MiB_s"), 2)
             summary["cpu" + kind + width][client] = round(middle("cpu_us_per_rpc") * 2048 / 1e6, 2)
+    for width in ("1", "4"):
+        downloads = summary.get("download" + width, {})
+        uploads = summary.get("upload" + width, {})
+        missing = downloads.keys() ^ uploads.keys()
+        if missing:
+            raise ValueError(f"{filename} lacks a matching transfer direction at width {width} for {sorted(missing)}")
     return summary
 
 
@@ -154,6 +172,8 @@ def codecs():
 
 
 if __name__ == "__main__":
+    check_versions()
+    out.mkdir(exist_ok=True)
     streams()
     storage()
     codecs()

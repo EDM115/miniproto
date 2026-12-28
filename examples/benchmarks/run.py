@@ -6,9 +6,12 @@ import argparse
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
+import tomllib
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent
@@ -18,6 +21,8 @@ KIT = PROJECT / ".tmp/benchmark-work" if SOURCE == PROJECT / "examples/benchmark
 PY = sys.executable
 RESULTS = KIT / "results"
 NETWORK = ["miniproto", "pyroblack", "telethon", "auragram_armv8", "mtcute", "grammers"]
+NETWORK_CLIENTS = [name.removesuffix("_armv8") for name in NETWORK]
+PYTHON_CLIENTS = ["miniproto", "telethon", "pyroblack", "kurigram"]
 
 
 def execute(*command, cwd=KIT, output=None, extra=None):
@@ -38,18 +43,47 @@ def execute(*command, cwd=KIT, output=None, extra=None):
         subprocess.run(command, env=env, cwd=cwd, check=True)  # noqa: S603 - fixed task commands
 
 
-def setup(python_only):
+def client_versions(source: Path, project: Path) -> dict[str, str]:
+    """Read the exact client pins used by each adapter, including shared dependencies"""
+    versions = json.loads((source / "versions.json").read_text())
+    versions["miniproto"] = tomllib.loads((project / "pyproject.toml").read_text())["project"]["version"]
+    for client, folders in (("auragram", ("auragram", "loop")), ("grammers", ("grammers", "netgram"))):
+        pins = set()
+        for folder in folders:
+            deps = tomllib.loads((source / folder / "Cargo.toml").read_text())["dependencies"]
+            pins.update(pin for name, pin in deps.items() if name == client or name.startswith(client + "-"))
+        if len(pins) != 1 or not next(iter(pins)).startswith("="):
+            raise ValueError(f"Pin {client} to the same exact release in both {folders} manifests")
+        versions[client] = pins.pop()[1:]
+    js = json.loads((source / "js/package.json").read_text())["dependencies"]
+    if len({js[name] for name in ("@mtcute/core", "@mtcute/node", "@mtcute/tl-runtime")}) != 1:
+        raise ValueError("Pin all three mtcute packages to the same release")
+    versions.update(mtcute=js["@mtcute/node"], mtkruto=js["@mtkruto/node"], teleproto=js["teleproto"])
+    module = (source / "gotd/go.mod").read_text()
+    gotd = re.search(r"^\s*(?:require\s+)?github\.com/gotd/td\s+v(\S+)", module, re.MULTILINE)
+    if not gotd:
+        raise ValueError("Missing github.com/gotd/td requirement")
+    versions["gotd"] = gotd[1]
+    csproj = ET.parse(source / "dotnet/dotnet.csproj")  # noqa: S314 - local project manifest
+    package = csproj.find(".//PackageReference[@Include='WTelegramClient']")
+    if package is None:
+        raise ValueError("Missing WTelegramClient package reference")
+    versions["wtelegram"] = package.attrib["Version"]
+    return versions
+
+
+def setup(python_only, versions):
     execute("uv", "pip", "install", "--target", KIT / "observer", "--python", PY, "psutil==7.2.2")
     for folder, packages in {
         "python": [
-            "Telethon==1.46.0",
+            f"Telethon=={versions['telethon']}",
             "cryptg==0.6.1",
-            "pyroblack==3.1.0",
+            f"pyroblack=={versions['pyroblack']}",
             "TgCrypto-pyroblack==1.3.0",
             "uvloop==0.24.0",
         ],
-        "kuri": ["Kurigram==2.2.28"],
-        "netkuri": ["Kurigram==2.2.28", "TgCrypto-pyroblack==1.3.0", "uvloop==0.24.0"],
+        "kuri": [f"Kurigram=={versions['kurigram']}"],
+        "netkuri": [f"Kurigram=={versions['kurigram']}", "TgCrypto-pyroblack==1.3.0", "uvloop==0.24.0"],
     }.items():
         venv = KIT / folder / ".venv"
         if not (venv / "bin/python").is_file():
@@ -72,11 +106,20 @@ def setup(python_only):
     execute("dotnet", "build", "-c", "Release", cwd=KIT / "dotnet")
 
 
+def record_versions(task, versions, clients):
+    """Keep only the versions that produced the current samples for each workload"""
+    path = RESULTS / "versions.json"
+    measured = json.loads(path.read_text()) if path.exists() else {}
+    measured.setdefault(task, {}).update({name: versions[name] for name in clients})
+    path.write_text(json.dumps(measured, indent=2) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "task",
         choices=[
+            "versions",
             "setup",
             "smoke",
             "replay",
@@ -106,11 +149,22 @@ def main():
     if not __debug__ or os.environ.get("PYTHONOPTIMIZE"):
         parser.error("Use a Python interpreter with assertions enabled")
     if not (PROJECT / "tools/bench/benchmark_delivery.py").is_file():
-        parser.error("Run from the root of a miniproto 0.3.0 checkout")
+        parser.error("Run from the root of a miniproto checkout")
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     if args.python_only and args.task not in {"setup", "smoke", "replay", "events"}:
         parser.error("--python-only supports setup, smoke, events and replay")
+    manifest = SOURCE / "versions.json"
+    try:
+        versions = client_versions(SOURCE, PROJECT)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.task == "versions":
+        manifest.write_text(json.dumps(versions, indent=2) + "\n")
+        print(manifest.read_text(), end="")
+        return
+    if versions != json.loads(manifest.read_text()):
+        parser.error("Client pins changed. Run the versions task before setup.")
     if KIT != SOURCE:
         for name in json.loads((SOURCE / "files.json").read_text()):
             path = Path(name)
@@ -121,28 +175,44 @@ def main():
             shutil.copyfile(SOURCE / path, target)
     RESULTS.mkdir(exist_ok=True)
     print(f"Benchmark directory: {KIT}", flush=True)
+    installed = KIT / "installed.json"
+    pins = json.loads(installed.read_text()) if installed.exists() else {}
     if args.task == "setup":
-        setup(args.python_only)
+        setup(args.python_only, versions)
+        pins.update({name: versions[name] for name in PYTHON_CLIENTS} if args.python_only else versions)
+        installed.write_text(json.dumps(pins, indent=2) + "\n")
         return
     if args.task == "live":
         if not args.live:
             parser.error("The live task requires --live")
         execute(PY, "live.py", "--live", output="live.json")
+        record_versions("live", versions, ["miniproto"])
         return
     smoke = args.task == "smoke"
     full = args.task == "offline"
     if args.task == "report":
         execute(PY, "report.py")
         return
+    clients = PYTHON_CLIENTS if args.python_only or args.task == "events" else versions
+    if args.task in {"network", "latency"}:
+        clients = NETWORK_CLIENTS
+    if args.task != "storage" and any(pins.get(name) != versions[name] for name in clients):
+        parser.error("Run setup for the selected client versions first.")
     if smoke or full or args.task == "replay":
-        scope = ["miniproto", "telethon", "pyroblack", "kurigram"] if args.python_only else []
+        scope = PYTHON_CLIENTS if args.python_only else []
         execute(PY, "replay.py", *scope, "--jobs", str(args.jobs), *(["--smoke"] if smoke else []))
+        if not smoke:
+            record_versions("replay", versions, clients)
     if smoke or full or args.task == "events":
         execute(PY, "events_run.py", *(["pyroblack"] if args.stock_pyroblack else []), *(["--smoke"] if smoke else []))
+        if not smoke and not args.stock_pyroblack:
+            record_versions("events", versions, PYTHON_CLIENTS)
     if smoke and args.python_only:
         return
     if smoke or full or args.task == "codecs":
         execute(PY, "compare.py", "1" if smoke else "11")
+        if not smoke:
+            record_versions("codecs", versions, versions)
     for task in ("network", "latency"):
         if smoke or full or args.task == task:
             execute(
@@ -154,6 +224,8 @@ def main():
                 *NETWORK,
                 output=task + ("-smoke" if smoke else "") + ".jsonl",
             )
+            if not smoke:
+                record_versions(task, versions, NETWORK_CLIENTS)
     if args.task == "storage" or full:
         for n in (100, 10000):
             execute(
@@ -171,6 +243,7 @@ def main():
                 RESULTS / f"storage-{n}.json",
                 cwd=PROJECT,
             )
+        record_versions("storage", versions, ["miniproto"])
     if full:
         execute(PY, "report.py")
 
